@@ -18,6 +18,7 @@ import PreviousMealThumbnail from './PreviousMealThumbnail';
 import { fetchFoodLogDetail } from '../utils/syncUtils';
 import { getAggregatedAppData, getStorageKey, healedBundleTotal, safeSaveToLocalStorage } from '../utils/storageUtils';
 import { missingFoodPages, shouldProbeFoodTotal } from '../utils/foodPagination';
+import { compareUploadRecency } from '../utils/foodHistoryOrder';
 import { resolveMealVerdict } from '../utils/verdictUtils';
 
 /** B13 — only this many history rows mount image sliders at once */
@@ -685,6 +686,11 @@ export default function FoodHistoryTab({
     });
 
     return deduped.sort((a, b) => {
+      // UPLOAD_ORDER: newest submission first, for saved logs AND pending /
+      // succeeded-but-unsaved job cards. Meal date is only a tie-breaker.
+      const uploaded = compareUploadRecency(a, b);
+      if (uploaded !== 0) return uploaded;
+
       const getIsoDate = (item: typeof a): string => {
         if (item.type === 'log') {
           return toYYYYMMDD((item.data as any)?.date);
@@ -700,7 +706,7 @@ export default function FoodHistoryTab({
       const dateB = getIsoDate(b);
 
       if (dateA !== dateB) {
-        return dateB.localeCompare(dateA); // Newest date first (e.g. 2026-08-25 before 2026-08-24)
+        return dateB.localeCompare(dateA); // Meal-date tie-breaker after upload time
       }
 
       // If dates match, sort by latest timestamp within that date
