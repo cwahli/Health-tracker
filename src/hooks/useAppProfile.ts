@@ -22,13 +22,14 @@
  * pending-observation call sites, which sit in JSX props that end in `saveAndSync` (Q-11.5's mass),
  * and the Firestore/Supabase merge itself, which arrives through `checkForDbChangesRef`.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { BiomarkerLog, DailyBenefit, FoodIdea, FoodLog, HealthAction, RecommendationReport, UserProfile } from '../types';
 import { JobStore } from '../jobs/JobStore';
 import { get, getStorageKey, safeSaveToLocalStorage, clearChatMemoryKeys } from '../utils/storageUtils';
 import { purgeHallucinatedAndCorruptedData } from '../utils/dataSanitize';
 import { PRIMARY_NUTRIENTS } from '../utils/nutrients';
+import { shouldRunReloadHeal } from '../utils/foodPagination';
 import { resolveInitialLanguage } from '../utils/syncUtils';
 import type { DemoProfileType } from '../utils/demoData';
 
@@ -108,6 +109,10 @@ export function useAppProfile(options: UseAppProfileOptions): UseAppProfileRetur
   } = options;
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  // STALE_TOTAL_DEADLOCK: sessionStorage's `synced_<uid>` survives a reload,
+  // so the cached-total branch used to skip every pull afterwards. Cap the
+  // reload heal to one attempt per mounted page (not per auth re-resolution).
+  const healedReloadUidsRef = useRef<Set<string>>(new Set());
 
   // The packet's `saveProfile`: localStorage kept in step with React state (hasLocal/canSkipFetch).
   useEffect(() => {
@@ -295,6 +300,21 @@ export function useAppProfile(options: UseAppProfileOptions): UseAppProfileRetur
         // total (poisoned save) — a remount would pin history to a few pages.
         // One background pull re-learns it; the gate resumes skipping after.
         checkForDbChangesRef.current!(uid, false).catch(err => console.warn("[Auth] Background sync error:", err)).finally(() => {
+          setIsInitialDataLoading(false);
+        });
+      } else if (shouldRunReloadHeal({
+        hasSyncedThisSession,
+        hasLocalData: !isLocalDataEmpty,
+        storedTotal: parsedLocal.totalFoodsCount,
+        healedThisPageLoad: healedReloadUidsRef.current.has(uid),
+      })) {
+        // STALE_TOTAL_DEADLOCK: a cached *positive* total (e.g. 75 rows =
+        // "Page 1 of 5") is not proof the data is current — sessionStorage
+        // said "synced", so no pull ever ran and meals added on another
+        // device never arrived. One incremental pull per page load re-learns
+        // the count (server count query is unfiltered) and the new rows.
+        healedReloadUidsRef.current.add(uid);
+        checkForDbChangesRef.current!(uid, false).catch(err => console.warn("[Auth] Background reload heal error:", err)).finally(() => {
           setIsInitialDataLoading(false);
         });
       } else {

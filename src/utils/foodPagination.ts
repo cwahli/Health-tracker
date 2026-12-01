@@ -101,3 +101,30 @@ export function shouldProbeFoodTotal(args: {
   if (last <= 0) return true; // never probed: due immediately
   return args.nowMs - last >= interval;
 }
+
+/**
+ * Whether a fresh page load owes one background incremental pull even though
+ * the cached bundle already carries a positive meal total (class
+ * STALE_TOTAL_DEADLOCK).
+ *
+ * `sessionStorage`'s `synced_<uid>` flag survives a reload, and the loader
+ * used to read that as "never sync again" whenever local data and a positive
+ * count were cached. A poisoned low count (e.g. 75 rows → "Page 1 of 5") and
+ * every meal added since the last sync were then permanently invisible.
+ * One pull per *page load* is enough: it is incremental, the count query is
+ * unfiltered, and the caller's ref caps it at one attempt per load.
+ *
+ * Fresh-session and empty-local loads have their own dedicated branches and
+ * are deliberately excluded here so a single load never pulls twice.
+ */
+export function shouldRunReloadHeal(args: {
+  hasSyncedThisSession: boolean;
+  hasLocalData: boolean;
+  storedTotal?: number;
+  healedThisPageLoad: boolean;
+}): boolean {
+  if (!args.hasSyncedThisSession) return false;
+  if (!args.hasLocalData) return false;
+  const knownTotal = typeof args.storedTotal === 'number' && args.storedTotal > 0;
+  return knownTotal && !args.healedThisPageLoad;
+}
