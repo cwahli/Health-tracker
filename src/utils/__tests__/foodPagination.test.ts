@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { missingFoodPages, needsFoodFetch, shouldProbeFoodTotal } from '../foodPagination';
+import { missingFoodPages, needsFoodFetch, shouldProbeFoodTotal, shouldRunReloadHeal } from '../foodPagination';
 
 /**
  * Sensor for class COMBINED_LIST_PAGINATION: the meals history list mixes
@@ -97,6 +97,34 @@ describe('Meal history pagination (COMBINED_LIST_PAGINATION sensor)', () => {
       expect(shouldProbeFoodTotal({ ...base, nowMs: 1000 })).toBe(false);
       expect(shouldProbeFoodTotal({ ...base, nowMs: 61_000 })).toBe(false);
       expect(shouldProbeFoodTotal({ ...base, nowMs: 301_001 })).toBe(true);
+    });
+  });
+
+  describe('shouldRunReloadHeal — STALE_TOTAL_DEADLOCK sensor', () => {
+    const cached = {
+      hasSyncedThisSession: true,
+      hasLocalData: true,
+      storedTotal: 75, // 5 pages of 15 — the reported symptom
+    };
+
+    it('pulls once on reload even when the cached count is positive', () => {
+      // Reproduces the deadlock: sessionStorage says synced and the bundle
+      // has a positive count, so the old loader skipped the pull forever.
+      expect(shouldRunReloadHeal({ ...cached, healedThisPageLoad: false })).toBe(true);
+    });
+
+    it('does not pull twice in the same page load', () => {
+      expect(shouldRunReloadHeal({ ...cached, healedThisPageLoad: true })).toBe(false);
+    });
+
+    it('leaves fresh-session and empty-local loads to their own branches', () => {
+      expect(shouldRunReloadHeal({ ...cached, hasSyncedThisSession: false, healedThisPageLoad: false })).toBe(false);
+      expect(shouldRunReloadHeal({ ...cached, hasLocalData: false, healedThisPageLoad: false })).toBe(false);
+    });
+
+    it('does not duplicate the missing-total heal branch', () => {
+      expect(shouldRunReloadHeal({ ...cached, storedTotal: undefined, healedThisPageLoad: false })).toBe(false);
+      expect(shouldRunReloadHeal({ ...cached, storedTotal: 0, healedThisPageLoad: false })).toBe(false);
     });
   });
 });
