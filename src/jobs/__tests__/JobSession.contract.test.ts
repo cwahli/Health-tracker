@@ -491,6 +491,31 @@ describe('JobSession contract (STALE_TURN)', () => {
     expect(jobFailureReason({ status: 'failed', statusMessage: 'Analyzing on server...' })).toBe('');
   });
 
+  it('FAILED_CARD_BODY_IS_HUMAN: the reason is never a bare internal code', () => {
+    // A live DOM check (2026-12-04) found the watchdog's `error: 'timeout'`
+    // rendered verbatim as `⚠️ timeout` — body present, but not readable. The
+    // previous sensor only proved a body existed. These assert the body reads.
+    const watchdog: any = { status: 'failed', error: 'timeout', statusMessage: '' };
+    const reason = jobFailureReason(watchdog);
+    expect(reason).not.toBe('');
+    // Never the raw token, on its own or anywhere in the line.
+    expect(reason.trim().toLowerCase()).not.toBe('timeout');
+    // Human copy: a sentence a user can act on, not a code with a label.
+    expect(reason.split(/\s+/).length).toBeGreaterThan(4);
+    expect(reason).toMatch(/retry/i);
+    // A human status message outranks the code, even when both are stored.
+    const both: any = {
+      status: 'failed',
+      error: 'timeout',
+      statusMessage: 'Analysis timed out on server (>3 min). Tap Retry to try again.',
+    };
+    expect(jobFailureReason(both)).toBe('Analysis timed out on server (>3 min). Tap Retry to try again.');
+    // Abort/cancel codes get their own wording, not "timeout".
+    const aborted: any = { status: 'failed', error: 'aborted' };
+    expect(jobFailureReason(aborted)).not.toMatch(/timeout/i);
+    expect(jobFailureReason(aborted)).toMatch(/stopped|retry/i);
+  });
+
   it('watchdog release preserves the turn (self-heal handoff)', () => {
     const inFlightAt = Date.now() - 60_000;
     JobStore.createJob({
