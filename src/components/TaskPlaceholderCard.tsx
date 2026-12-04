@@ -8,7 +8,7 @@ import { previewStatus, previewStatusLabel, isEditJob, isTurnInFlight } from '..
 import { useJob } from '../hooks/useJob';
 import { JobQueueRunner } from '../jobs/JobQueueRunner';
 import { FoodLog } from '../types';
-import { humanizeJobFailure } from '../utils/jobFailure';
+import { humanizeJobFailure, jobFailureReason } from '../utils/jobFailure';
 import { isJobSafeToLeave } from '../jobs/jobUploadState';
 import { toPendingFoodLog } from '../mealBuild/adapters';
 import { translations } from '../utils/translations';
@@ -698,18 +698,18 @@ export default function TaskPlaceholderCard({
             )}
 
             {isFailedOrTimedOut && (() => {
-              const raw =
-                job.error?.message ||
-                (job.statusMessage && !['Analyzing on server...', 'Analyzing your meal...'].includes(job.statusMessage) ? job.statusMessage : null) ||
-                (typeof job.result?.message === 'string' && job.result.message ? job.result.message : null) ||
-                (typeof lastMsgContent === 'string' ? lastMsgContent : '') ||
-                '';
-              const failureReason = humanizeJobFailure(raw);
+              // L7: one owner for the reason. The old four-way inline fallback
+              // could not read a string `error` ('timeout'), so the card body
+              // collapsed to "Analysis failed." while the chat card showed
+              // nothing at all. jobFailureReason reads every real shape.
+              const failureReason = jobFailureReason(job, typeof lastMsgContent === 'string' ? lastMsgContent : '');
               return (
                 <div className="mt-1 space-y-1">
-                  <p className="text-xs text-rose-600 dark:text-rose-400 font-medium line-clamp-4">
-                    ⚠️ {failureReason}
-                  </p>
+                  {failureReason && (
+                    <p className="text-xs text-rose-600 dark:text-rose-400 font-medium line-clamp-4">
+                      ⚠️ {failureReason}
+                    </p>
+                  )}
                   <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                     {(t.attemptFailedTapRetry || 'Attempt {n} of {m} failed • Tap "Retry" to try again')
                       .replace('{n}', String(job.attemptCount || 1))

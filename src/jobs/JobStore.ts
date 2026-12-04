@@ -91,9 +91,34 @@ export function isJobBlank(job: Partial<AgentJob> | undefined | null): boolean {
 
   const hasError = !!job.error?.message;
 
+  // L7 (JOB_CARD_SURVIVES_REFRESH): `error` is not always an object. The
+  // BackendJobSync stuck-job watchdog writes the bare string 'timeout', so
+  // `job.error?.message` is undefined and a really-failed row was "blank" —
+  // dropped from localStorage restore, cleanupOldJobs, and History. Read both.
+  // Cast: AgentJob types `error` as an object, but the stored shape disagrees.
+  const err: any = (job as any).error;
+  const hasFailureReason = !!(
+    (typeof err === 'string' && err.trim()) ||
+    (err && typeof err.message === 'string' && err.message.trim())
+  );
+
+  // A row is a task once it was submitted, even when the payload has not
+  // arrived yet. `hydrateUserJobs(userId, false)` (the 8s fallback poll) dropped
+  // clean_result, so the recreated job has no result/text/photo at all; the
+  // blank filter then deleted it before the full hydrate could repair it.
+  // Dropping terminal rows only ever removed work the user could still open.
+  // Evidence of a real submission — NOT the id shape: `isJobBlank` must still
+  // purge genuinely empty phantom rows (JobStore.test.ts `b1`).
+  const hasTaskIdentity = !!(
+    job.serverSubmittedAt ||
+    job.requestId ||
+    job.result?.jobId ||
+    (job.messages && job.messages.length > 0)
+  );
+
   // If it has NO input AND NO result AND is NOT actively processing AND has NO error AND has NO meaningful messages -> it's blank
-  if (!hasText && !hasImage && !hasResult && !isActivelyProcessing && !hasError && !hasMeaningfulMessages) {
-    return true;
+  if (!hasText && !hasImage && !hasResult && !isActivelyProcessing && !hasError && !hasFailureReason && !hasMeaningfulMessages) {
+    return !hasTaskIdentity;
   }
 
   // If status is 'succeeded' or 'cancelled' but it has zero food/medical result and zero text/image input -> it's a blank phantom job
@@ -102,7 +127,11 @@ export function isJobBlank(job: Partial<AgentJob> | undefined | null): boolean {
     if (hasMeaningfulMessages) {
       return false;
     }
-    return true;
+    // Same: keep a submitted task whose payload is still hydrating.
+    if (hasFailureReason) {
+      return false;
+    }
+    return !hasTaskIdentity;
   }
 
   return false;

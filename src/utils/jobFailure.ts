@@ -32,3 +32,41 @@ export function humanizeJobFailure(raw: string | null | undefined, modelHint?: s
   const out = s || 'Analysis failed.';
   return /Vision Scout Corrupted/i.test(out) ? 'Analysis failed.' : out;
 }
+
+/** Status placeholders that are not a failure reason — never echo them as one. */
+const STATUS_PLACEHOLDERS = ['Analyzing on server...', 'Analyzing your meal...', 'Analysis complete'];
+
+/**
+ * The ONE owner of "why did this job fail".
+ *
+ * `job.error` is not always an object: `BackendJobSync`'s stuck-job watchdog
+ * writes the bare string `'timeout'` (AnalyzeFailed), so `job.error?.message`
+ * is undefined for those rows. The reason is then still present in
+ * `statusMessage`, `result.message`/`text`, or the persisted error bubble.
+ * Both the chat card and the preview card read this, so they cannot disagree
+ * (the chat used to render a title with no body while History showed the reason).
+ */
+export function jobFailureReason(job: any, lastMessageContent?: string | null): string {
+  const err = job?.error;
+  const errText =
+    typeof err === 'string' ? err : (typeof err?.message === 'string' ? err.message : '');
+  const statusText = typeof job?.statusMessage === 'string' ? job.statusMessage : '';
+  const usableStatus = STATUS_PLACEHOLDERS.includes(statusText.trim()) ? '' : statusText;
+  const resultText =
+    (typeof job?.result?.message === 'string' && job.result.message) ||
+    (typeof job?.result?.error === 'string' && job.result.error) ||
+    (typeof job?.result?.text === 'string' && job.result.text) ||
+    '';
+  const cleanText =
+    (typeof job?.result?.clean_result?.message === 'string' && job.result.clean_result.message) ||
+    (typeof (job as any)?.clean_result?.message === 'string' && (job as any).clean_result.message) ||
+    '';
+  const bubbleText = typeof lastMessageContent === 'string' ? lastMessageContent : '';
+  const raw = errText || usableStatus || resultText || cleanText || bubbleText;
+  const humanized = humanizeJobFailure(raw).trim();
+  // Return '' when the only thing available is the generic sentence. Inventing
+  // new English copy here would need four i18n packs; callers show their own
+  // translated title instead, and the card is still not a title-with-no-body
+  // because a real reason (the case users reported) always survives above.
+  return humanized && !/^analysis failed\.?$/i.test(humanized) ? humanized : '';
+}

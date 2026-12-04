@@ -45,6 +45,60 @@ function forgetDeletedOnBackend(jobId: string, userId: string) {
   deleteJobFromBackend(jobId, userId).catch(() => {});
 }
 
+/**
+ * The ONE builder for the portion-clarification bubble.
+ *
+ * It used to be copy-pasted three times (new-row create, existing-row refresh,
+ * R2 hydration) with three different guards, and the existing-row branch only
+ * fired when `existing.messages` was EMPTY. A thin row from the 8s fallback
+ * poll (`hydrateUserJobs(uid, false)` → no clean_result) therefore created a
+ * message with `needsPortionClarify: true` and NO items, and the real picker
+ * arriving later could never replace it — the card rendered the
+ * "Portion Choice Needed" title with zero portions. One owner, every path.
+ */
+export function buildPortionClarifyMessage(
+  row: { id: string; status_message?: string; photo_url?: string; debug_url?: string },
+  cleanRes: any,
+): any {
+  const clarifyMsg = cleanRes?.message || row.status_message || 'Confirm how much you ate';
+  const clarifyFoodLog =
+    cleanRes?.pendingFoodLog ||
+    cleanRes?.data ||
+    (cleanRes?.mealBuild ? toPendingFoodLog(cleanRes.mealBuild) : null);
+  const clarifyLogWith = clarifyFoodLog
+    ? { ...clarifyFoodLog, portionClarify: cleanRes?.portionClarify }
+    : undefined;
+  return {
+    id: `msg_assistant_clarify_${row.id}`,
+    role: 'assistant',
+    content: clarifyMsg,
+    timestamp: new Date().toISOString(),
+    isLive: false,
+    agentType: 'food',
+    pendingFoodLog: clarifyLogWith,
+    data: {
+      needsPortionClarify: true,
+      portionClarify: cleanRes?.portionClarify,
+      pendingFoodLog: clarifyLogWith,
+      scoutItems: cleanRes?.scoutItems || [],
+      photoUrl: row.photo_url || cleanRes?.photoUrl,
+      debugUrl: row.debug_url || cleanRes?.debugUrl,
+      agentResult: {
+        backendLogs: cleanRes?.backendLogs || '',
+        globalLiveLogs: cleanRes?.backendLogs || '',
+        scoutItems: cleanRes?.scoutItems || [],
+        activeStage: 'portion_clarify',
+      },
+    },
+  };
+}
+
+/** True when the server row carries a picker this thread should be showing. */
+export function hasClarifyItems(cleanRes: any): boolean {
+  const items = cleanRes?.portionClarify?.items;
+  return Array.isArray(items) && items.length > 0;
+}
+
 async function fetchAndPopulateR2Job(jobId: string) {
   try {
     const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
@@ -70,7 +124,16 @@ async function fetchAndPopulateR2Job(jobId: string) {
 
             let updatedMessages = existing?.messages;
             let assistantMsg: any = undefined;
-            if (existing?.messages && existing.messages.length > 0) {
+            // JOB_CARD_SURVIVES_REFRESH: an awaiting_user row hydrated over R2
+            // must keep its picker. This generic assistant builder never copied
+            // portionClarify/needsPortionClarify, so a job rebuilt on another
+            // device showed "Portion Choice Needed" with no portions.
+            const isClarifyRow = (backendJob.status || '') === 'awaiting_user' && hasClarifyItems(updatedResult);
+            if (isClarifyRow) {
+              const clarifyMessage = buildPortionClarifyMessage(backendJob, updatedResult);
+              const nonLive = (existing?.messages || []).filter((m: any) => !m.isLive && m.id !== clarifyMessage.id);
+              updatedMessages = [...nonLive, clarifyMessage];
+            } else if (existing?.messages && existing.messages.length > 0) {
               const nonLive = existing.messages.filter((m: any) => !m.isLive);
               const lastNonLive = nonLive[nonLive.length - 1];
               const isNewTurn = lastNonLive && lastNonLive.role === 'user';
@@ -104,7 +167,9 @@ async function fetchAndPopulateR2Job(jobId: string) {
               id: jobId,
               status: backendJob.status || 'succeeded',
               result: updatedResult,
-              messages: assistantMsg ? [assistantMsg] : undefined,
+              // Keep the clarify bubble when the row is awaiting_user; the
+              // generic assistant is only for the completed meal path.
+              messages: isClarifyRow ? updatedMessages : (assistantMsg ? [assistantMsg] : undefined),
               currentTurn: backendJob.current_turn,
             });
           }
@@ -137,35 +202,6 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
 
     if (!existing) {
       const cleanResObj = cleanRes || {};
-      let initialMessages: any[] = [];
-      if (row.status === 'awaiting_user' && cleanResObj) {
-        const clarifyMsg = cleanResObj.message || row.status_message || 'Confirm how much you ate';
-        const clarifyFoodLog = cleanResObj.pendingFoodLog || cleanResObj.data || (cleanResObj.mealBuild ? toPendingFoodLog(cleanResObj.mealBuild) : null);
-        const clarifyLogWith = clarifyFoodLog ? { ...clarifyFoodLog, portionClarify: cleanResObj.portionClarify } : undefined;
-        initialMessages = [{
-          id: `msg_assistant_clarify_${row.id}`,
-          role: 'assistant',
-          content: clarifyMsg,
-          timestamp: new Date().toISOString(),
-          isLive: false,
-          agentType: 'food',
-          pendingFoodLog: clarifyLogWith,
-          data: {
-            needsPortionClarify: true,
-            portionClarify: cleanResObj.portionClarify,
-            pendingFoodLog: clarifyLogWith,
-            scoutItems: cleanResObj.scoutItems || [],
-            photoUrl: row.photo_url || cleanResObj.photoUrl,
-            debugUrl: row.debug_url || cleanResObj.debugUrl,
-            agentResult: {
-              backendLogs: cleanResObj.backendLogs || '',
-              globalLiveLogs: cleanResObj.backendLogs || '',
-              scoutItems: cleanResObj.scoutItems || [],
-              activeStage: 'portion_clarify',
-            },
-          },
-        }];
-      }
       // Keep the server status here: this branch only runs for jobs this device
       // has never seen (fresh load / new device). Creating an R2-pointered row
       // as 'running' would put every old job into the poller queue; instead
@@ -178,7 +214,12 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
         progressPercent: row.progress_percent || 0,
         statusMessage: row.status_message || '',
         error: row.status === 'failed' ? { class: 'permanent', message: row.status_message || cleanRes?.message || 'Analysis failed on server' } : undefined,
-        messages: cleanRes?.messages || initialMessages,
+        // JOB_CARD_SURVIVES_REFRESH: a thin row (no clean_result) must not carry
+        // a payload-less clarify bubble that later hydration can never repair.
+        // Only build one when the server actually sent the picker.
+        messages: cleanRes?.messages || (row.status === 'awaiting_user' && hasClarifyItems(cleanResObj)
+          ? [buildPortionClarifyMessage(row, cleanResObj)]
+          : []),
         result: cleanRes,
         mealBuild: cleanRes?.mealBuild,
         photoUrl: photoUrl || row.photo_url || cleanRes?.photoUrl,
@@ -191,7 +232,9 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
         serverSubmittedAt: Date.now(),
       } as any);
 
-      if (cleanRes && cleanRes.is_r2) {
+      // A thin row still needs its payload: fetch the full result rather than
+      // waiting for the next full hydrate. Covers succeeded as well as R2 stubs.
+      if ((cleanRes && cleanRes.is_r2) || !cleanRes) {
         fetchAndPopulateR2Job(row.id);
       }
     } else {
@@ -237,33 +280,36 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
           hasImage: true
         };
       }
-      if (row.status === 'awaiting_user' && cleanRes && (!existing.messages || existing.messages.length === 0)) {
-        const clarifyMsg = cleanRes.message || row.status_message || 'Confirm how much you ate';
-        const clarifyFoodLog = cleanRes.pendingFoodLog || cleanRes.data || (cleanRes.mealBuild ? toPendingFoodLog(cleanRes.mealBuild) : null);
-        const clarifyLogWith = clarifyFoodLog ? { ...clarifyFoodLog, portionClarify: cleanRes.portionClarify } : undefined;
-        updatePayload.messages = [{
-          id: `msg_assistant_clarify_${row.id}`,
-          role: 'assistant',
-          content: clarifyMsg,
-          timestamp: new Date().toISOString(),
-          isLive: false,
-          agentType: 'food',
-          pendingFoodLog: clarifyLogWith,
-          data: {
-            needsPortionClarify: true,
-            portionClarify: cleanRes.portionClarify,
-            pendingFoodLog: clarifyLogWith,
-            scoutItems: cleanRes.scoutItems || [],
-            photoUrl: row.photo_url || cleanRes.photoUrl,
-            debugUrl: row.debug_url || cleanRes.debugUrl,
-            agentResult: {
-              backendLogs: cleanRes.backendLogs || '',
-              globalLiveLogs: cleanRes.backendLogs || '',
-              scoutItems: cleanRes.scoutItems || [],
-              activeStage: 'portion_clarify',
+      // JOB_CARD_SURVIVES_REFRESH: refresh the clarify bubble whenever the server
+      // row carries a picker — not only when this device has no messages yet.
+      // The old `!existing.messages || length === 0` guard is exactly why a
+      // payload-less message created from a thin row was never repaired: the
+      // later full row had items but the branch never ran.
+      if (row.status === 'awaiting_user' && cleanRes && hasClarifyItems(cleanRes) && !cleanRes.is_r2) {
+        const clarifyMessage = buildPortionClarifyMessage(row, cleanRes);
+        const nonLive = (existing.messages || []).filter((m: any) => !m.isLive);
+        const existingClarifyIdx = nonLive.findIndex((m: any) =>
+          m.id === clarifyMessage.id ||
+          !!m.data?.portionClarify ||
+          !!m.pendingFoodLog?.portionClarify
+        );
+        if (existingClarifyIdx >= 0) {
+          // Replace in place: content + payload from the authoritative row, so
+          // the user's place in the thread and the picker both stay.
+          nonLive[existingClarifyIdx] = {
+            ...nonLive[existingClarifyIdx],
+            ...clarifyMessage,
+            id: nonLive[existingClarifyIdx].id,
+            timestamp: nonLive[existingClarifyIdx].timestamp || clarifyMessage.timestamp,
+            data: {
+              ...(nonLive[existingClarifyIdx].data || {}),
+              ...clarifyMessage.data,
             },
-          },
-        }];
+          };
+          updatePayload.messages = nonLive;
+        } else {
+          updatePayload.messages = [...nonLive, clarifyMessage];
+        }
       }
       if (!holdTerminalStatus && (row.status === 'succeeded' || row.status === 'awaiting_user' || row.status === 'failed') && existing.inFlightTurnAt) {
         const incomingKey = mealSnapshotKey(cleanRes);
@@ -403,7 +449,7 @@ export function initSupabaseJobSync(userId?: string): () => void {
     }
     
     const now = Date.now();
-    let hasActiveJob = false;
+    const activeJobIds: string[] = [];
     
     JobStore.getAllJobs().forEach((j: any) => {
       // Exclude front_desk jobs from triggering cloud hydration polling
@@ -420,13 +466,21 @@ export function initSupabaseJobSync(userId?: string): () => void {
         if (now - startedAt > 10 * 60 * 1000) {
           JobStore.apply({ type: 'AnalyzeFailed', id: j.id, error: 'timeout' });
         } else {
-          hasActiveJob = true;
+          activeJobIds.push(j.id);
         }
       }
     });
 
+    const hasActiveJob = activeJobIds.length > 0;
     if (hasActiveJob) {
+      // The light list poll keeps the cheap status/progress catch-up (the
+      // realtime channel can silently drop). It must NOT be the thing that
+      // rebuilds the card, though: a `full=false` row has no clean_result, so
+      // the old hydrate created in-flight jobs with no meal, no photo, and a
+      // payload-less portion picker — and `isJobBlank` then deleted them on the
+      // next reload. Status-only here, payload for the live job by id.
       hydrateUserJobs(userId, false).catch(() => {});
+      for (const id of activeJobIds) fetchAndPopulateR2Job(id);
     }
   }, 8000);
 
