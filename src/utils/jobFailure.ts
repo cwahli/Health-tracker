@@ -1,7 +1,25 @@
+/**
+ * Bare internal codes that a writer can store in `error` and that are NOT a
+ * reason a human can read. `BackendJobSync`'s stuck-job watchdog stores exactly
+ * `'timeout'`; rendering it verbatim put `⚠️ timeout` on the card (found in a
+ * live DOM check 2026-12-04, after the unit sensors passed — they only proved
+ * the card had a body, not that the body was human).
+ */
+const BARE_ERROR_TOKENS = ['timeout', 'timed_out', 'aborted', 'cancelled', 'canceled', 'unknown', 'error'];
+
+function isBareErrorToken(s: string): boolean {
+  return BARE_ERROR_TOKENS.includes(s.trim().toLowerCase());
+}
+
 /** Turn worker/Gemini abort strings into a line a human can act on. */
 export function humanizeJobFailure(raw: string | null | undefined, modelHint?: string | null): string {
   const s = String(raw || '').trim();
   const model = modelHint || (s.match(/gemini-[a-z0-9.-]+/i) || [])[0] || 'this model';
+
+  if (isBareErrorToken(s)) {
+    if (/abort|cancel/i.test(s)) return 'The analysis was stopped before it finished. Please retry.';
+    return 'The analysis hit a server timeout before it finished. Please retry — if it keeps happening, switch model.';
+  }
 
   if (/429|RESOURCE_EXHAUSTED|quota exceeded|quota cooldown/i.test(s)) {
     return `Gemini free-tier quota on ${model} (15 requests/min). Wait the retry-after, or switch to Gemini 3.1 Flash Lite (separate bucket). Not a bad photo.`;
@@ -48,8 +66,13 @@ const STATUS_PLACEHOLDERS = ['Analyzing on server...', 'Analyzing your meal...',
  */
 export function jobFailureReason(job: any, lastMessageContent?: string | null): string {
   const err = job?.error;
-  const errText =
+  const errRaw =
     typeof err === 'string' ? err : (typeof err?.message === 'string' ? err.message : '');
+  // A bare code ('timeout') is a fallback, never a headline: if the server also
+  // stored a human sentence, that one wins. Live DOM check found the token
+  // rendered as the reason even though a readable status was present.
+  const errText = isBareErrorToken(errRaw) ? '' : errRaw;
+  const bareToken = isBareErrorToken(errRaw) ? errRaw : '';
   const statusText = typeof job?.statusMessage === 'string' ? job.statusMessage : '';
   const usableStatus = STATUS_PLACEHOLDERS.includes(statusText.trim()) ? '' : statusText;
   const resultText =
@@ -62,7 +85,7 @@ export function jobFailureReason(job: any, lastMessageContent?: string | null): 
     (typeof (job as any)?.clean_result?.message === 'string' && (job as any).clean_result.message) ||
     '';
   const bubbleText = typeof lastMessageContent === 'string' ? lastMessageContent : '';
-  const raw = errText || usableStatus || resultText || cleanText || bubbleText;
+  const raw = errText || usableStatus || resultText || cleanText || bareToken || bubbleText;
   const humanized = humanizeJobFailure(raw).trim();
   // Return '' when the only thing available is the generic sentence. Inventing
   // new English copy here would need four i18n packs; callers show their own
