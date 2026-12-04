@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { JobStore } from '../JobStore';
-import { previewStatus, previewStatusLabel } from '../jobPreview';
+import { previewStatus, previewStatusLabel, hasCompletedMealResult, shouldKeepLiveCard } from '../jobPreview';
 import { mergeFoodEditMessages } from '../mergeFoodEditMessages';
 import { scheduleCoalescedJobUpsert, upsertJobToSupabase } from '../BackendJobSync';
 
@@ -359,6 +359,33 @@ describe('JobSession contract (STALE_TURN)', () => {
     expect(stored.mode).toBe('evaluation');
     expect(stored.comparison?.groups?.length).toBe(1);
     expect(stored.comparison?.recommendedOption).toBe('A');
+  });
+
+  it('LIVE_CARD_UNTIL_PAYLOAD: a terminal status with only an R2 pointer keeps the live card', () => {
+    const live = { role: 'assistant', isLive: true };
+    const stubJob: any = {
+      status: 'succeeded',
+      result: { is_r2: true, r2_url: 'https://r2/job.json', message: 'Analysis complete.' },
+    };
+    // The R2 pointer is not a renderable meal yet — the live card must stay.
+    expect(hasCompletedMealResult(stubJob)).toBe(false);
+    expect(shouldKeepLiveCard(stubJob, live, { isFoodThread: true })).toBe(true);
+    // A nested pointer is just as unfinished.
+    expect(hasCompletedMealResult({ result: { clean_result: { is_r2: true } } })).toBe(false);
+    // A terminal status with no result at all is also not done.
+    expect(shouldKeepLiveCard({ status: 'succeeded' }, live, { isFoodThread: true })).toBe(true);
+  });
+
+  it('LIVE_CARD_UNTIL_PAYLOAD: the real meal payload releases the live card', () => {
+    const live = { role: 'assistant', isLive: true };
+    const done: any = { status: 'succeeded', result: next };
+    expect(hasCompletedMealResult(done)).toBe(true);
+    expect(shouldKeepLiveCard(done, live, { isFoodThread: true })).toBe(false);
+    // Running jobs use the live branch directly; this guard is for terminal echoes.
+    expect(shouldKeepLiveCard({ status: 'running', result: {} }, live, { isFoodThread: true })).toBe(false);
+    // Non-food threads and already-final messages are never held on the live card.
+    expect(shouldKeepLiveCard({ status: 'succeeded', result: { is_r2: true } }, live, { isFoodThread: false })).toBe(false);
+    expect(shouldKeepLiveCard({ status: 'succeeded', result: { is_r2: true } }, { role: 'assistant' }, { isFoodThread: true })).toBe(false);
   });
 
   it('watchdog release preserves the turn (self-heal handoff)', () => {

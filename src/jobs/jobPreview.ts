@@ -1,4 +1,5 @@
 import { AgentJob, JobStatus } from './types';
+import { isValidFoodLog } from '../utils/logChatOffline';
 
 export function isTurnInFlight(
   job: Pick<AgentJob, 'status' | 'inFlightTurnAt' | 'finishedAt'> & { currentTurn?: number }
@@ -20,6 +21,63 @@ export function previewStatus(job: AgentJob): AgentJob['status'] {
     return 'running';
   }
   return job.status;
+}
+
+/**
+ * True when a food job already carries the payload its card needs to render.
+ *
+ * A terminal status can reach the client before that payload: the server row is
+ * still an R2 pointer, or a realtime echo lands first. Treating that status as
+ * "done" swaps the live analysis card for an empty completed card, so the run
+ * looks dead until the payload catches up. Callers keep the live card while
+ * this is false.
+ */
+export function hasCompletedMealResult(
+  job: Pick<AgentJob, 'result'> & { mealBuild?: any }
+): boolean {
+  const result: any = job.result || {};
+  const clean: any = result.clean_result || {};
+  // An R2 pointer is a promise, not a result — even when it carries inline hints.
+  if (result.is_r2 || clean.is_r2) return false;
+  // Mirror the renderer's own meal resolution: a payload only counts when the
+  // card can actually draw it (same validator as resolvePendingFoodLog).
+  const hasMeal = (r: any) =>
+    isValidFoodLog(r?.pendingFoodLog) ||
+    isValidFoodLog(r?.data) ||
+    isValidFoodLog(r?.foodData) ||
+    isValidFoodLog(r?.mealBuild) ||
+    isValidFoodLog(r) ||
+    (Array.isArray(r?.scoutItems) && r.scoutItems.length > 0);
+  const hasCompare = (r: any) => !!(
+    r?.comparison ||
+    (Array.isArray(r?.groups) && r.groups.length > 0)
+  );
+  return (
+    hasMeal(result) ||
+    hasMeal(clean) ||
+    hasMeal(job.mealBuild) ||
+    hasCompare(result) ||
+    hasCompare(clean)
+  );
+}
+
+/**
+ * Keep the live analysis card when a terminal status has landed but the turn's
+ * own payload has not. The last message is still the persisted live assistant
+ * in that window; once the payload arrives the writers replace it with the
+ * final message, so this returns false on the next rebuild.
+ */
+export function shouldKeepLiveCard(
+  job: Pick<AgentJob, 'status' | 'result'> & { mealBuild?: any },
+  lastMessage: { isLive?: boolean; role?: string } | undefined,
+  opts?: { isFoodThread?: boolean }
+): boolean {
+  if (!lastMessage?.isLive) return false;
+  if (opts?.isFoodThread === false) return false;
+  // Only succeeded: awaiting_user is a deliberate stop that renders the portion
+  // clarification bubble, and holding the live card there would hide it.
+  if (job.status !== 'succeeded') return false;
+  return !hasCompletedMealResult(job);
 }
 
 export function isEditJob(job: Pick<AgentJob, 'mode' | 'inputSnapshot' | 'messages'>): boolean {
