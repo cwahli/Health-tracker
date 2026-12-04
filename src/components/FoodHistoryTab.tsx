@@ -30,6 +30,7 @@ import { MealPortionController } from './chat-cards/MealPortionController';
 import { scaleMealPortion, scaleSingleDishPortion } from '../utils/portionUtils';
 import { PhysicalFormBadge } from './PhysicalFormBadge';
 import { JobStore, isJobBlank } from '../jobs/JobStore';
+import { hasCompletedMealResult } from '../jobs/jobPreview';
 import { toPendingFoodLog } from '../mealBuild/adapters';
 import TaskPlaceholderCard from './TaskPlaceholderCard';
 import { CroppedFoodImage, isValidBoundingBox, getFoodImageUrl, resolveHistoricalImgSrc } from './chat-cards/FoodCard';
@@ -591,7 +592,10 @@ export default function FoodHistoryTab({
 
         if (!hasText && !hasImages && !hasServerResult && !isActiveServerJob && !hasMeaningfulMessages) return false;
 
-        if (job.status !== 'succeeded') return true;
+        // A succeeded row without its meal payload (R2 pointer still hydrating)
+        // is not a finished card yet. Keep it visible: the soft-match filter
+        // below would hide it and the analysis would look like it vanished.
+        if (job.status !== 'succeeded' || !hasCompletedMealResult(job)) return true;
         let pendingFoodLog =
           job.result?.clean_result?.pendingFoodLog ||
           job.result?.pendingFoodLog ||

@@ -47,6 +47,7 @@ import { pruneLocalStorageToFreeSpace, safeIdbSet } from '../utils/storageUtils'
 import { resolveFoodImage } from '../utils/imageResolver';
 import { removeBracketItem, parseBracketItems, extractAutocompleteQuery, stripSearchResidue, extractChatPortion } from '../utils/bracketPortionParser';
 import { JobStore } from '../jobs/JobStore';
+import { shouldKeepLiveCard } from '../jobs/jobPreview';
 import { mergeFoodEditMessages, shouldMergeFoodEditTurn } from '../jobs/mergeFoodEditMessages';
 import { executeFoodAgent } from '../jobs/FoodAgentExecutor';
 import { downloadJobDebugReport } from '../utils/logChatDebugDownload';
@@ -1201,7 +1202,34 @@ ${logsText}`);
           } as ChatMessage);
         }
         const lastMsg = dedupedBaseMsgs[dedupedBaseMsgs.length - 1];
-        if (job.status === 'awaiting_user' && !clarifyAnswered) {
+        const isFoodThread = type === 'food' || job.kind === 'food_log' || job.kind === 'food_compare' || (job as any).kind === 'food';
+        // A terminal status can land before its payload (R2 pointer hydration or
+        // a realtime echo). Keep the live analysis card until the meal payload
+        // exists; swapping now renders an empty "completed" card and the run
+        // looks dead until the payload catches up.
+        const liveCardAwaitingPayload = shouldKeepLiveCard(job, lastMsg, { isFoodThread });
+        const buildLiveMsg = (): ChatMessage => ({
+          id: `msg_live_${activeJobId}`,
+          role: 'assistant',
+          content: job.statusMessage || (type === 'medical' ? (t.analyzingMedicalBackground || 'Analyzing medical data in the background...') : (t.analyzingMealBackground || 'Analyzing your meal in the background...')),
+          timestamp: job.updatedAt || new Date().toISOString(),
+          isLive: true,
+          agentType: type as any,
+          data: {
+            userSelectedMode: (job.inputSnapshot as any)?.mode || 'review',
+            hasImage: (job.inputSnapshot as any)?.hasImage || false,
+            agentResult: {
+              scoutScratchpad: job.liveThoughts?.scout || job.statusMessage || '',
+              dietScratchpad: job.liveThoughts?.diet || job.liveThoughts?.dietitian || '',
+              backendLogs: job.liveThoughts?.backendLogs || '',
+              globalLiveLogs: job.liveThoughts?.globalLiveLogs || '',
+              dbSearchLog: job.liveThoughts?.dbSearchLog || ''
+            }
+          }
+        });
+        if (liveCardAwaitingPayload) {
+          setMessages([...dedupedBaseMsgs.filter((m: any) => !m.isLive), buildLiveMsg()], false);
+        } else if (job.status === 'awaiting_user' && !clarifyAnswered) {
           const rawResult = job.result?.clean_result || job.result || (job as any).clean_result || {};
           const portionClarify =
             rawResult.portionClarify ||
@@ -1269,26 +1297,7 @@ ${logsText}`);
           }
           setMessages(dedupedBaseMsgs, false);
         } else if ((job.status === 'queued' || job.status === 'running' || (typeof job.inFlightTurnAt === 'number' && (!job.finishedAt || new Date(job.finishedAt).getTime() < job.inFlightTurnAt))) && lastMsg?.role === 'user') {
-          const liveMsg: ChatMessage = {
-            id: `msg_live_${activeJobId}`,
-            role: 'assistant',
-            content: job.statusMessage || (type === 'medical' ? (t.analyzingMedicalBackground || 'Analyzing medical data in the background...') : (t.analyzingMealBackground || 'Analyzing your meal in the background...')),
-            timestamp: job.updatedAt || new Date().toISOString(),
-            isLive: true,
-            agentType: type as any,
-            data: {
-              userSelectedMode: (job.inputSnapshot as any)?.mode || 'review',
-              hasImage: (job.inputSnapshot as any)?.hasImage || false,
-              agentResult: {
-                scoutScratchpad: job.liveThoughts?.scout || job.statusMessage || '',
-                dietScratchpad: job.liveThoughts?.diet || job.liveThoughts?.dietitian || '',
-                backendLogs: job.liveThoughts?.backendLogs || '',
-                globalLiveLogs: job.liveThoughts?.globalLiveLogs || '',
-                dbSearchLog: job.liveThoughts?.dbSearchLog || ''
-              }
-            }
-          };
-          setMessages([...dedupedBaseMsgs, liveMsg], false);
+          setMessages([...dedupedBaseMsgs, buildLiveMsg()], false);
         } else if (job.status === 'succeeded' && (lastMsg?.role === 'user' || lastMsg?.isLive)) {
           const raw = job.result?.raw || (job.result as any)?.clean_result || job.result || {};
           const latestFoodLog = resolvePendingFoodLog(job);

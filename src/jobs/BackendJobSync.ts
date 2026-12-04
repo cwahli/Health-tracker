@@ -166,6 +166,10 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
           },
         }];
       }
+      // Keep the server status here: this branch only runs for jobs this device
+      // has never seen (fresh load / new device). Creating an R2-pointered row
+      // as 'running' would put every old job into the poller queue; instead
+      // fetchAndPopulateR2Job below hydrates the payload onto the finished row.
       JobStore.createJob({
         id: row.id,
         kind: row.kind || 'food_log',
@@ -203,8 +207,13 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
       const isEditInFlight =
         (existing.status === 'queued' || existing.status === 'running' || existing.status === 'processing' || existing.clientSubmitPending) &&
         (row.status === 'queued' || row.status === 'running');
+      // An R2-pointered terminal row is not finished yet: the payload is still
+      // being fetched. Keep the current status so the live card/preview stay up
+      // until fetchAndPopulateR2Job applies the real result.
+      const holdTerminalStatus =
+        !!cleanRes?.is_r2 && (row.status === 'succeeded' || row.status === 'awaiting_user');
       const updatePayload: any = {
-        status: row.status,
+        status: holdTerminalStatus ? existing.status : row.status,
         progressPercent: row.progress_percent,
         statusMessage: row.status_message || (isEditInFlight ? 'Updating meal...' : undefined),
         serverSubmittedAt: existing.serverSubmittedAt || Date.now(),
@@ -256,7 +265,7 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
           },
         }];
       }
-      if ((row.status === 'succeeded' || row.status === 'awaiting_user' || row.status === 'failed') && existing.inFlightTurnAt) {
+      if (!holdTerminalStatus && (row.status === 'succeeded' || row.status === 'awaiting_user' || row.status === 'failed') && existing.inFlightTurnAt) {
         const incomingKey = mealSnapshotKey(cleanRes);
         const existingKey = mealSnapshotKey(existing.result);
         if (row.status === 'failed' || (incomingKey && incomingKey !== existingKey)) {
@@ -520,12 +529,18 @@ export function initSupabaseJobSync(userId?: string): () => void {
             return;
           }
 
+          // The R2 unwrap above can fail (backend slow/offline). A terminal row
+          // whose payload is still an R2 pointer must not finalize the turn:
+          // keep the current status until fetchAndPopulateR2Job delivers the
+          // real result, or the live card collapses into an empty completed card.
+          const holdTerminalStatus =
+            !!cleanRes?.is_r2 && (row.status === 'succeeded' || row.status === 'awaiting_user');
           const updatedFields: any = {
-            status: row.status,
+            status: holdTerminalStatus ? (existingJob?.status || 'running') : row.status,
             progressPercent: row.progress_percent,
             statusMessage: row.status_message || (existingJob?.inFlightTurnAt && (row.status === 'queued' || row.status === 'running') ? 'Updating meal...' : undefined),
           };
-          if ((row.status === 'succeeded' || row.status === 'awaiting_user' || row.status === 'failed') && existingJob?.inFlightTurnAt) {
+          if (!holdTerminalStatus && (row.status === 'succeeded' || row.status === 'awaiting_user' || row.status === 'failed') && existingJob?.inFlightTurnAt) {
             const incomingKey = mealSnapshotKey(cleanRes);
             const existingKey = mealSnapshotKey(existingJob.result);
             if (row.status === 'failed' || (incomingKey && incomingKey !== existingKey)) {

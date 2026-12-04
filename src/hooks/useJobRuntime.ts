@@ -444,13 +444,25 @@ export function useJobRuntime(options: UseJobRuntimeOptions): UseJobRuntimeRetur
                 let statusMsg = serverJob.status_message || 'Analyzing on server...';
 
                 // F-9.5: poller writes status via apply. Do not send currentTurn.
-                JobStore.apply({
-                  type: 'PollerPayload',
-                  id: job.id,
-                  status: serverJob.status,
-                  statusMessage: statusMsg,
-                  progressPercent: progressVal,
-                });
+                // A status-only heartbeat must never carry a terminal status:
+                // JobStore treats it as the end of the turn (clears
+                // inFlightTurnAt / sets finishedAt), so the chat swaps the live
+                // card for an empty completed card while the R2 payload is still
+                // being fetched. Each terminal status below is applied together
+                // with its result + final message instead.
+                const terminalHandledBelow =
+                  serverJob.status === 'awaiting_user' ||
+                  serverJob.status === 'succeeded' ||
+                  serverJob.status === 'failed';
+                if (!terminalHandledBelow) {
+                  JobStore.apply({
+                    type: 'PollerPayload',
+                    id: job.id,
+                    status: serverJob.status,
+                    statusMessage: statusMsg,
+                    progressPercent: progressVal,
+                  });
+                }
 
                 if (serverJob.status === 'awaiting_user' || serverJob.status === 'succeeded' || serverJob.status === 'failed') {
                   if (serverJob.clean_result === undefined || (serverJob.clean_result && (serverJob.clean_result as any).is_r2)) {
@@ -493,6 +505,25 @@ export function useJobRuntime(options: UseJobRuntimeOptions): UseJobRuntimeRetur
                         } catch (directErr) {
                            console.warn('[JobQueueRunner] Failed to fetch clean_result directly from R2 URL:', directErr);
                         }
+                     }
+                  }
+
+                  // A succeeded food result that is still absent is not finished
+                  // either. Applying the empty terminal here replaces the live
+                  // card with an empty completed card (the "analysis vanished"
+                  // symptom), so retry/poll again (max 5 attempts). No stub to
+                  // preserve: after the cap we fall through with no fabricated
+                  // 0 kcal meal.
+                  const isFoodKind =
+                     job.kind === 'food_log' || job.kind === 'food_compare';
+                  if (serverJob.status === 'succeeded' && isFoodKind && !serverJob.clean_result) {
+                     r2RetryCount++;
+                     if (r2RetryCount > 5) {
+                        console.warn(`[JobQueueRunner] Job ${job.id} is succeeded with no result after 5 retries. Falling through without a meal payload.`);
+                     } else {
+                        console.warn(`[JobQueueRunner] Job ${job.id} is succeeded but its result is not written yet. Retrying (${r2RetryCount}/5)...`);
+                        await new Promise(r => setTimeout(r, 2000));
+                        continue;
                      }
                   }
 
