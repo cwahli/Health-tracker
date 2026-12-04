@@ -1,13 +1,32 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { JobStore } from '../JobStore';
+import { JobStore, isJobBlank } from '../JobStore';
 import { previewStatus, previewStatusLabel, hasCompletedMealResult, shouldKeepLiveCard } from '../jobPreview';
 import { mergeFoodEditMessages } from '../mergeFoodEditMessages';
-import { scheduleCoalescedJobUpsert, upsertJobToSupabase } from '../BackendJobSync';
+import { buildPortionClarifyMessage, hasClarifyItems, scheduleCoalescedJobUpsert, upsertJobToSupabase } from '../BackendJobSync';
+import { dedupeConsecutiveAssistantMessages, hasPortionClarifyPayload } from '../../utils/chatMessageDedupe';
+import { jobFailureReason } from '../../utils/jobFailure';
 
 vi.mock('../BackendJobSync', () => ({
   deleteJobFromBackend: vi.fn(async () => {}),
   scheduleCoalescedJobUpsert: vi.fn(),
   upsertJobToSupabase: vi.fn(async () => {}),
+  buildPortionClarifyMessage: vi.fn((row: any, cleanRes: any) => ({
+    id: `msg_assistant_clarify_${row.id}`,
+    role: 'assistant',
+    content: cleanRes?.message || row.status_message || 'Confirm how much you ate',
+    pendingFoodLog: cleanRes?.pendingFoodLog
+      ? { ...cleanRes.pendingFoodLog, portionClarify: cleanRes.portionClarify }
+      : undefined,
+    data: {
+      needsPortionClarify: true,
+      portionClarify: cleanRes?.portionClarify,
+      pendingFoodLog: cleanRes?.pendingFoodLog
+        ? { ...cleanRes.pendingFoodLog, portionClarify: cleanRes.portionClarify }
+        : undefined,
+      scoutItems: cleanRes?.scoutItems || [],
+    },
+  })),
+  hasClarifyItems: vi.fn((cleanRes: any) => Array.isArray(cleanRes?.portionClarify?.items) && cleanRes.portionClarify.items.length > 0),
 }));
 
 vi.mock('idb-keyval', () => {
@@ -386,6 +405,90 @@ describe('JobSession contract (STALE_TURN)', () => {
     // Non-food threads and already-final messages are never held on the live card.
     expect(shouldKeepLiveCard({ status: 'succeeded', result: { is_r2: true } }, live, { isFoodThread: false })).toBe(false);
     expect(shouldKeepLiveCard({ status: 'succeeded', result: { is_r2: true } }, { role: 'assistant' }, { isFoodThread: true })).toBe(false);
+  });
+
+  // ── JOB_CARD_SURVIVES_REFRESH ────────────────────────────────────────────────
+  // The three user-visible symptoms share one class: a client-side hydrate/echo
+ // that carries less than the server row, and a filter that deletes what it
+  // cannot see. Each assertion below failed before this change.
+
+  it('CLARIFY_PAYLOAD_SURVIVES_HYDRATION: one builder keeps the picker items', () => {
+    const row = { id: 'job_clar1', status_message: 'Waiting for portion choice', photo_url: 'https://r2/photo.jpg' };
+    const cleanRes = {
+      message: 'How much of the bagel did you eat?',
+      portionClarify: { promptMessage: 'How much?', items: [{ scoutIndex: 0, name: 'Bagel', options: [{ id: 'a', label: '1', weightGrams: 60 }] }] },
+      pendingFoodLog: { name: 'Bagel', nutrients: { calories: 240 } },
+      scoutItems: [{ name: 'Bagel' }],
+    };
+    expect(hasClarifyItems(cleanRes)).toBe(true);
+    const msg = buildPortionClarifyMessage(row, cleanRes);
+    expect(msg.data.portionClarify.items).toHaveLength(1);
+    expect(msg.data.needsPortionClarify).toBe(true);
+    expect(msg.pendingFoodLog.portionClarify.items).toHaveLength(1);
+    expect(hasPortionClarifyPayload(msg)).toBe(true);
+    // A thin row (no clean_result) carries no picker and must not pretend to.
+    expect(hasClarifyItems({} as any)).toBe(false);
+    expect(hasClarifyItems({ portionClarify: { items: [] } })).toBe(false);
+  });
+
+  it('CLARIFY_PAYLOAD_SURVIVES_HYDRATION: a richer bubble is not erased by a payload-less merge', () => {
+    const rich = {
+      id: 'msg_assistant_clarify_job_x',
+      role: 'assistant',
+      content: 'How much of the bagel did you eat?',
+      data: { needsPortionClarify: true, portionClarify: { promptMessage: 'How much?', items: [{ scoutIndex: 0, name: 'Bagel', options: [] }] } },
+      pendingFoodLog: { name: 'Bagel', portionClarify: { items: [{ scoutIndex: 0 }] } },
+    };
+    const thin = {
+      id: 'msg_assistant_job_x',
+      role: 'assistant',
+      content: 'Waiting for portion choice',
+      data: { needsPortionClarify: true, portionClarify: undefined, pendingFoodLog: undefined },
+    };
+    const merged: any[] = dedupeConsecutiveAssistantMessages([rich, thin] as any[], { enabled: true });
+    expect(merged).toHaveLength(1);
+    expect(hasPortionClarifyPayload(merged[0])).toBe(true);
+    expect(merged[0].data.portionClarify.items).toHaveLength(1);
+    // Newest text still wins — only the payload is protected.
+    expect(merged[0].content).toBe('Waiting for portion choice');
+  });
+
+  it('JOB_CARD_SURVIVES_REFRESH: a submitted task is not blank before its payload lands', () => {
+    // Thin hydrate row (the 8s fallback poll used to send full=false): no
+    // result, no text, no photo. processJobRows stamps serverSubmittedAt, so it
+    // survives until the full row repairs it.
+    const thin: any = { id: 'job_1795_abc', status: 'succeeded', messages: [], serverSubmittedAt: Date.now() };
+    expect(isJobBlank(thin)).toBe(false);
+    // A row hydrated with requestId alone is equally proven.
+    expect(isJobBlank({ ...thin, serverSubmittedAt: undefined, requestId: 'req_1' })).toBe(false);
+    // A truly empty succeeded phantom (no submission evidence) is still dropped,
+    // so History keeps purging real phantoms.
+    expect(isJobBlank({ id: 'ghost', status: 'succeeded' })).toBe(true);
+    expect(isJobBlank({ id: 'job_1795_abc', status: 'succeeded' })).toBe(true);
+    expect(isJobBlank({ id: 'local_1', status: 'succeeded', messages: [] })).toBe(true);
+    // Actively processing is never blank, whatever the payload.
+    expect(isJobBlank({ id: 'job_run', status: 'running' })).toBe(false);
+    expect(isJobBlank({ id: 'job_wait', status: 'awaiting_user' })).toBe(false);
+  });
+
+  it('FAILED_CARD_SHOWS_REASON: a string `error` and a thin failure both keep their reason', () => {
+    // BackendJobSync's stuck-job watchdog writes the bare string 'timeout'.
+    const watchdog: any = { status: 'failed', error: 'timeout', statusMessage: '' };
+    expect(isJobBlank(watchdog)).toBe(false);
+    expect(jobFailureReason(watchdog)).toMatch(/timeout/i);
+    // Object error keeps the humanized wording.
+    const stalled: any = {
+      status: 'failed',
+      error: { class: 'permanent', message: 'Stream stalled: Vision Scout (gemini-3.1-flash-lite) produced no tokens for 90s' },
+    };
+    expect(jobFailureReason(stalled)).toMatch(/Vision Scout went silent/i);
+    // A thin row whose only text is the server status message still reads.
+    const thinFail: any = { status: 'failed', statusMessage: 'Analysis timed out on server (>3 min). Tap Retry to try again.' };
+    expect(jobFailureReason(thinFail)).toMatch(/timed out/i);
+    // The old code produced a title with this exact body: never again.
+    expect(jobFailureReason({ status: 'failed' })).toBe('');
+    // A status placeholder is not a reason either.
+    expect(jobFailureReason({ status: 'failed', statusMessage: 'Analyzing on server...' })).toBe('');
   });
 
   it('watchdog release preserves the turn (self-heal handoff)', () => {

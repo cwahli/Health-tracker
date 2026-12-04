@@ -14,12 +14,29 @@ export function dedupeConsecutiveAssistantMessages<T extends { role?: string; da
     const curr = messages[i];
     const prev = out[out.length - 1];
     if (prev && prev.role === 'assistant' && curr.role === 'assistant') {
+      // JOB_CARD_SURVIVES_REFRESH: `...curr` used to win every field, so a
+      // payload-less bubble (thin hydrate, status echo) erased an existing
+      // portionClarify / pendingFoodLog and the picker vanished. Keep the
+      // richer payload; text still follows the newest bubble.
+      const prevAny: any = prev;
+      const currAny: any = curr;
+      const prevLog = prevAny.pendingFoodLog || (prev.data as any)?.pendingFoodLog;
+      const currLog = currAny.pendingFoodLog || (curr.data as any)?.pendingFoodLog;
+      const prevClarify = (prev.data as any)?.portionClarify || prevAny.portionClarify || prevLog?.portionClarify;
+      const currClarify = (curr.data as any)?.portionClarify || currAny.portionClarify || currLog?.portionClarify;
+      const hasItems = (c: any) => Array.isArray(c?.items) && c.items.length > 0;
+      const keptLog = isNonEmptyLog(currLog) && !isNonEmptyLog(prevLog) ? currLog : (prevLog ?? currLog);
+      const keptClarify = hasItems(prevClarify) || !hasItems(currClarify) ? (prevClarify ?? currClarify) : currClarify;
       out[out.length - 1] = {
         ...prev,
         ...curr,
+        ...(keptLog ? { pendingFoodLog: keptLog } : {}),
+        ...(keptClarify ? { portionClarify: keptClarify } : {}),
         data: {
           ...(prev.data || {}),
           ...(curr.data || {}),
+          ...(keptLog ? { pendingFoodLog: keptLog } : {}),
+          ...(keptClarify ? { portionClarify: keptClarify } : {}),
           agentResult: {
             ...(prev.data?.agentResult || {}),
             ...(curr.data?.agentResult || {})
@@ -35,6 +52,18 @@ export function dedupeConsecutiveAssistantMessages<T extends { role?: string; da
 
 export function hasPortionClarifyPayload(m: any): boolean {
   return Boolean(m?.data?.portionClarify || m?.portionClarify || m?.pendingFoodLog?.portionClarify);
+}
+
+/** A meal ledger that can actually draw a card — not an empty {} placeholder. */
+function isNonEmptyLog(log: any): boolean {
+  if (!log || typeof log !== 'object') return false;
+  return Boolean(
+    log.name ||
+    log.title ||
+    (Array.isArray(log.itemsBreakdown) && log.itemsBreakdown.length > 0) ||
+    (Array.isArray(log.items) && log.items.length > 0) ||
+    (log.nutrients && Object.keys(log.nutrients).length > 0)
+  );
 }
 
 export function isPortionClarifyAnswered(m: any): boolean {

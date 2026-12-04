@@ -59,7 +59,7 @@ import {
   safeJSONStringify,
 } from '../utils/logChatOffline';
 export { safeJSONStringify };
-import { humanizeJobFailure } from '../utils/jobFailure';
+import { humanizeJobFailure, jobFailureReason } from '../utils/jobFailure';
 import { pullAuthHeaders } from '../utils/syncUtils';
 import { ImageStore } from '../jobs/ImageStore';
 import { reserveCredits } from '../jobs/credits';
@@ -1579,10 +1579,16 @@ ${logsText}`);
           setMessages([welcome, userMsg, assistantClarifyMsg], false);
           }
         } else if (job.status === 'failed') {
+          // L7 (FAILED_CARD_SHOWS_REASON): the card must not open to a title with
+          // no reason. jobFailureReason reads every real shape (`error` as a bare
+          // string like 'timeout', statusMessage, result.message, the error
+          // bubble); when nothing was stored it returns '' and we render the
+          // title alone instead of "Analysis failed" printed twice.
+          const failureDetail = jobFailureReason(job);
           const assistantMsg: ChatMessage = {
             id: `msg_assistant_${activeJobId}`,
             role: 'assistant',
-            content: `⚠️ **${t.analysisFailed || 'Analysis failed'}**\n\n${humanizeJobFailure(job.error?.message)}`,
+            content: `⚠️ **${t.analysisFailed || 'Analysis failed'}**${failureDetail ? `\n\n${failureDetail}` : ''}`,
             timestamp: job.updatedAt || new Date().toISOString(),
             isError: true
           };
