@@ -259,10 +259,16 @@ class JobStoreImpl {
         localStorage.setItem('jobstore_jobs', json);
         return;
       } catch (quotaError) {
-        // Separate active vs completed jobs
-        const activeJobs = allJobs.filter(j => j.status === 'queued' || j.status === 'running' || j.status === 'draft');
+        // Separate active vs completed jobs.
+        // QUOTA_KEEPS_PICKER: `awaiting_user` is NOT terminal — the portion
+        // picker and the meal payload are still live on it. Leaving it out of
+        // both buckets meant a quota-hitting write deleted it from memory and
+        // from localStorage mid-task, so the card vanished with no portions.
+        // Anything not terminal is active.
+        const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
+        const activeJobs = allJobs.filter(j => !TERMINAL_STATUSES.has(j.status as string));
         const finishedJobs = allJobs
-          .filter(j => j.status === 'succeeded' || j.status === 'failed' || j.status === 'cancelled')
+          .filter(j => TERMINAL_STATUSES.has(j.status as string))
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
         // Keep at most 2 most recent finished jobs when quota is tight and strip heavy logs/messages
@@ -286,20 +292,67 @@ class JobStoreImpl {
           json = serializeJobs(keptJobs);
           localStorage.setItem('jobstore_jobs', json);
         } catch {
-          // If still exceeding, save minimal job records with only core fields
-          const minimalJobs = keptJobs.map(j => ({
-            id: j.id,
-            kind: j.kind,
-            mode: j.mode,
-            status: j.status,
-            progressPercent: j.progressPercent,
-            createdAt: j.createdAt,
-            finishedAt: j.finishedAt
-          }));
+          // Still too large: write a COMPACT but RENDERABLE record for every
+          // kept job. The old fallback kept only id/kind/mode/status, which
+          // restored an `awaiting_user` job with NO `result` — the card then
+          // rendered the "Portion Choice Needed" title with zero options, and
+          // reopening it showed an empty thread. Keep the picker itself:
+          // `/api/jobs/status` can re-fetch the rest on the next hydrate.
+          const compactJobs = keptJobs.map((j: any) => {
+            const clarify = j.result?.portionClarify || j.result?.clean_result?.portionClarify;
+            const clarifyMessageId = `msg_assistant_clarify_${j.id}`;
+            const clarifyMsg =
+              j.messages?.find((m: any) => m.id === clarifyMessageId) ||
+              j.messages?.find((m: any) => m.data?.portionClarify);
+            const compactMessages = clarify
+              ? [
+                  {
+                    // PICKER_PAYLOAD_SURVIVES_QUOTA: the bubble itself is kept,
+                    // stripped of scoutItems/image blobs, so the picker still
+                    // has its items and options after a reload.
+                    id: clarifyMessageId,
+                    role: 'assistant',
+                    content: j.statusMessage || 'Confirm how much you ate',
+                    timestamp: clarifyMsg?.timestamp || j.updatedAt || new Date().toISOString(),
+                    isLive: false,
+                    agentType: 'food',
+                    data: {
+                      needsPortionClarify: true,
+                      portionClarify: clarify,
+                      scoutItems: [],
+                      portionClarifyAnswered: false,
+                    },
+                  },
+                ]
+              : [];
+            return {
+              id: j.id,
+              kind: j.kind,
+              mode: j.mode,
+              status: j.status,
+              progressPercent: j.progressPercent,
+              statusMessage: j.statusMessage,
+              createdAt: j.createdAt,
+              updatedAt: j.updatedAt,
+              finishedAt: j.finishedAt,
+              serverSubmittedAt: j.serverSubmittedAt,
+              // Keep the light identity fields a card needs, never the blob.
+              photoUrl: j.photoUrl,
+              debugUrl: j.debugUrl,
+              inputSnapshot: j.inputSnapshot,
+              error: j.error,
+              attemptCount: j.attemptCount,
+              result: clarify
+                ? { needsPortionClarify: true, portionClarify: clarify, message: j.statusMessage }
+                : undefined,
+              messages: compactMessages,
+            };
+          });
           try {
-            localStorage.setItem('jobstore_jobs', JSON.stringify(minimalJobs));
+            localStorage.setItem('jobstore_jobs', JSON.stringify(compactJobs));
           } catch {
-            // Silently retain in-memory state if localStorage is completely filled
+            // Last resort: retain in-memory state; never drop a live picker.
+            // The next hydrate restores it from the server row.
           }
         }
       }
@@ -315,6 +368,9 @@ class JobStoreImpl {
     const finishedJobs: AgentJob[] = [];
 
     for (const job of this.jobs.values()) {
+      // PICKER_NOT_AGED_OUT: only terminal work ages out. `awaiting_user` is an
+      // unanswered question and must not be counted here — an open picker is
+      // still work the user can act on.
       if (job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled') {
         finishedJobs.push(job);
       }
@@ -332,7 +388,12 @@ class JobStoreImpl {
       }
     }
 
-    // Delete jobs older than 24 hours OR beyond the 15 most recent finished jobs
+    // Delete jobs older than 24 hours OR beyond the 15 most recent finished jobs.
+    // PICKER_NOT_AGED_OUT: `awaiting_user` is a live question the user has not
+    // answered yet — it is not finished work. It used to be counted as
+    // "finished" (and given the 24h clock), so an unanswered picker silently
+    // vanished and the user was left with a History card that could not be
+    // reopened. Keep it until it is answered or explicitly deleted.
     finishedJobs.forEach((job, index) => {
       const createdAtTime = new Date(job.createdAt).getTime();
       const isFailed = job.status === 'failed' || job.status === 'cancelled';

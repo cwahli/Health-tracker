@@ -58,15 +58,18 @@ function forgetDeletedOnBackend(jobId: string, userId: string) {
  */
 export function buildPortionClarifyMessage(
   row: { id: string; status_message?: string; photo_url?: string; debug_url?: string },
-  cleanRes: any,
+  cleanResIn: any,
 ): any {
+  // CLEAN_RESULT_STRING_SAFE: accept a JSON-string `clean_result` too.
+  const cleanRes = normalizeCleanResult(cleanResIn) || {};
+  const clarifyPayload = getClarifyPayload(cleanRes);
   const clarifyMsg = cleanRes?.message || row.status_message || 'Confirm how much you ate';
   const clarifyFoodLog =
     cleanRes?.pendingFoodLog ||
     cleanRes?.data ||
     (cleanRes?.mealBuild ? toPendingFoodLog(cleanRes.mealBuild) : null);
   const clarifyLogWith = clarifyFoodLog
-    ? { ...clarifyFoodLog, portionClarify: cleanRes?.portionClarify }
+    ? { ...clarifyFoodLog, portionClarify: clarifyPayload }
     : undefined;
   return {
     id: `msg_assistant_clarify_${row.id}`,
@@ -78,7 +81,7 @@ export function buildPortionClarifyMessage(
     pendingFoodLog: clarifyLogWith,
     data: {
       needsPortionClarify: true,
-      portionClarify: cleanRes?.portionClarify,
+      portionClarify: clarifyPayload,
       pendingFoodLog: clarifyLogWith,
       scoutItems: cleanRes?.scoutItems || [],
       photoUrl: row.photo_url || cleanRes?.photoUrl,
@@ -95,8 +98,33 @@ export function buildPortionClarifyMessage(
 
 /** True when the server row carries a picker this thread should be showing. */
 export function hasClarifyItems(cleanRes: any): boolean {
-  const items = cleanRes?.portionClarify?.items;
+  const items = getClarifyPayload(cleanRes)?.items;
   return Array.isArray(items) && items.length > 0;
+}
+
+/**
+ * CLEAN_RESULT_STRING_SAFE: the single reader for a picker payload.
+ * Accepts the object shape and a JSON-string `clean_result` alike, so a caller
+ * that receives a raw D1/Firestore row cannot see "no picker" for a row that
+ * has one.
+ */
+export function getClarifyPayload(cleanRes: any): any {
+  const res = normalizeCleanResult(cleanRes);
+  return res?.portionClarify || res?.clean_result?.portionClarify || res?.data?.portionClarify || null;
+}
+
+/** Parse a `clean_result` that arrived as a JSON string; pass objects through. */
+export function normalizeCleanResult(raw: any): any {
+  if (!raw) return raw;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return typeof parsed === 'string' ? normalizeCleanResult(parsed) : parsed;
+    } catch {
+      return undefined;
+    }
+  }
+  return raw;
 }
 
 async function fetchAndPopulateR2Job(jobId: string) {
@@ -192,7 +220,12 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
       continue;
     }
     const existing = JobStore.getJob(row.id);
-    const cleanRes = row.clean_result || undefined;
+    // CLEAN_RESULT_STRING_SAFE: some paths hand back `clean_result` as a JSON
+    // string (a raw D1 row, a Firestore mirror, a `.select('*')` fallback).
+    // Every downstream guard reads it as an object — `hasClarifyItems()` sees a
+    // string, builds no picker, and the card renders an empty question. Parse
+    // once, here, so no caller has to remember.
+    const cleanRes = normalizeCleanResult(row.clean_result);
     const photoUrl = row.photo_url || cleanRes?.photoUrl;
     const debugUrl = row.debug_url || cleanRes?.debugUrl;
     if (cleanRes) {
@@ -217,9 +250,15 @@ export function processJobRows(rows: any[], userId: string = 'anonymous'): void 
         // JOB_CARD_SURVIVES_REFRESH: a thin row (no clean_result) must not carry
         // a payload-less clarify bubble that later hydration can never repair.
         // Only build one when the server actually sent the picker.
-        messages: cleanRes?.messages || (row.status === 'awaiting_user' && hasClarifyItems(cleanResObj)
-          ? [buildPortionClarifyMessage(row, cleanResObj)]
-          : []),
+        // BUG: `[]` is truthy, so `cleanRes.messages || build(...)` returned an
+        // EMPTY array for a row whose server messages hadn't been written yet —
+        // the fresh device got no picker bubble at all. Fall back when the
+        // array is empty AND the row has a picker to show.
+        messages: (Array.isArray(cleanRes?.messages) && cleanRes.messages.length > 0)
+          ? cleanRes.messages
+          : (row.status === 'awaiting_user' && hasClarifyItems(cleanResObj)
+            ? [buildPortionClarifyMessage(row, cleanResObj)]
+            : []),
         result: cleanRes,
         mealBuild: cleanRes?.mealBuild,
         photoUrl: photoUrl || row.photo_url || cleanRes?.photoUrl,
@@ -532,7 +571,7 @@ export function initSupabaseJobSync(userId?: string): () => void {
         const processRow = async () => {
           const rowUpdatedAt = row.updated_at || '';
 
-          let cleanRes = row.clean_result;
+          let cleanRes = normalizeCleanResult(row.clean_result);
           const existingJobForR2Check = JobStore.getJob(row.id);
 
           if (cleanRes && typeof cleanRes === 'object' && cleanRes.is_r2 && cleanRes.r2_url) {
@@ -622,35 +661,32 @@ export function initSupabaseJobSync(userId?: string): () => void {
             }
           }
 
-          if (row.status === 'awaiting_user' && cleanRes) {
-            const clarifyMsg = cleanRes.message || row.status_message || 'Confirm how much you ate';
+          if (row.status === 'awaiting_user' && cleanRes && hasClarifyItems(cleanRes)) {
+            // PICKER_REPAIR_EVERY_PATH: this realtime branch used to add a bubble
+            // only when none existed (`alreadyHasClarify`), so a payload-less
+            // bubble from the thin poll survived forever. Repair in place with
+            // the same builder every other path uses.
+            const clarifyMessage = buildPortionClarifyMessage(row, cleanRes);
             const nonLive = (existingJob?.messages || []).filter((m: any) => !m.isLive);
-            const alreadyHasClarify = nonLive.some((m: any) => m.id === `msg_assistant_clarify_${row.id}`);
-            if (!alreadyHasClarify) {
-              updatedFields.messages = [
-                ...nonLive,
-                {
-                  id: `msg_assistant_clarify_${row.id}`,
-                  role: 'assistant',
-                  content: clarifyMsg,
-                  timestamp: new Date().toISOString(),
-                  isLive: false,
-                  agentType: 'food',
-                  data: {
-                    needsPortionClarify: true,
-                    portionClarify: cleanRes.portionClarify,
-                    scoutItems: cleanRes.scoutItems || [],
-                    photoUrl: row.photo_url || cleanRes.photoUrl,
-                    debugUrl: row.debug_url || cleanRes.debugUrl,
-                    agentResult: {
-                      backendLogs: cleanRes.backendLogs || '',
-                      globalLiveLogs: cleanRes.backendLogs || '',
-                      scoutItems: cleanRes.scoutItems || [],
-                      activeStage: 'portion_clarify',
-                    },
-                  },
+            const existingClarifyIdx = nonLive.findIndex((m: any) =>
+              m.id === clarifyMessage.id ||
+              !!m.data?.portionClarify ||
+              !!m.pendingFoodLog?.portionClarify
+            );
+            if (existingClarifyIdx >= 0) {
+              nonLive[existingClarifyIdx] = {
+                ...nonLive[existingClarifyIdx],
+                ...clarifyMessage,
+                id: nonLive[existingClarifyIdx].id,
+                timestamp: nonLive[existingClarifyIdx].timestamp || clarifyMessage.timestamp,
+                data: {
+                  ...(nonLive[existingClarifyIdx].data || {}),
+                  ...clarifyMessage.data,
                 },
-              ];
+              };
+              updatedFields.messages = nonLive;
+            } else {
+              updatedFields.messages = [...nonLive, clarifyMessage];
             }
           }
 
