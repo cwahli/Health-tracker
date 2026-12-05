@@ -54,6 +54,34 @@ export function hasPortionClarifyPayload(m: any): boolean {
   return Boolean(m?.data?.portionClarify || m?.portionClarify || m?.pendingFoodLog?.portionClarify);
 }
 
+/**
+ * LOGCHAT_READER_STRINGS_SAFE: one reader for a picker payload that accepts a
+ * JSON-string `clean_result` too. A raw D1 row or a Firestore mirror can hand
+ * the client a string; reading `.portionClarify` off a string yields undefined
+ * and the card renders the question with zero options. Use this instead of
+ * reaching into `result.portionClarify` directly.
+ */
+export function readPortionClarify(result: any): any {
+  if (!result) return undefined;
+  let r = result;
+  if (typeof r === 'string') {
+    try {
+      r = JSON.parse(r);
+    } catch {
+      return undefined;
+    }
+    return readPortionClarify(r);
+  }
+  if (typeof r !== 'object') return undefined;
+  if (r.portionClarify) return r.portionClarify;
+  const nested = r.clean_result;
+  if (nested) {
+    const p = readPortionClarify(nested);
+    if (p) return p;
+  }
+  return r.data?.portionClarify || undefined;
+}
+
 /** A meal ledger that can actually draw a card — not an empty {} placeholder. */
 function isNonEmptyLog(log: any): boolean {
   if (!log || typeof log !== 'object') return false;

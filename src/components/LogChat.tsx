@@ -2,7 +2,7 @@ import { formatMessageContent } from '../utils/formatUtils';
 import { agentCardRegistry } from './chat-cards';
 import { decideFrontDeskHandoff } from '../utils/handoffGuard';
 import { mapFrontDeskSpecialist } from '../utils/frontDeskRouting';
-import { dedupeConsecutiveAssistantMessages, dropAnsweredClarifyMessages, dropStaleTimeoutMessages, firstPortionClarifyMessageIndex, hasPortionClarifyPayload, retirePortionClarifyPayloads, shouldInjectPortionClarifyMessage } from '../utils/chatMessageDedupe';
+import { dedupeConsecutiveAssistantMessages, dropAnsweredClarifyMessages, dropStaleTimeoutMessages, firstPortionClarifyMessageIndex, hasPortionClarifyPayload, readPortionClarify, retirePortionClarifyPayloads, shouldInjectPortionClarifyMessage } from '../utils/chatMessageDedupe';
 import { AgentThoughtBox } from './chat-cards/FoodCard';
 import { trackApiCall, setActiveQueryId, generateQueryId } from '../utils/apiTracker';
 import { saveAgentRequestLog } from '../utils/agentLogsTracker';
@@ -1231,9 +1231,12 @@ ${logsText}`);
           setMessages([...dedupedBaseMsgs.filter((m: any) => !m.isLive), buildLiveMsg()], false);
         } else if (job.status === 'awaiting_user' && !clarifyAnswered) {
           const rawResult = job.result?.clean_result || job.result || (job as any).clean_result || {};
+          // LOGCHAT_READER_STRINGS_SAFE: a JSON-string clean_result must still
+          // yield the picker. Reading `.portionClarify` off a string yielded
+          // undefined and the card rendered the question with zero options.
           const portionClarify =
-            rawResult.portionClarify ||
-            (job.result as any)?.data?.portionClarify;
+            readPortionClarify(rawResult) ||
+            readPortionClarify(job.result);
           const promptMsg = portionClarify?.promptMessage || job.statusMessage || t.pleaseConfirmPortionSize || 'Please confirm portion size';
           const scoutItems =
             (Array.isArray(rawResult.scoutItems) && rawResult.scoutItems.length > 0)
@@ -1544,9 +1547,12 @@ ${logsText}`);
             setMessages([welcome, userMsg, assistantMsg], false);
           } else {
           const rawResult = job.result?.clean_result || job.result || (job as any).clean_result || {};
+          // LOGCHAT_READER_STRINGS_SAFE: a JSON-string clean_result must still
+          // yield the picker. Reading `.portionClarify` off a string yielded
+          // undefined and the card rendered the question with zero options.
           const portionClarify =
-            rawResult.portionClarify ||
-            (job.result as any)?.data?.portionClarify;
+            readPortionClarify(rawResult) ||
+            readPortionClarify(job.result);
           const promptMsg = portionClarify?.promptMessage || job.statusMessage || t.pleaseConfirmPortionSize || 'Please confirm portion size';
           const scoutItems =
             rawResult.scoutItems ||
