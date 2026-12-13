@@ -37,6 +37,9 @@ const BUNNY_GO = 'opencode-go/space-bunny-free';
 function cacheWithBothBunnies() {
   const models = { 'space-bunny-free': { cost: { input: 0, output: 0 } } };
   return {
+    // Pin the cache path: on hosts with a live opencode catalog the live
+    // path answers first and these fixture assertions would read the host.
+    liveModels: () => [],
     modelsPath: '/cache/models.json',
     authPath: '/cache/auth.json',
     readJson: (file) => (String(file).endsWith('auth.json')
@@ -121,7 +124,7 @@ describe('the free pool', () => {
       'opencode-go/space-bunny-free',
     ]);
     expect(go.every((r) => !/\(free\)/i.test(r.label))).toBe(true);
-    const free = listFreeOpenCode({ readJson });
+    const free = listFreeOpenCode({ readJson, liveModels: () => [] });
     expect(free.some((ref) => String(ref).startsWith('opencode-go/'))).toBe(false);
     expect(free).toContain(BUNNY_ZEN);
     const list = buildFreeModelList({

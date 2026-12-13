@@ -1239,7 +1239,9 @@ describe('freemodels', () => {
       if (file.endsWith('auth.json')) return { opencode: { key: 'x' } };
       return null;
     };
-    const refs = listFreeOpenCode({ modelsCachePath: '/x/models.json', authPath: '/x/auth.json', readJson });
+    // liveModels pinned empty: this asserts the cache path, and a host with a
+    // live opencode catalog would otherwise answer first (red on VPS2).
+    const refs = listFreeOpenCode({ modelsCachePath: '/x/models.json', authPath: '/x/auth.json', readJson, liveModels: () => [] });
     expect(refs).toEqual(['opencode/big-pickle', 'opencode/mimo-v2.6-flash-free']);
   });
 
