@@ -58,10 +58,11 @@ specs/bot-handoff-dead-letter/
 
 # Fleet runtime symlinks: on VPS hosts the per-repo runtime clone
 # (~/.fleet/runtime-ht) carries symlinks into the sage runtime clone
-# (tooling/fleet, lander, lib, dispatch, pre-claim-check.sh, deploy/fleet)
-# created by direct-lane-worker@ht / fleet-runtime@ht at start. They are
-# host-local wiring, never repo content — ignoring them keeps the
-# runtime clone clean for its updater (its selftest reads deploy/fleet).
+# (tooling/fleet, lander, lib, dispatch, pre-claim-check.sh) created by
+# direct-lane-worker@ht at start. They are host-local wiring, never repo
+# content — ignoring them keeps the runtime clone clean for its updater.
+# deploy/fleet is symlinked the same way (the updater selftest reads the
+# unit files ROOT-relative); it is ignored below for the same reason.
 tooling/fleet
 tooling/lander
 tooling/lib
