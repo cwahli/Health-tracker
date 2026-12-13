@@ -1,0 +1,77 @@
+name: Work ticket
+description: A fleet work item - project, priority, goal, files and acceptance up front.
+title: "[fleet] "
+labels: ["ready"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every card names its **project** and **priority**: the dispatcher reads
+        them from this form when the card is not yet labelled `proj:*`.
+  - type: dropdown
+    id: project
+    attributes:
+      label: Project
+      description: The project lane this card belongs to.
+      options:
+        - health
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: The owner's 4-tier order - urgent > priority > normal > paused.
+      options:
+        - urgent
+        - priority
+        - normal
+        - paused
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the card must achieve, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files in scope
+      description: One path or glob per line. The dispatcher pre-checks overlap from these.
+      placeholder: |
+        scripts/lib/project-registry.mjs
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance tests
+      description: The commands and the result each must show.
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      description: Optional - vps2, vps4 or mac. Auto-filled when omitted.
+  - type: input
+    id: branch
+    attributes:
+      label: Branch
+      description: Optional - auto-filled from the issue number and title.
+  - type: input
+    id: milestone
+    attributes:
+      label: Milestone
+  - type: input
+    id: requirement_ids
+    attributes:
+      label: Requirement IDs
+  - type: textarea
+    id: data_safety
+    attributes:
+      label: Data safety
+      description: Real data touched, or "no".

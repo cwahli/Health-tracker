@@ -319,6 +319,13 @@ export function listFreeOpenCode({ modelsCachePath, authPath, readJson = default
     : liveOpenCodeModels({ env, opencodeBin, timeoutMs: liveTimeoutMs });
   if (live && live.length) {
     const refs = live.filter((ref) => {
+      // The live catalog answers on paid surfaces too. The cache path below
+      // skips the whole opencode-go provider and applies FREE_NAME_DENYLIST;
+      // the live path must apply the same ruling or a Go ref with `-free` in
+      // its name leaks into the free inventory on hosts that have the live
+      // catalog (free-lane-pool.test.mjs, red on VPS2, green on CI).
+      if (String(ref).toLowerCase().startsWith('opencode-go/')) return false;
+      if (FREE_NAME_DENYLIST[String(ref).toLowerCase()]) return false;
       const id = ref.slice(ref.indexOf('/') + 1);
       return /-free/.test(id) || FREE_NAME_EXCEPTIONS[id];
     });
