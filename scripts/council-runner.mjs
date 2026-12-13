@@ -251,8 +251,11 @@ export function readWorkspaceContext(workspace, { projectId = '' } = {}) {
 
   const files = {};
   if (fs.existsSync(workspace)) {
-    // Root files (old layout) plus the current layout's case/ and working/ trees,
-    // keyed by relative path so same-named files cannot collide silently.
+    // Root files (old layout) plus every case/working tree the project has had:
+    // the numbered 2_case/ and 3_working/ folders from the 0_brief..5_result
+    // reorg first, then the pre-reorg case/ and working/ names so old
+    // workspaces still load. Keyed by relative path so same-named files cannot
+    // collide silently.
     const readFile = (rel) => {
       try {
         files[rel] = fs.readFileSync(path.join(workspace, rel), 'utf8');
@@ -265,7 +268,7 @@ export function readWorkspaceContext(workspace, { projectId = '' } = {}) {
         } catch { /* ignore */ }
       }
     }
-    for (const dir of ['case', 'working']) {
+    for (const dir of ['2_case', '3_working', 'case', 'working']) {
       const abs = path.join(workspace, dir);
       let entries = [];
       try {
@@ -382,8 +385,8 @@ export function getCouncilStatus(projectId = 'external-1') {
     outDir,
     gdriveFolder: proj.gdriveFolder,
     pipeline: casePipeline ? 'case' : 'roles',
-    hasInputFacts: has('01_Case_Facts_and_Timeline.md', 'case/01_Case_Facts_and_Timeline.md'),
-    hasEvidenceLedger: has('02_Evidence_and_Metric_Ledger.md', 'case/02_Evidence_and_Metric_Ledger.md'),
+    hasInputFacts: has('01_Case_Facts_and_Timeline.md', 'case/01_Case_Facts_and_Timeline.md', '2_case/01_Case_Facts_and_Timeline.md'),
+    hasEvidenceLedger: has('02_Evidence_and_Metric_Ledger.md', 'case/02_Evidence_and_Metric_Ledger.md', '2_case/02_Evidence_and_Metric_Ledger.md'),
     phases,
     deliverables,
     deliverablesReady,

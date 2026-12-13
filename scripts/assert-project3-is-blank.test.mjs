@@ -66,21 +66,21 @@ try {
   check('the soul is not the PIP soul', !/PIP Defense Council/i.test(soul));
 
   // 4. The evidence ledger has a header and no invented rows.
-  const evidence = fs.readFileSync(path.join(project.workspace, '02_Evidence_and_Metric_Ledger.md'), 'utf8');
+  const evidence = fs.readFileSync(path.join(project.workspace, '2_case', '02_Evidence_and_Metric_Ledger.md'), 'utf8');
   check('the evidence ledger has a header row', evidence.includes('| Claim ID |'));
   check('the evidence ledger has no invented claims', !/CLM-0\d|42 PRs|Sprint 14/.test(evidence));
   const bodyRows = evidence.split('\n').filter((l) => l.startsWith('|') && !/Claim ID|:---/.test(l));
   check(`the evidence ledger has no data rows (${bodyRows.length})`, bodyRows.length === 0);
 
-  const facts = fs.readFileSync(path.join(project.workspace, '01_Case_Facts_and_Timeline.md'), 'utf8');
+  const facts = fs.readFileSync(path.join(project.workspace, '2_case', '01_Case_Facts_and_Timeline.md'), 'utf8');
   check('the timeline has no invented rows', !/YYYY-MM-DD \| Mid-year|Slack thread/.test(facts));
   check('the timeline has a header row', /\| Date \|/.test(facts));
 
   // 5. The seed is idempotent and survives a missing workspace directory.
   fs.rmSync(project.workspace, { recursive: true, force: true });
   reg.seedProjectWorkspace(pid);
-  check('seeding recreates a missing workspace', fs.existsSync(path.join(project.workspace, '02_Evidence_and_Metric_Ledger.md')));
-  check('seeding did not overwrite the project', fs.existsSync(path.join(project.workspace, '01_Case_Facts_and_Timeline.md')));
+  check('seeding recreates a missing workspace', fs.existsSync(path.join(project.workspace, '2_case', '02_Evidence_and_Metric_Ledger.md')));
+  check('seeding did not overwrite the project', fs.existsSync(path.join(project.workspace, '2_case', '01_Case_Facts_and_Timeline.md')));
 
   // 6. Project 2 keeps its own case documents.
   const p2evidence = fs.readFileSync(path.join(REPO, 'projects', 'external-2', 'templates', '02_Evidence_and_Metric_Ledger.md'), 'utf8');
