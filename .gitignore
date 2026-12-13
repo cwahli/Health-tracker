@@ -55,3 +55,14 @@ specs/bot-handoff-dead-letter/
 
 # bugctl offline write queue (local replay state, never committed)
 .bugctl-queue.jsonl
+
+# Fleet runtime symlinks: on VPS hosts the per-repo runtime clone
+# (~/.fleet/runtime-ht) carries symlinks into the sage runtime clone
+# (tooling/fleet, lander, lib, dispatch, pre-claim-check.sh) created by
+# direct-lane-worker@ht at start. They are host-local wiring, never repo
+# content — ignoring them keeps the runtime clone clean for its updater.
+tooling/fleet
+tooling/lander
+tooling/lib
+tooling/dispatch
+tooling/pre-claim-check.sh
