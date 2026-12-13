@@ -14,11 +14,17 @@
  * (`release-gates: refusing — ...`) when anything failed. Exit 1 on refusal,
  * 0 when every gate passes. Keep that output contract — the lander depends on it.
  *
- * Gate set v1 (HT's own push-blocking checks):
- *   lint  — npm run lint        (tsc --noEmit)
- *   unit  — npm test            (vitest run, golden_inbox excluded by HT config)
- * `--fast` currently selects the same set (HT has one gate tier); the flag is
- * accepted so the lander invocation works unchanged.
+ * Gate set v1 mirrors HT CI's tree-static named gates (.github/workflows/ci.yml):
+ *   lint     — npm run lint          (tsc --noEmit)
+ *   prepush  — npm run test:prepush  (receptionist + bio + food + bot-host +
+ *                                     free-lanes + external-health + bugctl)
+ *   sync     — npm run test:sync     (sync regression suite)
+ * Never `npm test` — HT policy (AGENTS.md: the ~97-file suite is not a gate;
+ * CI runs named gates only). CI's PR-range assert-* gates (author identity,
+ * no-undo, PR-body contracts) judge the PR, not the tree, so they stay in
+ * GitHub CI; this shim is the lander's tree gate. `--fast` selects the same
+ * set (HT has one gate tier); the flag is accepted so the lander invocation
+ * works unchanged.
  *
  *   node tooling/release-gates.js --check   # gate preconditions only, no runs
  *   node tooling/release-gates.js --run --fast
@@ -36,7 +42,8 @@ const TIMEOUT_MS = Number(process.env.GATE_TIMEOUT_MS || 1200000);
 
 const GATES = [
   { name: 'lint', cmd: ['npm', 'run', 'lint'] },
-  { name: 'unit', cmd: ['npm', 'test'] },
+  { name: 'prepush', cmd: ['npm', 'run', 'test:prepush'] },
+  { name: 'sync', cmd: ['npm', 'run', 'test:sync'] },
 ];
 
 function tailLines(text, n) {
