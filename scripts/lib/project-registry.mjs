@@ -693,6 +693,15 @@ export function resetChatRole(chatId) {
   }
 }
 
+/** Where the flat template names live after the 0_brief..5_result reorg. */
+const SEED_PATH = {
+  '01_Case_Facts_and_Timeline.md': path.join('2_case', '01_Case_Facts_and_Timeline.md'),
+  '02_Evidence_and_Metric_Ledger.md': path.join('2_case', '02_Evidence_and_Metric_Ledger.md'),
+  'A_Executive_1-on-1_Talking_Points.md': path.join('3_working', 'A_Executive_1-on-1_Talking_Points.md'),
+  'B_Formal_Performance_Rating_Rebuttal.md': path.join('3_working', 'B_Formal_Performance_Rating_Rebuttal.md'),
+  'C_30_60_90_Performance_Alignment_Plan.md': path.join('3_working', 'C_30_60_90_Performance_Alignment_Plan.md'),
+};
+
 export function seedProjectWorkspace(projectId) {
   const proj = KNOWN_PROJECTS[projectId];
   if (!proj || !proj.templateDir || !proj.workspace) return;
@@ -707,8 +716,9 @@ export function seedProjectWorkspace(projectId) {
   const files = fs.readdirSync(tmplDir);
   for (const f of files) {
     const src = path.join(tmplDir, f);
-    const dest = path.join(proj.workspace, f);
+    const dest = path.join(proj.workspace, SEED_PATH[f] || f);
     if (!fs.existsSync(dest) && fs.statSync(src).isFile()) {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.copyFileSync(src, dest);
     }
   }
