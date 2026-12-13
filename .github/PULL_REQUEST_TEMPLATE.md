@@ -1,5 +1,17 @@
 Closes #<issue>
 
+Author: <model and version> (<thinking level>) <location>
+
+## Summary
+<what this change does, in a paragraph a human can review>
+
+## Status
+<progress: done / in progress / blocked on what>
+
+## Left
+<what remains after this PR>
+Next: plan/ROADMAP.md
+
 **Requirement IDs:**
 **Head SHA tested:**
 **Host used:** VPS2 / VPS4 / Mac
