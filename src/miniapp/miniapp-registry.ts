@@ -1,5 +1,5 @@
 /**
- * One list for the ten Telegram mini-apps (META-1 P1).
+ * One list for the eleven Telegram mini-apps (META-1 P1).
  *
  * Nothing imports this yet. A later phase derives the shell, the gateway
  * allowlist, and the help text from it. Add an app by one line. Hide an app
@@ -19,7 +19,8 @@ export const MINI_APPS = [
   { id: 'hotels', title: 'Hotels', icon: 'bed', route: 'https://app.health-tracker.co.uk/agenda/?tab=hostels', kind: 'external', enabled: true, scopes: ['agenda:read'], health: 'https://app.health-tracker.co.uk/agenda/?tab=hostels' },
   { id: 'tui', title: 'Terminal', icon: 'terminal', route: '/tui', kind: 'tty', enabled: true, scopes: ['tui:attach'], health: '/tui' },
   { id: 'forge', title: 'Forge', icon: 'hammer', route: '/forge', kind: 'native', enabled: true, scopes: ['forge:use'], health: '/forge' },
-  { id: 'web', title: 'Web', icon: 'globe', route: 'https://web.health-tracker.co.uk/', kind: 'external', enabled: true, scopes: ['web:open'], health: 'https://web.health-tracker.co.uk/' },
+  { id: 'webvps4', title: 'Web VPS4', icon: 'globe', route: 'https://web4.health-tracker.co.uk/', kind: 'external', enabled: true, scopes: ['web:open'], health: 'https://web4.health-tracker.co.uk/' },
+  { id: 'webvps2', title: 'Web VPS2', icon: 'globe', route: 'https://web2.health-tracker.co.uk/', kind: 'external', enabled: true, scopes: ['web:open'], health: 'https://web2.health-tracker.co.uk/' },
 ] as const;
 
 export type MiniAppDef = (typeof MINI_APPS)[number];

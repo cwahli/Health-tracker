@@ -161,7 +161,7 @@ function frameSrc(def: MiniAppDef, bot: string): string | null {
     const init = tgInitData();
     return init ? `/forge/?initData=${encodeURIComponent(init)}` : null;
   }
-  if (def.id !== 'web' && def.id !== 'tgtg' && def.id !== 'hotels' && def.id !== 'tax' && def.id !== 'agenda') return null;
+  if (def.id !== 'webvps2' && def.id !== 'webvps4' && def.id !== 'tgtg' && def.id !== 'hotels' && def.id !== 'tax' && def.id !== 'agenda') return null;
   const base = absoluteBase(def.route);
   if (!base) return null;
   // Agenda sections ride the same host with a section query (?tab=hostels /
@@ -174,7 +174,7 @@ function frameSrc(def: MiniAppDef, bot: string): string | null {
       return '';
     }
   })();
-  if (def.id === 'web' || def.id === 'hotels' || def.id === 'tax' || def.id === 'agenda') {
+  if (def.id === 'webvps2' || def.id === 'webvps4' || def.id === 'hotels' || def.id === 'tax' || def.id === 'agenda') {
     const tok = queryToken();
     return tok ? `${base}?token=${encodeURIComponent(tok)}${section}` : null;
   }
@@ -501,7 +501,9 @@ function BrowserLogin({ onDone }: { onDone: () => void }) {
 
 function resolveDef(tab: string): MiniAppDef {
   const list = enabledMiniApps();
-  const hit = tab ? miniAppById(tab) : undefined;
+  // The single 'web' tab split into Web VPS4 / Web VPS2: stored last-tab
+  // state and old ?tab=web bookmarks keep landing on the VPS4 lane.
+  const hit = tab ? (miniAppById(tab === 'web' ? 'webvps4' : tab) || miniAppById(tab)) : undefined;
   if (hit && hit.enabled) return hit;
   return list[0];
 }
@@ -1344,7 +1346,7 @@ function Shell() {
         ) : def.id === 'tui' ? (
           <TerminalTab def={def} bot={bot} inTelegram={inTelegram} onMenu={() => setDrawer(true)} onAuthDead={handleAuthDead} />
         ) : frameSrc(def, bot) ? (
-          def.id === 'tgtg' || def.id === 'web' || def.id === 'hotels' || def.id === 'tax' || def.id === 'agenda' || def.id === 'forge' ? (
+          def.id === 'tgtg' || def.id === 'webvps2' || def.id === 'webvps4' || def.id === 'hotels' || def.id === 'tax' || def.id === 'agenda' || def.id === 'forge' ? (
             <ExternalFrame key={`${def.id}:${queryEpoch}`} def={def} src={frameSrc(def, bot) as string} onMenu={() => setDrawer(true)} />
           ) : (
             <Frame key={`${def.id}:${queryEpoch}`} title={def.title as string} src={frameSrc(def, bot) as string} />

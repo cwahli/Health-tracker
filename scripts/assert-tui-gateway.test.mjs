@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { validateInitData, issueToken, verifyToken, tokenFor, configuredTokenBots, describeInitData, ttydFor, ttydPathFor, ttydRoutes, tokenRoutes, createGateway, COOKIE_NAME, TOKEN_ROUTES, withPhoneViewport, withFullscreenButton, FULLSCREEN_WIDGET_JS, LAYOUT_JS, TOUCH_SCROLL_JS, SHELL_ESCAPE_JS, landingLocationFor, authorizeForgeAtGateway, isWebUiHost, webUiHost, webUiUpstream, webUiAuthHeader, webAuthShimJs, injectWebAuthShim, webUpstreamQuery, WEB_AUTH_STORAGE_KEY, refererToken, describeWebRefusal, isWebStatic, verifyWithRefererFallback, tgtgUpstream, tgtgHost, isTgtgHost, agendaUpstream, agendaHost, isAgendaHost } from './tui-gateway.mjs';
+import { validateInitData, issueToken, verifyToken, tokenFor, configuredTokenBots, describeInitData, ttydFor, ttydPathFor, ttydRoutes, tokenRoutes, createGateway, COOKIE_NAME, TOKEN_ROUTES, withPhoneViewport, withFullscreenButton, FULLSCREEN_WIDGET_JS, LAYOUT_JS, TOUCH_SCROLL_JS, SHELL_ESCAPE_JS, landingLocationFor, authorizeForgeAtGateway, isWebUiHost, webUiHost, webUiUpstream, webUiAuthHeader, webUiRoutes, webUiRouteForHost, webUiAuthHeaderForRoute, webAuthShimJs, injectWebAuthShim, webUpstreamQuery, WEB_AUTH_STORAGE_KEY, refererToken, describeWebRefusal, isWebStatic, verifyWithRefererFallback, tgtgUpstream, tgtgHost, isTgtgHost, agendaUpstream, agendaHost, isAgendaHost } from './tui-gateway.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -1140,6 +1140,30 @@ console.log('assert-tui-gateway:');
   check('no serve password means no header (503 downstream, never anonymous)',
     webUiAuthHeader({}) === '');
 
+  // Two-lane split (Web VPS4 / Web VPS2 tabs): each host selects its own
+  // upstream + credential; the legacy host keeps working untouched.
+  check('the vps4 and vps2 lane hosts take the web branch by default',
+    isWebUiHost({ headers: hostOf('web4.health-tracker.co.uk') }, {}) === true
+    && isWebUiHost({ headers: hostOf('Web2.Health-Tracker.Co.UK:443') }, {}) === true);
+  check('lane routes carry their own upstreams (vps2 via the loopback tunnel port)',
+    webUiRouteForHost('web4.health-tracker.co.uk', {})?.upstream === 'http://127.0.0.1:4096'
+    && webUiRouteForHost('web2.health-tracker.co.uk', {})?.upstream === 'http://127.0.0.1:4097'
+    && webUiRouteForHost('web.health-tracker.co.uk', {})?.upstream === 'http://127.0.0.1:4096');
+  check('lane host/upstream env overrides win',
+    webUiRouteForHost('web2.test', { OPENCODE_WEB_VPS2_HOST: 'web2.test', OPENCODE_WEB_VPS2_UPSTREAM: 'http://127.0.0.1:5097/' })?.upstream === 'http://127.0.0.1:5097');
+  check('an unknown host has no web route',
+    webUiRouteForHost('nope.health-tracker.co.uk', {}) === null);
+  check('a duplicate lane host never shadows the legacy route',
+    webUiRoutes({ OPENCODE_WEB_VPS4_HOST: 'web.health-tracker.co.uk' }).filter((r) => r.host === 'web.health-tracker.co.uk').length === 1
+    && webUiRouteForHost('web.health-tracker.co.uk', { OPENCODE_WEB_VPS4_HOST: 'web.health-tracker.co.uk' })?.lane === 'default');
+  check('the vps4 lane falls back to the legacy serve password',
+    webUiAuthHeaderForRoute(webUiRouteForHost('web4.health-tracker.co.uk', {}), { OPENCODE_WEB_PASSWORD: 'pw4' })
+      === `Basic ${Buffer.from('opencode:pw4').toString('base64')}`);
+  check('the vps2 lane uses only its own password (no legacy fallback)',
+    webUiAuthHeaderForRoute(webUiRouteForHost('web2.health-tracker.co.uk', {}), { OPENCODE_WEB_PASSWORD: 'pw4' }) === ''
+    && webUiAuthHeaderForRoute(webUiRouteForHost('web2.health-tracker.co.uk', {}), { OPENCODE_WEB_VPS2_PASSWORD: 'pw2' })
+      === `Basic ${Buffer.from('opencode:pw2').toString('base64')}`);
+
   // Through the handler against a stub serve: the stub records what the
   // gateway sent upstream, so the credential substitution is proven, not
   // asserted from source.
@@ -1159,12 +1183,25 @@ console.log('assert-tui-gateway:');
   });
   await new Promise((r) => serve.listen(0, '127.0.0.1', r));
   const sport = serve.address().port;
+  // Second stub serve for the VPS2 lane: a distinct upstream port + password
+  // prove the lane Host selects both, not just the credential.
+  const seen2 = [];
+  const serve2 = http.createServer((rq, rs) => {
+    seen2.push({ url: rq.url, auth: rq.headers.authorization || '' });
+    rs.writeHead(200, { 'content-type': 'application/json' });
+    rs.end('[{"id":"ses_vps2"}]');
+  });
+  await new Promise((r) => serve2.listen(0, '127.0.0.1', r));
+  const sport2 = serve2.address().port;
   const wenv = {
     TUI_GATEWAY_SECRET: SECRET,
     TUI_BOT_TOKEN_VM: TOKEN,
     OPENCODE_WEB_HOST: 'web.test',
     OPENCODE_WEB_UPSTREAM: `http://127.0.0.1:${sport}`,
     OPENCODE_WEB_PASSWORD: 'servepw',
+    OPENCODE_WEB_VPS2_HOST: 'web2.test',
+    OPENCODE_WEB_VPS2_UPSTREAM: `http://127.0.0.1:${sport2}`,
+    OPENCODE_WEB_VPS2_PASSWORD: 'pw2lane',
   };
   const whandle = createGateway({ env: wenv, log: () => {} });
   const call = (url, headers) => new Promise((resolve) => {
@@ -1199,6 +1236,15 @@ console.log('assert-tui-gateway:');
     api.code === 200 && api.body.includes('ses_test') && seen.some((s) => s.url === '/api/session?directory=/x'));
   check('serve sees Basic, never the gateway token or nothing',
     seen.filter((s) => s.url.startsWith('/api')).every((s) => s.auth === `Basic ${Buffer.from('opencode:servepw').toString('base64')}`));
+
+  const laneApi = await call('/api/session', { host: 'web2.test', cookie: `${COOKIE_NAME}=${encodeURIComponent(wtoken)}` });
+  check('the vps2 lane host proxies to its own upstream with its own password',
+    laneApi.code === 200 && laneApi.body.includes('ses_vps2')
+    && seen2.length === 1 && seen2[0].auth === `Basic ${Buffer.from('opencode:pw2lane').toString('base64')}`
+    && !seen.some((s) => s.auth === seen2[0]?.auth));
+  const laneRefused = await call('/api/session', { host: 'web2.test' });
+  check('the vps2 lane host without a token is refused, not proxied',
+    laneRefused.code === 401 && seen2.length === 1);
 
   const exch = await new Promise((resolve) => {
     const res = { writeHead: (c, h) => resolve({ code: c, h: h || {} }), end: () => {} };
@@ -1397,6 +1443,7 @@ console.log('assert-tui-gateway:');
   check('proxied html clears site caches so no stale shell survives',
     planted.h['clear-site-data'] === '"cache"');
   serve.close();
+  serve2.close();
 }
 
 // 15. The bag-audit host (META-1 P3.4): the whole host proxies to the
