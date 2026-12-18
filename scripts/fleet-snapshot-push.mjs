@@ -463,6 +463,153 @@ export function collectMacSystemStatus({ lastActionResult = null, reporterStopPe
   };
 }
 
+function readJsonSafe(filePath) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** Last `maxLines` lines of a log file (bounded tail read, control-stripped). */
+export function tailLogLines(filePath, maxLines = 25, maxChars = 220) {
+  try {
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile() || stat.size === 0) return [];
+    const readBytes = Math.min(stat.size, 262144);
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(readBytes);
+      fs.readSync(fd, buf, 0, readBytes, stat.size - readBytes);
+      return buf.toString('utf8')
+        .split(/\r?\n/)
+        .map((l) => l.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').slice(0, maxChars))
+        .filter(Boolean)
+        .slice(-maxLines);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Agent-watch section for the Fleet page's Watch tab. fleet-status.py only
+ * publishes a thin `watcher` block; the rich state (machines, sessions,
+ * remote sessions, blocked queue, reaper) lives in the watcher's own state
+ * files on this Mac. Allowlisted picks only — the gateway re-caps every
+ * field at its border. Never throws: a missing file is an empty section,
+ * and the snapshot push must not die for a tab.
+ */
+export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}) {
+  const watchDir = path.join(home, '.local', 'state', 'agent-watch');
+  const state = readJsonSafe(path.join(watchDir, 'state.json')) || {};
+  const blockedRaw = readJsonSafe(path.join(watchDir, 'blocked.json')) || {};
+  const reaperRaw = readJsonSafe(path.join(watchDir, 'reaper.json')) || {};
+  const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj?.[k] ?? null]));
+  const machines = (Array.isArray(state.machines) ? state.machines : []).slice(0, 6).map((m) => ({
+    ...pick(m, ['name', 'ok', 'cores']),
+    cpuPct: m?.cpu_pct ?? null,
+    load15: m?.load15 ?? null,
+    memTotalMb: m?.mem_total_mb ?? null,
+    memUsedMb: m?.mem_used_mb ?? null,
+    swapUsedMb: m?.swap_used_mb ?? null,
+    diskPct: m?.disk_pct ?? null,
+    checkedAt: m?.checked_at ?? null,
+  }));
+  const sessions = [];
+  if (state.sessions && typeof state.sessions === 'object') {
+    for (const [tool, list] of Object.entries(state.sessions)) {
+      if (!Array.isArray(list)) continue;
+      for (const s of list) {
+        if (!s || typeof s !== 'object') continue;
+        sessions.push({
+          tool: String(s.tool || tool),
+          id: s.id ?? null,
+          title: s.title ?? null,
+          model: s.model ?? null,
+          busy: Boolean(s.busy),
+          lastActivity: s.last_activity ?? null,
+          branch: s.branch ?? null,
+          project: s.project ?? null,
+          why: s.why ?? null,
+          ticket: s.ticket ?? null,
+        });
+      }
+    }
+  }
+  const remoteSessions = (Array.isArray(state.remote_sessions) ? state.remote_sessions : []).slice(0, 30).map((s) => ({
+    tool: s?.tool ?? null,
+    id: s?.id ?? null,
+    title: s?.title ?? null,
+    model: s?.model ?? null,
+    busy: Boolean(s?.busy),
+    host: s?.host ?? null,
+    where: s?.where ?? null,
+    lastActivity: s?.last ?? null,
+    why: s?.why ?? null,
+    ticket: s?.ticket ?? null,
+  }));
+  const machineAlerts = {};
+  if (state.machine_alerts && typeof state.machine_alerts === 'object') {
+    for (const [name, alerts] of Object.entries(state.machine_alerts)) {
+      const details = alerts && typeof alerts === 'object'
+        ? Object.values(alerts).map((a) => a?.detail || a?.active).filter(Boolean).slice(0, 3)
+        : [];
+      if (details.length) machineAlerts[name] = details;
+    }
+  }
+  const dash = state.dashboard && typeof state.dashboard === 'object' ? state.dashboard : {};
+  const dashboard = {
+    paused: Boolean(dash.paused),
+    capacityOk: Boolean(dash.capacity_ok),
+    backlogCounts: dash.backlog && typeof dash.backlog === 'object' ? dash.backlog.counts || {} : {},
+    projectCounts: dash.project && typeof dash.project === 'object' ? dash.project.counts || {} : {},
+    freeModels: (Array.isArray(dash.free?.models) ? dash.free.models : []).slice(0, 8).map((m) => ({
+      tool: m?.tool ?? null,
+      model: m?.model ?? null,
+      where: m?.where ?? null,
+      sessions: m?.sessions ?? null,
+      busy: m?.busy ?? null,
+      stateStatus: m?.state_status ?? null,
+    })),
+  };
+  const lastRunSec = Number(state.last_run) || 0;
+  return {
+    collectedAt: new Date(now).toISOString(),
+    lastRun: lastRunSec ? new Date(lastRunSec * 1000).toISOString() : null,
+    heartbeat: Number(state.heartbeat) || 0,
+    machines,
+    sessions: sessions.slice(0, 40),
+    remoteSessions,
+    machineAlerts,
+    dashboard,
+    blocked: {
+      at: Number(blockedRaw.at) ? new Date(Number(blockedRaw.at) * 1000).toISOString() : null,
+      items: (Array.isArray(blockedRaw.blocked) ? blockedRaw.blocked : []).slice(0, 15).map((b) => pick(b, ['number', 'title', 'project', 'reason', 'kind', 'since', 'next', 'url'])),
+    },
+    reaper: {
+      headlessNow: reaperRaw.headless_now ?? null,
+      lastFreedMb: reaperRaw.last_freed_mb ?? null,
+      lastKilled: reaperRaw.last_killed ?? null,
+      lastRun: reaperRaw.last_run ?? null,
+      lastKilledAt: reaperRaw.last_kill_at ?? null,
+      history: (Array.isArray(reaperRaw.history) ? reaperRaw.history : []).slice(-5).map((h) => ({
+        at: h?.at ?? null,
+        freedMb: h?.freed_mb ?? null,
+        killed: h?.killed ?? null,
+        reasons: Array.isArray(h?.reasons) ? h.reasons.slice(0, 3) : [],
+      })),
+    },
+    logs: {
+      send: tailLogLines(path.join(home, 'Library', 'Logs', 'fleet-send.log')),
+      slots: tailLogLines(path.join(home, '.fleet', 'slots', 'history.log')),
+      history: tailLogLines(path.join(watchDir, 'history.jsonl')),
+    },
+  };
+}
+
 export async function executeMacAction(action, options = {}) {
   const at = new Date().toISOString();
   if (!action || typeof action !== 'object') {
@@ -578,6 +725,7 @@ export async function pushSnapshot({
   secret = '',
   fetchImpl = fetch,
   mac = undefined,
+  agentwatch = undefined,
   fallbackOnSourceError = false,
 } = {}) {
   let status = null;
@@ -607,6 +755,7 @@ export async function pushSnapshot({
 
   const payload = { source: 'fleet-status.py', status };
   if (mac) payload.mac = mac;
+  if (agentwatch && typeof agentwatch === 'object') payload.agentwatch = agentwatch;
 
   const res = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {
     method: 'POST',
@@ -732,7 +881,7 @@ async function main() {
   const gatewayUrl = getArg('gateway', process.env.FLEET_GATEWAY_URL || 'https://app.health-tracker.co.uk');
   const secretFile = getArg('secret-file', '');
   const fileEnv = secretFile ? readSecretFile(secretFile) : {};
-  const secret = getArg('secret', process.env.FLEET_TELEMETRY_SECRET || process.env.TUI_GATEWAY_SECRET || fileEnv.FLEET_TELEMETRY_SECRET || '');
+  const secret = getArg('secret', process.env.FLEET_SECRET_MAC || fileEnv.FLEET_SECRET_MAC || process.env.FLEET_TELEMETRY_SECRET || process.env.TUI_GATEWAY_SECRET || fileEnv.FLEET_TELEMETRY_SECRET || '');
   const interval = Math.max(1000, Number(getArg('interval', '5000')) || 5000);
   const once = process.argv.includes('--once');
 
@@ -745,11 +894,14 @@ async function main() {
   const beat = async () => {
     try {
       const mac = collectMacSystemStatus({ lastActionResult, reporterStopPending });
+      let agentwatch = null;
+      try { agentwatch = collectAgentWatch(); } catch { agentwatch = null; }
       const res = await pushSnapshot({
         sourceUrl,
         gatewayUrl,
         secret,
         mac,
+        agentwatch,
         fallbackOnSourceError: true,
       });
       const key = res.ok ? `ok:${res.rows}` : `${res.stage}:${res.status || ''}:${res.error || ''}`;
@@ -780,6 +932,7 @@ async function main() {
             gatewayUrl,
             secret,
             mac: followMac,
+            agentwatch,
             fallbackOnSourceError: true,
           });
           if (acknowledged.ok && Array.isArray(acknowledged.pendingActionIds)) {

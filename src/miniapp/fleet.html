@@ -195,6 +195,7 @@
   }
   .fleet-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   .fleet-history-item { padding: 10px 0; border-top: 1px solid #334155; }
+  .fleet-detail-body { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; line-height: 1.55; margin: 0; }
   .fleet-history-meta { color: #94a3b8; font-size: 11px; }
 
   /* Long agent sentences must not turn one fleet row into half the screen. */
@@ -243,6 +244,10 @@
   #btabs-vw-2:checked ~ .masthead label[for="btabs-vw-2"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
   #btabs-vw-3:checked ~ .btabs-v-3 { display: block; }
   #btabs-vw-3:checked ~ .masthead label[for="btabs-vw-3"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  #btabs-vw-4:checked ~ .btabs-v-4 { display: block; }
+  #btabs-vw-4:checked ~ .masthead label[for="btabs-vw-4"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  #btabs-vw-5:checked ~ .btabs-v-5 { display: block; }
+  #btabs-vw-5:checked ~ .masthead label[for="btabs-vw-5"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
 
   .clickable-row { cursor: pointer; }
   .clickable-row:hover td { background: #233554 !important; }
@@ -259,6 +264,8 @@
     <input type="radio" name="btabs" id="btabs-vw-1">
     <input type="radio" name="btabs" id="btabs-vw-2">
     <input type="radio" name="btabs" id="btabs-vw-3">
+    <input type="radio" name="btabs" id="btabs-vw-4">
+    <input type="radio" name="btabs" id="btabs-vw-5">
 
     <div class="masthead">
       <div class="title-group">
@@ -273,6 +280,8 @@
         <label for="btabs-vw-1" id="tab-label-tickets">Tickets (<span id="count-tickets">0</span>)</label>
         <label for="btabs-vw-2" id="tab-label-bots">Bots (<span id="count-bots">0</span>)</label>
         <label for="btabs-vw-3" id="tab-label-mac">Mac (<span id="count-mac">0</span>)</label>
+        <label for="btabs-vw-4" id="tab-label-dispatch">Dispatcher (<span id="count-dispatch">0</span>)</label>
+        <label for="btabs-vw-5" id="tab-label-watch">Watch (<span id="count-watch">0</span>)</label>
       </div>
     </div>
 
@@ -421,6 +430,179 @@
         </div>
       </div>
     </section>
+
+    <!-- VIEW 4: DISPATCHER -->
+    <section class="view btabs-v-4">
+      <div class="fleet-summary" id="dispatch-summary">Waiting for dispatcher data…</div>
+      <h2>Dispatcher threads</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-dispatch">
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Thread</th>
+                <th>Model</th>
+                <th>State</th>
+                <th>Age</th>
+                <th>Round → next</th>
+                <th>Queued</th>
+                <th>Now / last</th>
+              </tr>
+            </thead>
+            <tbody id="body-dispatch">
+              <tr><td colspan="8" style="text-align:center;padding:24px;color:#94a3b8">No dispatcher data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Lanes</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-lanes">
+            <thead>
+              <tr>
+                <th>Lane</th>
+                <th>Role</th>
+                <th>State</th>
+                <th>Channel · host</th>
+                <th>Age</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="body-lanes">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No lane data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Finished &amp; fleetd alerts</h2>
+      <div class="sticky-table">
+        <table class="st-table" id="table-dispatch-finished">
+          <thead>
+            <tr><th>Item</th></tr>
+          </thead>
+          <tbody id="body-dispatch-finished">
+            <tr><td style="text-align:center;padding:18px;color:#94a3b8">Nothing finished / no alerts</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 5: AGENT WATCH -->
+    <section class="view btabs-v-5">
+      <div class="fleet-summary" id="watch-summary">Waiting for agent-watch data…</div>
+
+      <h2>Machines</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-watch-machines">
+            <thead>
+              <tr>
+                <th>Machine</th>
+                <th>OK</th>
+                <th>CPU %</th>
+                <th>Load 15m</th>
+                <th>Memory</th>
+                <th>Disk %</th>
+                <th>Checked</th>
+              </tr>
+            </thead>
+            <tbody id="body-watch-machines">
+              <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No machine data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Local sessions</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-watch-sessions">
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Title</th>
+                <th>Model</th>
+                <th>Busy</th>
+                <th>Last activity</th>
+                <th>Why</th>
+              </tr>
+            </thead>
+            <tbody id="body-watch-sessions">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No local watcher sessions yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Remote sessions</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-watch-remote">
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Title</th>
+                <th>Host</th>
+                <th>Model</th>
+                <th>Busy</th>
+                <th>Last activity</th>
+                <th>Why</th>
+              </tr>
+            </thead>
+            <tbody id="body-watch-remote">
+              <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No remote watcher sessions yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Watcher</h2>
+      <div class="sticky-table">
+        <table class="st-table" id="table-watchdog">
+          <thead>
+            <tr><th>Item</th><th>Detail</th></tr>
+          </thead>
+          <tbody id="body-watchdog">
+            <tr><td colspan="2" style="text-align:center;padding:18px;color:#94a3b8">No watcher data yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Blocked queue</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-watch-blocked">
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Project</th>
+                <th>Reason</th>
+                <th>Next</th>
+              </tr>
+            </thead>
+            <tbody id="body-watch-blocked">
+              <tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">Nothing blocked</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Logs</h2>
+      <div class="sticky-table">
+        <table class="st-table" id="table-watch-logs">
+          <thead>
+            <tr><th>Source</th><th>Lines</th><th>View</th></tr>
+          </thead>
+          <tbody id="body-watch-logs">
+            <tr><td colspan="3" style="text-align:center;padding:18px;color:#94a3b8">No log tails yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -438,6 +620,13 @@
   <div id="fleet-history-list"></div>
   <div class="fleet-dialog-actions">
     <button class="btn-act" type="button" onclick="window._closeFleetHistory()">Close</button>
+  </div>
+</dialog>
+<dialog id="fleet-detail-dialog" class="fleet-dialog">
+  <h3 id="fleet-detail-title">Detail</h3>
+  <pre class="fleet-detail-body" id="fleet-detail-body"></pre>
+  <div class="fleet-dialog-actions">
+    <button class="btn-act" type="button" onclick="window._closeFleetDetail()">Close</button>
   </div>
 </dialog>
 
@@ -957,6 +1146,316 @@
     }
   }
 
+  /* Tap-to-read detail: the Dispatcher/Watch tabs carry no rollover
+     titles (touch has no hover). Long cell text clamps with the existing
+     + toggle; full text opens this dialog on tap. Bodies render via
+     textContent on the <pre>, never as HTML. */
+  var detailStore = {};
+  var detailSeq = 0;
+  function resetDetailStore() { detailStore = {}; detailSeq = 0; }
+  function detailButton(title, body) {
+    var id = 'd' + (++detailSeq);
+    detailStore[id] = { title: String(title || 'Detail'), body: String(body || '') };
+    return '<button type="button" class="btn-act" data-detail-id="' + id + '" onclick="window._openFleetDetail(this)">Detail</button>';
+  }
+  window._openFleetDetail = function (button) {
+    var d = detailStore[button.getAttribute('data-detail-id')];
+    if (!d) return;
+    document.getElementById('fleet-detail-title').textContent = d.title;
+    document.getElementById('fleet-detail-body').textContent = d.body;
+    openFleetDialog(document.getElementById('fleet-detail-dialog'));
+  };
+  window._closeFleetDetail = function () {
+    closeFleetDialog(document.getElementById('fleet-detail-dialog'));
+  };
+  function clampedText(text) {
+    if (!text) return '<span class="empty-cell">—</span>';
+    return '<div class="fleet-text-wrap"><div class="fleet-text fleet-text-clamp">' + rawEsc(text) + '</div>' +
+      '<button type="button" class="fleet-text-toggle" aria-label="Expand text" onclick="window._toggleFleetText(this)">+</button></div>';
+  }
+  function busyBadge(busy) {
+    return busy
+      ? '<span class="badge badge-working"><span class="badge-dot pulse"></span>Busy</span>'
+      : '<span class="badge badge-available"><span class="badge-dot"></span>Free</span>';
+  }
+  function dispatcherData() {
+    var snap = state.fleet;
+    return snap && snap.dispatcher && typeof snap.dispatcher === 'object' ? snap.dispatcher : null;
+  }
+  function agentwatchData() {
+    var snap = state.fleet;
+    return snap && snap.agentwatch && typeof snap.agentwatch === 'object' ? snap.agentwatch : null;
+  }
+
+  function renderDispatcher() {
+    var tb = document.getElementById('body-dispatch');
+    if (!tb) return;
+    resetDetailStore();
+    var d = dispatcherData();
+    var sumEl = document.getElementById('dispatch-summary');
+    var countEl = document.getElementById('count-dispatch');
+    if (!d) {
+      if (countEl) countEl.textContent = '0';
+      if (sumEl) sumEl.innerHTML = state.fleet && state.fleet.stale
+        ? 'Dispatcher data is in the stale snapshot — reconnecting…'
+        : 'Waiting for dispatcher data from the Mac reporter…';
+      return;
+    }
+    var agents = Array.isArray(d.agents) ? d.agents : [];
+    var lanes = Array.isArray(d.lanes) ? d.lanes : [];
+    if (countEl) countEl.textContent = String(agents.length);
+    if (sumEl) {
+      var bits = [];
+      bits.push('<b>Dispatcher</b>');
+      if (state.fleet && state.fleet.stale) bits.push('<span class="badge badge-stale">snapshot stale</span>');
+      else bits.push('<span class="live-dot"></span> live');
+      bits.push(agents.length + ' thread(s) · ' + lanes.length + ' lane(s)');
+      var alerts = Array.isArray(d.alerts) ? d.alerts : [];
+      if (alerts.length) bits.push('<span class="warn">' + alerts.length + ' fleetd alert(s)</span>');
+      if (d.updated) bits.push('Mac status ' + rawEsc(String(d.updated).slice(11, 19)));
+      sumEl.innerHTML = bits.join(' · ');
+    }
+    tb.innerHTML = agents.length ? agents.map(function (a) {
+      var body = [
+        'Agent: ' + (a.agent || '—'),
+        'Thread: ' + (a.thread || '—'),
+        'Tool/model: ' + (a.tool || '—') + ' / ' + (a.model || '—'),
+        'State: ' + (a.state || '—') + ' · age ' + (a.age || '—'),
+        'Round: ' + (a.round || '—') + ' → next ' + (a.next || '—') + (a.nextRound ? ' (round ' + a.nextRound + ')' : ''),
+        'Queued: ' + a.queued,
+        'Now: ' + (a.now || '—'),
+        'Last: ' + (a.last || '—'),
+      ].join('\n');
+      return '<tr>' +
+        '<td><strong>' + rawEsc(a.agent || '—') + '</strong>' + (a.group ? '<div class="fleet-model-origin">' + rawEsc(a.group) + '</div>' : '') + '</td>' +
+        '<td>' + clampedText(a.thread) + '</td>' +
+        '<td class="model-cell"><div class="fleet-model-name">' + rawEsc(a.model || '—') + '</div><div class="fleet-model-origin">' + rawEsc(a.tool || '') + '</div></td>' +
+        '<td>' + renderStatusBadge(a.state) + '</td>' +
+        '<td>' + rawEsc(a.age || '—') + '</td>' +
+        '<td>' + rawEsc(a.round || '—') + ' → ' + rawEsc(a.next || '—') + (a.nextRound ? '<div class="fleet-model-origin">round ' + rawEsc(a.nextRound) + '</div>' : '') + '</td>' +
+        '<td>' + (a.queued ? rawEsc(String(a.queued)) : '<span class="empty-cell">—</span>') + '</td>' +
+        '<td>' + clampedText(a.now || a.last) + '<div class="fleet-actions">' + detailButton('Dispatcher · ' + (a.agent || ''), body) + '</div></td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="8" style="text-align:center;padding:24px;color:#94a3b8">No dispatcher threads reported</td></tr>';
+
+    var laneBody = document.getElementById('body-lanes');
+    if (laneBody) {
+      laneBody.innerHTML = lanes.length ? lanes.map(function (l) {
+        var body = [
+          'Lane: ' + (l.name || '—') + (l.id && l.id !== l.name ? ' (' + l.id + ')' : ''),
+          'Role/tool: ' + (l.role || '—') + ' / ' + (l.tool || '—'),
+          'State: ' + (l.state || '—') + (l.enabled === false ? ' (disabled)' : ''),
+          'Channel: ' + (l.channel || '—') + ' · host ' + (l.host || '—'),
+          'Source/age: ' + (l.source || '—') + ' · ' + (l.age || '—'),
+          'Worktree: ' + (l.worktree || '—'),
+          'Note: ' + (l.note || '—'),
+          'Detail: ' + (l.detail || '—'),
+          'Active task: ' + (l.activeTask || '—'),
+          'Log tail: ' + (l.logTail || '—'),
+        ].join('\n');
+        var detailText = l.detail || l.activeTask || l.logTail || '';
+        return '<tr>' +
+          '<td><strong>' + rawEsc(l.name || l.id || '—') + '</strong>' + (l.id && l.id !== l.name ? '<div class="fleet-model-origin">' + rawEsc(l.id) + '</div>' : '') + '</td>' +
+          '<td>' + rawEsc(l.role || '—') + '<div class="fleet-model-origin">' + rawEsc(l.tool || '') + '</div></td>' +
+          '<td>' + renderStatusBadge(l.enabled === false ? 'disabled' : l.state) + '</td>' +
+          '<td>' + rawEsc(l.channel || '—') + '<div class="fleet-model-origin">' + rawEsc(l.host || '') + '</div></td>' +
+          '<td>' + rawEsc(l.age || '—') + '</td>' +
+          '<td>' + clampedText(detailText) + (detailText ? '<div class="fleet-actions">' + detailButton('Lane · ' + (l.name || l.id || ''), body) + '</div>' : '') + '</td>' +
+          '</tr>';
+      }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No lanes reported</td></tr>';
+    }
+
+    var finBody = document.getElementById('body-dispatch-finished');
+    if (finBody) {
+      var items = [];
+      (Array.isArray(d.finished) ? d.finished : []).forEach(function (f) { items.push({ text: f, alert: false }); });
+      (Array.isArray(d.alerts) ? d.alerts : []).forEach(function (al) { items.push({ text: al, alert: true }); });
+      finBody.innerHTML = items.length ? items.map(function (item) {
+        return '<tr><td>' + (item.alert ? '<span class="badge badge-stale">fleetd alert</span> ' : '') + clampedText(item.text) + '</td></tr>';
+      }).join('') : '<tr><td style="text-align:center;padding:18px;color:#94a3b8">Nothing finished / no alerts</td></tr>';
+    }
+  }
+
+  function renderAgentWatch() {
+    var tb = document.getElementById('body-watch-sessions');
+    if (!tb) return;
+    resetDetailStore();
+    var w = agentwatchData();
+    var sumEl = document.getElementById('watch-summary');
+    var countEl = document.getElementById('count-watch');
+    if (!w) {
+      if (countEl) countEl.textContent = '0';
+      if (sumEl) sumEl.innerHTML = 'Waiting for agent-watch data from the Mac reporter…';
+      var empty = function (id, cols, text) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;padding:24px;color:#94a3b8">' + text + '</td></tr>';
+      };
+      empty('body-watch-machines', 7, 'No machine data yet');
+      empty('body-watch-sessions', 6, 'No local watcher sessions yet');
+      empty('body-watch-remote', 7, 'No remote watcher sessions yet');
+      empty('body-watchdog', 2, 'No watcher data yet');
+      empty('body-watch-blocked', 4, 'Nothing blocked');
+      empty('body-watch-logs', 3, 'No log tails yet');
+      return;
+    }
+    var machines = Array.isArray(w.machines) ? w.machines : [];
+    var sessions = Array.isArray(w.sessions) ? w.sessions : [];
+    var remote = Array.isArray(w.remoteSessions) ? w.remoteSessions : [];
+    var blockedItems = w.blocked && Array.isArray(w.blocked.items) ? w.blocked.items : [];
+    if (countEl) countEl.textContent = String(sessions.length + remote.length);
+    if (sumEl) {
+      var bits = [];
+      bits.push('<b>Agent Watch</b>');
+      if (state.fleet && state.fleet.stale) bits.push('<span class="badge badge-stale">snapshot stale</span>');
+      else bits.push('<span class="live-dot"></span> live');
+      var watcher = w.watcher || {};
+      bits.push(watcher.alive ? 'watcher alive' : '<span class="warn">watcher not alive</span>');
+      if (w.stateAgeSec !== null && w.stateAgeSec !== undefined) bits.push('state ' + (w.stateAgeSec >= 60 ? Math.round(w.stateAgeSec / 60) + 'm' : w.stateAgeSec + 's') + ' old');
+      bits.push(machines.filter(function (m) { return m.ok; }).length + '/' + machines.length + ' machine(s) ok');
+      if (blockedItems.length) bits.push('<span class="warn">' + blockedItems.length + ' blocked</span>');
+      sumEl.innerHTML = bits.join(' · ');
+    }
+
+    var machBody = document.getElementById('body-watch-machines');
+    if (machBody) {
+      machBody.innerHTML = machines.length ? machines.map(function (m) {
+        var alerts = (w.machineAlerts && w.machineAlerts[m.name]) || [];
+        var gb = function (mb) { return mb !== null && mb !== undefined ? (Number(mb) / 1024).toFixed(1) + 'G' : '—'; };
+        return '<tr>' +
+          '<td><strong>' + rawEsc(m.name || '—') + '</strong>' + (alerts.length ? '<div class="fleet-model-origin" style="color:#fdba74">' + rawEsc(alerts.join(' · ')) + '</div>' : '') + '</td>' +
+          '<td>' + (m.ok ? '<span class="badge badge-working"><span class="badge-dot"></span>OK</span>' : '<span class="badge badge-offline"><span class="badge-dot"></span>Down</span>') + '</td>' +
+          '<td>' + rawEsc(String(m.cpuPct ?? '—')) + '%</td>' +
+          '<td>' + rawEsc(String(m.load15 ?? '—')) + '</td>' +
+          '<td>' + gb(m.memUsedMb) + ' / ' + gb(m.memTotalMb) + '<div class="fleet-model-origin">swap ' + gb(m.swapUsedMb) + '</div></td>' +
+          '<td>' + rawEsc(String(m.diskPct ?? '—')) + '%</td>' +
+          '<td>' + (m.checkedAt ? formatTimeAgo(m.checkedAt) : '<span class="empty-cell">—</span>') + '</td>' +
+          '</tr>';
+      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No machine data yet</td></tr>';
+    }
+
+    var sessBody = document.getElementById('body-watch-sessions');
+    if (sessBody) {
+      sessBody.innerHTML = sessions.length ? sessions.map(function (s) {
+        var body = [
+          'Tool: ' + (s.tool || '—') + ' · session ' + (s.id || '—'),
+          'Title: ' + (s.title || '—'),
+          'Model: ' + (s.model || '—'),
+          'Busy: ' + (s.busy ? 'yes' : 'no') + ' · last activity ' + (s.lastActivity || '—'),
+          'Project: ' + (s.project || '—') + ' · branch ' + (s.branch || '—'),
+          'Ticket: ' + (s.ticket || '—'),
+          'Why: ' + (s.why || '—'),
+        ].join('\n');
+        return '<tr>' +
+          '<td>' + rawEsc(s.tool || '—') + '</td>' +
+          '<td><strong>' + rawEsc(s.title || '—') + '</strong>' +
+            (s.ticket ? '<div class="fleet-model-origin">ticket ' + rawEsc(s.ticket) + '</div>' : '') +
+            ((s.branch || s.project) ? '<div class="fleet-model-origin">' + rawEsc([s.project, s.branch].filter(Boolean).join(' · ')) + '</div>' : '') +
+            '<div class="fleet-actions">' + detailButton('Session · ' + (s.title || s.id || ''), body) + '</div></td>' +
+          '<td class="model-cell">' + rawEsc(s.model || '—') + '</td>' +
+          '<td>' + busyBadge(s.busy) + '</td>' +
+          '<td>' + (s.lastActivity ? formatTimeAgo(s.lastActivity) : '<span class="empty-cell">—</span>') + '</td>' +
+          '<td>' + clampedText(s.why) + '</td>' +
+          '</tr>';
+      }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No local watcher sessions yet</td></tr>';
+    }
+
+    var remBody = document.getElementById('body-watch-remote');
+    if (remBody) {
+      remBody.innerHTML = remote.length ? remote.map(function (s) {
+        var body = [
+          'Tool: ' + (s.tool || '—') + ' · session ' + (s.id || '—'),
+          'Title: ' + (s.title || '—'),
+          'Model: ' + (s.model || '—'),
+          'Host: ' + (s.host || '—') + ' · where ' + (s.where || '—'),
+          'Busy: ' + (s.busy ? 'yes' : 'no') + ' · last activity ' + (s.lastActivity || '—'),
+          'Ticket: ' + (s.ticket || '—'),
+          'Why: ' + (s.why || '—'),
+        ].join('\n');
+        return '<tr>' +
+          '<td>' + rawEsc(s.tool || '—') + '</td>' +
+          '<td><strong>' + rawEsc(s.title || '—') + '</strong>' +
+            (s.ticket ? '<div class="fleet-model-origin">ticket ' + rawEsc(s.ticket) + '</div>' : '') +
+            '<div class="fleet-actions">' + detailButton('Remote session · ' + (s.title || s.id || ''), body) + '</div></td>' +
+          '<td>' + rawEsc(s.host || '—') + '<div class="fleet-model-origin">' + rawEsc(s.where || '') + '</div></td>' +
+          '<td class="model-cell">' + rawEsc(s.model || '—') + '</td>' +
+          '<td>' + busyBadge(s.busy) + '</td>' +
+          '<td>' + (s.lastActivity ? formatTimeAgo(s.lastActivity) : '<span class="empty-cell">—</span>') + '</td>' +
+          '<td>' + clampedText(s.why) + '</td>' +
+          '</tr>';
+      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No remote watcher sessions yet</td></tr>';
+    }
+
+    var dogBody = document.getElementById('body-watchdog');
+    if (dogBody) {
+      var watcher = w.watcher || {};
+      var dash = w.dashboard || {};
+      var reaper = w.reaper || {};
+      var kv = [];
+      kv.push(['Watcher process', watcher.alive ? ('alive' + (watcher.pid ? ' (pid ' + watcher.pid + ')' : '')) : 'not alive' +
+        ((watcher.expect && watcher.expect.length) ? ' — expected: ' + watcher.expect.join(', ') : '')]);
+      if (watcher.alerts && watcher.alerts.length) kv.push(['Watcher alerts', watcher.alerts.join('\n')]);
+      kv.push(['Watcher state', (w.stateAgeSec !== null && w.stateAgeSec !== undefined ? 'age ' + w.stateAgeSec + 's' : 'age unknown') +
+        (w.heartbeat ? ' · heartbeat ' + w.heartbeat + 's' : '') + (w.collectedAt ? ' · collected ' + String(w.collectedAt).slice(11, 19) : '')]);
+      kv.push(['Dashboard', 'paused: ' + (dash.paused ? 'yes' : 'no') + ' · capacity ok: ' + (dash.capacityOk ? 'yes' : 'no')]);
+      var fmtCounts = function (c) {
+        var entries = Object.entries(c || {});
+        return entries.length ? entries.map(function (e) { return e[0] + ': ' + e[1]; }).join(' · ') : '—';
+      };
+      kv.push(['Backlog counts', fmtCounts(dash.backlogCounts)]);
+      kv.push(['Project counts', fmtCounts(dash.projectCounts)]);
+      if (dash.freeModels && dash.freeModels.length) {
+        kv.push(['Free models', dash.freeModels.map(function (m) {
+          return m.model + ' @' + (m.where || '?') + ' — sessions ' + m.sessions + ', busy ' + m.busy + (m.stateStatus ? ' (' + m.stateStatus + ')' : '');
+        }).join('\n')]);
+      }
+      kv.push(['Reaper', 'headless now: ' + reaper.headlessNow + ' · last kill: ' + reaper.lastKilled +
+        ' proc(s), freed ' + reaper.lastFreedMb + ' MB' + (reaper.lastKilledAt ? ' · ' + formatTimeAgo(reaper.lastKilledAt) : '')]);
+      if (reaper.history && reaper.history.length) {
+        kv.push(['Reaper history', reaper.history.map(function (h) {
+          return (h.at || '') + ' — killed ' + h.killed + ', freed ' + h.freedMb + ' MB' + (h.reasons && h.reasons.length ? ' (' + h.reasons.join(', ') + ')' : '');
+        }).join('\n')]);
+      }
+      dogBody.innerHTML = kv.map(function (row) {
+        return '<tr><td><strong>' + rawEsc(row[0]) + '</strong></td><td>' + clampedText(row[1]) + '</td></tr>';
+      }).join('');
+    }
+
+    var blockedBody = document.getElementById('body-watch-blocked');
+    if (blockedBody) {
+      blockedBody.innerHTML = blockedItems.length ? blockedItems.map(function (b) {
+        var title = b.number ? ('#' + b.number + ' ' + b.title) : b.title;
+        var titleHtml = b.url
+          ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + rawEsc(title) + '</a>'
+          : rawEsc(title || '—');
+        return '<tr>' +
+          '<td>' + titleHtml + (b.kind ? '<div class="fleet-model-origin">' + rawEsc(b.kind) + '</div>' : '') + '</td>' +
+          '<td>' + rawEsc(b.project || '—') + '</td>' +
+          '<td>' + clampedText(b.reason) + '</td>' +
+          '<td>' + clampedText(b.next) + '</td>' +
+          '</tr>';
+      }).join('') : '<tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">Nothing blocked</td></tr>';
+    }
+
+    var logsBody = document.getElementById('body-watch-logs');
+    if (logsBody) {
+      var logLabels = { send: 'Fleet send log', slots: 'Chromium slots', history: 'Agent-watch history' };
+      var logRows = Object.keys(logLabels).filter(function (k) {
+        return w.logs && Array.isArray(w.logs[k]) && w.logs[k].length;
+      }).map(function (k) {
+        var lines = w.logs[k];
+        var first = lines[0] || '';
+        var last = lines[lines.length - 1] || '';
+        return '<tr>' +
+          '<td><strong>' + rawEsc(logLabels[k]) + '</strong><div class="fleet-model-origin">' + rawEsc(first.slice(0, 19)) + ' → ' + rawEsc(last.slice(0, 19)) + '</div></td>' +
+          '<td>' + lines.length + '</td>' +
+          '<td>' + detailButton(logLabels[k] + ' (last ' + lines.length + ' lines)', lines.join('\n')) + '</td>' +
+          '</tr>';
+      });
+      logsBody.innerHTML = logRows.length ? logRows.join('')
+        : '<tr><td colspan="3" style="text-align:center;padding:18px;color:#94a3b8">No log tails yet</td></tr>';
+    }
+  }
+
   function sendMacAction(payload, btnText) {
     var sumEl = document.getElementById('mac-summary');
     if (sumEl) {
@@ -1106,6 +1605,8 @@
     renderTickets();
     renderBots();
     renderMac();
+    renderDispatcher();
+    renderAgentWatch();
   }
 
   function fetchState(cb, isRefresh) {
@@ -1139,6 +1640,8 @@
         }
         updateOfflineBanner(true, navigator.onLine === false ? 'Browser is offline' : 'Gateway unreachable');
         renderMac();
+        renderDispatcher();
+        renderAgentWatch();
         if (typeof cb === 'function') cb();
       });
   }
@@ -1198,6 +1701,8 @@
           renderTickets();
           renderBots();
           renderMac();
+          renderDispatcher();
+          renderAgentWatch();
         } catch (err) {}
       });
       sse.addEventListener('mac_actions_acknowledged', function (e) {
@@ -1263,6 +1768,8 @@
     if (document.visibilityState === 'visible' && state.fleet) {
       renderFleet();
       renderMac();
+      renderDispatcher();
+      renderAgentWatch();
     }
   }, 30000);
 })();

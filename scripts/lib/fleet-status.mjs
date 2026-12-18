@@ -857,6 +857,232 @@ export function snapshotAllowance(row, quota) {
   };
 }
 
+/**
+ * Dispatcher section (`agents[]`/`lanes`/`finished`/`fleetd_alerts` in the
+ * Mac dashboard status.json). The reporter already pushes the whole
+ * status.json; the Fleet rows only consumed `agents`/`lanes` as lookup
+ * tables for tasks, so the dispatcher threads themselves never reached the
+ * page. Allowlisted + capped here: a new dashboard field shows up only
+ * once it is picked below, never as a passthrough dump.
+ */
+export function normalizeDispatcher(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const agents = (Array.isArray(p.agents) ? p.agents : [])
+    .filter((a) => a && typeof a === 'object')
+    .slice(0, 25)
+    .map((a) => ({
+      group: snapshotText(a.group || '', 60),
+      agent: snapshotText(a.agent || '', 120),
+      thread: snapshotText(a.thread || '', 200),
+      tool: snapshotText(a.tool || '', 60),
+      model: snapshotText(a.model_name || a.model || '', 120),
+      state: snapshotText(a.state || '', 40),
+      age: snapshotText(a.age || '', 40),
+      now: snapshotText(a.now || '', 300),
+      round: snapshotText(a.round || '', 40),
+      next: snapshotText(a.next || '', 60),
+      nextRound: snapshotText(a.next_round || '', 40),
+      queued: Number(a.queued) || 0,
+      last: snapshotText(a.last || '', 300),
+    }));
+  // Live dashboards publish lanes as a list; older fixtures as a name→probe
+  // map (active_task / last_log_tail). Both normalise to the same rows.
+  const laneList = Array.isArray(p.lanes)
+    ? p.lanes
+    : Object.entries(p.lanes && typeof p.lanes === 'object' ? p.lanes : {})
+      .map(([id, v]) => ({ id, ...(v && typeof v === 'object' ? v : {}) }));
+  const lanes = laneList
+    .filter((l) => l && typeof l === 'object')
+    .slice(0, 10)
+    .map((l) => ({
+      id: snapshotText(l.id || l.name || '', 80),
+      name: snapshotText(l.name || l.id || '', 120),
+      tool: snapshotText(l.tool || '', 60),
+      role: snapshotText(l.role || '', 40),
+      enabled: l.enabled !== false,
+      state: snapshotText(l.state || '', 40),
+      channel: snapshotText(l.channel || '', 80),
+      detail: snapshotText(l.detail || '', 300),
+      source: snapshotText(l.source || '', 60),
+      age: snapshotText(l.age || '', 40),
+      host: snapshotText(l.host || '', 180),
+      worktree: snapshotText(l.worktree || '', 180),
+      note: snapshotText(l.note || '', 200),
+      alertKey: snapshotText(l.alert_key || '', 80),
+      activeTask: snapshotText(l.active_task || '', 300),
+      logTail: snapshotText(l.last_log_tail || '', 300),
+    }));
+  const finished = (Array.isArray(p.finished) ? p.finished : [])
+    .slice(0, 12)
+    .map((f) => (typeof f === 'string'
+      ? snapshotText(f, 240)
+      : snapshotText(f?.title || f?.text || f?.agent || '', 240)))
+    .filter(Boolean);
+  const alerts = (Array.isArray(p.fleetd_alerts) ? p.fleetd_alerts : [])
+    .slice(0, 12)
+    .map((w) => snapshotText(typeof w === 'string' ? w : w?.detail || w?.text || '', 240))
+    .filter(Boolean);
+  return {
+    updated: snapshotText(p.updated || '', 80),
+    agents,
+    lanes,
+    finished,
+    alerts,
+  };
+}
+
+function snapshotLogLines(lines) {
+  return (Array.isArray(lines) ? lines : [])
+    .slice(-25)
+    .map((l) => String(l ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').slice(0, 220));
+}
+
+/**
+ * Agent-watch section. The rich watcher state (`state.json` machines /
+ * sessions / remote sessions / blocked / reaper) lives only on the Mac, so
+ * the reporter collects an allowlisted subset each push and rides it here
+ * as `payload.agentwatch`; `watcher` is the thin block fleet-status.py
+ * already publishes. Everything is re-picked and capped at this border —
+ * the reporter is a convenience, not a trust boundary.
+ */
+export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) {
+  const a = raw && typeof raw === 'object' ? raw : {};
+  const w = watcherRaw && typeof watcherRaw === 'object' ? watcherRaw : {};
+  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const machines = (Array.isArray(a.machines) ? a.machines : [])
+    .filter((m) => m && typeof m === 'object')
+    .slice(0, 6)
+    .map((m) => ({
+      name: snapshotText(m.name || '', 80),
+      ok: Boolean(m.ok),
+      cpuPct: num(m.cpuPct),
+      load15: num(m.load15),
+      cores: num(m.cores),
+      memTotalMb: num(m.memTotalMb),
+      memUsedMb: num(m.memUsedMb),
+      swapUsedMb: num(m.swapUsedMb),
+      diskPct: num(m.diskPct),
+      checkedAt: snapshotTimestamp(m.checkedAt),
+    }));
+  const sessions = (Array.isArray(a.sessions) ? a.sessions : [])
+    .filter((s) => s && typeof s === 'object')
+    .slice(0, 40)
+    .map((s) => ({
+      tool: snapshotText(s.tool || '', 40),
+      id: snapshotText(s.id || '', 120),
+      title: snapshotText(s.title || '', 200),
+      model: snapshotText(s.model || '', 120),
+      busy: Boolean(s.busy),
+      lastActivity: snapshotTimestamp(s.lastActivity),
+      branch: snapshotText(s.branch || '', 200),
+      project: snapshotText(s.project || '', 120),
+      why: snapshotText(s.why || '', 300),
+      ticket: snapshotText(s.ticket || '', 60),
+    }));
+  const remoteSessions = (Array.isArray(a.remoteSessions) ? a.remoteSessions : [])
+    .filter((s) => s && typeof s === 'object')
+    .slice(0, 30)
+    .map((s) => ({
+      tool: snapshotText(s.tool || '', 40),
+      id: snapshotText(s.id || '', 120),
+      title: snapshotText(s.title || '', 200),
+      model: snapshotText(s.model || '', 120),
+      busy: Boolean(s.busy),
+      host: snapshotText(s.host || '', 80),
+      where: snapshotText(s.where || '', 80),
+      lastActivity: snapshotTimestamp(s.lastActivity),
+      why: snapshotText(s.why || '', 300),
+      ticket: snapshotText(s.ticket || '', 60),
+    }));
+  const machineAlerts = {};
+  if (a.machineAlerts && typeof a.machineAlerts === 'object') {
+    for (const [name, details] of Object.entries(a.machineAlerts).slice(0, 8)) {
+      const list = (Array.isArray(details) ? details : [])
+        .map((d) => snapshotText(d, 200)).filter(Boolean).slice(0, 3);
+      if (list.length) machineAlerts[snapshotText(name, 80)] = list;
+    }
+  }
+  const dash = a.dashboard && typeof a.dashboard === 'object' ? a.dashboard : {};
+  const counts = (v) => {
+    const out = {};
+    if (v && typeof v === 'object') {
+      for (const [k, val] of Object.entries(v).slice(0, 16)) out[snapshotText(k, 40)] = num(val);
+    }
+    return out;
+  };
+  const blockedRaw = a.blocked && typeof a.blocked === 'object' ? a.blocked : {};
+  const reaperRaw = a.reaper && typeof a.reaper === 'object' ? a.reaper : {};
+  const lastRunMs = snapshotTimestamp(a.lastRun) ? Date.parse(snapshotTimestamp(a.lastRun)) : 0;
+  const logsRaw = a.logs && typeof a.logs === 'object' ? a.logs : {};
+  return {
+    watcher: {
+      pid: snapshotText(w.pid || '', 40),
+      alive: Boolean(w.alive),
+      expect: (Array.isArray(w.expect) ? w.expect : []).slice(0, 6).map((e) => snapshotText(e, 80)).filter(Boolean),
+      alerts: (Array.isArray(w.alerts) ? w.alerts : []).slice(0, 12).map((e) => snapshotText(typeof e === 'string' ? e : e?.detail || '', 240)).filter(Boolean),
+    },
+    collectedAt: snapshotText(a.collectedAt || '', 60),
+    lastRun: snapshotTimestamp(a.lastRun),
+    stateAgeSec: lastRunMs ? Math.max(0, Math.round((now - lastRunMs) / 1000)) : null,
+    heartbeat: num(a.heartbeat),
+    machines,
+    sessions,
+    remoteSessions,
+    machineAlerts,
+    dashboard: {
+      paused: Boolean(dash.paused),
+      capacityOk: Boolean(dash.capacityOk),
+      backlogCounts: counts(dash.backlogCounts),
+      projectCounts: counts(dash.projectCounts),
+      freeModels: (Array.isArray(dash.freeModels) ? dash.freeModels : [])
+        .filter((m) => m && typeof m === 'object').slice(0, 8)
+        .map((m) => ({
+          tool: snapshotText(m.tool || '', 40),
+          model: snapshotText(m.model || '', 120),
+          where: snapshotText(m.where || '', 80),
+          sessions: num(m.sessions),
+          busy: num(m.busy),
+          stateStatus: snapshotText(m.stateStatus || '', 40),
+        })),
+    },
+    blocked: {
+      at: snapshotTimestamp(blockedRaw.at),
+      items: (Array.isArray(blockedRaw.items) ? blockedRaw.items : [])
+        .filter((b) => b && typeof b === 'object').slice(0, 15)
+        .map((b) => ({
+          number: num(b.number),
+          title: snapshotText(b.title || '', 240),
+          project: snapshotText(b.project || '', 80),
+          reason: snapshotText(b.reason || '', 300),
+          kind: snapshotText(b.kind || '', 40),
+          since: num(b.since),
+          next: snapshotText(b.next || '', 200),
+          url: snapshotText(b.url || '', 300),
+        })),
+    },
+    reaper: {
+      headlessNow: num(reaperRaw.headlessNow),
+      lastFreedMb: num(reaperRaw.lastFreedMb),
+      lastKilled: num(reaperRaw.lastKilled),
+      lastRun: snapshotTimestamp(reaperRaw.lastRun),
+      lastKilledAt: snapshotTimestamp(reaperRaw.lastKilledAt),
+      history: (Array.isArray(reaperRaw.history) ? reaperRaw.history : [])
+        .filter((h) => h && typeof h === 'object').slice(-5)
+        .map((h) => ({
+          at: snapshotTimestamp(h.at),
+          freedMb: num(h.freedMb),
+          killed: num(h.killed),
+          reasons: (Array.isArray(h.reasons) ? h.reasons : []).slice(0, 3).map((r) => snapshotText(r, 120)),
+        })),
+    },
+    logs: {
+      send: snapshotLogLines(logsRaw.send),
+      slots: snapshotLogLines(logsRaw.slots),
+      history: snapshotLogLines(logsRaw.history),
+    },
+  };
+}
+
 function snapshotQuota(payload) {
   const q = payload?.quota && typeof payload.quota === 'object' ? payload.quota : {};
   return {
@@ -968,6 +1194,8 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
       .slice(0, 12)
       .map((w) => snapshotText(w, 240)),
     mac: normalizeMacTelemetry(payload.mac),
+    dispatcher: normalizeDispatcher(payload),
+    agentwatch: normalizeAgentWatch(payload.agentwatch, payload.watcher, { now }),
   };
 }
 
