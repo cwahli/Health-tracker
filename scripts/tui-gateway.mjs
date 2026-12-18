@@ -385,6 +385,67 @@ export function webUiHost(env = process.env) {
   return String(env.OPENCODE_WEB_HOST || 'web.health-tracker.co.uk').trim().toLowerCase();
 }
 
+/**
+ * Every host that takes the web branch, with its own serve upstream and
+ * credential. The legacy single host stays first (bookmarks and the picker
+ * keep working); the VPS4 lane is the same box's serve under its own name,
+ * and the VPS2 lane reaches that box's serve over a loopback SSH tunnel
+ * forwarded on this host (`OPENCODE_WEB_VPS2_UPSTREAM`, default
+ * `http://127.0.0.1:4097`). First route wins on a duplicate host.
+ * `passwordFallbackEnv` lets the VPS4 lane share the legacy credential
+ * until it gets its own env var.
+ */
+export function webUiRoutes(env = process.env) {
+  const norm = (v) => String(v || '').trim().toLowerCase();
+  const up = (v, dflt) => String(v || dflt).trim().replace(/\/+$/, '');
+  const lanes = [
+    { lane: 'default', host: webUiHost(env), upstream: webUiUpstream(env), passwordEnv: 'OPENCODE_WEB_PASSWORD' },
+    {
+      lane: 'vps4',
+      host: norm(env.OPENCODE_WEB_VPS4_HOST) || 'web4.health-tracker.co.uk',
+      upstream: up(env.OPENCODE_WEB_VPS4_UPSTREAM, 'http://127.0.0.1:4096'),
+      passwordEnv: 'OPENCODE_WEB_VPS4_PASSWORD',
+      passwordFallbackEnv: 'OPENCODE_WEB_PASSWORD',
+    },
+    {
+      lane: 'vps2',
+      host: norm(env.OPENCODE_WEB_VPS2_HOST) || 'web2.health-tracker.co.uk',
+      upstream: up(env.OPENCODE_WEB_VPS2_UPSTREAM, 'http://127.0.0.1:4097'),
+      passwordEnv: 'OPENCODE_WEB_VPS2_PASSWORD',
+    },
+  ];
+  const seen = new Set();
+  return lanes.filter((r) => {
+    if (!r.host || seen.has(r.host)) return false;
+    seen.add(r.host);
+    return true;
+  });
+}
+
+/** Route for a bare hostname (port stripped, case-insensitive), or null. */
+export function webUiRouteForHost(hostname, env = process.env) {
+  const host = String(hostname || '').split(':')[0].trim().toLowerCase();
+  if (!host) return null;
+  return webUiRoutes(env).find((r) => r.host === host) || null;
+}
+
+function requestHost(req) {
+  const raw = req?.headers?.host || req?.headers?.[':authority'] || '';
+  return String(raw).split(':')[0].trim().toLowerCase();
+}
+
+/** The web route this request's Host selects, or null. */
+export function webUiRouteForReq(req, env = process.env) {
+  return webUiRouteForHost(requestHost(req), env);
+}
+
+/** Proxy options (upstream + serve credential) for a webbed request. */
+export function webProxyOptions(req, env = process.env) {
+  const route = webUiRouteForReq(req, env);
+  if (!route) return {};
+  return { upstream: route.upstream, auth: webUiAuthHeaderForRoute(route, env) };
+}
+
 /** Public origin of the opencode web UI for browsers (same default as the
  * mini-app registry's `web` entry). The picker opens this for bare VM
  * sessions; the per-request gateway token is appended by the client. */
@@ -407,14 +468,22 @@ export function viewerTargetFile(env = process.env) {
 }
 
 export function isWebUiHost(req, env = process.env) {
-  const raw = req?.headers?.host || req?.headers?.[':authority'] || '';
-  const host = String(raw).split(':')[0].trim().toLowerCase();
-  return host !== '' && host === webUiHost(env);
+  return webUiRouteForReq(req, env) !== null;
 }
 
 /** Basic credential for serve, composed here so only the header crosses. */
 export function webUiAuthHeader(env = process.env) {
   const pw = String(env.OPENCODE_WEB_PASSWORD || '').trim();
+  if (!pw) return '';
+  return `Basic ${Buffer.from(`opencode:${pw}`).toString('base64')}`;
+}
+
+/** Basic credential for one lane's serve (its own password env, else the
+ * lane's fallback env). Empty means no credential — proxyWebUi 503s. */
+export function webUiAuthHeaderForRoute(route, env = process.env) {
+  if (!route) return '';
+  const pw = String(env[route.passwordEnv] || '').trim()
+    || (route.passwordFallbackEnv ? String(env[route.passwordFallbackEnv] || '').trim() : '');
   if (!pw) return '';
   return `Basic ${Buffer.from(`opencode:${pw}`).toString('base64')}`;
 }
@@ -681,8 +750,8 @@ export function webUpstreamQuery(search) {
  * fetch/XHR/EventSource, so cookieless subresource and /api/* requests pass
  * the same door instead of 401ing one by one.
  */
-async function proxyWebUi(req, res, url, env, { ttlSec = 900 } = {}) {
-  const auth = webUiAuthHeader(env);
+async function proxyWebUi(req, res, url, env, { ttlSec = 900, upstream = null, auth: laneAuth = null } = {}) {
+  const auth = laneAuth !== null ? laneAuth : webUiAuthHeader(env);
   if (!auth) {
     res.writeHead(503, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ ok: false, error: 'gateway has no OPENCODE_WEB_PASSWORD' }));
@@ -699,7 +768,7 @@ async function proxyWebUi(req, res, url, env, { ttlSec = 900 } = {}) {
     ? `${COOKIE_NAME}=${encodeURIComponent(plant)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${ttlSec}`
     : null;
   // The gateway token authenticates AT the gateway; serve gets Basic only.
-  const target = `${webUiUpstream(env)}${url.pathname}${webUpstreamQuery(url?.search)}`;
+  const target = `${upstream || webUiUpstream(env)}${url.pathname}${webUpstreamQuery(url?.search)}`;
   try {
     const headers = {};
     for (const [k, v] of Object.entries(req.headers || {})) {
@@ -1615,7 +1684,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       if (!initData) {
         if (webMode) {
           const early = verifyAnyToken(req, url, secret);
-          if (early.ok) return proxyWebUi(req, res, url, env, { ttlSec: ttl });
+          if (early.ok) return proxyWebUi(req, res, url, env, { ttlSec: ttl, ...webProxyOptions(req, env) });
         } else {
           // Personal-link deep link: a verified token without initData goes
           // straight to its own terminal path (same 302 shape as a fresh
@@ -1748,11 +1817,14 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
     // parser-fired bundle and any unshimmed client pass the same door with no
     // code needing to run first. Same bearer, same token, no weaker door.
     if (isWebUiHost(req, env)) {
+      // This Host's lane (default / vps4 / vps2) picks the serve upstream
+      // and credential; computed once for every proxy call below.
+      const laneProxy = { ttlSec: ttl, ...webProxyOptions(req, env) };
       // Static build output skips the door (see isWebStatic): it carries no
       // data and its fetchers carry no credential. Still proxied with the
       // upstream Basic injected, token stripped, nothing secret downstream.
       if (isWebStatic(url.pathname)) {
-        return proxyWebUi(req, res, url, env, { ttlSec: ttl });
+        return proxyWebUi(req, res, url, env, laneProxy);
       }
       // Client-health beacon from the injected shim (booleans only: token in
       // URL / restored from storage / sent through the patched fetch). No
@@ -1796,7 +1868,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         res.writeHead(401, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ ok: false, error: webVerdict.reason }));
       }
-      return proxyWebUi(req, res, url, env, { ttlSec: ttl });
+      return proxyWebUi(req, res, url, env, laneProxy);
     }
 
     // Caddy calls this before proxying the websocket. Answering 204 lets the
