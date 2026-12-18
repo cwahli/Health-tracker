@@ -2825,9 +2825,13 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         }
         try {
           const rawStatus = parsed && parsed.status && typeof parsed.status === 'object' ? parsed.status : parsed;
-          const status = rawStatus && typeof rawStatus === 'object' && parsed.mac && !rawStatus.mac
-            ? { ...rawStatus, mac: parsed.mac }
-            : rawStatus;
+          let status = rawStatus;
+          if (status && typeof status === 'object' && parsed.mac && !status.mac) {
+            status = { ...status, mac: parsed.mac };
+          }
+          if (status && typeof status === 'object' && parsed.agentwatch && typeof parsed.agentwatch === 'object' && !status.agentwatch) {
+            status = { ...status, agentwatch: parsed.agentwatch };
+          }
           const saved = recordFleetSnapshotStatus(status, { persistPath });
           if (!saved.ok) {
             res.writeHead(400, { 'content-type': 'application/json' });

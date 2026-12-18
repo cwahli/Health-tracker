@@ -57,6 +57,7 @@ import {
 import {
   pushSnapshot,
   collectMacSystemStatus,
+  collectAgentWatch,
   executeMacAction,
   createActionReceiptStore,
 } from './fleet-snapshot-push.mjs';
@@ -671,6 +672,132 @@ test('pushSnapshot posts the local status.json to the gateway snapshot door', as
   assert.equal(calls[1].opts.headers['x-fleet-telemetry-secret'], 's3cret');
   const body = JSON.parse(calls[1].opts.body);
   assert.equal(body.status.project, 'sage-prototypes');
+});
+
+test('pushSnapshot attaches the collected agentwatch section to the gateway payload', async () => {
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    if (calls.length === 1) {
+      return { ok: true, status: 200, json: async () => SNAPSHOT_FIXTURE };
+    }
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ ok: true, rows: 3, receivedAt: '2026-10-22T23:40:00.000Z', stale: false, pendingActions: [], pendingActionIds: [] }),
+    };
+  };
+  const agentwatch = { sessions: [{ id: 's1', tool: 'opencode' }], logs: { send: ['one line'] } };
+  const res = await pushSnapshot({ fetchImpl, secret: 's3cret', gatewayUrl: 'https://example.test', agentwatch });
+  assert.equal(res.ok, true);
+  const body = JSON.parse(calls[1].opts.body);
+  assert.deepEqual(body.agentwatch, agentwatch);
+});
+
+test('normalizeFleetSnapshot carries dispatcher and agentwatch sections, capped and allowlisted', () => {
+  const t0 = Date.parse('2026-12-18T00:00:00.000Z');
+  const payload = {
+    project: 'sage-prototypes',
+    updated: '2026-12-18T00:00:00.000Z',
+    channels: [{ name: 'Mac (local)', resources: [] }],
+    agents: [{
+      group: 'build', agent: 'A1', thread: 'thread one', tool: 'opencode', model_name: 'm-one',
+      state: 'WORKING', age: '2m', now: 'x'.repeat(400), round: '3', next: 'review', next_round: '4',
+      queued: 2, last: 'finished step', evil: 'drop-me',
+    }],
+    lanes: [{ id: 'l1', name: 'Lane1', tool: 'opencode', role: 'worker', enabled: true, state: 'AVAILABLE', channel: 'Mac', detail: 'standing by', source: 'probe', age: '1m', host: 'Mac', secret: 'drop-me' }],
+    finished: ['shipped thing'],
+    fleetd_alerts: ['fleetd is grumpy'],
+    watcher: { pid: '42', alive: true, expect: ['agent-watch'], alerts: ['watcher alert'] },
+    agentwatch: {
+      collectedAt: '2026-12-18T00:00:00.000Z',
+      lastRun: '2026-12-17T23:58:00.000Z',
+      heartbeat: 30,
+      evilTop: 'drop-me',
+      machines: [{ name: 'This Mac', ok: true, cpuPct: 12.5, load15: 2.5, memTotalMb: 8192, memUsedMb: 4096, diskPct: 90, checkedAt: t0 / 1000, token: 'drop-me' }],
+      sessions: [{ tool: 'opencode', id: 'ses_1', title: 'Ticket work', model: 'm', busy: true, lastActivity: (t0 / 1000) - 60, branch: 'agent/x', project: 'p', why: 'mid-turn', ticket: '12', output: 'SHOULD-DROP' }],
+      remoteSessions: [{ tool: 'opencode', id: 'ses_2', title: 'Remote work', model: 'm', busy: false, host: 'VPS2', where: 'VPS2', lastActivity: (t0 / 1000) - 120, why: 'idle', ticket: '34' }],
+      machineAlerts: { 'This Mac': ['disk 97% used'] },
+      dashboard: { paused: false, capacityOk: true, backlogCounts: { TODO: 3 }, projectCounts: {}, freeModels: [{ tool: 'opencode', model: 'fm', where: 'VPS2', sessions: 1, busy: 0, stateStatus: 'ok' }] },
+      blocked: { at: t0 / 1000, items: [{ number: 7, title: 'Blocked thing', project: 'fleet', reason: 'conflict', kind: 'blocked', since: 0, next: 'rebase', url: 'https://example.test/7' }] },
+      reaper: { headlessNow: 1, lastFreedMb: 42, lastKilled: 2, lastRun: t0 / 1000, history: [{ at: t0 / 1000, freedMb: 42, killed: 2, reasons: ['excess (>2)'] }] },
+      logs: { send: Array.from({ length: 30 }, (_, i) => 'send line ' + i), slots: [], history: ['h1'] },
+    },
+  };
+  const snap = normalizeFleetSnapshot(payload, { now: t0 });
+  assert.ok(snap);
+  // Dispatcher: picked, capped, unknown fields dropped.
+  assert.equal(snap.dispatcher.agents.length, 1);
+  assert.equal(snap.dispatcher.agents[0].agent, 'A1');
+  assert.equal(snap.dispatcher.agents[0].now.length, 300);
+  assert.ok(snap.dispatcher.agents[0].now.endsWith('…'));
+  assert.equal(snap.dispatcher.agents[0].evil, undefined);
+  assert.equal(snap.dispatcher.lanes[0].name, 'Lane1');
+  assert.equal(snap.dispatcher.lanes[0].secret, undefined);
+  assert.deepEqual(snap.dispatcher.finished, ['shipped thing']);
+  assert.deepEqual(snap.dispatcher.alerts, ['fleetd is grumpy']);
+  // AgentWatch: picked, capped, bounded logs, no passthrough of extras.
+  assert.equal(snap.agentwatch.evilTop, undefined);
+  assert.equal(snap.agentwatch.watcher.alive, true);
+  assert.equal(snap.agentwatch.watcher.pid, '42');
+  assert.equal(snap.agentwatch.stateAgeSec, 120);
+  assert.equal(snap.agentwatch.machines[0].token, undefined);
+  assert.equal(snap.agentwatch.machines[0].memUsedMb, 4096);
+  assert.equal(snap.agentwatch.sessions[0].output, undefined);
+  assert.equal(snap.agentwatch.sessions[0].busy, true);
+  assert.ok(snap.agentwatch.sessions[0].lastActivity.startsWith('2026-12-17T23:59'));
+  assert.equal(snap.agentwatch.remoteSessions[0].host, 'VPS2');
+  assert.deepEqual(snap.agentwatch.machineAlerts['This Mac'], ['disk 97% used']);
+  assert.equal(snap.agentwatch.dashboard.backlogCounts.TODO, 3);
+  assert.equal(snap.agentwatch.blocked.items[0].number, 7);
+  assert.equal(snap.agentwatch.reaper.headlessNow, 1);
+  assert.equal(snap.agentwatch.logs.send.length, 25);
+  assert.equal(snap.agentwatch.logs.send[24], 'send line 29');
+});
+
+test('collectAgentWatch reads Mac watcher state tolerantly', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-agentwatch-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const nowSec = Math.floor(Date.now() / 1000);
+  const watchDir = path.join(tmp, '.local', 'state', 'agent-watch');
+  fs.mkdirSync(watchDir, { recursive: true });
+  fs.mkdirSync(path.join(tmp, '.fleet', 'slots'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'Library', 'Logs'), { recursive: true });
+  fs.writeFileSync(path.join(watchDir, 'state.json'), JSON.stringify({
+    last_run: nowSec - 30,
+    heartbeat: 30,
+    machines: [{ name: 'This Mac', ok: true, cpu_pct: 5, load15: 1.5, cores: 8, mem_total_mb: 8192, mem_used_mb: 1024, checked_at: nowSec }],
+    sessions: { opencode: [{ id: 's1', title: 'T', model: 'm', busy: true, last_activity: nowSec - 10, branch: 'agent/b', project: 'p', why: 'mid-turn', ticket: '9', output: 'not collected' }], vscode: [] },
+    remote_sessions: [{ id: 'r1', tool: 'opencode', title: 'RT', model: 'm', busy: false, host: 'VPS2', where: 'VPS2', last: nowSec - 20, why: 'idle', ticket: '3' }],
+    machine_alerts: { 'This Mac': { disk: { detail: 'disk 97% used' } } },
+    dashboard: { paused: false, capacity_ok: true, backlog: { counts: { TODO: 2 } }, project: { counts: { DONE: 5 } }, free: { models: [{ tool: 'opencode', model: 'fm', where: 'VPS2', sessions: 1, busy: 0, state_status: 'ok' }] } },
+  }));
+  fs.writeFileSync(path.join(watchDir, 'blocked.json'), JSON.stringify({ at: nowSec, blocked: [{ number: 7, title: 'B', project: 'fleet', reason: 'conflict', kind: 'blocked', since: 0, next: 'rebase', url: 'https://example.test/7' }] }));
+  fs.writeFileSync(path.join(watchDir, 'reaper.json'), JSON.stringify({ headless_now: 1, last_freed_mb: 10, last_killed: 2, last_run: nowSec - 60, last_kill_at: nowSec - 90, history: [{ at: nowSec - 120, freed_mb: 10, killed: 2, reasons: ['excess (>2)'] }] }));
+  fs.writeFileSync(path.join(watchDir, 'history.jsonl'), '{"at":1}\n{"at":2}\n');
+  fs.writeFileSync(path.join(tmp, '.fleet', 'slots', 'history.log'), 'ACQUIRE slot=1\nRELEASE slot=1\n');
+  fs.writeFileSync(path.join(tmp, 'Library', 'Logs', 'fleet-send.log'), 'opencode ses_1 chars=10 exit=0\n');
+
+  const w = collectAgentWatch({ home: tmp, now: nowSec * 1000 });
+  assert.equal(w.sessions.length, 1);
+  assert.equal(w.sessions[0].id, 's1');
+  assert.equal(w.sessions[0].busy, true);
+  assert.equal(w.sessions[0].output, undefined);
+  assert.equal(w.machines[0].memUsedMb, 1024);
+  assert.equal(w.remoteSessions[0].host, 'VPS2');
+  assert.deepEqual(w.machineAlerts['This Mac'], ['disk 97% used']);
+  assert.equal(w.dashboard.backlogCounts.TODO, 2);
+  assert.equal(w.dashboard.freeModels[0].model, 'fm');
+  assert.equal(w.blocked.items[0].number, 7);
+  assert.equal(w.reaper.headlessNow, 1);
+  assert.equal(w.logs.send.length, 1);
+  assert.equal(w.logs.slots.length, 2);
+  assert.equal(w.logs.history.length, 2);
+  assert.ok(w.lastRun.startsWith('20'));
+
+  const empty = collectAgentWatch({ home: path.join(tmp, 'missing'), now: nowSec * 1000 });
+  assert.deepEqual(empty.sessions, []);
+  assert.deepEqual(empty.logs.send, []);
 });
 
 test('action receipt store deduplicates completed actions, retries deferred actions, and restricts file permissions', async (t) => {
