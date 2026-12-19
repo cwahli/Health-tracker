@@ -757,6 +757,9 @@ function snapshotTimestamp(value) {
   let timestamp = Number.NaN;
   if (Number.isFinite(numeric) && numeric >= 1_000_000_000) {
     timestamp = numeric >= 100_000_000_000 ? numeric : numeric * 1000;
+  } else if (numeric === 0) {
+    // 0 is the "unknown" sentinel; Date.parse('0') would invent year 2000.
+    return '';
   } else {
     timestamp = Date.parse(String(value));
   }
@@ -1110,6 +1113,19 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
   const rows = [];
   const channelRows = [];
 
+  // Project names ride on the agent-watch sessions, keyed by session id. The
+  // Fleet rows are the same sessions, so this join is what lets a row say
+  // which project it belongs to without the reporter re-sending it.
+  const projectBySessionId = new Map();
+  const rememberProject = (session) => {
+    const id = snapshotText(session?.id || '', 120);
+    const project = snapshotText(session?.project || '', 80);
+    if (id && project && !projectBySessionId.has(id)) projectBySessionId.set(id, project);
+  };
+  const watchRaw = payload.agentwatch && typeof payload.agentwatch === 'object' ? payload.agentwatch : {};
+  (Array.isArray(watchRaw.sessions) ? watchRaw.sessions : []).forEach(rememberProject);
+  (Array.isArray(watchRaw.remoteSessions) ? watchRaw.remoteSessions : []).forEach(rememberProject);
+
   for (const channel of channels) {
     if (!channel || typeof channel !== 'object') continue;
     const location = snapshotText(channel.name || channel.channel || 'Unknown', 80);
@@ -1128,7 +1144,16 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
       const source = snapshotText(row.source || '', 40);
       const brief = snapshotText(row.brief || snapshotTask(row, agents, lanes), 600);
       const workingOn = snapshotText(row.working_on || '', 800);
-      const lastActivity = Number(row.last_activity) || 0;
+      // last_activity arrives as Unix seconds from fleet-status.py and as an
+      // ISO string from agent-watch; both must read as one instant.
+      const lastActivityAt = snapshotTimestamp(row.last_activity);
+      const lastActivity = lastActivityAt ? Math.floor(Date.parse(lastActivityAt) / 1000) : 0;
+      const sessionKey = String(row.id || '').split(':').pop();
+      const project = snapshotText(
+        row.project || projectBySessionId.get(String(row.id || '')) || projectBySessionId.get(sessionKey) || '',
+        80,
+      );
+      const group = snapshotText(row.group || project, 80);
       const history = Array.isArray(row.history)
         ? row.history.map((entry) => ({
             at: snapshotTimestamp(entry?.at),
@@ -1141,7 +1166,7 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
         : [];
       if (!history.length && source === 'agent-watch' && (brief || workingOn)) {
         history.push({
-          at: snapshotTimestamp(lastActivity) || snapshotTimestamp(payload.updated) || receivedAt,
+          at: lastActivityAt || snapshotTimestamp(payload.updated) || receivedAt,
           tool,
           id: snapshotText(row.id || '', 120).split(':').pop() || '',
           brief,
@@ -1158,6 +1183,7 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
         status,
         task: snapshotTask(row, agents, lanes),
         brief,
+        group,
         working_on: workingOn,
         lastActivity,
         history,

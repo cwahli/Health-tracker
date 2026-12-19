@@ -445,6 +445,50 @@ test('Fleet history normalizes Unix timestamps and falls back to the latest brie
   assert.equal(fallback.rows[0].history[0].at, new Date(row.last_activity * 1000).toISOString());
 });
 
+test('Fleet rows carry one project group and one recency unit', () => {
+  const at = '2026-12-18T10:00:00.000Z';
+  const seconds = Math.floor(Date.parse(at) / 1000);
+  const payload = {
+    project: 'sage-prototypes',
+    updated: at,
+    channels: [{
+      name: 'Mac (local)',
+      resources: [
+        { id: 'watch:opencode:ses_a', tool: 'opencode', state: 'WORKING', last_activity: at },
+        { id: 'watch:vscode:bb', tool: 'vscode', state: 'AVAILABLE', last_activity: seconds },
+        { id: 'lane-1', tool: 'opencode', state: 'AVAILABLE', project: 'direct-project', last_activity: 0 },
+        { id: 'lane-2', tool: 'freebuff', state: 'AVAILABLE' },
+        { id: 'lane-3', tool: 'mystery', state: 'AVAILABLE' },
+      ],
+    }],
+    agents: [{ group: 'Freebuff', agent: 'fb', tool: 'freebuff', model_name: 'm' }],
+    agentwatch: {
+      sessions: [{ id: 'ses_a', project: 'alpha' }],
+      remoteSessions: [{ id: 'bb', project: 'beta' }],
+    },
+  };
+  const snap = normalizeFleetSnapshot(payload);
+  assert.equal(snap.rows[0].group, 'alpha', 'agent-watch session project joins by session id');
+  assert.equal(snap.rows[1].group, 'beta', 'remote session project joins by short id too');
+  assert.equal(snap.rows[2].group, 'direct-project', 'an explicit row project wins');
+  assert.equal(snap.rows[3].group, '', 'a row with no project stays honestly ungrouped');
+  assert.equal(snap.rows[4].group, '', 'an unknown tool with no project is ungrouped too');
+  assert.equal(snap.rows[0].lastActivity, seconds, 'ISO last_activity becomes Unix seconds');
+  assert.equal(snap.rows[1].lastActivity, seconds, 'Unix seconds stay Unix seconds');
+  assert.equal(snap.rows[2].lastActivity, 0, '0 stays unknown instead of becoming year 2000');
+});
+
+test('Fleet table includes Group and orders the whole fleet by recency', () => {
+  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
+  assert.ok(html.includes('<th>Group</th>'));
+  assert.ok(html.includes('data-label="Group"'));
+  assert.match(html, /function sortFleetRows\(rows\)/);
+  assert.match(html, /fleetRecency\(b\) - fleetRecency\(a\)/);
+  assert.match(html, /groupTop\[gb\] \|\| 0\) - \(groupTop\[ga\]/);
+  assert.match(html, /group !== previousGroup/);
+  assert.match(html, /#table-fleet tbody tr\.group-start/);
+});
+
 test('Fleet page queues busy-session messages and renders timestamped user/agent history', () => {
   const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
   assert.match(html, /status !== 'available' && status !== 'working'/);
