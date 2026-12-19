@@ -1207,7 +1207,11 @@ function Shell() {
   // Telegram is skipped: its doors run on initData and the Google wall
   // would be wrong there.
   useEffect(() => {
-    if (def.id === 'forge' || inTelegram) return;
+    // Only forge (initData doors) skips renewal. Telegram is NOT exempt: its
+    // Web VPS2 / Web VPS4 / terminal frames carry the 900s page token too, so
+    // after 15 minutes an unrenewed token opened a 401 frame (owner report
+    // 2026-12-19: "Web VPS2" empty / bad token). Renew on every tab switch.
+    if (def.id === 'forge') return;
     fetch('/app/token' + currentQuery())
       .then(async (res) => {
         if (res.status === 401) { handleAuthDead(); return; }
