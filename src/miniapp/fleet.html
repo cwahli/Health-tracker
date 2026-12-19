@@ -129,8 +129,9 @@
   .btn-act.btn-off { background: #7f1d1d; border-color: #dc2626; color: #fecaca; }
   .btn-act:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  #table-fleet { min-width: 980px; }
+  #table-fleet { min-width: 1120px; }
   #table-fleet .col-brief { width: 280px; min-width: 240px; }
+  #table-fleet .col-group { width: 160px; min-width: 140px; }
   #table-fleet .col-working { width: 340px; min-width: 300px; }
   #table-fleet .col-model { width: 210px; min-width: 190px; }
   #table-fleet .col-activity { width: 180px; min-width: 160px; }
@@ -141,28 +142,44 @@
     white-space: normal; background: #1e293b; box-shadow: 2px 0 0 0 #334155;
   }
   #table-fleet thead th:first-child { z-index: 7; background: #1d4ed8; }
+  .fleet-group-name { color: #f8fafc; font-weight: 600; }
+  .fleet-group-count { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+  #table-fleet tbody tr.group-start td { border-top: 2px solid #3b82f6; }
 
-  /* The first column stays pinned while the rest of the Fleet row scrolls on phones. */
+  /* Phones: one card per fleet member with every field visible, newest group
+     first. No sideways scroll, so the whole row is readable at once. */
   @media (max-width: 720px) {
-    #table-fleet { table-layout: fixed; min-width: 1080px; }
-    #table-fleet .col-brief { width: 240px; min-width: 240px; }
-    #table-fleet th, #table-fleet td {
-      padding: 6px 5px; font-size: 11px; line-height: 1.35;
+    .btabs-v-0 .st-scroll { max-height: none; overflow: visible; }
+    #table-fleet { display: block; min-width: 0; table-layout: auto; }
+    #table-fleet colgroup, #table-fleet thead { display: none; }
+    #table-fleet tbody, #table-fleet tr, #table-fleet td { display: block; width: auto; }
+    #table-fleet tr {
+      margin: 8px var(--gutter); padding: 8px 10px;
+      border: 1px solid #334155; border-radius: 8px; background: #1e293b;
+    }
+    #table-fleet tbody tr:nth-child(even) { background: #182234; }
+    #table-fleet tbody tr.group-start { border-top: 2px solid #3b82f6; }
+    #table-fleet tbody tr.group-start td { border-top: 0; }
+    #table-fleet td, #table-fleet tbody td:first-child {
+      position: static; width: auto; min-width: 0; max-width: none;
+      padding: 4px 0; border: 0; font-size: 12px; line-height: 1.4;
       word-break: normal; overflow-wrap: break-word;
+      background: transparent !important; box-shadow: none;
     }
-    #table-fleet th { font-size: 9px; letter-spacing: 0; white-space: normal; }
-    #table-fleet th:first-child, #table-fleet td:first-child {
-      width: 240px; min-width: 240px; max-width: 240px;
-      position: sticky; left: 0; box-shadow: 2px 0 0 0 #334155;
+    #table-fleet td::before {
+      content: attr(data-label);
+      display: block; margin-bottom: 1px;
+      font-size: 9px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: #7dd3fc;
     }
-    #table-fleet .col-working { width: 320px; }
-    #table-fleet .col-model { width: 200px; }
-    #table-fleet .col-activity { width: 170px; }
-    #table-fleet .col-allowance { width: 170px; }
-    #table-fleet .badge { font-size: 8px; padding: 1px 4px; }
+    #table-fleet .badge { font-size: 10px; padding: 2px 6px; }
     #table-fleet .renew { white-space: normal; }
     .tabbar .masthead { flex-wrap: wrap; }
-    .tabbar .tabs label { padding: 5px 9px; font-size: 11.5px; }
+    .tabbar .tabs { flex-wrap: wrap; }
+    .tabbar .tabs label {
+      padding: 5px 9px; font-size: 11.5px;
+      margin: 0 4px 4px 0; border-radius: 6px;
+    }
   }
 
   .fleet-text-wrap { display: flex; align-items: flex-start; gap: 5px; }
@@ -298,6 +315,7 @@
           <table class="st-table" id="table-fleet">
             <colgroup>
               <col class="col-brief">
+              <col class="col-group">
               <col class="col-working">
               <col class="col-model">
               <col class="col-activity">
@@ -306,6 +324,7 @@
             <thead>
               <tr>
                 <th>Brief</th>
+                <th>Group</th>
                 <th>Status &amp; working on</th>
                 <th>Model</th>
                 <th>Last activity</th>
@@ -313,7 +332,7 @@
               </tr>
             </thead>
             <tbody id="body-fleet">
-              <tr><td colspan="5" style="text-align:center;padding:24px;color:#94a3b8">Loading fleet…</td></tr>
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">Loading fleet…</td></tr>
             </tbody>
           </table>
         </div>
@@ -798,6 +817,7 @@
         model: t.agent || '—',
         status: t.status || 'idle',
         task: t.task || '',
+        group: t.group || t.project || '',
         allowance: { text: '—', renewAt: null },
         updatedAt: t.updatedAt,
         source: 'heartbeat',
@@ -805,17 +825,69 @@
     });
   }
 
+  /* Recency is the one sort key: Unix seconds and ISO strings both become ms. */
+  function fleetRecency(row) {
+    var value = row && row.lastActivity;
+    if (value === null || value === undefined || value === '') return 0;
+    var numeric = Number(value);
+    if (isFinite(numeric)) {
+      if (numeric <= 0) return 0;
+      return numeric >= 1e12 ? numeric : (numeric >= 1e9 ? numeric * 1000 : numeric);
+    }
+    var parsed = Date.parse(String(value));
+    return isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  function fleetGroupName(row) {
+    var group = row && (row.group || row.project);
+    return group ? String(group) : 'Ungrouped';
+  }
+
+  /* Whole fleet, newest first, contiguous by project: a group sits where its
+     most recently active member puts it; rows inside a group by recency. */
+  function sortFleetRows(rows) {
+    var list = (Array.isArray(rows) ? rows : []).slice();
+    var groupTop = {};
+    list.forEach(function (row) {
+      var name = fleetGroupName(row);
+      groupTop[name] = Math.max(groupTop[name] || 0, fleetRecency(row));
+    });
+    list.sort(function (a, b) {
+      var ga = fleetGroupName(a);
+      var gb = fleetGroupName(b);
+      if (ga !== gb) {
+        var byGroup = (groupTop[gb] || 0) - (groupTop[ga] || 0);
+        if (byGroup) return byGroup;
+        return ga.toLowerCase() < gb.toLowerCase() ? -1 : 1;
+      }
+      var byRecency = fleetRecency(b) - fleetRecency(a);
+      if (byRecency) return byRecency;
+      return String(a.brief || a.id || '').localeCompare(String(b.brief || b.id || ''));
+    });
+    return list;
+  }
+
   function renderFleet() {
     var tb = document.getElementById('body-fleet');
     if (!tb) return;
-    var rows = fleetRows();
+    var rows = sortFleetRows(fleetRows());
     if (!rows.length) {
-      tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#94a3b8">No live fleet data yet</td></tr>';
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No live fleet data yet</td></tr>';
       document.getElementById('count-fleet').textContent = '0';
       renderFleetSummary();
       return;
     }
+    var groupStats = {};
+    rows.forEach(function (r) {
+      var g = fleetGroupName(r);
+      if (!groupStats[g]) groupStats[g] = { count: 0, working: 0 };
+      groupStats[g].count += 1;
+      if (String(r.status || '').toLowerCase() === 'working') groupStats[g].working += 1;
+    });
+    var previousGroup = null;
     tb.innerHTML = rows.map(function (r) {
+      var group = fleetGroupName(r);
+      var stats = groupStats[group] || { count: 0, working: 0 };
       var brief = r.brief ? rawEsc(r.brief) : '<span class="empty-cell">—</span>';
       var workingOn = r.working_on ? rawEsc(r.working_on) : '<span class="empty-cell">—</span>';
       var model = r.model && r.model !== '—' ? rawEsc(r.model) : '<span class="empty-cell">—</span>';
@@ -826,18 +898,24 @@
         ? '<button class="btn-act" type="button" data-row-id="' + rawEsc(r.id) + '" onclick="window._openFleetHistory(this)">History (' + history.length + ')</button>'
         : '';
       var sendControl = fleetSendControl(r);
-      var activity = Number(r.lastActivity) > 0
-        ? formatTimeAgo(new Date(Number(r.lastActivity) * 1000).toISOString())
+      var activityAt = fleetRecency(r);
+      var activity = activityAt > 0
+        ? formatTimeAgo(new Date(activityAt).toISOString())
         : '<span class="empty-cell">—</span>';
-      return '<tr>' +
-        '<td class="fleet-brief-cell"' + title + '><div class="fleet-text-wrap"><div class="fleet-text fleet-text-clamp">' + brief + '</div>' +
+      var groupHtml = '<div class="fleet-group-name">' + rawEsc(group) + '</div>' +
+        '<div class="fleet-group-count">' + stats.count + ' member(s)' + (stats.working ? ' · ' + stats.working + ' working' : '') + '</div>';
+      var rowClass = group !== previousGroup ? ' class="group-start"' : '';
+      previousGroup = group;
+      return '<tr' + rowClass + '>' +
+        '<td class="fleet-brief-cell" data-label="Brief"' + title + '><div class="fleet-text-wrap"><div class="fleet-text fleet-text-clamp">' + brief + '</div>' +
           '<button class="fleet-text-toggle" type="button" aria-label="Expand brief" onclick="window._toggleFleetText(this)">+</button></div>' +
           '<div class="fleet-actions">' + sendControl + historyButton + '</div></td>' +
-        '<td><div>' + renderStatusBadge(r.status) + '</div><div class="fleet-text-wrap" style="margin-top:5px"><div class="fleet-text fleet-text-clamp">' + workingOn + '</div>' +
+        '<td data-label="Group">' + groupHtml + '</td>' +
+        '<td data-label="Status &amp; working on"><div>' + renderStatusBadge(r.status) + '</div><div class="fleet-text-wrap" style="margin-top:5px"><div class="fleet-text fleet-text-clamp">' + workingOn + '</div>' +
           '<button class="fleet-text-toggle" type="button" aria-label="Expand status text" onclick="window._toggleFleetText(this)">+</button></div></td>' +
-        '<td class="model-cell"><div class="fleet-model-name">' + model + '</div><div class="fleet-model-origin">' + rawEsc(origin) + '</div></td>' +
-        '<td>' + activity + '</td>' +
-        '<td>' + allowanceCell(r) + '</td>' +
+        '<td class="model-cell" data-label="Model"><div class="fleet-model-name">' + model + '</div><div class="fleet-model-origin">' + rawEsc(origin) + '</div></td>' +
+        '<td data-label="Last activity">' + activity + '</td>' +
+        '<td data-label="Allowance">' + allowanceCell(r) + '</td>' +
         '</tr>';
     }).join('');
     document.getElementById('count-fleet').textContent = String(rows.length);
@@ -982,7 +1060,13 @@
     bits.push(snap.stale
       ? '<span class="badge badge-stale">snapshot stale</span>'
       : '<span class="live-dot"></span> live');
-    bits.push(fleetRows().length + ' resource(s)');
+    var fleetList = fleetRows();
+    var working = fleetList.filter(function (row) { return String(row.status || '').toLowerCase() === 'working'; }).length;
+    var groups = {};
+    fleetList.forEach(function (row) { groups[fleetGroupName(row)] = true; });
+    bits.push(fleetList.length + ' resource(s)');
+    bits.push('<b>' + working + '</b> working');
+    bits.push(Object.keys(groups).length + ' group(s)');
     if (q.remaining_h !== null && q.remaining_h !== undefined) {
       bits.push('Freebuff <b>' + rawEsc(String(q.remaining_h)) + ' h</b> left');
     }
