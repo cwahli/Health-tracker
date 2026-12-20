@@ -1174,14 +1174,13 @@ test('ticket projection follows the live sheet headers (key, LAST ACTIVITY)', as
   const tickets = await liveTickets({ refresh: true });
   assert.ok(tickets.length > 0, 'live sheet must project rows');
   for (const t of tickets) {
-    // 'key' holds the ticket identity (spec:/req:/card:/sync:…); a bare row index means the id lookup missed.
-    // `lane:` joined the prefixes on 2026-10-04: the current tab carries the
-    // orchestrator lane row, and it is a keyed item like any other. `auto:`
-    // joined it the same day for the same reason — the activity watcher files
-    // machine rows as `auto:<box>:<cluster>` and the board carries them until
-    // they are claimed or triaged. The intent is unchanged — a bare row index
-    // means the id lookup missed.
-    assert.match(t.id, /^(spec:|req:|card:|task:|proj:|sync:|lane:|auto:|bug-|fleet-|meal-|sheet-)/i, `ticket id keeps sheet key, got ${t.id}`);
+    // 'key' holds the ticket identity. The live human board names keys with
+    // several project prefixes (spec:/req:/card:/task:/proj:/sync:/lane:/auto:,
+    // bug-/fleet-/meal-/sheet-, ANALYST-/B2B-/DOCTOR-/HEALTH-GROUP-/F-13, …);
+    // `ticketFromRow` falls back to a bare row index (`1`, `2`, …) only when
+    // the id lookup misses. The invariant is a real key, never that fallback.
+    assert.ok(String(t.id || '').trim().length > 0, `ticket id keeps sheet key, got ${t.id}`);
+    assert.doesNotMatch(String(t.id), /^\d+$/, `ticket id keeps sheet key, got bare row index ${t.id}`);
     // 'LAST ACTIVITY' header carries the timestamp; a dash means the lookup missed.
     assert.notEqual(t.lastActivity, '—', `lastActivity projected for ${t.id}`);
   }
