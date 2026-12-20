@@ -1174,14 +1174,13 @@ test('ticket projection follows the live sheet headers (key, LAST ACTIVITY)', as
   const tickets = await liveTickets({ refresh: true });
   assert.ok(tickets.length > 0, 'live sheet must project rows');
   for (const t of tickets) {
-    // 'key' holds the ticket identity (spec:/req:/card:/sync:…); a bare row index means the id lookup missed.
-    // `lane:` joined the prefixes on 2026-10-04: the current tab carries the
-    // orchestrator lane row, and it is a keyed item like any other. `auto:`
-    // joined it the same day for the same reason — the activity watcher files
-    // machine rows as `auto:<box>:<cluster>` and the board carries them until
-    // they are claimed or triaged. The intent is unchanged — a bare row index
-    // means the id lookup missed.
-    assert.match(t.id, /^(spec:|req:|card:|task:|proj:|sync:|lane:|auto:|bug-|fleet-|meal-|sheet-)/i, `ticket id keeps sheet key, got ${t.id}`);
+    // 'key' holds the ticket identity. The live human board names keys with
+    // several project prefixes (spec:/req:/card:/task:/proj:/sync:/lane:/auto:,
+    // bug-/fleet-/meal-/sheet-, ANALYST-/B2B-/DOCTOR-/HEALTH-GROUP-/F-13, …);
+    // `ticketFromRow` falls back to a bare row index (`1`, `2`, …) only when
+    // the id lookup misses. The invariant is a real key, never that fallback.
+    assert.ok(String(t.id || '').trim().length > 0, `ticket id keeps sheet key, got ${t.id}`);
+    assert.doesNotMatch(String(t.id), /^\d+$/, `ticket id keeps sheet key, got bare row index ${t.id}`);
     // 'LAST ACTIVITY' header carries the timestamp; a dash means the lookup missed.
     assert.notEqual(t.lastActivity, '—', `lastActivity projected for ${t.id}`);
   }
@@ -1723,5 +1722,280 @@ test('outage 2026-11-06: child reader maps a real sqlite db end to end', async (
     assert.deepEqual(getStatusVmRows({ dbPath }), rows);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- Fleet UI M22 (issue #924): project grouping, Machines, Alerts, pipeline ----
+
+const NOW_924 = Date.parse('2026-12-20T00:05:00.000Z');
+const epoch924 = (minsAgo) => Math.floor((NOW_924 - minsAgo * 60_000) / 1000);
+
+const FLEET_UI_FIXTURE = {
+  project: 'Health-tracker',
+  updated: '2026-12-20T00:04:00.000Z',
+  warnings: ['quota read is 12m old'],
+  channels: [{
+    name: 'Mac (local)',
+    resources: [{
+      id: 'watch:opencode:ses_a1',
+      tool: 'opencode',
+      model: 'subq-savant',
+      model_name: 'SubQ Savant',
+      state: 'WORKING',
+      source: 'agent-watch',
+      brief: 'Fleet UI reorganisation',
+      working_on: 'Editing fleet.html',
+      lastActivity: epoch924(1),
+      history: [{ at: epoch924(20), tool: 'opencode', brief: 'Start the reorg', working_on: 'Reading the issue', model: 'subq-savant' }],
+    }],
+  }],
+  dispatch: {
+    updated: '2026-12-20T00:04:30.000Z',
+    counts: {
+      in_progress: 2, ready_to_dispatch: 1, awaiting: 3, needs_frontier_review: 1,
+      landing: 0, qa: 1, blocked: 1, done_24h: 4, not_work: 0, exceptions: 1,
+    },
+    items: {
+      ready_to_dispatch: [{ id: '#924', title: 'Dispatch fleet UI reorg', host: 'VPS2', age: '3m', state: 'ready', detail: 'slot free on VPS2', next: 'claim', evil: 'drop-me' }],
+      blocked: [{ id: '#910', title: 'Blocked on review', host: 'VPS4', detail: 'needs a human ruling' }],
+      exceptions: [{ id: '#900', title: 'Dispatch crashed', detail: 'exit 1 from lane start' }],
+    },
+    builder_slots: {
+      hosts: {
+        VPS2: { busy: 2, total: 3, holders: [{ session: 'ses_2', seat: 'builder-vps2', model: 'subq-savant', issue: '#924' }] },
+        VPS4: { busy: 0, total: 2 },
+      },
+    },
+    free_agents: [
+      { tool: 'opencode', loc: 'VPS2', model: 'subq-savant', status: 'available', sessions: 1, next_ping: '2026-12-20T01:05:00.000Z', exhausted: false },
+      { tool: 'freebuff', loc: 'VPS4', model: 'nemotron', status: 'depleted', sessions: 0, exhausted: true, secret: 'drop-me' },
+    ],
+  },
+  watcher: { pid: '42', alive: true, expect: ['agent-watch'], alerts: ['watcher missed a beat'] },
+  fleetd_alerts: ['fleetd lane down'],
+  mac: {
+    hostname: 'this-mac', reporterOnline: true,
+    switches: [], resources: {}, processes: [],
+  },
+  agentwatch: {
+    collectedAt: '2026-12-20T00:04:00.000Z',
+    lastRun: '2026-12-20T00:04:30.000Z',
+    heartbeat: 30,
+    machines: [
+      { name: 'This Mac', ok: true, cores: 12, cpuPct: 21, load15: 3.2, memTotalMb: 16384, memUsedMb: 9000, swapUsedMb: 512, swapTotalMb: 2048, diskPct: 71, stallMem: 1, stallIo: 0, checkedAt: epoch924(1) },
+      { name: 'VPS2', ok: false, cores: 8, cpuPct: 88, load15: 7.1, memTotalMb: 8192, memUsedMb: 7000, swapUsedMb: 900, swapTotalMb: 1024, diskPct: 93, checkedAt: epoch924(2) },
+    ],
+    sessions: [
+      { tool: 'opencode', id: 'ses_a1', title: 'Fleet UI reorg', model: 'subq-savant', busy: true, lastActivity: epoch924(1), branch: 'task/924-direct-lane', project: 'Health-tracker', why: 'editing fleet.html', ticket: '#924' },
+      { tool: 'opencode', id: 'ses_a2', title: 'Waiting on review', model: 'subq-savant', busy: false, lastActivity: epoch924(2), project: 'Health-tracker', why: 'idle', ticket: '' },
+      { tool: 'opencode', id: 'ses_a3', title: 'Parked work', model: 'hy3', busy: false, lastActivity: epoch924(600), project: 'Parked-project', why: 'paused by owner', ticket: '' },
+    ],
+    remoteSessions: [{ tool: 'opencode', id: 'ses_r1', title: 'Remote lane', model: 'subq-savant', busy: true, host: 'VPS4', where: 'VPS4', lastActivity: epoch924(4), project: 'Health-tracker', why: 'building', ticket: '#924' }],
+    projects: [
+      { name: 'Health-tracker', status: 'working', counts: { reviewing: 2, rework: 1 } },
+      { name: 'Parked-project', status: 'paused', paused: true },
+    ],
+    machineAlerts: { 'VPS2': ['disk 97% used', 'load 7.1'] },
+    blocked: { at: epoch924(10), items: [{ number: 910, title: 'Blocked on review', project: 'Health-tracker', reason: 'needs a human ruling', kind: 'blocked', since: epoch924(15), next: 'rebase', url: 'https://example.test/910' }] },
+    dashboard: { paused: false, capacityOk: true, backlogCounts: { TODO: 3 }, projectCounts: { 'Health-tracker': 2 }, freeModels: [] },
+    reaper: { headlessNow: 1, lastFreedMb: 42, lastKilled: 2, lastRun: epoch924(30), lastKilledAt: epoch924(25), history: [] },
+    logs: {
+      send: ['2026-12-20T00:01:00Z opencode ses_a1 chars=10 exit=0'],
+      slots: ['ACQUIRE slot=1', 'RELEASE slot=1'],
+      history: ['{"at":1}', '{"at":2}'],
+    },
+  },
+};
+
+test('Fleet UI M22: projects, alerts, heartbeat, logs, pipeline and free agents survive normalization', () => {
+  const snap = normalizeFleetSnapshot(FLEET_UI_FIXTURE, { now: NOW_924 });
+  assert.ok(snap);
+
+  // Projects: grouped, counted, paused project kept and sorted last.
+  const projects = snap.agentwatch.projects;
+  assert.equal(projects[0].name, 'Health-tracker');
+  assert.equal(projects[0].counts.working, 1);
+  assert.equal(projects[0].counts.pending, 1);
+  assert.equal(projects[0].counts.claimed, 1);
+  assert.equal(projects[0].counts.blocked, 1);
+  assert.equal(projects[0].counts.reviewing, 2);
+  assert.equal(projects.at(-1).name, 'Parked-project');
+  assert.equal(projects.at(-1).paused, true);
+
+  // Heartbeat and logs stay on the agent-watch section.
+  assert.equal(snap.agentwatch.heartbeat, 30);
+  assert.equal(snap.agentwatch.logs.send.length, 1);
+  assert.equal(snap.agentwatch.logs.slots.length, 2);
+  assert.equal(snap.agentwatch.logs.history.length, 2);
+  assert.equal(snap.agentwatch.machines[1].swapTotalMb, 1024);
+  assert.equal(snap.agentwatch.machines[0].stallMem, 1);
+
+  // Full pipeline: ten stages, counts, rollover items and builder slots.
+  const pipeline = snap.dispatcher.pipeline;
+  assert.equal(pipeline.summary.length, 10);
+  assert.deepEqual(pipeline.summary.map((row) => row.key), [
+    'in_progress', 'ready_to_dispatch', 'awaiting', 'needs_frontier_review',
+    'landing', 'qa', 'blocked', 'done_24h', 'not_work', 'exceptions',
+  ]);
+  const ready = pipeline.summary.find((row) => row.key === 'ready_to_dispatch');
+  assert.equal(ready.count, 1);
+  assert.equal(ready.label, 'Ready to dispatch');
+  assert.equal(ready.items[0].title, 'Dispatch fleet UI reorg');
+  assert.equal(ready.items[0].evil, undefined, 'unknown item fields are dropped');
+  assert.equal(pipeline.summary.find((row) => row.key === 'exceptions').items[0].detail, 'exit 1 from lane start');
+  assert.equal(pipeline.builderSlots.hosts.length, 2);
+  assert.equal(pipeline.builderSlots.hosts[0].host, 'VPS2');
+  assert.equal(pipeline.builderSlots.hosts[0].holders[0].seat, 'builder-vps2');
+  assert.equal(pipeline.builderSlots.hosts[0].holders[0].issue, '#924');
+
+  // Free agents: allowance rows, allowlisted.
+  assert.equal(snap.dispatcher.freeAgents.length, 2);
+  assert.equal(snap.dispatcher.freeAgents[0].tool, 'opencode');
+  assert.equal(snap.dispatcher.freeAgents[0].nextPing, '2026-12-20T01:05:00.000Z');
+  assert.equal(snap.dispatcher.freeAgents[1].exhausted, true);
+  assert.equal(snap.dispatcher.freeAgents[1].secret, undefined);
+
+  // Alerts & Errors: one flat list from machine, watcher, dispatcher, pipeline and gateway.
+  const alerts = snap.alertsErrors;
+  assert.ok(alerts.some((a) => a.source === 'machine' && a.detail.includes('disk 97%')));
+  assert.ok(alerts.some((a) => a.source === 'watcher' && a.title.includes('missed a beat')));
+  assert.ok(alerts.some((a) => a.source === 'dispatcher' && a.title.includes('fleetd lane down')));
+  assert.ok(alerts.some((a) => a.source === 'pipeline' && a.severity === 'warn'));
+  assert.ok(alerts.some((a) => a.source === 'pipeline' && a.severity === 'error'));
+  assert.ok(alerts.some((a) => a.source === 'gateway' && a.title.includes('quota')));
+});
+
+test('Fleet UI M22: final tab order, Watch tab and Pending dispatch removed', () => {
+  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
+  const labels = [...html.matchAll(/<label for="btabs-vw-\d+" id="tab-label-([a-z-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ['fleet', 'tickets', 'bots', 'machines', 'mac', 'dispatch', 'alerts']);
+  assert.ok(html.includes('Alerts &amp; Errors ('));
+  assert.equal(html.includes('>Watch ('), false, 'Watch tab label is gone');
+  assert.equal(html.includes('id="tab-label-watch"'), false);
+  assert.equal(html.includes('id="table-watch-'), false, 'Watch sections are gone');
+  assert.equal(/Pending dispatch/i.test(html), false);
+  assert.equal(/Blocked queue/i.test(html), false);
+  // The tab bar scrolls; the page itself is clipped.
+  assert.match(html, /\.tabbar \.tabs \{[^}]*overflow-x: auto/);
+  assert.match(html, /\.tabbar \.tabs \{[^}]*flex-wrap: nowrap/);
+  assert.match(html, /\.tabbar \.tabs \{[^}]*max-width: 100%/);
+  assert.match(html, /html, body \{ overflow-x: clip; max-width: 100vw; \}/);
+  assert.match(html, /\.tabbar \.masthead \{[^}]*position: sticky/);
+});
+
+test('Fleet UI M22: every tab renders at 390/768/1024/1440 with no page pan or console errors', async (t) => {
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright'));
+  } catch {
+    t.skip('playwright is not installed');
+    return;
+  }
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    t.skip('chromium is not installed');
+    return;
+  }
+
+  const snapshot = normalizeFleetSnapshot(FLEET_UI_FIXTURE, { now: NOW_924 });
+  snapshot.ageSec = 5;
+  snapshot.stale = false;
+  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
+  const state = { ok: true, fleet: snapshot, tickets: [], terminals: [], bots: [] };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/fleet/app' || url.pathname === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    if (url.pathname === '/fleet/api/state') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(state));
+      return;
+    }
+    if (url.pathname === '/fleet/api/events') {
+      // 204 tells EventSource to stop, so it never logs a connection error.
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    if (url.pathname === '/fleet/sw.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript', 'service-worker-allowed': '/' });
+      res.end("self.addEventListener('install', () => self.skipWaiting());");
+      return;
+    }
+    res.writeHead(204);
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shotDir = path.join(process.cwd(), 'specs', 'checkpoints', 'fleet-ui-m22-924', 'evidence');
+  fs.mkdirSync(shotDir, { recursive: true });
+
+  try {
+    for (const width of [390, 768, 1024, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const errors = [];
+      page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+      page.on('pageerror', (err) => errors.push(String(err)));
+      await page.route('https://telegram.org/**', (route) => route.fulfill({ contentType: 'application/javascript', body: '' }));
+      await page.goto(`${base}/fleet/app`);
+      await page.waitForSelector('.project-group');
+
+      // Fleet: latest active working project on top, paused project collapsed at the bottom.
+      const groups = await page.$$eval('.project-group', (els) => els.map((el) => ({
+        name: el.getAttribute('data-project'),
+        collapsed: el.classList.contains('collapsed'),
+      })));
+      assert.equal(groups[0].name, 'Health-tracker', `first project at ${width}px`);
+      assert.equal(groups[0].collapsed, false);
+      assert.equal(groups.at(-1).name, 'Parked-project');
+      assert.equal(groups.at(-1).collapsed, true, 'paused project is collapsed');
+
+      if (width === 390) {
+        const layout = await page.evaluate(() => ({
+          pageWidth: document.documentElement.scrollWidth,
+          viewport: window.innerWidth,
+          tabScroll: document.querySelector('.tabbar .tabs').scrollWidth,
+          tabClient: document.querySelector('.tabbar .tabs').clientWidth,
+          sticky: getComputedStyle(document.querySelector('.masthead')).position,
+        }));
+        assert.ok(layout.pageWidth <= layout.viewport, `page pans at 390: ${layout.pageWidth} > ${layout.viewport}`);
+        assert.ok(layout.tabScroll > layout.tabClient, `tab bar does not scroll at 390: ${layout.tabScroll} <= ${layout.tabClient}`);
+        assert.equal(layout.sticky, 'sticky');
+      }
+      await page.screenshot({ path: path.join(shotDir, `fleet-${width}.png`), fullPage: true });
+
+      // Machines: one row per monitored host with metrics and alerts.
+      await page.evaluate(() => { document.getElementById('btabs-vw-3').checked = true; });
+      assert.equal(await page.$$eval('#body-machines tr', (rows) => rows.length), 2);
+      assert.ok((await page.textContent('#body-machines')).includes('VPS2'));
+
+      // Dispatcher: ten pipeline stages, expandable rollover, slots and free agents.
+      await page.evaluate(() => { document.getElementById('btabs-vw-5').checked = true; });
+      assert.equal(await page.$$eval('#body-pipeline .pipeline-row', (rows) => rows.length), 10);
+      await page.click('#body-pipeline .pipeline-row[data-stage="ready_to_dispatch"] button.btn-act');
+      assert.equal(await page.$eval('#body-pipeline .pipeline-row[data-stage="ready_to_dispatch"]', (el) => el.classList.contains('expanded')), true);
+      assert.ok((await page.textContent('#body-pipeline .pipeline-row[data-stage="ready_to_dispatch"]')).includes('VPS2'));
+      assert.ok((await page.textContent('#body-free-agents')).includes('subq-savant'));
+      if (width === 390) await page.screenshot({ path: path.join(shotDir, 'dispatcher-390.png'), fullPage: true });
+
+      // Alerts & Errors: active alerts, heartbeat telemetry and log tails.
+      await page.evaluate(() => { document.getElementById('btabs-vw-6').checked = true; });
+      assert.ok((await page.textContent('#body-alerts-errors')).includes('disk 97%'));
+      assert.ok((await page.textContent('#body-heartbeat')).includes('Interval'));
+      assert.ok((await page.textContent('#body-alerts-logs')).includes('Fleet send log'));
+      if (width === 390) await page.screenshot({ path: path.join(shotDir, 'alerts-390.png'), fullPage: true });
+
+      assert.deepEqual(errors, [], `console errors at ${width}px`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.closeAllConnections?.();
+    server.close();
   }
 });

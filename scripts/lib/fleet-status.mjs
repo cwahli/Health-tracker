@@ -858,6 +858,116 @@ export function snapshotAllowance(row, quota) {
 }
 
 /**
+ * The M17/M17B Dispatch pipeline, in render order. Every row is one stage and
+ * keeps its rollover items, so the Dispatcher tab can expand any stage instead
+ * of dropping the reason a ticket sits there.
+ */
+export const PIPELINE_ROWS = [
+  ['in_progress', 'In progress'],
+  ['ready_to_dispatch', 'Ready to dispatch'],
+  ['awaiting', 'Awaiting'],
+  ['needs_frontier_review', 'Needs frontier review'],
+  ['landing', 'Landing'],
+  ['qa', 'QA / live'],
+  ['blocked', 'Blocked'],
+  ['done_24h', 'Done (24h)'],
+  ['not_work', 'Not work'],
+  ['exceptions', 'Exceptions'],
+];
+
+function pipelineItem(raw) {
+  if (typeof raw === 'string') return { id: '', title: snapshotText(raw, 200), host: '', age: '', state: '', detail: '', next: '' };
+  const it = raw && typeof raw === 'object' ? raw : {};
+  return {
+    id: snapshotText(it.id || it.key || it.issue || '', 80),
+    title: snapshotText(it.title || it.summary || it.text || '', 200),
+    host: snapshotText(it.host || it.machine || it.loc || '', 60),
+    age: snapshotText(it.age || it.since || '', 40),
+    state: snapshotText(it.state || it.status || '', 40),
+    detail: snapshotText(it.detail || it.reason || it.why || '', 300),
+    next: snapshotText(it.next || it.action || '', 200),
+  };
+}
+
+function slotHolder(raw) {
+  const h = raw && typeof raw === 'object' ? raw : {};
+  return {
+    session: snapshotText(h.session || h.sessionId || h.id || '', 120),
+    seat: snapshotText(h.seat || h.agent || h.lane || '', 80),
+    model: snapshotText(h.model || h.model_name || '', 120),
+    issue: snapshotText(h.issue || h.ticket || h.card || '', 80),
+    startedAt: snapshotTimestamp(h.startedAt || h.started_at || h.since),
+  };
+}
+
+function builderSlotHost(raw, fallbackHost = '') {
+  const h = raw && typeof raw === 'object' ? raw : {};
+  const holders = (Array.isArray(h.holders) ? h.holders : (h.holder ? [h.holder] : []))
+    .filter((x) => x && typeof x === 'object')
+    .slice(0, 12)
+    .map(slotHolder);
+  return {
+    host: snapshotText(h.host || h.name || fallbackHost, 40) || 'host',
+    busy: Number(h.busy) || holders.length || 0,
+    total: Number(h.total) || 0,
+    holders,
+  };
+}
+
+function normalizeBuilderSlots(raw) {
+  if (!raw || typeof raw !== 'object') {
+    const busy = typeof raw === 'string' ? Number(String(raw).split('/')[0]) || 0 : 0;
+    const total = typeof raw === 'string' ? Number(String(raw).split('/')[1]) || 0 : 0;
+    return { busy, total, hosts: [] };
+  }
+  const hostsRaw = Array.isArray(raw.hosts)
+    ? raw.hosts
+    : Object.entries(raw.hosts && typeof raw.hosts === 'object' ? raw.hosts : {}).map(([host, v]) => ({ host, ...(v && typeof v === 'object' ? v : {}) }));
+  const hosts = hostsRaw.filter((h) => h && typeof h === 'object').slice(0, 8).map((h) => builderSlotHost(h));
+  const busy = Number(raw.busy) || hosts.reduce((n, h) => n + h.busy, 0);
+  const total = Number(raw.total) || hosts.reduce((n, h) => n + h.total, 0);
+  return { busy, total, hosts };
+}
+
+/** Allowlisted M17/M17B pipeline: counts, rollover items and builder slots. */
+export function normalizeDispatchPipeline(raw) {
+  const d = raw && typeof raw === 'object' ? raw : null;
+  if (!d) return null;
+  const countsRaw = d.counts && typeof d.counts === 'object' ? d.counts : d;
+  const itemsRaw = d.items && typeof d.items === 'object' ? d.items : {};
+  const summary = PIPELINE_ROWS.map(([key, label]) => {
+    const camel = key.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+    const listRaw = Array.isArray(itemsRaw[key]) ? itemsRaw[key] : (Array.isArray(itemsRaw[camel]) ? itemsRaw[camel] : []);
+    const items = listRaw.slice(0, 30).map(pipelineItem).filter((it) => it.title || it.id);
+    const rawCount = countsRaw[key] ?? countsRaw[camel];
+    const count = Number(rawCount);
+    return { key, label, count: Number.isFinite(count) ? count : items.length, items };
+  });
+  return {
+    updated: snapshotText(d.updated || d.updatedAt || '', 80),
+    busy: snapshotText(typeof d.busy === 'string' ? d.busy : '', 20),
+    builderSlots: normalizeBuilderSlots(d.builder_slots ?? d.builderSlots ?? d.slots),
+    summary,
+  };
+}
+
+/** Free-agent allowance rows: tool, location, model, status, reset details. */
+export function normalizeFreeAgents(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((m) => m && typeof m === 'object')
+    .slice(0, 20)
+    .map((m) => ({
+      tool: snapshotText(m.tool || '', 40),
+      loc: snapshotText(m.loc || m.location || m.host || '', 80),
+      model: snapshotText(m.model || m.model_name || '', 120),
+      status: snapshotText(m.status || m.state || '', 40),
+      sessions: Number(m.sessions) || 0,
+      nextPing: snapshotTimestamp(m.next_ping ?? m.nextPing ?? m.resets_at),
+      exhausted: Boolean(m.exhausted),
+    }));
+}
+
+/**
  * Dispatcher section (`agents[]`/`lanes`/`finished`/`fleetd_alerts` in the
  * Mac dashboard status.json). The reporter already pushes the whole
  * status.json; the Fleet rows only consumed `agents`/`lanes` as lookup
@@ -922,12 +1032,17 @@ export function normalizeDispatcher(payload) {
     .slice(0, 12)
     .map((w) => snapshotText(typeof w === 'string' ? w : w?.detail || w?.text || '', 240))
     .filter(Boolean);
+  const dispatchRaw = p.dispatch && typeof p.dispatch === 'object'
+    ? p.dispatch
+    : (p.pipeline && typeof p.pipeline === 'object' ? p.pipeline : null);
   return {
     updated: snapshotText(p.updated || '', 80),
     agents,
     lanes,
     finished,
     alerts,
+    pipeline: normalizeDispatchPipeline(dispatchRaw),
+    freeAgents: normalizeFreeAgents(dispatchRaw?.free_agents ?? dispatchRaw?.freeAgents ?? p.free_agents ?? p.freeAgents),
   };
 }
 
@@ -961,7 +1076,10 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
       memTotalMb: num(m.memTotalMb),
       memUsedMb: num(m.memUsedMb),
       swapUsedMb: num(m.swapUsedMb),
+      swapTotalMb: num(m.swapTotalMb),
       diskPct: num(m.diskPct),
+      stallMem: num(m.stallMem ?? m.stall_mem ?? m.mem_stall),
+      stallIo: num(m.stallIo ?? m.stall_io ?? m.io_stall),
       checkedAt: snapshotTimestamp(m.checkedAt),
     }));
   const sessions = (Array.isArray(a.sessions) ? a.sessions : [])
@@ -991,6 +1109,8 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
       host: snapshotText(s.host || '', 80),
       where: snapshotText(s.where || '', 80),
       lastActivity: snapshotTimestamp(s.lastActivity),
+      branch: snapshotText(s.branch || '', 200),
+      project: snapshotText(s.project || '', 120),
       why: snapshotText(s.why || '', 300),
       ticket: snapshotText(s.ticket || '', 60),
     }));
@@ -1014,6 +1134,96 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
   const reaperRaw = a.reaper && typeof a.reaper === 'object' ? a.reaper : {};
   const lastRunMs = snapshotTimestamp(a.lastRun) ? Date.parse(snapshotTimestamp(a.lastRun)) : 0;
   const logsRaw = a.logs && typeof a.logs === 'object' ? a.logs : {};
+  const blockedItems = (Array.isArray(blockedRaw.items) ? blockedRaw.items : [])
+    .filter((b) => b && typeof b === 'object').slice(0, 15)
+    .map((b) => ({
+      number: num(b.number),
+      title: snapshotText(b.title || '', 240),
+      project: snapshotText(b.project || '', 80),
+      reason: snapshotText(b.reason || '', 300),
+      kind: snapshotText(b.kind || '', 40),
+      since: num(b.since),
+      next: snapshotText(b.next || '', 200),
+      url: snapshotText(b.url || '', 300),
+    }));
+
+  // Projects & Working Session: the Fleet tab groups sessions by project and
+  // puts the latest active working session on top. Counts come from the
+  // watcher when it publishes them, otherwise they are derived from what the
+  // same payload already proves (busy session = working, ticket = claimed,
+  // blocked item = blocked). Nothing is invented.
+  const PROJECT_COUNT_KEYS = ['working', 'dod_completed', 'reviewing', 'rework', 'claimed', 'landing', 'pending', 'blocked'];
+  const projectMap = new Map();
+  const ensureProject = (name) => {
+    const key = snapshotText(name || 'Unassigned', 120) || 'Unassigned';
+    let group = projectMap.get(key);
+    if (!group) {
+      group = {
+        name: key, status: 'idle', paused: false,
+        counts: Object.fromEntries(PROJECT_COUNT_KEYS.map((k) => [k, 0])),
+        sessionCount: 0, lastActivityMs: 0, lastActivity: '',
+      };
+      projectMap.set(key, group);
+    }
+    return group;
+  };
+  for (const s of sessions) {
+    const group = ensureProject(s.project || 'Unassigned');
+    group.sessionCount += 1;
+    if (s.busy) group.counts.working += 1;
+    else group.counts.pending += 1;
+    if (s.ticket) group.counts.claimed += 1;
+    const at = s.lastActivity ? Date.parse(s.lastActivity) || 0 : 0;
+    if (at > group.lastActivityMs) { group.lastActivityMs = at; group.lastActivity = s.lastActivity; }
+  }
+  for (const b of blockedItems) {
+    const group = ensureProject(b.project || 'Unassigned');
+    group.counts.blocked += 1;
+    const at = Number(b.since) ? Number(b.since) * 1000 : 0;
+    if (at > group.lastActivityMs) { group.lastActivityMs = at; group.lastActivity = new Date(at).toISOString(); }
+  }
+  for (const raw of (Array.isArray(a.projects) ? a.projects : [])) {
+    if (!raw || typeof raw !== 'object') continue;
+    const group = ensureProject(raw.name || raw.project || 'Unassigned');
+    if (raw.status) group.status = snapshotText(raw.status, 40);
+    if (raw.paused === true || String(raw.status || '').toLowerCase() === 'paused') group.paused = true;
+    if (raw.counts && typeof raw.counts === 'object') {
+      for (const key of PROJECT_COUNT_KEYS) {
+        const value = Number(raw.counts[key] ?? raw.counts[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())]);
+        if (Number.isFinite(value)) group.counts[key] = value;
+      }
+    }
+    const at = Date.parse(snapshotTimestamp(raw.updatedAt || raw.lastActivity) || '') || 0;
+    if (at > group.lastActivityMs) { group.lastActivityMs = at; group.lastActivity = new Date(at).toISOString(); }
+  }
+  const projects = [...projectMap.values()]
+    .sort((x, y) => (x.paused - y.paused) || (y.lastActivityMs - x.lastActivityMs) || x.name.localeCompare(y.name))
+    .map(({ lastActivityMs, ...group }) => ({
+      ...group,
+      status: group.status !== 'idle' ? group.status : (group.paused ? 'paused' : (group.counts.working ? 'working' : 'idle')),
+      counts: { ...group.counts },
+    }));
+
+  const alerts = [];
+  const pushAlert = (severity, source, title, detail, at) => {
+    if (!title && !detail) return;
+    alerts.push({
+      severity: snapshotText(severity || 'alert', 20),
+      source: snapshotText(source || 'watcher', 40),
+      title: snapshotText(title || '', 200),
+      detail: snapshotText(detail || '', 300),
+      at: snapshotTimestamp(at),
+    });
+  };
+  for (const raw of (Array.isArray(a.alerts) ? a.alerts : []).slice(0, 20)) {
+    if (typeof raw === 'string') pushAlert('alert', 'watcher', raw, '', '');
+    else if (raw && typeof raw === 'object') {
+      pushAlert(raw.severity || raw.level, raw.source || 'watcher', raw.title || raw.detail, raw.detail || raw.text, raw.at);
+    }
+  }
+  for (const [name, list] of Object.entries(machineAlerts)) {
+    for (const detail of list) pushAlert('alert', 'machine', name, detail, '');
+  }
   return {
     watcher: {
       pid: snapshotText(w.pid || '', 40),
@@ -1047,18 +1257,7 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
     },
     blocked: {
       at: snapshotTimestamp(blockedRaw.at),
-      items: (Array.isArray(blockedRaw.items) ? blockedRaw.items : [])
-        .filter((b) => b && typeof b === 'object').slice(0, 15)
-        .map((b) => ({
-          number: num(b.number),
-          title: snapshotText(b.title || '', 240),
-          project: snapshotText(b.project || '', 80),
-          reason: snapshotText(b.reason || '', 300),
-          kind: snapshotText(b.kind || '', 40),
-          since: num(b.since),
-          next: snapshotText(b.next || '', 200),
-          url: snapshotText(b.url || '', 300),
-        })),
+      items: blockedItems,
     },
     reaper: {
       headlessNow: num(reaperRaw.headlessNow),
@@ -1075,6 +1274,8 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
           reasons: (Array.isArray(h.reasons) ? h.reasons : []).slice(0, 3).map((r) => snapshotText(r, 120)),
         })),
     },
+    projects,
+    alerts,
     logs: {
       send: snapshotLogLines(logsRaw.send),
       slots: snapshotLogLines(logsRaw.slots),
@@ -1092,6 +1293,39 @@ function snapshotQuota(payload) {
     resets_in: q.resets_in ?? null,
     stale: Boolean(q.stale),
   };
+}
+
+/**
+ * One flat alert list for the Alerts & Errors tab: hub/watcher/machine alerts,
+ * dispatcher alerts, pipeline alarms and the reporter's own warnings. Built
+ * from already-normalised sections, so it can only repeat what they proved.
+ */
+export function buildAlertsErrors({ agentwatch, dispatcher, mac, warnings } = {}) {
+  const out = [];
+  const push = (severity, source, title, detail, at) => {
+    if (!title && !detail) return;
+    out.push({
+      severity: String(severity || 'alert'),
+      source: String(source || 'fleet'),
+      title: String(title || ''),
+      detail: String(detail || ''),
+      at: String(at || ''),
+    });
+  };
+  const aw = agentwatch && typeof agentwatch === 'object' ? agentwatch : {};
+  const d = dispatcher && typeof dispatcher === 'object' ? dispatcher : {};
+  for (const raw of (Array.isArray(aw.alerts) ? aw.alerts : [])) push(raw.severity, raw.source, raw.title, raw.detail, raw.at);
+  for (const alert of (Array.isArray(aw.watcher?.alerts) ? aw.watcher.alerts : [])) push('alert', 'watcher', alert, '', '');
+  for (const alert of (Array.isArray(d.alerts) ? d.alerts : [])) push('alert', 'dispatcher', alert, '', '');
+  for (const row of (Array.isArray(d.pipeline?.summary) ? d.pipeline.summary : [])) {
+    if (row.key !== 'blocked' && row.key !== 'exceptions') continue;
+    for (const item of row.items) {
+      push(row.key === 'exceptions' ? 'error' : 'warn', 'pipeline', `${row.label}: ${item.title || item.id}`, [item.detail, item.next].filter(Boolean).join(' · '), '');
+    }
+  }
+  if (mac && mac.reporterOnline === false) push('warn', 'mac', 'Mac reporter offline', 'Machine telemetry and sends are paused until the reporter reconnects', '');
+  for (const warning of (Array.isArray(warnings) ? warnings : [])) push('warn', 'gateway', warning, '', '');
+  return out.slice(0, 40);
 }
 
 /**
@@ -1173,6 +1407,13 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
     }
   }
 
+  const warnings = (Array.isArray(payload.warnings_all) ? payload.warnings_all : (Array.isArray(payload.warnings) ? payload.warnings : []))
+    .slice(0, 12)
+    .map((w) => snapshotText(w, 240));
+  const mac = normalizeMacTelemetry(payload.mac);
+  const dispatcher = normalizeDispatcher(payload);
+  const agentwatch = normalizeAgentWatch(payload.agentwatch, payload.watcher, { now });
+
   return {
     project: snapshotText(payload.project || '', 120),
     reportedAt: snapshotText(payload.updated || '', 80),
@@ -1190,12 +1431,11 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
           stale: Boolean(payload.allowance.stale),
         }
       : null,
-    warnings: (Array.isArray(payload.warnings_all) ? payload.warnings_all : (Array.isArray(payload.warnings) ? payload.warnings : []))
-      .slice(0, 12)
-      .map((w) => snapshotText(w, 240)),
-    mac: normalizeMacTelemetry(payload.mac),
-    dispatcher: normalizeDispatcher(payload),
-    agentwatch: normalizeAgentWatch(payload.agentwatch, payload.watcher, { now }),
+    warnings,
+    mac,
+    dispatcher,
+    agentwatch,
+    alertsErrors: buildAlertsErrors({ agentwatch, dispatcher, mac, warnings }),
   };
 }
 
