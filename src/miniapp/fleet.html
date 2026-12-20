@@ -8,6 +8,8 @@
 <style>
   :root { --gutter: clamp(12px, 3vw, 28px); }
   * { box-sizing: border-box; }
+  /* The tab bar is the only horizontal scroller: the page itself never pans. */
+  html, body { overflow-x: clip; max-width: 100vw; }
   body {
     margin: 0; padding: 0 0 clamp(16px, 4vw, 40px) 0;
     background: #0f172a; color: #e2e8f0;
@@ -212,9 +214,9 @@
     position: sticky; top: 0; z-index: 30;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     background: #0f172a; padding: 8px var(--gutter); margin: 0;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #334155; max-width: 100vw; min-width: 0;
   }
-  .tabbar .masthead .title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tabbar .masthead .title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
   .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981; }
   .btn-refresh {
     background: #1e293b; border: 1px solid #334155; color: #93c5fd;
@@ -226,7 +228,14 @@
   .btn-refresh:active { transform: scale(0.92); }
   .btn-refresh.spinning { animation: spin 0.8s linear infinite; pointer-events: none; opacity: 0.7; }
   @keyframes spin { 100% { transform: rotate(360deg); } }
-  .tabbar .tabs { display: inline-flex; }
+  /* Seven tabs do not fit a phone: the bar scrolls on its own while the page
+     stays clipped, so the sticky masthead keeps working. */
+  .tabbar .tabs {
+    display: flex; flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; max-width: 100%;
+    overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabbar .tabs::-webkit-scrollbar { display: none; }
   .tabbar .tabs label {
     cursor: pointer; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
     color: #93c5fd; background: #1e293b; border: 1px solid #334155;
@@ -248,6 +257,46 @@
   #btabs-vw-4:checked ~ .masthead label[for="btabs-vw-4"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
   #btabs-vw-5:checked ~ .btabs-v-5 { display: block; }
   #btabs-vw-5:checked ~ .masthead label[for="btabs-vw-5"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  #btabs-vw-6:checked ~ .btabs-v-6 { display: block; }
+  #btabs-vw-6:checked ~ .masthead label[for="btabs-vw-6"] { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+
+  /* Project-grouped Fleet view (mirrors Agent Watch's Projects & Working Session) */
+  .project-group { margin: 10px var(--gutter); border: 1px solid #334155; border-radius: 8px; background: #111c30; overflow: hidden; }
+  .project-head {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    padding: 9px 12px; background: #1e293b; border: 0; border-bottom: 1px solid #334155;
+    color: #e2e8f0; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .project-head:hover { background: #24344b; }
+  .project-group.collapsed .project-head { border-bottom: 0; }
+  .project-group.collapsed .project-body { display: none; }
+  .project-head .proj-name { font-size: 13.5px; min-width: 0; overflow-wrap: anywhere; }
+  .project-head .proj-counts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: flex-end; font-weight: 500; font-size: 11px; color: #94a3b8; }
+  .proj-count b { color: #e2e8f0; }
+  .proj-count.warn b { color: #fdba74; }
+  .proj-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: none; }
+  .proj-dot.working { background: #10b981; box-shadow: 0 0 6px #10b981; }
+  .proj-dot.paused { background: #f59e0b; }
+  .project-body { padding: 0; }
+  .session-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; padding: 9px 12px; border-top: 1px solid #1e293b; }
+  .session-row:first-child { border-top: 0; }
+  .session-title { flex: 1 1 220px; min-width: 0; }
+  .session-meta { font-size: 11px; color: #94a3b8; overflow-wrap: anywhere; }
+  .session-side { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+  /* Dispatcher pipeline rollovers: a summary row expands into its items. */
+  .pipeline-row td { vertical-align: top; }
+  .pipeline-items { display: none; margin-top: 6px; }
+  .pipeline-row.expanded .pipeline-items { display: block; }
+  .pipeline-item { padding: 6px 0; border-top: 1px dashed #334155; font-size: 12px; }
+  .pipeline-item:first-child { border-top: 0; }
+  .pipeline-item-title { color: #e2e8f0; font-weight: 600; overflow-wrap: anywhere; }
+  .pipeline-item-meta { color: #94a3b8; font-size: 11px; overflow-wrap: anywhere; }
+  .pipeline-count { font-weight: 700; color: #f8fafc; }
+  .slot-holders { color: #94a3b8; font-size: 11.5px; margin-top: 4px; }
+  .slot-holders b { color: #e2e8f0; }
+  .fleet-resources { margin: 12px var(--gutter) 0; }
+  .fleet-resources > summary { cursor: pointer; color: #93c5fd; font-size: 12.5px; font-weight: 600; padding: 6px 0; }
 
   .clickable-row { cursor: pointer; }
   .clickable-row:hover td { background: #233554 !important; }
@@ -266,6 +315,7 @@
     <input type="radio" name="btabs" id="btabs-vw-3">
     <input type="radio" name="btabs" id="btabs-vw-4">
     <input type="radio" name="btabs" id="btabs-vw-5">
+    <input type="radio" name="btabs" id="btabs-vw-6">
 
     <div class="masthead">
       <div class="title-group">
@@ -279,9 +329,10 @@
         <label for="btabs-vw-0" id="tab-label-fleet">Fleet (<span id="count-fleet">0</span>)</label>
         <label for="btabs-vw-1" id="tab-label-tickets">Tickets (<span id="count-tickets">0</span>)</label>
         <label for="btabs-vw-2" id="tab-label-bots">Bots (<span id="count-bots">0</span>)</label>
-        <label for="btabs-vw-3" id="tab-label-mac">Mac (<span id="count-mac">0</span>)</label>
-        <label for="btabs-vw-4" id="tab-label-dispatch">Dispatcher (<span id="count-dispatch">0</span>)</label>
-        <label for="btabs-vw-5" id="tab-label-watch">Watch (<span id="count-watch">0</span>)</label>
+        <label for="btabs-vw-3" id="tab-label-machines">Machines (<span id="count-machines">0</span>)</label>
+        <label for="btabs-vw-4" id="tab-label-mac">Mac (<span id="count-mac">0</span>)</label>
+        <label for="btabs-vw-5" id="tab-label-dispatch">Dispatcher (<span id="count-dispatch">0</span>)</label>
+        <label for="btabs-vw-6" id="tab-label-alerts">Alerts &amp; Errors (<span id="count-alerts">0</span>)</label>
       </div>
     </div>
 
@@ -290,9 +341,12 @@
       <button type="button" class="btn-act" onclick="window._retryOnline()">Retry now</button>
     </div>
 
-    <!-- VIEW 0: LIVE FLEET -->
+    <!-- VIEW 0: LIVE FLEET (project-grouped, latest working session on top) -->
     <section class="view btabs-v-0">
       <div class="fleet-summary" id="fleet-summary">Waiting for the live fleet snapshot…</div>
+      <div id="fleet-projects"></div>
+      <details class="fleet-resources">
+        <summary>Live resource table (all rows)</summary>
       <div class="sticky-table">
         <div class="st-scroll">
           <table class="st-table" id="table-fleet">
@@ -318,6 +372,7 @@
           </table>
         </div>
       </div>
+      </details>
     </section>
 
     <!-- VIEW 1: TICKETS -->
@@ -367,8 +422,35 @@
       </div>
     </section>
 
-    <!-- VIEW 3: MAC SWITCHES, MEMORY & CPU -->
+    <!-- VIEW 3: MACHINES (monitored hosts) -->
     <section class="view btabs-v-3">
+      <div class="fleet-summary" id="machines-summary">Waiting for machine telemetry…</div>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-machines">
+            <thead>
+              <tr>
+                <th>Machine</th>
+                <th>CPU %</th>
+                <th>Load</th>
+                <th>RAM used / total</th>
+                <th>Swap used / total</th>
+                <th>Disk used / total</th>
+                <th>Stall m/i</th>
+                <th>Status / alerts</th>
+                <th>Checked</th>
+              </tr>
+            </thead>
+            <tbody id="body-machines">
+              <tr><td colspan="9" style="text-align:center;padding:24px;color:#94a3b8">No machine data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: MAC SWITCHES, MEMORY & CPU -->
+    <section class="view btabs-v-4">
       <div class="fleet-summary" id="mac-summary">Checking Mac switches and system resources…</div>
       <div class="mac-grid" id="mac-resources-grid">
         <div class="mac-card">
@@ -431,9 +513,47 @@
       </div>
     </section>
 
-    <!-- VIEW 4: DISPATCHER -->
-    <section class="view btabs-v-4">
+    <!-- VIEW 5: DISPATCHER (pipeline, free agents, threads, lanes) -->
+    <section class="view btabs-v-5">
       <div class="fleet-summary" id="dispatch-summary">Waiting for dispatcher data…</div>
+
+      <h2>Dispatch pipeline</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-pipeline">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Count</th>
+                <th>Items / detail</th>
+              </tr>
+            </thead>
+            <tbody id="body-pipeline">
+              <tr><td colspan="3" style="text-align:center;padding:18px;color:#94a3b8">No pipeline data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Free agents (allowance)</h2>
+      <div class="sticky-table">
+        <div class="st-scroll">
+          <table class="st-table" id="table-free-agents">
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Loc</th>
+                <th>Model</th>
+                <th>Status / sess</th>
+              </tr>
+            </thead>
+            <tbody id="body-free-agents">
+              <tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">No free-agent allowance data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <h2>Dispatcher threads</h2>
       <div class="sticky-table">
         <div class="st-scroll">
@@ -491,113 +611,49 @@
       </div>
     </section>
 
-    <!-- VIEW 5: AGENT WATCH -->
-    <section class="view btabs-v-5">
-      <div class="fleet-summary" id="watch-summary">Waiting for agent-watch data…</div>
+    <!-- VIEW 6: ALERTS & ERRORS (alerts, heartbeat, logs) -->
+    <section class="view btabs-v-6">
+      <div class="fleet-summary" id="alerts-summary">Waiting for alert data…</div>
 
-      <h2>Machines</h2>
+      <h2>Active alerts &amp; pipeline alarms</h2>
       <div class="sticky-table">
         <div class="st-scroll">
-          <table class="st-table" id="table-watch-machines">
+          <table class="st-table" id="table-alerts-errors">
             <thead>
               <tr>
-                <th>Machine</th>
-                <th>OK</th>
-                <th>CPU %</th>
-                <th>Load 15m</th>
-                <th>Memory</th>
-                <th>Disk %</th>
-                <th>Checked</th>
+                <th>Source</th>
+                <th>Severity</th>
+                <th>Alert</th>
+                <th>At</th>
               </tr>
             </thead>
-            <tbody id="body-watch-machines">
-              <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No machine data yet</td></tr>
+            <tbody id="body-alerts-errors">
+              <tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">No active alerts</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <h2>Local sessions</h2>
+      <h2>Heartbeat</h2>
+      <div class="fleet-summary" id="heartbeat-summary">Waiting for heartbeat…</div>
       <div class="sticky-table">
-        <div class="st-scroll">
-          <table class="st-table" id="table-watch-sessions">
-            <thead>
-              <tr>
-                <th>Tool</th>
-                <th>Title</th>
-                <th>Model</th>
-                <th>Busy</th>
-                <th>Last activity</th>
-                <th>Why</th>
-              </tr>
-            </thead>
-            <tbody id="body-watch-sessions">
-              <tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No local watcher sessions yet</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <h2>Remote sessions</h2>
-      <div class="sticky-table">
-        <div class="st-scroll">
-          <table class="st-table" id="table-watch-remote">
-            <thead>
-              <tr>
-                <th>Tool</th>
-                <th>Title</th>
-                <th>Host</th>
-                <th>Model</th>
-                <th>Busy</th>
-                <th>Last activity</th>
-                <th>Why</th>
-              </tr>
-            </thead>
-            <tbody id="body-watch-remote">
-              <tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No remote watcher sessions yet</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <h2>Watcher</h2>
-      <div class="sticky-table">
-        <table class="st-table" id="table-watchdog">
+        <table class="st-table" id="table-heartbeat">
           <thead>
             <tr><th>Item</th><th>Detail</th></tr>
           </thead>
-          <tbody id="body-watchdog">
-            <tr><td colspan="2" style="text-align:center;padding:18px;color:#94a3b8">No watcher data yet</td></tr>
+          <tbody id="body-heartbeat">
+            <tr><td colspan="2" style="text-align:center;padding:18px;color:#94a3b8">No heartbeat data yet</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h2>Blocked queue</h2>
-      <div class="sticky-table">
-        <div class="st-scroll">
-          <table class="st-table" id="table-watch-blocked">
-            <thead>
-              <tr>
-                <th>Ticket</th>
-                <th>Project</th>
-                <th>Reason</th>
-                <th>Next</th>
-              </tr>
-            </thead>
-            <tbody id="body-watch-blocked">
-              <tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">Nothing blocked</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       <h2>Logs</h2>
       <div class="sticky-table">
-        <table class="st-table" id="table-watch-logs">
+        <table class="st-table" id="table-alerts-logs">
           <thead>
             <tr><th>Source</th><th>Lines</th><th>View</th></tr>
           </thead>
-          <tbody id="body-watch-logs">
+          <tbody id="body-alerts-logs">
             <tr><td colspan="3" style="text-align:center;padding:18px;color:#94a3b8">No log tails yet</td></tr>
           </tbody>
         </table>
@@ -1190,8 +1246,9 @@
   function renderDispatcher() {
     var tb = document.getElementById('body-dispatch');
     if (!tb) return;
-    resetDetailStore();
     var d = dispatcherData();
+    renderPipeline(d);
+    renderFreeAgents(d);
     var sumEl = document.getElementById('dispatch-summary');
     var countEl = document.getElementById('count-dispatch');
     if (!d) {
@@ -1276,167 +1333,270 @@
     }
   }
 
-  function renderAgentWatch() {
-    var tb = document.getElementById('body-watch-sessions');
-    if (!tb) return;
-    resetDetailStore();
+  /* Fleet tab: projects first, latest active working session on top, paused
+     projects collapsed at the bottom. Mirrors Agent Watch one-to-one. */
+  function projectGroups() {
     var w = agentwatchData();
-    var sumEl = document.getElementById('watch-summary');
-    var countEl = document.getElementById('count-watch');
+    if (!w) return [];
+    var groups = [];
+    var byName = {};
+    function groupFor(name) {
+      var key = String(name || '').trim() || 'Unassigned';
+      if (!byName[key]) {
+        byName[key] = { name: key, status: 'idle', paused: false, counts: {}, sessionCount: 0, lastActivity: '', sessions: [] };
+        groups.push(byName[key]);
+      }
+      return byName[key];
+    }
+    (Array.isArray(w.projects) ? w.projects : []).forEach(function (project) {
+      if (!project || typeof project !== 'object') return;
+      var group = groupFor(project.name);
+      group.status = project.status || group.status;
+      group.paused = Boolean(project.paused) || String(project.status || '').toLowerCase() === 'paused';
+      group.counts = project.counts && typeof project.counts === 'object' ? project.counts : group.counts;
+      group.lastActivity = project.lastActivity || group.lastActivity;
+    });
+    (Array.isArray(w.sessions) ? w.sessions : []).forEach(function (s) {
+      var group = groupFor(s.project || 'Unassigned');
+      group.sessions.push({ row: s, remote: false });
+    });
+    (Array.isArray(w.remoteSessions) ? w.remoteSessions : []).forEach(function (s) {
+      var group = groupFor(s.project || s.host || 'Unassigned');
+      group.sessions.push({ row: s, remote: true });
+    });
+    groups.forEach(function (group) {
+      group.sessions.sort(function (a, b) {
+        var ab = a.row.busy ? 1 : 0;
+        var bb = b.row.busy ? 1 : 0;
+        if (ab !== bb) return bb - ab;
+        return (Date.parse(b.row.lastActivity) || 0) - (Date.parse(a.row.lastActivity) || 0);
+      });
+      if (group.sessions.length) {
+        var newest = group.sessions[0].row.lastActivity || '';
+        if ((Date.parse(newest) || 0) > (Date.parse(group.lastActivity) || 0)) group.lastActivity = newest;
+      }
+    });
+    groups.sort(function (a, b) {
+      var ap = a.paused ? 1 : 0;
+      var bp = b.paused ? 1 : 0;
+      if (ap !== bp) return ap - bp;
+      return (Date.parse(b.lastActivity) || 0) - (Date.parse(a.lastActivity) || 0) || a.name.localeCompare(b.name);
+    });
+    return groups;
+  }
+
+  function projectCount(label, value, warn) {
+    return '<span class="proj-count' + (warn ? ' warn' : '') + '">' + rawEsc(label) + ' <b>' + rawEsc(String(value || 0)) + '</b></span>';
+  }
+
+  function fleetRowForSession(session) {
+    var wanted = 'watch:' + String(session.tool || '') + ':' + String(session.id || '');
+    var match = null;
+    fleetRows().forEach(function (row) {
+      if (!match && row.id === wanted) match = row;
+    });
+    return match;
+  }
+
+  function sessionRowHtml(session, remote) {
+    var match = fleetRowForSession(session);
+    var actions = '';
+    if (match) {
+      var history = Array.isArray(match.history) ? match.history : [];
+      var historyButton = (match.source === 'agent-watch' || history.length)
+        ? '<button class="btn-act" type="button" data-row-id="' + rawEsc(match.id) + '" onclick="window._openFleetHistory(this)">History (' + history.length + ')</button>'
+        : '';
+      actions = '<div class="fleet-actions">' + fleetSendControl(match) + historyButton + '</div>';
+    }
+    var detailBody = [
+      'Tool: ' + (session.tool || '—') + ' · session ' + (session.id || '—'),
+      'Title: ' + (session.title || '—'),
+      'Model: ' + (session.model || '—'),
+      'Busy: ' + (session.busy ? 'yes' : 'no') + ' · last activity ' + (session.lastActivity || '—'),
+      'Project: ' + (session.project || '—') + (session.branch ? ' · branch ' + session.branch : ''),
+      remote ? ('Host: ' + (session.host || '—') + ' · where ' + (session.where || '—')) : '',
+      'Ticket: ' + (session.ticket || '—'),
+      'Why: ' + (session.why || '—'),
+    ].filter(Boolean).join('\n');
+    var where = remote ? (session.host || session.where || '') : (session.project || '');
+    var meta = [session.model, session.ticket ? 'ticket ' + session.ticket : ''].filter(Boolean).join(' · ');
+    return '<div class="session-row">' +
+      '<div class="session-title">' +
+        '<div>' + busyBadge(session.busy) + ' <strong>' + rawEsc(session.title || session.id || 'Untitled session') + '</strong></div>' +
+        '<div class="session-meta">' + rawEsc([session.tool || '', where].filter(Boolean).join(' · ')) + '</div>' +
+        (meta ? '<div class="session-meta">' + rawEsc(meta) + '</div>' : '') +
+        '<div class="session-meta">' + formatTimeAgo(session.lastActivity) + '</div>' +
+        (session.why ? '<div class="session-meta">' + rawEsc(session.why) + '</div>' : '') +
+        actions +
+      '</div>' +
+      '<div class="session-side">' + detailButton('Session · ' + (session.title || session.id || ''), detailBody) + '</div>' +
+    '</div>';
+  }
+
+  function renderProjects() {
+    var host = document.getElementById('fleet-projects');
+    if (!host) return;
+    var w = agentwatchData();
     if (!w) {
-      if (countEl) countEl.textContent = '0';
-      if (sumEl) sumEl.innerHTML = 'Waiting for agent-watch data from the Mac reporter…';
-      var empty = function (id, cols, text) {
-        var el = document.getElementById(id);
-        if (el) el.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;padding:24px;color:#94a3b8">' + text + '</td></tr>';
-      };
-      empty('body-watch-machines', 7, 'No machine data yet');
-      empty('body-watch-sessions', 6, 'No local watcher sessions yet');
-      empty('body-watch-remote', 7, 'No remote watcher sessions yet');
-      empty('body-watchdog', 2, 'No watcher data yet');
-      empty('body-watch-blocked', 4, 'Nothing blocked');
-      empty('body-watch-logs', 3, 'No log tails yet');
+      host.innerHTML = '<p>No project data yet.</p>';
       return;
     }
-    var machines = Array.isArray(w.machines) ? w.machines : [];
-    var sessions = Array.isArray(w.sessions) ? w.sessions : [];
-    var remote = Array.isArray(w.remoteSessions) ? w.remoteSessions : [];
-    var blockedItems = w.blocked && Array.isArray(w.blocked.items) ? w.blocked.items : [];
-    if (countEl) countEl.textContent = String(sessions.length + remote.length);
+    var groups = projectGroups();
+    if (!groups.length) {
+      host.innerHTML = '<p>No sessions reported.</p>';
+      return;
+    }
+    host.innerHTML = groups.map(function (group) {
+      var c = group.counts || {};
+      var paused = group.paused || String(group.status || '').toLowerCase() === 'paused';
+      var chips = [
+        projectCount('working', c.working),
+        projectCount('DoD done', c.dod_completed),
+        projectCount('reviewing', c.reviewing),
+        projectCount('rework', c.rework),
+        projectCount('claimed', c.claimed),
+        projectCount('landing', c.landing),
+        projectCount('pending', c.pending),
+        projectCount('blocked', c.blocked, Number(c.blocked) > 0),
+      ].join('');
+      var dot = paused ? 'paused' : (Number(c.working) > 0 ? 'working' : '');
+      return '<div class="project-group' + (paused ? ' collapsed' : '') + '" data-project="' + rawEsc(group.name) + '">' +
+        '<button type="button" class="project-head" aria-expanded="' + (paused ? 'false' : 'true') + '" onclick="window._toggleProject(this)">' +
+          '<span class="proj-dot ' + dot + '"></span>' +
+          '<span class="proj-name">' + rawEsc(group.name) + (paused ? ' <span class="badge badge-idle">paused</span>' : '') + '</span>' +
+          '<span class="proj-counts">' + chips + '</span>' +
+        '</button>' +
+        '<div class="project-body">' + group.sessions.map(function (entry) { return sessionRowHtml(entry.row, entry.remote); }).join('') + '</div>' +
+      '</div>';
+    }).join('');
+    var countEl = document.getElementById('count-fleet');
+    if (countEl) countEl.textContent = String(groups.reduce(function (n, g) { return n + g.sessions.length; }, 0));
+  }
+
+  window._toggleProject = function (button) {
+    var group = button.closest('.project-group');
+    if (!group) return;
+    var collapsed = group.classList.toggle('collapsed');
+    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  };
+
+  /* Machines tab: every monitored host, one row each. */
+  function renderMachines() {
+    var body = document.getElementById('body-machines');
+    if (!body) return;
+    var w = agentwatchData();
+    var machines = w && Array.isArray(w.machines) ? w.machines : [];
+    var sumEl = document.getElementById('machines-summary');
+    var countEl = document.getElementById('count-machines');
+    if (countEl) countEl.textContent = String(machines.length);
     if (sumEl) {
-      var bits = [];
-      bits.push('<b>Agent Watch</b>');
-      if (state.fleet && state.fleet.stale) bits.push('<span class="badge badge-stale">snapshot stale</span>');
-      else bits.push('<span class="live-dot"></span> live');
-      var watcher = w.watcher || {};
-      bits.push(watcher.alive ? 'watcher alive' : '<span class="warn">watcher not alive</span>');
-      if (w.stateAgeSec !== null && w.stateAgeSec !== undefined) bits.push('state ' + (w.stateAgeSec >= 60 ? Math.round(w.stateAgeSec / 60) + 'm' : w.stateAgeSec + 's') + ' old');
-      bits.push(machines.filter(function (m) { return m.ok; }).length + '/' + machines.length + ' machine(s) ok');
-      if (blockedItems.length) bits.push('<span class="warn">' + blockedItems.length + ' blocked</span>');
+      if (!w) {
+        sumEl.innerHTML = 'Waiting for machine telemetry from the Mac reporter…';
+      } else {
+        var ok = machines.filter(function (m) { return m.ok; }).length;
+        sumEl.innerHTML = '<b>Machines</b> · ' + ok + '/' + machines.length + ' ok' +
+          (w.collectedAt ? ' · collected ' + rawEsc(String(w.collectedAt).slice(11, 19)) : '');
+      }
+    }
+    if (!machines.length) {
+      body.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#94a3b8">No machine data yet</td></tr>';
+      return;
+    }
+    var gb = function (mb) { return mb !== null && mb !== undefined ? (Number(mb) / 1024).toFixed(1) + 'G' : '—'; };
+    body.innerHTML = machines.map(function (m) {
+      var alerts = (w.machineAlerts && w.machineAlerts[m.name]) || [];
+      return '<tr>' +
+        '<td><strong>' + rawEsc(m.name || '—') + '</strong>' + (m.cores ? '<div class="fleet-model-origin">' + rawEsc(String(m.cores)) + ' cores</div>' : '') + '</td>' +
+        '<td>' + rawEsc(String(m.cpuPct ?? '—')) + '%</td>' +
+        '<td>' + rawEsc(String(m.load15 ?? '—')) + '</td>' +
+        '<td>' + gb(m.memUsedMb) + ' / ' + gb(m.memTotalMb) + '</td>' +
+        '<td>' + gb(m.swapUsedMb) + ' / ' + gb(m.swapTotalMb) + '</td>' +
+        '<td>' + rawEsc(String(m.diskPct ?? '—')) + '%</td>' +
+        '<td>' + rawEsc(String(m.stallMem ?? '—')) + ' / ' + rawEsc(String(m.stallIo ?? '—')) + '</td>' +
+        '<td>' + (m.ok
+          ? '<span class="badge badge-working"><span class="badge-dot"></span>OK</span>'
+          : '<span class="badge badge-offline"><span class="badge-dot"></span>Down</span>') +
+          (alerts.length ? '<div class="fleet-model-origin" style="color:#fdba74">' + rawEsc(alerts.join(' · ')) + '</div>' : '') + '</td>' +
+        '<td>' + (m.checkedAt ? formatTimeAgo(m.checkedAt) : '<span class="empty-cell">—</span>') + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  /* Alerts & Errors tab: active alerts, heartbeat telemetry, log tails. */
+  function clockText(ms) {
+    if (!ms) return 'unknown';
+    var date = new Date(ms);
+    var diff = Math.round((ms - Date.now()) / 60000);
+    var rel = diff >= 0 ? ('in ' + (diff < 60 ? diff + 'm' : Math.floor(diff / 60) + 'h ' + (diff % 60) + 'm'))
+      : ((diff > -60 ? -diff + 'm' : Math.floor(-diff / 60) + 'h') + ' ago');
+    return date.toTimeString().slice(0, 5) + ' (' + rel + ')';
+  }
+
+  function renderAlertsErrors() {
+    var w = agentwatchData();
+    var list = state.fleet && Array.isArray(state.fleet.alertsErrors) ? state.fleet.alertsErrors : [];
+    var countEl = document.getElementById('count-alerts');
+    if (countEl) countEl.textContent = String(list.length);
+    var sumEl = document.getElementById('alerts-summary');
+    if (sumEl) {
+      var bits = ['<b>Alerts &amp; Errors</b>'];
+      bits.push(list.length ? '<span class="warn">' + list.length + ' active</span>' : 'none active');
+      if (w) bits.push('heartbeat ' + (w.heartbeat ? w.heartbeat + 's' : 'unknown'));
       sumEl.innerHTML = bits.join(' · ');
     }
-
-    var machBody = document.getElementById('body-watch-machines');
-    if (machBody) {
-      machBody.innerHTML = machines.length ? machines.map(function (m) {
-        var alerts = (w.machineAlerts && w.machineAlerts[m.name]) || [];
-        var gb = function (mb) { return mb !== null && mb !== undefined ? (Number(mb) / 1024).toFixed(1) + 'G' : '—'; };
+    var body = document.getElementById('body-alerts-errors');
+    if (body) {
+      body.innerHTML = list.length ? list.map(function (al) {
+        var sev = String(al.severity || '').toLowerCase();
+        var badge = sev === 'error'
+          ? '<span class="badge badge-offline"><span class="badge-dot"></span>Error</span>'
+          : (sev === 'warn'
+            ? '<span class="badge badge-waiting"><span class="badge-dot"></span>Warn</span>'
+            : '<span class="badge badge-stale"><span class="badge-dot"></span>Alert</span>');
         return '<tr>' +
-          '<td><strong>' + rawEsc(m.name || '—') + '</strong>' + (alerts.length ? '<div class="fleet-model-origin" style="color:#fdba74">' + rawEsc(alerts.join(' · ')) + '</div>' : '') + '</td>' +
-          '<td>' + (m.ok ? '<span class="badge badge-working"><span class="badge-dot"></span>OK</span>' : '<span class="badge badge-offline"><span class="badge-dot"></span>Down</span>') + '</td>' +
-          '<td>' + rawEsc(String(m.cpuPct ?? '—')) + '%</td>' +
-          '<td>' + rawEsc(String(m.load15 ?? '—')) + '</td>' +
-          '<td>' + gb(m.memUsedMb) + ' / ' + gb(m.memTotalMb) + '<div class="fleet-model-origin">swap ' + gb(m.swapUsedMb) + '</div></td>' +
-          '<td>' + rawEsc(String(m.diskPct ?? '—')) + '%</td>' +
-          '<td>' + (m.checkedAt ? formatTimeAgo(m.checkedAt) : '<span class="empty-cell">—</span>') + '</td>' +
+          '<td><strong>' + rawEsc(al.source || 'fleet') + '</strong></td>' +
+          '<td>' + badge + '</td>' +
+          '<td>' + clampedText([al.title, al.detail].filter(Boolean).join(' · ')) + '</td>' +
+          '<td>' + (al.at ? formatTimeAgo(al.at) : '<span class="empty-cell">—</span>') + '</td>' +
           '</tr>';
-      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No machine data yet</td></tr>';
+      }).join('') : '<tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">No active alerts</td></tr>';
     }
 
-    var sessBody = document.getElementById('body-watch-sessions');
-    if (sessBody) {
-      sessBody.innerHTML = sessions.length ? sessions.map(function (s) {
-        var body = [
-          'Tool: ' + (s.tool || '—') + ' · session ' + (s.id || '—'),
-          'Title: ' + (s.title || '—'),
-          'Model: ' + (s.model || '—'),
-          'Busy: ' + (s.busy ? 'yes' : 'no') + ' · last activity ' + (s.lastActivity || '—'),
-          'Project: ' + (s.project || '—') + ' · branch ' + (s.branch || '—'),
-          'Ticket: ' + (s.ticket || '—'),
-          'Why: ' + (s.why || '—'),
-        ].join('\n');
-        return '<tr>' +
-          '<td>' + rawEsc(s.tool || '—') + '</td>' +
-          '<td><strong>' + rawEsc(s.title || '—') + '</strong>' +
-            (s.ticket ? '<div class="fleet-model-origin">ticket ' + rawEsc(s.ticket) + '</div>' : '') +
-            ((s.branch || s.project) ? '<div class="fleet-model-origin">' + rawEsc([s.project, s.branch].filter(Boolean).join(' · ')) + '</div>' : '') +
-            '<div class="fleet-actions">' + detailButton('Session · ' + (s.title || s.id || ''), body) + '</div></td>' +
-          '<td class="model-cell">' + rawEsc(s.model || '—') + '</td>' +
-          '<td>' + busyBadge(s.busy) + '</td>' +
-          '<td>' + (s.lastActivity ? formatTimeAgo(s.lastActivity) : '<span class="empty-cell">—</span>') + '</td>' +
-          '<td>' + clampedText(s.why) + '</td>' +
-          '</tr>';
-      }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8">No local watcher sessions yet</td></tr>';
+    var hbBody = document.getElementById('body-heartbeat');
+    var hbSum = document.getElementById('heartbeat-summary');
+    if (!hbBody) return;
+    if (!w) {
+      hbBody.innerHTML = '<tr><td colspan="2" style="text-align:center;padding:18px;color:#94a3b8">No heartbeat data yet</td></tr>';
+      if (hbSum) hbSum.textContent = 'Waiting for heartbeat…';
+      return;
     }
-
-    var remBody = document.getElementById('body-watch-remote');
-    if (remBody) {
-      remBody.innerHTML = remote.length ? remote.map(function (s) {
-        var body = [
-          'Tool: ' + (s.tool || '—') + ' · session ' + (s.id || '—'),
-          'Title: ' + (s.title || '—'),
-          'Model: ' + (s.model || '—'),
-          'Host: ' + (s.host || '—') + ' · where ' + (s.where || '—'),
-          'Busy: ' + (s.busy ? 'yes' : 'no') + ' · last activity ' + (s.lastActivity || '—'),
-          'Ticket: ' + (s.ticket || '—'),
-          'Why: ' + (s.why || '—'),
-        ].join('\n');
-        return '<tr>' +
-          '<td>' + rawEsc(s.tool || '—') + '</td>' +
-          '<td><strong>' + rawEsc(s.title || '—') + '</strong>' +
-            (s.ticket ? '<div class="fleet-model-origin">ticket ' + rawEsc(s.ticket) + '</div>' : '') +
-            '<div class="fleet-actions">' + detailButton('Remote session · ' + (s.title || s.id || ''), body) + '</div></td>' +
-          '<td>' + rawEsc(s.host || '—') + '<div class="fleet-model-origin">' + rawEsc(s.where || '') + '</div></td>' +
-          '<td class="model-cell">' + rawEsc(s.model || '—') + '</td>' +
-          '<td>' + busyBadge(s.busy) + '</td>' +
-          '<td>' + (s.lastActivity ? formatTimeAgo(s.lastActivity) : '<span class="empty-cell">—</span>') + '</td>' +
-          '<td>' + clampedText(s.why) + '</td>' +
-          '</tr>';
-      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8">No remote watcher sessions yet</td></tr>';
+    var lastMs = w.lastRun ? Date.parse(w.lastRun) : 0;
+    var interval = Number(w.heartbeat) || 0;
+    var nextMs = lastMs && interval ? lastMs + interval * 1000 : 0;
+    var overdue = Boolean(nextMs) && Date.now() > nextMs;
+    if (hbSum) {
+      hbSum.innerHTML = '<b>Heartbeat</b> · ' + (overdue ? '<span class="warn">overdue</span>' : '<span class="live-dot"></span> on time') +
+        ' · interval ' + (interval ? interval + 's' : 'unknown') +
+        (lastMs ? ' · last ' + rawEsc(clockText(lastMs)) : '') +
+        (nextMs ? ' · next ' + rawEsc(clockText(nextMs)) : '');
     }
+    var dash = w.dashboard || {};
+    var reaper = w.reaper || {};
+    var kv = [
+      ['Watcher process', w.watcher && w.watcher.alive ? 'alive' + (w.watcher.pid ? ' (pid ' + w.watcher.pid + ')' : '') : 'not alive' +
+        (w.watcher && w.watcher.expect && w.watcher.expect.length ? ' — expected: ' + w.watcher.expect.join(', ') : '')],
+      ['Last check', lastMs ? clockText(lastMs) : 'unknown'],
+      ['Next check', nextMs ? clockText(nextMs) + (overdue ? ' (overdue)' : '') : 'unknown'],
+      ['Interval', interval ? interval + 's' : 'unknown'],
+      ['State age', w.stateAgeSec !== null && w.stateAgeSec !== undefined ? w.stateAgeSec + 's' : 'unknown'],
+      ['Dashboard', 'paused: ' + (dash.paused ? 'yes' : 'no') + ' · capacity ok: ' + (dash.capacityOk ? 'yes' : 'no')],
+      ['Reaper', 'headless now: ' + (reaper.headlessNow || 0) + ' · last kill: ' + (reaper.lastKilled || 0) + ' proc(s), freed ' + (reaper.lastFreedMb || 0) + ' MB'],
+    ];
+    hbBody.innerHTML = kv.map(function (row) {
+      return '<tr><td><strong>' + rawEsc(row[0]) + '</strong></td><td>' + clampedText(String(row[1])) + '</td></tr>';
+    }).join('');
 
-    var dogBody = document.getElementById('body-watchdog');
-    if (dogBody) {
-      var watcher = w.watcher || {};
-      var dash = w.dashboard || {};
-      var reaper = w.reaper || {};
-      var kv = [];
-      kv.push(['Watcher process', watcher.alive ? ('alive' + (watcher.pid ? ' (pid ' + watcher.pid + ')' : '')) : 'not alive' +
-        ((watcher.expect && watcher.expect.length) ? ' — expected: ' + watcher.expect.join(', ') : '')]);
-      if (watcher.alerts && watcher.alerts.length) kv.push(['Watcher alerts', watcher.alerts.join('\n')]);
-      kv.push(['Watcher state', (w.stateAgeSec !== null && w.stateAgeSec !== undefined ? 'age ' + w.stateAgeSec + 's' : 'age unknown') +
-        (w.heartbeat ? ' · heartbeat ' + w.heartbeat + 's' : '') + (w.collectedAt ? ' · collected ' + String(w.collectedAt).slice(11, 19) : '')]);
-      kv.push(['Dashboard', 'paused: ' + (dash.paused ? 'yes' : 'no') + ' · capacity ok: ' + (dash.capacityOk ? 'yes' : 'no')]);
-      var fmtCounts = function (c) {
-        var entries = Object.entries(c || {});
-        return entries.length ? entries.map(function (e) { return e[0] + ': ' + e[1]; }).join(' · ') : '—';
-      };
-      kv.push(['Backlog counts', fmtCounts(dash.backlogCounts)]);
-      kv.push(['Project counts', fmtCounts(dash.projectCounts)]);
-      if (dash.freeModels && dash.freeModels.length) {
-        kv.push(['Free models', dash.freeModels.map(function (m) {
-          return m.model + ' @' + (m.where || '?') + ' — sessions ' + m.sessions + ', busy ' + m.busy + (m.stateStatus ? ' (' + m.stateStatus + ')' : '');
-        }).join('\n')]);
-      }
-      kv.push(['Reaper', 'headless now: ' + reaper.headlessNow + ' · last kill: ' + reaper.lastKilled +
-        ' proc(s), freed ' + reaper.lastFreedMb + ' MB' + (reaper.lastKilledAt ? ' · ' + formatTimeAgo(reaper.lastKilledAt) : '')]);
-      if (reaper.history && reaper.history.length) {
-        kv.push(['Reaper history', reaper.history.map(function (h) {
-          return (h.at || '') + ' — killed ' + h.killed + ', freed ' + h.freedMb + ' MB' + (h.reasons && h.reasons.length ? ' (' + h.reasons.join(', ') + ')' : '');
-        }).join('\n')]);
-      }
-      dogBody.innerHTML = kv.map(function (row) {
-        return '<tr><td><strong>' + rawEsc(row[0]) + '</strong></td><td>' + clampedText(row[1]) + '</td></tr>';
-      }).join('');
-    }
-
-    var blockedBody = document.getElementById('body-watch-blocked');
-    if (blockedBody) {
-      blockedBody.innerHTML = blockedItems.length ? blockedItems.map(function (b) {
-        var title = b.number ? ('#' + b.number + ' ' + b.title) : b.title;
-        var titleHtml = b.url
-          ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + rawEsc(title) + '</a>'
-          : rawEsc(title || '—');
-        return '<tr>' +
-          '<td>' + titleHtml + (b.kind ? '<div class="fleet-model-origin">' + rawEsc(b.kind) + '</div>' : '') + '</td>' +
-          '<td>' + rawEsc(b.project || '—') + '</td>' +
-          '<td>' + clampedText(b.reason) + '</td>' +
-          '<td>' + clampedText(b.next) + '</td>' +
-          '</tr>';
-      }).join('') : '<tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">Nothing blocked</td></tr>';
-    }
-
-    var logsBody = document.getElementById('body-watch-logs');
+    var logsBody = document.getElementById('body-alerts-logs');
     if (logsBody) {
       var logLabels = { send: 'Fleet send log', slots: 'Chromium slots', history: 'Agent-watch history' };
       var logRows = Object.keys(logLabels).filter(function (k) {
@@ -1454,6 +1614,80 @@
       logsBody.innerHTML = logRows.length ? logRows.join('')
         : '<tr><td colspan="3" style="text-align:center;padding:18px;color:#94a3b8">No log tails yet</td></tr>';
     }
+  }
+
+  /* Dispatcher pipeline: every stage keeps its rollover items and slots. */
+  function slotSummaryHtml(pipeline) {
+    var slots = pipeline.builderSlots;
+    if (!slots) return pipeline.busy ? '<div class="slot-holders">busy <b>' + rawEsc(pipeline.busy) + '</b></div>' : '';
+    var hosts = (slots.hosts || []).map(function (h) {
+      return '<b>' + rawEsc(h.busy + '/' + h.total) + '</b> ' + rawEsc(h.host);
+    });
+    var holders = [];
+    (slots.hosts || []).forEach(function (h) {
+      (h.holders || []).forEach(function (holder) {
+        holders.push(rawEsc(h.host) + ': ' + rawEsc([holder.seat, holder.model, holder.issue, holder.session].filter(Boolean).join(' · ')));
+      });
+    });
+    return '<div class="slot-holders">busy: <b>' +
+      (hosts.length ? hosts.join(' | ') : rawEsc(pipeline.busy || (slots.busy + '/' + slots.total))) + '</b>' +
+      (holders.length ? '<div>' + holders.join('<br>') + '</div>' : '') + '</div>';
+  }
+
+  function renderPipeline(d) {
+    var body = document.getElementById('body-pipeline');
+    if (!body) return;
+    var pipeline = d && d.pipeline ? d.pipeline : null;
+    if (!pipeline) {
+      body.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:18px;color:#94a3b8">No pipeline data yet</td></tr>';
+      return;
+    }
+    body.innerHTML = pipeline.summary.map(function (row) {
+      var items = row.items || [];
+      var itemsHtml = items.map(function (it) {
+        return '<div class="pipeline-item">' +
+          '<div class="pipeline-item-title">' + rawEsc(it.title || it.id || 'Item') + '</div>' +
+          '<div class="pipeline-item-meta">' + rawEsc([it.id, it.host, it.state, it.age].filter(Boolean).join(' · ')) + '</div>' +
+          (it.detail ? '<div class="pipeline-item-meta">' + rawEsc(it.detail) + '</div>' : '') +
+          (it.next ? '<div class="pipeline-item-meta">next: ' + rawEsc(it.next) + '</div>' : '') +
+        '</div>';
+      }).join('');
+      var detailBody = items.length ? items.map(function (it) {
+        return [it.id, it.title, it.host, it.state, it.age, it.detail, it.next].filter(Boolean).join(' · ');
+      }).join('\n') : 'No rollover items reported for this stage.';
+      return '<tr class="pipeline-row" data-stage="' + rawEsc(row.key) + '">' +
+        '<td title="' + rawEsc(detailBody) + '"><strong>' + rawEsc(row.label) + '</strong></td>' +
+        '<td><span class="pipeline-count">' + rawEsc(String(row.count)) + '</span></td>' +
+        '<td>' +
+          (items.length ? '<button type="button" class="btn-act" onclick="window._togglePipeline(this)">Rollover (' + items.length + ')</button>' : '') +
+          '<div class="fleet-actions">' + detailButton('Pipeline · ' + row.label, detailBody) + '</div>' +
+          (row.key === 'ready_to_dispatch' ? slotSummaryHtml(pipeline) : '') +
+          '<div class="pipeline-items">' + (itemsHtml || '<div class="pipeline-item-meta">No rollover items.</div>') + '</div>' +
+        '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  window._togglePipeline = function (button) {
+    var row = button.closest('.pipeline-row');
+    if (row) row.classList.toggle('expanded');
+  };
+
+  function renderFreeAgents(d) {
+    var body = document.getElementById('body-free-agents');
+    if (!body) return;
+    var list = d && Array.isArray(d.freeAgents) ? d.freeAgents : [];
+    body.innerHTML = list.length ? list.map(function (fa) {
+      var renew = fa.nextPing ? renewText(fa.nextPing) : '';
+      return '<tr>' +
+        '<td><strong>' + rawEsc(fa.tool || '—') + '</strong></td>' +
+        '<td>' + rawEsc(fa.loc || '—') + '</td>' +
+        '<td class="model-cell">' + rawEsc(fa.model || '—') + '</td>' +
+        '<td>' + (fa.exhausted ? '<span class="badge badge-depleted">exhausted</span>' : renderStatusBadge(fa.status)) +
+          ' <span class="fleet-model-origin">' + rawEsc(String(fa.sessions || 0)) + ' sess</span>' +
+          (renew ? '<div class="renew">' + rawEsc(renew) + '</div>' : '') + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="4" style="text-align:center;padding:18px;color:#94a3b8">No free-agent allowance data yet</td></tr>';
   }
 
   function sendMacAction(payload, btnText) {
@@ -1514,7 +1748,7 @@
   var macPillBtn = document.getElementById('mac-switch-pill');
   if (macPillBtn) {
     macPillBtn.addEventListener('click', function () {
-      var r = document.getElementById('btabs-vw-3');
+      var r = document.getElementById('btabs-vw-4');
       if (r) r.checked = true;
     });
   }
@@ -1590,6 +1824,18 @@
 
   window._jumpTicket = switchToTicket;
 
+  function renderAll() {
+    resetDetailStore();
+    renderFleet();
+    renderProjects();
+    renderTickets();
+    renderBots();
+    renderMachines();
+    renderMac();
+    renderDispatcher();
+    renderAlertsErrors();
+  }
+
   function applyState(data, fromCache) {
     if (!data) return;
     if (data.tickets) state.tickets = data.tickets;
@@ -1601,12 +1847,7 @@
       state.cachedAt = data.generatedAt || new Date().toISOString();
       saveOfflineCache();
     }
-    renderFleet();
-    renderTickets();
-    renderBots();
-    renderMac();
-    renderDispatcher();
-    renderAgentWatch();
+    renderAll();
   }
 
   function fetchState(cb, isRefresh) {
@@ -1639,9 +1880,7 @@
           ind.title = 'Offline — using cached snapshot';
         }
         updateOfflineBanner(true, navigator.onLine === false ? 'Browser is offline' : 'Gateway unreachable');
-        renderMac();
-        renderDispatcher();
-        renderAgentWatch();
+        renderAll();
         if (typeof cb === 'function') cb();
       });
   }
@@ -1697,12 +1936,7 @@
           state.cachedAt = new Date().toISOString();
           saveOfflineCache();
           updateOfflineBanner(false);
-          renderFleet();
-          renderTickets();
-          renderBots();
-          renderMac();
-          renderDispatcher();
-          renderAgentWatch();
+          renderAll();
         } catch (err) {}
       });
       sse.addEventListener('mac_actions_acknowledged', function (e) {
@@ -1766,10 +2000,7 @@
   // Keep the renew countdown honest between pushes.
   setInterval(function () {
     if (document.visibilityState === 'visible' && state.fleet) {
-      renderFleet();
-      renderMac();
-      renderDispatcher();
-      renderAgentWatch();
+      renderAll();
     }
   }, 30000);
 })();

@@ -515,7 +515,10 @@ export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}
     memTotalMb: m?.mem_total_mb ?? null,
     memUsedMb: m?.mem_used_mb ?? null,
     swapUsedMb: m?.swap_used_mb ?? null,
+    swapTotalMb: m?.swap_total_mb ?? null,
     diskPct: m?.disk_pct ?? null,
+    stallMem: m?.stall_mem ?? m?.mem_stall ?? null,
+    stallIo: m?.stall_io ?? m?.io_stall ?? null,
     checkedAt: m?.checked_at ?? null,
   }));
   const sessions = [];
@@ -547,6 +550,8 @@ export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}
     busy: Boolean(s?.busy),
     host: s?.host ?? null,
     where: s?.where ?? null,
+    project: s?.project ?? null,
+    branch: s?.branch ?? null,
     lastActivity: s?.last ?? null,
     why: s?.why ?? null,
     ticket: s?.ticket ?? null,
@@ -581,6 +586,18 @@ export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}
     lastRun: lastRunSec ? new Date(lastRunSec * 1000).toISOString() : null,
     heartbeat: Number(state.heartbeat) || 0,
     machines,
+    projects: (Array.isArray(state.projects) ? state.projects : []).slice(0, 12).map((p) => ({
+      name: p?.name ?? p?.project ?? null,
+      status: p?.status ?? null,
+      paused: Boolean(p?.paused),
+      counts: p?.counts && typeof p.counts === 'object' ? p.counts : {},
+      updatedAt: p?.updated_at ?? p?.updatedAt ?? null,
+    })),
+    alerts: (Array.isArray(state.alerts) ? state.alerts : []).slice(0, 20).map((al) => (
+      typeof al === 'string'
+        ? { title: al }
+        : { severity: al?.severity ?? null, source: al?.source ?? null, title: al?.title ?? al?.detail ?? null, detail: al?.detail ?? null, at: al?.at ?? null }
+    )),
     sessions: sessions.slice(0, 40),
     remoteSessions,
     machineAlerts,
