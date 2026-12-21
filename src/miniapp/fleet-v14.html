@@ -12,47 +12,33 @@
      never pans horizontally; every value comes from the unified
      fleet-snapshot/v1 document served at /fleet/api/state. */
   :root {
-    --bg: #f6f7f9;
-    --card: #ffffff;
-    --ink: #101828;
-    --muted: #5b6472;
-    --line: #d8dde5;
-    --accent: #1d4ed8;
-    --ok: #0f7b3f;
-    --warn: #a15c00;
-    --bad: #b42318;
-    --chip: #eef2f8;
-    --bar: #e3e8f0;
-    --shadow: 0 1px 2px rgba(16, 24, 40, .06);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0b1220;
-      --card: #131c2e;
-      --ink: #e8edf6;
-      --muted: #9aa7bd;
-      --line: #26324a;
-      --accent: #7aa7ff;
-      --ok: #4ade80;
-      --warn: #fbbf24;
-      --bad: #f87171;
-      --chip: #1c2740;
-      --bar: #223050;
-      --shadow: 0 1px 2px rgba(0, 0, 0, .4);
-    }
+    /* #1555 M9: the prototype's palette (docs/fleet/dashboard/prototype-v14.html). */
+    --bg: #0b1017;
+    --card: #0e151e;
+    --ink: #f2f5f9;
+    --muted: #b0bac8;
+    --line: #243041;
+    --accent: #7cc0ff;
+    --ok: #4ade80;
+    --warn: #ffb547;
+    --bad: #ff8585;
+    --chip: #1a2433;
+    --bar: #243041;
+    --shadow: none;
   }
   * { box-sizing: border-box; }
   html, body { overflow-x: clip; max-width: 100vw; }
   body {
     margin: 0;
-    background: var(--bg);
+    background: #05080c;
     color: var(--ink);
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 14px;
     line-height: 1.45;
     -webkit-text-size-adjust: 100%;
   }
-  #app { padding: 10px 12px 32px; max-width: 1440px; margin: 0 auto; }
+  #app { padding: 4px 16px 20px; max-width: 1280px; margin: 0 auto; background: var(--bg); }
+  #app.wide { padding: 4px 20px 20px; }
   .hdr {
     display: flex; align-items: center; gap: 10px;
     padding: 6px 2px 12px;
@@ -107,34 +93,31 @@
   .tip b { display: block; font-size: 13px; text-transform: uppercase;
            letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
   .cta {
-    margin-top: 12px; min-height: 44px; width: 100%; border-radius: 10px;
-    border: 0; background: var(--accent); color: #fff; font-size: 15px;
-    font-weight: 600; cursor: pointer;
+    /* #1555 M9: the prototype's CTA — dark text on the light ink (contrast). */
+    margin-top: 12px; min-height: 44px; width: 100%; border-radius: 12px;
+    border: 0; background: var(--ink); color: #0a0e14; font-size: 15px;
+    font-weight: 700; cursor: pointer;
   }
+  /* #1555 M9: the prototype's horizontal timeline — 7 stages in one row. */
   .stages {
-    display: grid; gap: 8px;
-    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    display: grid; gap: 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    position: relative; margin-top: 6px;
   }
-  .stage {
-    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
-    min-width: 0;
+  .stages::before {
+    content: ""; position: absolute; left: 7%; right: 7%; top: 33px; height: 3px;
+    border-radius: 2px; background: linear-gradient(90deg, #ffb547, #4ade80 35%, #c9a8ff 55%, #a3adbb 85%, #263244);
   }
-  .stage .name { font-size: 13px; color: var(--muted); }
-  .stage .n { font-size: 22px; font-weight: 700; }
-  .stage .pill {
-    display: inline-block; font-size: 13px; border-radius: 999px;
-    padding: 2px 8px; margin-top: 4px; background: var(--chip);
-  }
-  .pill.wait { color: var(--warn); }
-  .pill.stop { color: var(--bad); }
-  .moves { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .moves .chip { background: var(--chip); }
   .excluded { margin-top: 10px; font-size: 13px; color: var(--muted); }
   .excluded summary { cursor: pointer; min-height: 44px; display: flex;
                       align-items: center; }
   .excluded ul { margin: 4px 0 0; padding-left: 18px; }
-  .mach-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  #app.wide .mach-grid { grid-template-columns: 1fr 1fr; }
+  /* #1555 M9: the prototype's .mcols — one column on phone, two on wide,
+     each column carrying its own shared header. */
+  .mach-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+  #app.wide .mach-grid { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  #app.phone .mach-grid > div + div .mh { display: none; }
+  #app.phone .mach-grid > div + div .mach:first-of-type { border-top: 1px solid var(--line); }
   .mach { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
   .mach .host { font-weight: 700; font-size: 14px; }
   .metric { margin-top: 8px; }
@@ -199,7 +182,7 @@
   .proj:first-child { border-top: 0; }
   .proj-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .proj-name { font-weight: 700; font-size: 14px; }
-  .due { background: var(--warn); color: #fff; border-radius: 999px; padding: 2px 8px;
+  .due { background: var(--warn); color: #0a0e14; border-radius: 999px; padding: 2px 8px;
          font-size: 13px; }
   .proj-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .dod { margin-top: 6px; }
@@ -246,6 +229,113 @@
   .set-msg { font-size: 13px; margin-top: 4px; min-height: 18px; }
   .set-msg.ok { color: var(--ok); }
   .set-msg.bad { color: var(--bad); }
+  /* #1555 M9: the prototype's plain-English why block. */
+  .why { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px;
+         font-size: 13px; margin: 4px 0 2px; }
+  .why b { display: block; font-weight: 700; }
+  .why .m { color: var(--muted); }
+  /* #1555 M9: the prototype's machine table (one header, one row per host). */
+  .mh, .mach .g { display: grid; grid-template-columns: 64px repeat(4, 1fr);
+    gap: 0 10px; align-items: center; }
+  .mh { font-size: 13px; color: var(--muted); padding: 0 0 2px; }
+  .mach { display: block; width: 100%; text-align: left; background: none; border: 0;
+    border-top: 1px solid var(--line); padding: 7px 0; min-height: 44px; cursor: pointer;
+    color: inherit; font: inherit; }
+  .mach .g b { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+  .mach .g i.mbar { display: block; height: 8px; border-radius: 4px; background: var(--line);
+    position: relative; overflow: hidden; }
+  .mach .g i.mbar::after { content: ""; position: absolute; inset: 0; width: var(--v);
+    background: var(--ok); }
+  .mach .g i.mbar.warn::after { background: var(--warn); }
+  .mach .g i.mbar.bad::after { background: var(--bad); }
+  .mach .s { font-size: 13px; margin: 3px 0 0 74px; color: var(--muted); }
+  .mach .s.warn { color: var(--warn); }
+  .mach .s.bad { color: var(--bad); }
+  .mach .s .mu { color: var(--muted); }
+  .mdot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  .mdot.warn { background: var(--warn); }
+  .mdot.bad { background: var(--bad); }
+  /* #1555 M9: the prototype's hero — big red count beside a compact Start. */
+  .hero .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .hero .big { display: flex; align-items: baseline; gap: 8px; }
+  .hero .big b { font-size: 44px; line-height: 1; font-weight: 800; color: var(--bad); }
+  .hero .big span { font-size: 15px; color: var(--muted); }
+  .hero .cta { width: auto; min-width: 96px; margin-top: 0; padding: 0 20px; }
+  .hero .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .hero .chips { margin-top: 8px; }
+  .hero .tip { border-left: 3px solid var(--warn); background: #ffb5470f;
+    padding: 8px 10px; border-radius: 0 8px 8px 0; margin-top: 10px; font-size: 14px; }
+  /* #1555 M9: the prototype's horizontal pipeline flow. */
+  .stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+    position: relative; margin-top: 6px; gap: 0; }
+  .stages::before { content: ""; position: absolute; left: 7%; right: 7%; top: 33px;
+    height: 3px; border-radius: 2px;
+    background: linear-gradient(90deg, #ffb547, #4ade80 35%, #c9a8ff 55%, #a3adbb 85%, #263244); }
+  .stage { display: flex; flex-direction: column; align-items: center; text-align: center;
+    min-width: 0; min-height: 44px; padding: 0 0 6px; position: relative; border-radius: 8px;
+    cursor: pointer; }
+  .stage:hover { background: #ffffff0f; }
+  .stage .n { font-size: 19px; font-weight: 800; line-height: 1.1; height: 22px; }
+  .stage .nd { width: 14px; height: 14px; border-radius: 50%; background: var(--muted);
+    box-shadow: 0 0 0 3px var(--bg); position: relative; z-index: 1; flex: none;
+    margin: 6px 0 8px; }
+  .stage .nd.t-wa { background: var(--warn); }
+  .stage .nd.t-ok { background: var(--ok); }
+  .stage .nd.t-vi { background: #c9a8ff; }
+  .stage .nd.t-in { background: var(--accent); }
+  .stage .nd.t-pa { background: var(--muted); }
+  .stage .nd.t-al { background: var(--bad); }
+  .stage .name { font-size: 13px; color: var(--muted); white-space: nowrap;
+    line-height: 1.2; letter-spacing: -.3px; }
+  .stage .hc { display: flex; flex-direction: column; align-items: center; gap: 3px;
+    margin-top: 5px; }
+  .stage .hc span { font-size: 13px; font-weight: 800; line-height: 18px; min-width: 24px;
+    padding: 0 6px; border-radius: 9px; }
+  .stage .hc .w { background: #7cc0ff26; color: var(--accent); }
+  .stage .hc .k { background: #ff858526; color: var(--bad); }
+  .stage .codes { display: none; }
+  #app.wide .stage .codes { display: flex; flex-direction: column; align-items: center;
+    gap: 1px; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
+  .stage .codes .code { white-space: nowrap; }
+  #app.wide .stage .name { font-size: 14px; color: var(--ink); font-weight: 700; }
+  #app.wide .stage .hc { flex-direction: row; }
+  .moves { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px;
+    color: var(--muted); margin-top: 6px; padding-top: 8px;
+    border-top: 1px dashed var(--line); }
+  .moves .lg { display: inline-flex; align-items: center; gap: 6px; }
+  .moves .lg i { display: inline-block; width: 18px; height: 12px; border-radius: 6px; }
+  .moves .lg-w { background: #7cc0ff26; border: 1px solid var(--accent); }
+  .moves .lg-k { background: #ff858526; border: 1px solid var(--bad); }
+  .moves .ok { color: var(--ok); }
+  .moves .al { color: var(--bad); }
+  /* #1555 M9: the "+N not work" control sits in the pipeline header. */
+  .card.pipe h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card.pipe h2 .excluded { margin-top: 0; }
+  .card.pipe h2 .excluded summary { min-height: 44px; display: inline-flex; align-items: center;
+    color: var(--accent); font-size: 13px; font-weight: 400; }
+  /* #1555 M9: the project's next-step line. */
+  .proj .next { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .proj .next b { color: var(--ink); }
+  .proj .next .mu { color: var(--muted); }
+  /* #1555 M9: the prototype's auto-healing rows. */
+  .heal { display: block; width: 100%; text-align: left; background: none; border: 0;
+    border-top: 1px solid var(--line); padding: 8px 0; color: inherit; font: inherit;
+    min-height: 44px; cursor: pointer; }
+  .heal:first-child { border-top: 0; }
+  .heal .h-t { font-size: 15px; font-weight: 700; }
+  .heal .h-m { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .heal .h-y { font-size: 13px; color: var(--bad); margin-top: 2px; }
+  .heal .h-y b { font-weight: 700; }
+  .heal-all .h-t { color: var(--warn); }
+  .heal-fixed-note { font-size: 13px; color: var(--muted); padding: 6px 0; }
+  /* #1555 M9: the prototype's two-line agent row. */
+  .agent-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px;
+    padding: 6px 0; border-top: 1px solid var(--line); min-height: 44px; }
+  .agent-row:first-child { border-top: 0; }
+  .agent-row .who { font-size: 15px; font-weight: 700; }
+  .agent-row .who .mu { color: var(--muted); font-weight: 400; }
+  .agent-row .tm { font-size: 13px; color: var(--muted); margin-left: auto; }
+  .agent-row .what { flex: 1 0 100%; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -258,26 +348,33 @@
   </header>
 
   <main class="layout">
+    <div class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
+      <h2>Machines</h2>
+      <div class="mach-grid" id="machBody"></div>
+    </div>
+
     <section class="col-a">
       <div class="card hero" id="heroCard">
-        <h2>Needs you</h2>
-        <div class="big" id="heroCount">&mdash;</div>
+        <div class="row">
+          <div class="big"><b id="heroCount">&mdash;</b><span>need you</span></div>
+          <button class="cta" id="heroStart" type="button">Start</button>
+        </div>
         <div class="sub" id="heroSub"></div>
         <div class="chips" id="heroChips"></div>
         <div class="tip" id="heroTip" hidden></div>
-        <button class="cta" id="heroStart" type="button">Start</button>
       </div>
     </section>
 
     <section class="col-b">
       <div class="card pipe" id="pipeCard">
-        <h2>Pipeline</h2>
+        <h2><span id="pipeTitle">Pipeline</span>
+          <details class="excluded" id="pipeExcluded">
+            <summary id="pipeExcludedSummary">not work</summary>
+            <ul id="pipeExcludedList"></ul>
+          </details>
+        </h2>
         <div class="stages" id="pipeStages"></div>
         <div class="moves" id="pipeMoves"></div>
-        <details class="excluded" id="pipeExcluded">
-          <summary id="pipeExcludedSummary">not work</summary>
-          <ul id="pipeExcludedList"></ul>
-        </details>
       </div>
     </section>
 
@@ -291,11 +388,6 @@
       <div id="healSummary" class="sub"></div>
       <div id="healBody"></div>
     </section>
-
-    <div class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
-      <h2>Machines</h2>
-      <div class="mach-grid" id="machBody"></div>
-    </div>
 
     <div class="card full" id="agentsCard" data-dr="agents" tabindex="0" role="button">
       <h2 id="agentsTitle">Agents</h2>
@@ -447,6 +539,11 @@
     }
     var p = u.pipeline;
     var stages = Array.isArray(p.stages) ? p.stages : [];
+    // #1555 M9: the prototype's horizontal flow — a number above, a coloured
+    // dot on the line, the stage name, then small waiting/blocked chips.
+    // Hold codes are secondary (muted, small); the primary text is plain.
+    var TONE = { intake: 'pa', ready: 'wa', doing: 'ok', review: 'vi',
+                 landing: 'in', verify: 'pa', done: 'al' };
     if (!stages.length) {
       box.innerHTML = '<div class="empty">No stages reported</div>';
     } else {
@@ -457,30 +554,58 @@
         items.forEach(function (it) {
           if (it && it.hold) holds[String(it.hold)] = (holds[String(it.hold)] || 0) + 1;
         });
-        var pills = Object.keys(holds).map(function (h) {
-          var cls = /STALE|BLOCK|NO_USABLE|OVERLAP/i.test(h) ? 'stop' : 'wait';
-          return '<span class="pill ' + cls + '">' + esc(h) + ' ' + holds[h] + '</span>';
-        }).join(' ');
+        var wait = 0, stop = 0;
+        Object.keys(holds).forEach(function (h) {
+          if (/STALE|BLOCK|NO_USABLE|OVERLAP/i.test(h)) stop += holds[h]; else wait += holds[h];
+        });
+        // One code per line: a wrapped "ASSIGN_UNCLAIMED 1" was breaking
+        // mid-word at 1440.
+        var codes = Object.keys(holds).map(function (h) {
+          return '<span class="code">' + esc(h) + ' ' + holds[h] + '</span>';
+        }).join('');
+        var n = num(st.count) === null ? '\u2014' : st.count;
+        var tone = TONE[id] || 'pa';
+        var chips = (wait || stop)
+          ? '<span class="hc" aria-hidden="true">' +
+            (wait ? '<span class="w">' + wait + '</span>' : '') +
+            (stop ? '<span class="k">' + stop + '</span>' : '') + '</span>'
+          : '';
+        // No aria-label: the visible text is already the accessible name
+        // (an aria-label that does not start with the visible text fails
+        // label-content-name-mismatch).
         return '<div class="stage" data-stage="' + esc(id) + '" data-dr="' + esc(id) +
           '" role="button" tabindex="0">' +
-          '<div class="name">' + esc(STAGE_LABELS[id] || id) + '</div>' +
-          '<div class="n">' + (num(st.count) === null ? '\u2014' : st.count) + '</div>' +
-          (pills ? '<div>' + pills + '</div>' : '') +
+          '<span class="n">' + esc(String(n)) + '</span>' +
+          '<span class="nd t-' + tone + '"></span>' +
+          '<span class="name">' + esc(STAGE_LABELS[id] || id) + '</span>' +
+          chips +
+          (codes ? '<span class="codes">' + codes + '</span>' : '') +
           '</div>';
       }).join('');
+    }
+    // #1555 M9: the prototype's title — "Pipeline · N open".
+    var pt = el('pipeTitle');
+    if (pt) {
+      var open = 0;
+      stages.forEach(function (st) {
+        if (st && String(st.id) !== 'done' && num(st.count) !== null) open += num(st.count);
+      });
+      pt.textContent = 'Pipeline \u00b7 ' + open + ' open';
     }
     var mv = p.moves || {};
     if (moves) {
       moves.innerHTML =
-        '<span class="chip">+' + fmt(mv.merged_today) + ' merged today</span>' +
-        '<span class="chip">' + fmt(mv.done_24h) + ' done in 24h</span>';
+        '<span class="lg"><i class="lg-w"></i>waiting</span>' +
+        '<span class="lg"><i class="lg-k"></i>blocked</span>' +
+        '<span class="lg"><b class="ok">+' + fmt(mv.merged_today) + '</b> merged today</span>' +
+        '<span class="lg"><b class="al">' + fmt(mv.done_24h) + '</b> done in 24h</span>';
     }
     var ex = p.excluded || {};
     if (excl) {
-      var n = num(ex.not_work);
-      excl.hidden = n === null;
-      if (n !== null) {
-        exclSummary.textContent = '+' + n + ' not work';
+      var n2 = num(ex.not_work);
+      excl.hidden = n2 === null;
+      if (n2 !== null) {
+        exclSummary.textContent = '+' + n2 + ' not work';
         var types = Array.isArray(ex.types) ? ex.types : [];
         exclList.innerHTML = types.map(function (t) {
           return '<li>' + esc(t) + '</li>';
@@ -494,7 +619,12 @@
     var body = el('projBody');
     if (!body) return;
     var list = u && Array.isArray(u.projects) ? u.projects : [];
-    var unl = u && Array.isArray(u.unlabelled) ? u.unlabelled : [];
+    // #1555 M9: unlabelled tickets are limited to OPEN items only — a done
+    // card is not something the owner can act on.
+    var unlAll = u && Array.isArray(u.unlabelled) ? u.unlabelled : [];
+    var unl = unlAll.filter(function (t) {
+      return !t || String(t.status || '').toLowerCase() !== 'done';
+    });
     if (!list.length && !unl.length) {
       body.className = 'empty';
       body.textContent = 'No projects reported yet';
@@ -517,15 +647,32 @@
       var due = p && p.earliest_due
         ? '<span class="due">due ' + esc(String(p.earliest_due).slice(0, 10)) + '</span>'
         : '';
+      // #1555 M9: the prototype's project row — name + DoD bar + due/status,
+      // then a plain-English blocker line and the next step.
+      // The status word is the lead; a count that repeats it ("blocked · 2
+      // blocked") is dropped in favour of the plain count.
       var meta = [];
-      if (p && p.status) meta.push(String(p.status));
-      if (p && p.blocked) meta.push(p.blocked + ' blocked');
+      var st0 = p && p.status ? String(p.status) : '';
+      if (st0) meta.push(st0);
+      if (p && p.blocked && st0.toLowerCase() !== 'blocked') meta.push(p.blocked + ' blocked');
       if (p && p.needs_you) meta.push(p.needs_you + ' need you');
-      if (p && p.paused) meta.push('paused');
+      if (p && p.paused && st0.toLowerCase() !== 'paused') meta.push('paused');
+      // The next step is the first open DoD item (the data has no per-project
+      // blocker text; the DoD item is what the project is actually waiting on).
+      var next = '';
+      if (dod && Array.isArray(dod.items)) {
+        var openItem = dod.items.filter(function (it) { return it && it.done !== true; })[0];
+        if (openItem) {
+          next = '<div class="next"><b>Next:</b> ' + esc(openItem.id || '') + ' ' +
+            esc(openItem.title || '') +
+            (openItem.progress ? ' <span class="mu">' + esc(openItem.progress) + '</span>' : '') +
+            '</div>';
+        }
+      }
       return '<div class="proj" data-slug="' + esc(p && p.slug ? p.slug : '') + '">' +
         '<div class="proj-head"><span class="proj-name">' + esc(name) + '</span>' + due + '</div>' +
         (meta.length ? '<div class="proj-meta">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
-        bar + '</div>';
+        bar + next + '</div>';
     }).join('');
     if (unl.length) {
       html += '<div class="unl"><h3>Unlabelled tickets \u00b7 ' + unl.length + '</h3>' +
@@ -557,30 +704,58 @@
     if (!list.length) {
       html = '<div class="empty">No heals reported yet</div>';
     } else {
-      html = list.map(function (h) {
-        var st = h && h.state ? String(h.state) : '';
-        var title = h && h.title ? String(h.title) : st;
-        var detail = (h && (h.doing || h.why || h.how)) ? String(h.doing || h.why || h.how) : '';
-        var ids = (h && Array.isArray(h.ids) && h.ids.length)
-          ? ' \u00b7 ' + h.ids.map(function (n) { return '#' + n; }).join(', ') : '';
+      // #1555 M9: the prototype's auto-healing card — every "can't fix" row
+      // first (with the "You:" line and its needs_you link), then ONE
+      // "N fixing themselves" row listing the healing titles. Fixed rows are
+      // history: they live in the drawer, not the card.
+      var cantRows = list.filter(function (h) { return h && String(h.state) === 'cant'; });
+      var healRows = list.filter(function (h) { return h && String(h.state) === 'heal'; });
+      var fixedRows = list.filter(function (h) { return h && String(h.state) === 'fixed'; });
+      html = cantRows.map(function (h) {
+        var title = h && h.title ? String(h.title) : 'cant';
+        var why = (h && (h.why || h.doing)) ? String(h.why || h.doing) : '';
+        var you = h && h.you ? String(h.you) : '';
         var links = '';
-        if (st === 'cant' && h && Array.isArray(h.needs_you) && h.needs_you.length) {
+        if (h && Array.isArray(h.needs_you) && h.needs_you.length) {
           links = ' <button type="button" class="heal-link" data-needs-you="' +
             esc(h.needs_you[0].number) + '">needs you: #' + esc(h.needs_you[0].number) + '</button>';
         }
-        return '<div class="heal ' + esc(st) + '"><div class="h-t">' + esc(title) + links + '</div>' +
-          '<div class="h-m">' + esc(detail + ids) + '</div></div>';
+        return '<div class="heal cant"><div class="h-t">' + esc(title) + links + '</div>' +
+          (why ? '<div class="h-m">' + esc(why) + '</div>' : '') +
+          (you ? '<div class="h-y"><b>You:</b> ' + esc(you) + '</div>' : '') + '</div>';
       }).join('');
+      if (healRows.length) {
+        html += '<button type="button" class="heal heal heal-all" data-heals="1">' +
+          '<div class="h-t">' + healRows.length + ' fixing themselves</div>' +
+          '<div class="h-m">' + esc(healRows.map(function (h) { return h.title || h.id || ''; }).join(' \u00b7 ')) + '</div>' +
+          '</button>';
+      }
+      if (fixedRows.length) {
+        html += '<div class="heal-fixed-note">' + fixedRows.length + ' fixed in the last 24h \u2014 tap to see them</div>';
+      }
     }
     if (log.length) {
-      html += '<div class="errlog"><h3>Errors \u00b7 last 24h \u00b7 ' + log.length + '</h3>' +
-        log.map(function (r) {
-          var sev = String(r.severity || 'info').toLowerCase();
-          var cls = (sev === 'error' || sev === 'critical') ? ' error' : (sev === 'warn' || sev === 'warning' ? ' warn' : '');
-          var at = r.at ? String(r.at).slice(11, 16) : '';
+      // #1555 M9: errors are GROUPED by source and capped; the full log is in
+      // the drawer (tap the header). A group row carries the count + newest.
+      var groups = {};
+      log.forEach(function (r) {
+        var key = String(r.code || r.source || 'other');
+        if (!groups[key]) groups[key] = { code: key, n: 0, newest: r, sev: String(r.severity || 'info').toLowerCase() };
+        groups[key].n++;
+      });
+      var keys = Object.keys(groups).sort(function (a, b) { return groups[b].n - groups[a].n; });
+      var capped = keys.slice(0, 6);
+      html += '<div class="errlog"><h3><button type="button" class="heal-link" data-errlog="1">Errors \u00b7 last 24h \u00b7 ' + log.length + ' \u00b7 ' + keys.length + ' kinds</button></h3>' +
+        capped.map(function (k) {
+          var g = groups[k];
+          var cls = (g.sev === 'error' || g.sev === 'critical') ? ' error' : (g.sev === 'warn' || g.sev === 'warning' ? ' warn' : '');
+          var at = g.newest.at ? String(g.newest.at).slice(11, 16) : '';
           return '<div class="err-row' + cls + '"><span class="e-at">' + esc(at) + '</span>' +
-            '<span class="e-msg">' + esc(r.message || r.code || '') + '</span></div>';
-        }).join('') + '</div>';
+            '<span class="e-msg">' + esc(g.newest.message || g.code || '') +
+            (g.n > 1 ? ' \u00b7 \u00d7' + g.n : '') + '</span></div>';
+        }).join('') +
+        (keys.length > capped.length ? '<div class="err-row"><span class="e-at"></span><span class="e-msg">+ ' + (keys.length - capped.length) + ' more kinds \u2014 tap for the full log</span></div>' : '') +
+        '</div>';
     }
     body.innerHTML = html;
   }
@@ -601,36 +776,61 @@
       box.innerHTML = '<div class="empty">No machines reported yet</div>';
       return;
     }
-    box.innerHTML = list.map(function (m) {
-      var host = m && m.host ? String(m.host) : '?';
+    // #1555 M9: the prototype's compact machine table — ONE shared header
+    // (CPU / RAM / Swap / Disk) and one row per host with four mini-bars.
+    // Disk appears once per host, as one of the four columns.
+    function pct(m) {
       var cpus = num(m.cpu);
       var load1 = num(m.load1);
-      var cpuPct = (cpus && load1 !== null) ? (load1 / cpus) * 100 : null;
       var memTot = num(m.mem_total_mb);
       var memAvail = num(m.mem_available_mb);
-      var memPct = (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null;
       var swap = num(m.swap_used_mb);
-      var swapPct = (memTot && swap !== null) ? (swap / memTot) * 100 : null;
-      var diskFree = num(m.disk_free_gb);
-      var diskPct = diskFree === null ? null : null;
+      return {
+        cpu: (cpus && load1 !== null) ? (load1 / cpus) * 100 : null,
+        ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
+        swap: (memTot && swap !== null) ? (swap / memTot) * 100 : null,
+        disk: num(m.disk_pct)
+      };
+    }
+    function bar(v) {
+      var w = v === null ? 0 : Math.max(0, Math.min(100, v));
+      var cls = v === null ? '' : (v >= 90 ? ' bad' : (v >= 75 ? ' warn' : ''));
+      return '<i class="mbar' + cls + '" style="--v:' + w + '%"></i>';
+    }
+    var head = '<div class="mh" aria-hidden="true"><span></span><span>CPU</span>' +
+      '<span>RAM</span><span>Swap</span><span>Disk</span></div>';
+    function rowFor(m) {
+      var host = m && m.host ? String(m.host) : '?';
+      var v = pct(m);
       var worst = null;
-      [['CPU', cpuPct], ['RAM', memPct], ['Swap', swapPct]].forEach(function (pair) {
+      [['CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
         if (pair[1] !== null && (worst === null || pair[1] > worst[1])) worst = pair;
       });
+      var tone = worst === null ? '' : (worst[1] >= 90 ? ' bad' : (worst[1] >= 75 ? ' warn' : ''));
       var slots = m.slots && typeof m.slots === 'object' ? m.slots : null;
       var slotText = slots && (num(slots.used) !== null || num(slots.limit) !== null)
-        ? 'slots ' + fmt(slots.used) + '/' + fmt(slots.limit)
+        ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots'
         : 'slots \u2014';
-      return '<div class="mach" data-host="' + esc(host) + '">' +
-        '<div class="host">' + esc(host) + '</div>' +
-        metric('CPU', cpuPct, fmt(load1, 2) + ' load / ' + fmt(cpus) + ' cpu') +
-        metric('RAM', memPct, fmt(memAvail) + ' MB free of ' + fmt(memTot)) +
-        metric('Swap', swapPct, fmt(swap) + ' MB used') +
-        metric('Disk', diskPct, fmt(diskFree, 1) + ' GB free') +
-        '<div class="worst">' + (worst ? 'worst: ' + esc(worst[0]) + ' ' + Math.round(worst[1]) + '%' : 'worst: \u2014') +
-        ' \u00b7 ' + esc(slotText) + '</div>' +
+      var status = worst ? (worst[0] + ' ' + Math.round(worst[1]) + '%') : 'no reading';
+      var lab = host + ': CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
+        ', RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%') +
+        ', swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%') +
+        ', disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + '. ' + status + ' \u00b7 ' + slotText;
+      // Rows are plain divs: the card itself is the button that opens the
+      // machines drawer (a button inside role=button is a nested-interactive
+      // violation, and the card-level aria-label already names every host).
+      return '<div class="mach" data-host="' + esc(host) + '" title="' + esc(lab) + '">' +
+        '<div class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
+        bar(v.cpu) + bar(v.ram) + bar(v.swap) + bar(v.disk) + '</div>' +
+        '<div class="s' + tone + '">' + esc(status) + ' \u00b7 <span class="mu">' + esc(slotText) + '</span></div>' +
         '</div>';
-    }).join('');
+    }
+    // Two column divs, each with its own header (the prototype's .mcols).
+    var half = Math.ceil(list.length / 2);
+    var colA = list.slice(0, half).map(rowFor).join('');
+    var colB = list.slice(half).map(rowFor).join('');
+    box.innerHTML = '<div>' + head + colA + '</div>' +
+      (colB ? '<div>' + head + colB + '</div>' : '');
   }
 
   // ---- agents --------------------------------------------------------------
@@ -655,11 +855,19 @@
       '<span style="width:' + (available.length / total * 100) + '%;background:var(--ok)"></span>' +
       '<span style="width:' + (outOfQuota.length / total * 100) + '%;background:var(--bad)"></span>' +
       '</div>';
+    // #1555 M9: the prototype's two-line agent row — who + host + age on the
+    // first line, the ticket and its current step on the second.
     function row(a, label) {
-      var who = a.number ? '#' + a.number : (a.session || 'session');
-      return '<div class="agent-row"><span class="who">' + esc(who) + '</span>' +
-        '<span class="what">' + esc(label) + ' \u00b7 ' + esc(a.title || a.model || '') +
-        (a.host ? ' \u00b7 ' + esc(a.host) : '') + '</span></div>';
+      var who = a.session ? String(a.session) : (a.number ? '#' + a.number : 'session');
+      var step = a.step || a.reason || a.state || '';
+      var title = a.title ? String(a.title).replace(/^\[[^\]]*\]\s*/, '') : (a.model || '');
+      var since = num(a.since) !== null ? ago(a.since) : '';
+      var tk = a.number ? '#' + a.number : '';
+      var line2 = [label, tk, title, step].filter(function (x) { return x; }).join(' \u00b7 ');
+      return '<div class="agent-row"><span class="who">' + esc(who) +
+        (a.host ? ' <span class="mu">\u00b7 ' + esc(a.host) + '</span>' : '') + '</span>' +
+        (since ? '<span class="tm">' + esc(since) + '</span>' : '') +
+        '<span class="what">' + esc(line2) + '</span></div>';
     }
     var rows = working.map(function (a) { return row(a, 'Building'); })
       .concat(noTicket.map(function (a) { return row(a, 'Working, no ticket'); }));
@@ -682,18 +890,49 @@
              body: el('dr-body'), back: el('dback'), close: el('dclose') };
   }
 
+  // #1555 M9: a hold code is never the primary text. Each code maps to a
+  // plain-English reason and the next step (the prototype's "why / next").
+  var HOLD_PLAIN = {
+    ASSIGN_UNCLAIMED: ['Waiting for an agent to claim it',
+      'The next dispatcher tick assigns it to a free seat.'],
+    METADATA_REPAIR: ['The pump is fixing the PR description',
+      'The repair pass adds the missing R-ID/Refs, then it moves on.'],
+    CARD_REPAIR: ['The pump is fixing the card headings',
+      'The repair pass adds the missing headings, then it moves on.'],
+    STALE_SESSION: ['A claim went quiet',
+      'The pump releases the claim at lease expiry and re-queues the card.'],
+    OVERLAP: ['Another open PR touches the same files',
+      'It clears when the overlapping PR merges or closes.'],
+    NO_USABLE_MODEL: ['No usable model for this card',
+      'The owner picks a model or waits for the allowance to reset.'],
+    NEXT_IN_LINE: ['Next in line for a seat',
+      'It is dispatched as soon as a slot frees.'],
+    WORKTREE_BUDGET: ['No free worktree slot',
+      'It retries when a worktree frees.'],
+    HOST_HEADROOM: ['The host is at its headroom limit',
+      'It retries when the host frees capacity.']
+  };
+  function holdPlain(code) {
+    var key = String(code || '').split(' ')[0].trim().toUpperCase();
+    return HOLD_PLAIN[key] || null;
+  }
   function drItem(row) {
     var title = row.title ? String(row.title) : ('#' + row.number);
+    var plain = holdPlain(row.hold);
     var meta = [];
-    if (row.marker) meta.push(row.marker);
     if (row.group) meta.push(row.group);
-    if (row.reason) meta.push(row.reason);
-    if (row.hold) meta.push(row.hold);
+    if (row.marker) meta.push(row.marker);
     if (row.status) meta.push(row.status);
     if (row.host) meta.push(row.host);
+    var why = '';
+    if (plain) {
+      why = '<div class="why"><b>' + esc(plain[0]) + '</b><div class="m">' + esc(plain[1]) + '</div></div>';
+    } else if (row.reason) {
+      why = '<div class="m">' + esc(row.reason) + '</div>';
+    }
     return '<div class="dr-item"><div class="t">' + esc(title) + '</div>' +
       (meta.length ? '<div class="m">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
-      '</div>';
+      why + '</div>';
   }
 
   // Each view: {title, rows, count} where rows is the list and count its length.
@@ -967,6 +1206,28 @@
       agents.addEventListener('click', function (ev) {
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="agents"]') : null;
         if (target) drOpen(agentsView(), target);
+      });
+    }
+    // M9: the error-log header opens the full log in the drawer, and the
+    // "N fixing themselves" row opens the full heal list (healing + fixed).
+    var healBody0 = el('healBody');
+    if (healBody0) {
+      healBody0.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest('[data-errlog]') : null;
+        if (t) {
+          var uu = state.unified || {};
+          var rows = Array.isArray(uu.error_log) ? uu.error_log : [];
+          drOpen({ title: 'Errors \u00b7 last 24h \u00b7 ' + rows.length, rows: rows, count: rows.length }, t);
+          return;
+        }
+        var h = ev.target && ev.target.closest ? ev.target.closest('[data-heals]') : null;
+        if (h) {
+          var uh = state.unified || {};
+          var all = (Array.isArray(uh.heals) ? uh.heals : []).filter(function (x) {
+            return x && String(x.state) !== 'cant';
+          });
+          drOpen({ title: 'Auto-healing \u00b7 ' + all.length, rows: all, count: all.length }, h);
+        }
       });
     }
     // M6: a cant heal's "needs you: #N" link opens that needs_you row.
