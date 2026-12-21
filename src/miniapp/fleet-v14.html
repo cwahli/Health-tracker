@@ -72,6 +72,9 @@
     font-size: 18px; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center;
   }
+  /* A class selector beats the UA [hidden] rule, so state it explicitly:
+     #dback sets .hidden = true and must actually disappear. */
+  .icon-btn[hidden] { display: none; }
   .layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
   #app.wide .layout { grid-template-columns: 360px 1fr; align-items: start; }
   #app.wide .col-a { grid-column: 1; }
@@ -95,6 +98,8 @@
   }
   .chip b { font-weight: 700; }
   .chip.zero { color: var(--muted); }
+  .chip-btn b { font-weight: 700; }
+  .chip-btn.zero { color: var(--muted); }
   .tip {
     margin-top: 12px; padding: 10px 12px; border-radius: 10px;
     background: var(--chip); font-size: 13px;
@@ -153,6 +158,35 @@
   .err { color: var(--bad); font-size: 13px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
              overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+  /* M5: the right-side overlay drawer (#dr) with a back stack. */
+  .scrim { position: fixed; inset: 0; background: rgba(8, 12, 20, .55); z-index: 40; }
+  .scrim[hidden] { display: none; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw);
+    background: var(--card); border-left: 1px solid var(--line); z-index: 41;
+    display: flex; flex-direction: column;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, .25);
+  }
+  .drawer[hidden] { display: none; }
+  .dr-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+             border-bottom: 1px solid var(--line); }
+  .dr-head h2 { font-size: 15px; margin: 0; flex: 1; min-width: 0;
+                overflow-wrap: anywhere; }
+  .dr-body { padding: 10px 12px 24px; overflow-y: auto; flex: 1; }
+  .dr-item { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .dr-item:first-child { border-top: 0; }
+  .dr-item .t { font-weight: 600; overflow-wrap: anywhere; }
+  .dr-item .m { color: var(--muted); overflow-wrap: anywhere; }
+  .dr-count { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  [data-dr] { cursor: pointer; }
+  button.chip-btn {
+    background: var(--chip); border: 0; border-radius: 999px; padding: 4px 10px;
+    font-size: 13px; color: var(--ink); cursor: pointer; min-height: 32px;
+  }
+  .stage[data-dr]:focus-visible, .chip-btn:focus-visible, .icon-btn:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
   @media (max-width: 380px) {
     #app { padding: 8px 8px 28px; }
     .card { padding: 10px 10px; }
@@ -204,17 +238,28 @@
       <div id="healBody"></div>
     </section>
 
-    <section class="card full" id="machCard">
+    <section class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
       <h2>Machines</h2>
       <div class="mach-grid" id="machBody"></div>
     </section>
 
-    <section class="card full" id="agentsCard">
+    <section class="card full" id="agentsCard" data-dr="agents" tabindex="0" role="button">
       <h2 id="agentsTitle">Agents</h2>
       <div id="agentsBody"></div>
     </section>
   </main>
 </div>
+
+<!-- M5: the right-side overlay drawer (#dr) with a back stack. -->
+<div id="dr-scrim" class="scrim" hidden></div>
+<aside id="dr" class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden>
+  <div class="dr-head">
+    <button id="dback" class="icon-btn" type="button" aria-label="Back" hidden>&#8592;</button>
+    <h2 id="dr-title">Details</h2>
+    <button id="dclose" class="icon-btn" type="button" aria-label="Close">&#10005;</button>
+  </div>
+  <div class="dr-body" id="dr-body"></div>
+</aside>
 <script>
 (function () {
   'use strict';
@@ -312,8 +357,9 @@
     });
     chips.innerHTML = GROUP_LABELS.map(function (pair) {
       var n = byGroup[pair[0]] || 0;
-      return '<span class="chip' + (n ? '' : ' zero') + '">' + esc(pair[1]) +
-        ' <b>' + n + '</b></span>';
+      return '<button type="button" class="chip-btn' + (n ? '' : ' zero') + '"' +
+        ' data-group="' + esc(pair[0]) + '" data-label="' + esc(pair[1]) + '">' +
+        esc(pair[1]) + ' <b>' + n + '</b></button>';
     }).join('');
     var first = items[0];
     if (first) {
@@ -361,7 +407,8 @@
           var cls = /STALE|BLOCK|NO_USABLE|OVERLAP/i.test(h) ? 'stop' : 'wait';
           return '<span class="pill ' + cls + '">' + esc(h) + ' ' + holds[h] + '</span>';
         }).join(' ');
-        return '<div class="stage" data-stage="' + esc(id) + '">' +
+        return '<div class="stage" data-stage="' + esc(id) + '" data-dr="' + esc(id) +
+          '" role="button" tabindex="0">' +
           '<div class="name">' + esc(STAGE_LABELS[id] || id) + '</div>' +
           '<div class="n">' + (num(st.count) === null ? '\u2014' : st.count) + '</div>' +
           (pills ? '<div>' + pills + '</div>' : '') +
@@ -516,6 +563,185 @@
       '</div>';
   }
 
+  // ---- M5: the drawer (#dr) with a back stack ------------------------------
+  // One overlay drawer, a stack of views, Escape/scrim close and focus return
+  // to the element that opened it. Every card count equals its drawer list
+  // count because both read the same unified document.
+  var drStack = [];
+  var drTrigger = null;
+
+  function drEls() {
+    return { dr: el('dr'), scrim: el('dr-scrim'), title: el('dr-title'),
+             body: el('dr-body'), back: el('dback'), close: el('dclose') };
+  }
+
+  function drItem(row) {
+    var title = row.title ? String(row.title) : ('#' + row.number);
+    var meta = [];
+    if (row.marker) meta.push(row.marker);
+    if (row.group) meta.push(row.group);
+    if (row.reason) meta.push(row.reason);
+    if (row.hold) meta.push(row.hold);
+    if (row.status) meta.push(row.status);
+    if (row.host) meta.push(row.host);
+    return '<div class="dr-item"><div class="t">' + esc(title) + '</div>' +
+      (meta.length ? '<div class="m">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
+      '</div>';
+  }
+
+  // Each view: {title, rows, count} where rows is the list and count its length.
+  function drView(view) {
+    var e = drEls();
+    if (!e.dr) return;
+    e.title.textContent = view.title;
+    var rows = Array.isArray(view.rows) ? view.rows : [];
+    // The list count is the CARD's count when the producer gave one (a stage
+    // may carry a bounded item list, e.g. done: count 7, items []). The
+    // drawer says so plainly instead of claiming 0 items for a 7-card stage.
+    var total = num(view.count);
+    var countText = (total !== null && total !== rows.length)
+      ? total + ' item' + (total === 1 ? '' : 's') + ' · showing ' + rows.length
+      : rows.length + ' item' + (rows.length === 1 ? '' : 's');
+    e.body.innerHTML =
+      '<div class="dr-count">' + countText + '</div>' +
+      (rows.length ? rows.map(drItem).join('')
+                   : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
+    e.back.hidden = drStack.length <= 1;
+  }
+
+  function drOpen(view, trigger) {
+    var e = drEls();
+    if (!e.dr) return;
+    if (!drStack.length) drTrigger = trigger || document.activeElement;
+    drStack.push(view);
+    e.dr.hidden = false;
+    if (e.scrim) e.scrim.hidden = false;
+    drView(view);
+    e.close.focus();
+  }
+
+  function drBack() {
+    var e = drEls();
+    if (drStack.length <= 1) return drClose();
+    drStack.pop();
+    drView(drStack[drStack.length - 1]);
+  }
+
+  function drClose() {
+    var e = drEls();
+    drStack = [];
+    if (e.dr) e.dr.hidden = true;
+    if (e.scrim) e.scrim.hidden = true;
+    if (drTrigger && typeof drTrigger.focus === 'function') drTrigger.focus();
+    drTrigger = null;
+  }
+
+  function drIsOpen() {
+    var e = drEls();
+    return !!(e.dr && !e.dr.hidden);
+  }
+
+  // The six needs-you groups: the hero chip count == the drawer list count.
+  function needsYouView(group, label) {
+    var u = state.unified || {};
+    var rows = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (it) {
+      return it && String(it.group || '') === group;
+    });
+    return { title: label, rows: rows, count: rows.length };
+  }
+
+  function stageView(stageId) {
+    var u = state.unified || {};
+    var stages = (u.pipeline && Array.isArray(u.pipeline.stages)) ? u.pipeline.stages : [];
+    var st = stages.filter(function (s) { return s && s.id === stageId; })[0];
+    return { title: (STAGE_LABELS[stageId] || stageId) + ' \u00b7 ' + (st ? st.count : 0),
+             rows: (st && Array.isArray(st.items)) ? st.items : [],
+             count: st ? st.count : 0 };
+  }
+
+  function agentsView() {
+    var u = state.unified || {};
+    return { title: 'Agents', rows: Array.isArray(u.agents) ? u.agents : [] };
+  }
+
+  function machinesView() {
+    var u = state.unified || {};
+    var rows = (Array.isArray(u.machines) ? u.machines : []).map(function (m) {
+      return { title: m.host, reason: 'cpu ' + fmt(m.cpu) + ' \u00b7 load ' + fmt(m.load1, 2) +
+        ' \u00b7 disk ' + fmt(m.disk_free_gb, 1) + ' GB free' };
+    });
+    return { title: 'Machines', rows: rows };
+  }
+
+  function wireDrawer() {
+    var e = drEls();
+    if (!e.dr) return;
+    if (e.close) e.close.addEventListener('click', drClose);
+    if (e.back) e.back.addEventListener('click', drBack);
+    if (e.scrim) e.scrim.addEventListener('click', drClose);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && drIsOpen()) { ev.preventDefault(); drClose(); return; }
+      // role=button elements (stage cards, machine/agents cards) must answer
+      // Enter and Space like a real button.
+      if ((ev.key === 'Enter' || ev.key === ' ') && !drIsOpen()) {
+        var t = ev.target;
+        if (t && t.getAttribute && t.getAttribute('role') === 'button') {
+          ev.preventDefault();
+          t.click();
+        }
+      }
+      // Focus trap: Tab stays inside the open drawer (aria-modal=true).
+      if (ev.key === 'Tab' && drIsOpen()) {
+        var d = el('dr');
+        var focusables = d ? d.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') : [];
+        var list = Array.prototype.filter.call(focusables, function (n) {
+          return !n.hidden && n.offsetParent !== null;
+        });
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1];
+        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      }
+    });
+    // Hero group chips open their group list.
+    var chips = el('heroChips');
+    if (chips) {
+      chips.addEventListener('click', function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target.closest('[data-group]') : null;
+        if (!target) return;
+        var g = target.getAttribute('data-group');
+        var label = target.getAttribute('data-label') || g;
+        drOpen(needsYouView(g, label), target);
+      });
+    }
+    // Pipeline stages open their item list.
+    var stages = el('pipeStages');
+    if (stages) {
+      stages.addEventListener('click', function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr]') : null;
+        if (!target) return;
+        var id = target.getAttribute('data-dr');
+        drOpen(stageView(id), target);
+      });
+    }
+    // Agents card opens the full agent list.
+    var agents = el('agentsCard');
+    if (agents) {
+      agents.addEventListener('click', function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="agents"]') : null;
+        if (target) drOpen(agentsView(), target);
+      });
+    }
+    // Machines card opens the machine list.
+    var mach = el('machCard');
+    if (mach) {
+      mach.addEventListener('click', function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="machines"]') : null;
+        if (target) drOpen(machinesView(), target);
+      });
+    }
+  }
+
   function renderAll() {
     var u = state.unified;
     renderHeader(u);
@@ -574,13 +800,15 @@
     } catch (e) { sse = null; }
   }
 
+  wireDrawer();
   fetchState();
   connectSse();
   setInterval(function () {
     if (document.visibilityState === 'visible') fetchState();
   }, 30000);
 
-  window.__fleetV14 = { renderAll: renderAll, state: state };
+  window.__fleetV14 = { renderAll: renderAll, state: state,
+    openDrawer: drOpen, closeDrawer: drClose, drawerStack: function () { return drStack.slice(); } };
 })();
 </script>
 </body>
