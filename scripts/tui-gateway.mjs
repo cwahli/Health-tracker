@@ -2560,6 +2560,27 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       }
     }
 
+    // #1555 M4: the v14 page shell. Served beside the legacy 7-tab view
+    // (`/fleet/app`) until M8 retires it, behind the same auth door.
+    if (url.pathname === '/fleet/v14') {
+      const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
+      const verdict = isTestAuth ? { ok: true } : verifyAnyToken(req, url, secret);
+      if (!verdict.ok) {
+        log(`fleet v14 refused (${verdict.reason})`);
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
+      }
+      const v14HtmlPath = path.join(REPO_ROOT, 'src', 'miniapp', 'fleet-v14.html');
+      try {
+        const body = fs.readFileSync(v14HtmlPath, 'utf8');
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end(body);
+      } catch (err) {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, error: 'fleet-v14.html not found' }));
+      }
+    }
+
     if (url.pathname === '/fleet/api/state') {
       const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
       const authHeader = req.headers['x-telegram-init-data'] || '';
