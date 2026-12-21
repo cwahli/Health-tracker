@@ -2833,6 +2833,76 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       return;
     }
 
+    // M7 (#1555): settings mutations. Same auth door as /fleet/api/mac-action
+    // (a valid signed token or Telegram initData) — deliberately NOT the
+    // unauthenticated /refresh-policy pattern from #1622. The route validates
+    // the payload and queues one action on the Mac action queue; the Mac drain
+    // executes it against the canonical writer (gh-mirror, gh, launchd).
+    if (url.pathname === '/fleet/api/settings' && req.method === 'POST') {
+      const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
+      const authHeader = req.headers['x-telegram-init-data'] || '';
+      let verdict = isTestAuth ? { ok: true } : verifyAnyToken(req, url, secret);
+      if (!verdict.ok && authHeader) {
+        const authVer = authorizeForgeAtGateway({ initData: String(authHeader), env });
+        if (authVer.ok) verdict = { ok: true };
+      }
+      if (!verdict.ok) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
+      }
+      let body = '';
+      let bodyBytes = 0;
+      let tooLarge = false;
+      req.on('data', (chunk) => {
+        bodyBytes += chunk.length;
+        if (bodyBytes > MAX_MAC_ACTION_BYTES) { tooLarge = true; return; }
+        body += chunk;
+      });
+      req.on('end', () => {
+        if (tooLarge) {
+          res.writeHead(413, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'settings payload is too large' }));
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(body || '{}');
+        } catch {
+          res.writeHead(400, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'invalid json' }));
+        }
+        const kind = String(parsed?.kind || '').trim();
+        let action = null;
+        if (kind === 'refresh') {
+          action = { type: 'set_refresh', interval_s: parsed.interval_s };
+        } else if (kind === 'project_policy') {
+          action = { type: 'set_project_policy', slug: parsed.slug, tier: parsed.tier };
+        } else if (kind === 'dispatch') {
+          action = { type: 'set_dispatch', paused: parsed.paused };
+        } else if (kind === 'owner_marker') {
+          action = { type: 'owner_marker', number: parsed.number, marker: parsed.marker };
+        } else {
+          res.writeHead(400, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'unknown settings kind' }));
+        }
+        try {
+          const queued = queueMacActionStatus(action, { queue: macActionQueue });
+          if (!queued.ok) {
+            res.writeHead(400, { 'content-type': 'application/json' });
+            return res.end(JSON.stringify(queued));
+          }
+          const safeQueued = { ...queued, action: publicMacAction(queued.action) };
+          broadcastFleetEvent('mac_action', safeQueued);
+          res.writeHead(200, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify(safeQueued));
+        } catch (err) {
+          log(`Fleet settings queue persistence failed: ${err.message}`);
+          res.writeHead(500, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'Fleet setting could not be queued' }));
+        }
+      });
+      return;
+    }
+
     // Full fleet snapshot (the dashboard that owns the rows pushes them here).
     // The local fleet-status loopback is unreachable from this host, so the
     // reporter sends the same status.json its own page renders. Auth uses the

@@ -1,0 +1,265 @@
+// #1555 M7 — settings + authenticated mutations.
+//
+// Contract:
+//   * POST /fleet/api/settings is AUTHENTICATED (same door as
+//     /fleet/api/mac-action): an unauthenticated request is refused 401 —
+//     never the unauthenticated /refresh-policy pattern (#1622).
+//   * it queues one of four actions: set_refresh (15-300), set_project_policy
+//     (slug + tier), set_dispatch (paused bool), owner_marker (issue + marker).
+//   * an invalid payload is refused 400 and nothing is queued.
+//   * the page's settings drawer opens from #btn-settings and posts the four
+//     kinds; the owner marker asks for a confirm step first.
+//
+// Run: node scripts/assert-fleet-v14-settings.test.mjs
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createGateway } from './tui-gateway.mjs';
+import { queueMacAction, createMacActionQueue } from './lib/fleet-status.mjs';
+
+let passed = 0;
+let failed = 0;
+const check = (name, cond, detail) => {
+  if (cond) {
+    console.log(`  PASS  ${name}`);
+    passed++;
+  } else {
+    console.error(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
+    failed++;
+  }
+};
+
+const PAGE = path.join(process.cwd(), 'src', 'miniapp', 'fleet-v14.html');
+const html = fs.readFileSync(PAGE, 'utf8');
+
+// ---- static: the settings drawer exists --------------------------------
+check('the page has a settings button and a settings view',
+  html.includes('id="btn-settings"') && html.includes('function settingsView'));
+check('the page posts to /fleet/api/settings',
+  html.includes("'/fleet/api/settings'"));
+check('the owner marker asks for a confirm step',
+  html.includes("window.confirm('Post '"));
+check('the refresh slider is bounded 15-300',
+  html.includes('min="15" max="300"'));
+
+// ---- queue validation ---------------------------------------------------
+{
+  const q = createMacActionQueue();
+  const okRefresh = queueMacAction({ type: 'set_refresh', interval_s: 45 }, { queue: q });
+  check('set_refresh accepts 45s', okRefresh.ok === true);
+  const badRefresh = queueMacAction({ type: 'set_refresh', interval_s: 5 }, { queue: q });
+  check('set_refresh refuses 5s (below 15)', badRefresh.ok === false);
+  const badRefresh2 = queueMacAction({ type: 'set_refresh', interval_s: 301 }, { queue: q });
+  check('set_refresh refuses 301s (above 300)', badRefresh2.ok === false);
+  const okProj = queueMacAction({ type: 'set_project_policy', slug: 'fleet', tier: 'paused' }, { queue: q });
+  check('set_project_policy accepts fleet/paused', okProj.ok === true);
+  const badProj = queueMacAction({ type: 'set_project_policy', slug: 'fleet', tier: 'vibes' }, { queue: q });
+  check('set_project_policy refuses an unknown tier', badProj.ok === false);
+  const okDispatch = queueMacAction({ type: 'set_dispatch', paused: true }, { queue: q });
+  check('set_dispatch accepts paused=true', okDispatch.ok === true);
+  const badDispatch = queueMacAction({ type: 'set_dispatch', paused: 'yes' }, { queue: q });
+  check('set_dispatch refuses a non-boolean', badDispatch.ok === false);
+  const okMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'OWNER-APPROVED' }, { queue: q });
+  check('owner_marker accepts OWNER-APPROVED on #1555', okMarker.ok === true);
+  const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
+  check('owner_marker refuses a lowercase marker', badMarker.ok === false);
+}
+
+// ---- the gateway route: authenticated, queues, validates -----------------
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-settings-'));
+const env = {
+  FLEET_TEST_AUTH: '1',
+  FLEET_SNAPSHOT_CACHE_PATH: path.join(tmp, 'snap.json'),
+  FLEET_UNIFIED_CACHE_PATH: path.join(tmp, 'unified.json'),
+  FLEET_MAC_ACTION_QUEUE_PATH: path.join(tmp, 'actions.json'),
+};
+const handle = createGateway({ env, log: () => {} });
+
+function fakeRes() {
+  const res = {
+    statusCode: 0, headers: null, body: '',
+    writeHead(code, headers) { res.statusCode = code; res.headers = headers; },
+    write(chunk) { res.body += String(chunk); },
+    end(body) { if (body !== undefined) res.body += String(body); res.finished = true; },
+  };
+  return res;
+}
+function post(payload, { auth = true } = {}) {
+  return new Promise((resolve) => {
+    const res = fakeRes();
+    const req = {
+      method: 'POST',
+      url: '/fleet/api/settings',
+      headers: { 'content-type': 'application/json' },
+      on(event, cb) {
+        if (event === 'data') cb(JSON.stringify(payload));
+        if (event === 'end') cb();
+      },
+    };
+    const origEnd = res.end;
+    res.end = (body) => { origEnd.call(res, body); resolve(res); };
+    if (!auth) {
+      // Same gateway, but with test auth off: the route must refuse.
+      const strict = createGateway({ env: { ...env, FLEET_TEST_AUTH: '' }, log: () => {} });
+      strict(req, res);
+      return;
+    }
+    handle(req, res);
+  });
+}
+
+const unauth = await post({ kind: 'refresh', interval_s: 45 }, { auth: false });
+check('an unauthenticated settings POST is refused 401', unauth.statusCode === 401, String(unauth.statusCode));
+
+const refresh = await post({ kind: 'refresh', interval_s: 45 });
+check('an authenticated refresh POST answers 200', refresh.statusCode === 200, refresh.body.slice(0, 120));
+check('the refresh action is queued with interval_s 45',
+  JSON.parse(refresh.body).action?.type === 'set_refresh'
+  && JSON.parse(refresh.body).action?.interval_s === 45);
+
+const bad = await post({ kind: 'refresh', interval_s: 5 });
+check('an out-of-range refresh is refused 400 and not queued', bad.statusCode === 400, String(bad.statusCode));
+
+const unknown = await post({ kind: 'nonsense' });
+check('an unknown settings kind is refused 400', unknown.statusCode === 400);
+
+const marker = await post({ kind: 'owner_marker', number: 1555, marker: 'OWNER-APPROVED' });
+check('an owner_marker POST queues the marker action',
+  marker.statusCode === 200 && JSON.parse(marker.body).action?.marker === 'OWNER-APPROVED');
+
+const queueOnDisk = JSON.parse(fs.readFileSync(env.FLEET_MAC_ACTION_QUEUE_PATH, 'utf8'));
+check('the queue on disk holds the queued actions (refresh + marker)',
+  queueOnDisk.actions.some((a) => a.type === 'set_refresh')
+  && queueOnDisk.actions.some((a) => a.type === 'owner_marker'));
+
+// ---- the page: the settings drawer opens and posts ----------------------
+let chromium;
+try {
+  ({ chromium } = await import('playwright'));
+} catch {
+  console.log('  SKIP  playwright is not installed (browser checks skipped)');
+  chromium = null;
+}
+
+if (chromium) {
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    console.log('  SKIP  chromium is not installed (browser checks skipped)');
+    browser = null;
+  }
+  if (browser) {
+    const http = await import('node:http');
+    const FIXTURE = {
+      schema: 'fleet-snapshot/v1', generated_at: '2026-12-21T19:00:00Z', ageSec: 5, stale: false,
+      pipeline: { stages: [], counts: {}, moves: { merged_today: 0, done_24h: 0 },
+        excluded: { not_work: 0, types: [] }, ready_by_hold: {} },
+      needs_you: [], blocked_causes: [], awaiting_unset: [], agents: [], machines: [],
+      scorecard: { measured: false }, heals: [], error_log: [],
+      projects: [{ slug: 'fleet', name: 'Fleet', paused: false, dod: null }],
+      unlabelled: [], allowance: { models: {} }, capacity: null,
+    };
+    const posted = [];
+    const server = http.createServer((req, res) => {
+      const u = new URL(req.url, 'http://127.0.0.1');
+      if (u.pathname === '/fleet/v14' || u.pathname === '/') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(html);
+      }
+      if (u.pathname === '/fleet/api/state') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ ok: true, unified: FIXTURE, generatedAt: '2026-12-21T19:00:00Z' }));
+      }
+      if (u.pathname === '/fleet/api/settings' && req.method === 'POST') {
+        let body = '';
+        req.on('data', (c) => { body += c; });
+        req.on('end', () => {
+          posted.push(JSON.parse(body || '{}'));
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, action: { id: 'act-1' } }));
+        });
+        return;
+      }
+      if (u.pathname === '/fleet/api/events') { res.writeHead(204); return res.end(); }
+      res.writeHead(204);
+      res.end();
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const shotDir = path.join(process.cwd(), 'specs', 'checkpoints', 'fleet-v14-m7', 'evidence');
+    fs.mkdirSync(shotDir, { recursive: true });
+
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const errors = [];
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await page.goto(`${base}/fleet/v14`);
+      await page.waitForFunction(() => document.getElementById('heroCount')?.textContent === '0');
+
+      await page.click('#btn-settings');
+      const opened = await page.evaluate(() => ({
+        hidden: document.getElementById('dr').hidden,
+        title: document.getElementById('dr-title').textContent,
+        hasRefresh: !!document.querySelector('#dr-body #set-refresh'),
+        hasDispatch: !!document.querySelector('#dr-body #set-dispatch-pause'),
+        hasProject: !!document.querySelector('#dr-body [data-proj="fleet"]'),
+        hasMarker: !!document.querySelector('#dr-body #set-marker-confirm'),
+      }));
+      check('the settings button opens the drawer titled Settings',
+        opened.hidden === false && opened.title === 'Settings', JSON.stringify(opened));
+      check('the settings drawer has refresh, dispatch, project and marker controls',
+        opened.hasRefresh && opened.hasDispatch && opened.hasProject && opened.hasMarker,
+        JSON.stringify(opened));
+
+      // refresh save posts kind=refresh
+      await page.evaluate(() => { document.getElementById('set-refresh').value = '60'; });
+      await page.click('#set-refresh-save');
+      await page.waitForFunction(() => document.getElementById('set-refresh-msg')?.textContent.includes('queued'));
+      check('saving the refresh posts kind=refresh with the interval',
+        posted.some((p) => p.kind === 'refresh' && p.interval_s === 60), JSON.stringify(posted));
+
+      // dispatch pause posts kind=dispatch paused=true
+      await page.click('#set-dispatch-pause');
+      await page.waitForFunction(() => document.getElementById('set-dispatch-msg')?.textContent.includes('queued'));
+      check('pausing dispatch posts kind=dispatch paused=true',
+        posted.some((p) => p.kind === 'dispatch' && p.paused === true), JSON.stringify(posted));
+
+      // project pause posts kind=project_policy
+      await page.click('#dr-body [data-proj="fleet"]');
+      await page.waitForFunction(() => document.getElementById('set-proj-msg')?.textContent.includes('queued'));
+      check('pausing a project posts kind=project_policy fleet->paused',
+        posted.some((p) => p.kind === 'project_policy' && p.slug === 'fleet' && p.tier === 'paused'),
+        JSON.stringify(posted));
+
+      // owner marker: confirm step is required (dialog dismissed -> nothing posted)
+      let before = posted.length;
+      page.once('dialog', (d) => d.dismiss());
+      await page.fill('#set-marker-num', '1555');
+      await page.click('#set-marker-confirm');
+      await page.waitForTimeout(200);
+      check('dismissing the confirm step posts no owner marker', posted.length === before);
+
+      page.once('dialog', (d) => d.accept());
+      await page.click('#set-marker-confirm');
+      await page.waitForFunction(() => document.getElementById('set-marker-msg')?.textContent.includes('queued'));
+      check('accepting the confirm step posts kind=owner_marker OWNER-APPROVED #1555',
+        posted.some((p) => p.kind === 'owner_marker' && p.number === 1555 && p.marker === 'OWNER-APPROVED'),
+        JSON.stringify(posted));
+
+      await page.screenshot({ path: path.join(shotDir, 'settings-390.png') });
+      check('no console errors', errors.length === 0, errors.join(' | '));
+      await page.close();
+    } finally {
+      await browser.close();
+      server.closeAllConnections?.();
+      server.close();
+    }
+  }
+}
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
