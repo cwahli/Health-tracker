@@ -168,6 +168,14 @@ if (chromium) {
       check('the stage drawer list count equals the stage count (2 == 2)',
         stage.items === Number(stage.stageCount));
       check('the back button is hidden with a single view', stage.backHidden === true);
+      const backVis = await page.evaluate(() => {
+        const b = document.getElementById('dback');
+        const r = b.getBoundingClientRect();
+        return { display: getComputedStyle(b).display, w: Math.round(r.width), h: Math.round(r.height) };
+      });
+      check('the back button is not rendered with a single view (computed)',
+        backVis.display === 'none' && backVis.w === 0 && backVis.h === 0,
+        JSON.stringify(backVis));
 
       await page.evaluate(() => window.__fleetV14.openDrawer({ title: 'Agents', rows: window.__fleetV14.state.unified.agents }));
       const pushed = await page.evaluate(() => ({
@@ -214,6 +222,36 @@ if (chromium) {
       });
       check('focus returns to the trigger after close', focusBack === 'decisions', focusBack);
 
+      // --- count parity across every stage, including a bounded item list ---
+      const stageParity = await page.evaluate(() => {
+        const out = [];
+        const stages = window.__fleetV14.state.unified.pipeline.stages;
+        for (const st of stages) {
+          window.__fleetV14.openDrawer({ title: st.id, rows: st.items || [], count: st.count });
+          const cardN = document.querySelector(`#pipeStages [data-dr="${st.id}"] .n`);
+          const countLine = document.querySelector('#dr-body .dr-count').textContent;
+          out.push({ id: st.id, card: cardN ? cardN.textContent : null,
+                     count: st.count, items: (st.items || []).length,
+                     line: countLine });
+          window.__fleetV14.closeDrawer();
+        }
+        return out;
+      });
+      const badParity = stageParity.filter((s) => {
+        const card = Number(s.card);
+        const line = s.line;
+        // The drawer must name the card's count; when the list is bounded it
+        // says "showing N" rather than claiming the card count is wrong.
+        if (s.items === s.count) return !line.startsWith(String(card) + ' item');
+        return !(line.startsWith(String(card) + ' item') && line.includes('showing ' + s.items));
+      });
+      check('every stage drawer count equals its card count (all 7 stages)',
+        badParity.length === 0, JSON.stringify(badParity));
+      const doneRow = stageParity.find((s) => s.id === 'done');
+      check('a bounded stage (done: 7, items []) says 7 items, showing 0',
+        doneRow && doneRow.line.startsWith('7 items') && doneRow.line.includes('showing 0'),
+        JSON.stringify(doneRow));
+
       // --- machines drawer count equals the machines card count ---
       await page.click('#machCard');
       const mach = await page.evaluate(() => ({
@@ -235,6 +273,28 @@ if (chromium) {
         geo.position === 'fixed' && geo.right === geo.innerW && geo.width <= geo.innerW,
         JSON.stringify(geo));
       await page.screenshot({ path: path.join(shotDir, 'drawer-390.png') });
+
+      // --- keyboard activation: Enter on a role=button stage opens the drawer ---
+      await page.evaluate(() => window.__fleetV14.closeDrawer());
+      await page.focus('#pipeStages [data-dr="ready"]');
+      await page.keyboard.press('Enter');
+      const kbd = await page.evaluate(() => document.getElementById('dr').hidden);
+      check('Enter on a stage opens the drawer', kbd === false);
+
+      // --- focus trap: Tab stays inside the open drawer ---
+      const trap = await page.evaluate(() => {
+        const d = document.getElementById('dr');
+        const inside = [];
+        for (let i = 0; i < 8; i++) {
+          const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true });
+          document.dispatchEvent(ev);
+          inside.push(d.contains(document.activeElement));
+        }
+        return inside;
+      });
+      check('Tab stays inside the open drawer (focus trap)', trap.every(Boolean),
+        JSON.stringify(trap));
+      await page.evaluate(() => window.__fleetV14.closeDrawer());
 
       check('no console errors', errors.length === 0, errors.join(' | '));
       await page.close();

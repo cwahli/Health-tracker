@@ -72,6 +72,9 @@
     font-size: 18px; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center;
   }
+  /* A class selector beats the UA [hidden] rule, so state it explicitly:
+     #dback sets .hidden = true and must actually disappear. */
+  .icon-btn[hidden] { display: none; }
   .layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
   #app.wide .layout { grid-template-columns: 360px 1fr; align-items: start; }
   #app.wide .col-a { grid-column: 1; }
@@ -95,6 +98,8 @@
   }
   .chip b { font-weight: 700; }
   .chip.zero { color: var(--muted); }
+  .chip-btn b { font-weight: 700; }
+  .chip-btn.zero { color: var(--muted); }
   .tip {
     margin-top: 12px; padding: 10px 12px; border-radius: 10px;
     background: var(--chip); font-size: 13px;
@@ -255,8 +260,6 @@
   </div>
   <div class="dr-body" id="dr-body"></div>
 </aside>
-  </main>
-</div>
 <script>
 (function () {
   'use strict';
@@ -592,9 +595,17 @@
     if (!e.dr) return;
     e.title.textContent = view.title;
     var rows = Array.isArray(view.rows) ? view.rows : [];
+    // The list count is the CARD's count when the producer gave one (a stage
+    // may carry a bounded item list, e.g. done: count 7, items []). The
+    // drawer says so plainly instead of claiming 0 items for a 7-card stage.
+    var total = num(view.count);
+    var countText = (total !== null && total !== rows.length)
+      ? total + ' item' + (total === 1 ? '' : 's') + ' · showing ' + rows.length
+      : rows.length + ' item' + (rows.length === 1 ? '' : 's');
     e.body.innerHTML =
-      '<div class="dr-count">' + rows.length + ' item' + (rows.length === 1 ? '' : 's') + '</div>' +
-      (rows.length ? rows.map(drItem).join('') : '<div class="empty">Nothing here</div>');
+      '<div class="dr-count">' + countText + '</div>' +
+      (rows.length ? rows.map(drItem).join('')
+                   : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
     e.back.hidden = drStack.length <= 1;
   }
 
@@ -636,7 +647,7 @@
     var rows = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (it) {
       return it && String(it.group || '') === group;
     });
-    return { title: label, rows: rows };
+    return { title: label, rows: rows, count: rows.length };
   }
 
   function stageView(stageId) {
@@ -644,7 +655,8 @@
     var stages = (u.pipeline && Array.isArray(u.pipeline.stages)) ? u.pipeline.stages : [];
     var st = stages.filter(function (s) { return s && s.id === stageId; })[0];
     return { title: (STAGE_LABELS[stageId] || stageId) + ' \u00b7 ' + (st ? st.count : 0),
-             rows: (st && Array.isArray(st.items)) ? st.items : [] };
+             rows: (st && Array.isArray(st.items)) ? st.items : [],
+             count: st ? st.count : 0 };
   }
 
   function agentsView() {
@@ -668,7 +680,28 @@
     if (e.back) e.back.addEventListener('click', drBack);
     if (e.scrim) e.scrim.addEventListener('click', drClose);
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && drIsOpen()) { ev.preventDefault(); drClose(); }
+      if (ev.key === 'Escape' && drIsOpen()) { ev.preventDefault(); drClose(); return; }
+      // role=button elements (stage cards, machine/agents cards) must answer
+      // Enter and Space like a real button.
+      if ((ev.key === 'Enter' || ev.key === ' ') && !drIsOpen()) {
+        var t = ev.target;
+        if (t && t.getAttribute && t.getAttribute('role') === 'button') {
+          ev.preventDefault();
+          t.click();
+        }
+      }
+      // Focus trap: Tab stays inside the open drawer (aria-modal=true).
+      if (ev.key === 'Tab' && drIsOpen()) {
+        var d = el('dr');
+        var focusables = d ? d.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') : [];
+        var list = Array.prototype.filter.call(focusables, function (n) {
+          return !n.hidden && n.offsetParent !== null;
+        });
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1];
+        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      }
     });
     // Hero group chips open their group list.
     var chips = el('heroChips');
@@ -718,11 +751,6 @@
     renderHeals(u);
     renderMachines(u);
     renderAgents(u);
-    if (drIsOpen() && drStack.length) {
-      // Keep the open view in step with the live document.
-      var top = drStack[drStack.length - 1];
-      if (top && top.refresh) drView(top.refresh());
-    }
   }
 
   function applyState(data) {
