@@ -1,0 +1,151 @@
+{
+  "setNum": 2,
+  "resolution": 1024,
+  "wallMs": 5257,
+  "usage": {
+    "promptTokenCount": 5209,
+    "candidatesTokenCount": 1024,
+    "totalTokenCount": 6233,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 4408
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "Roti Putih / White Bread",
+        "box_2d": [
+          307,
+          0,
+          923,
+          999
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Roti Hijau / Green Bread Product",
+        "box_2d": [
+          364,
+          0,
+          753,
+          998
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i3",
+        "label": "Roti Multiseed / Multiseed Bread",
+        "box_2d": [
+          258,
+          0,
+          988,
+          1000
+        ],
+        "sourceImageIndex": 2
+      },
+      {
+        "id": "i4",
+        "label": "Roti Kuning / Yellow Bread Product",
+        "box_2d": [
+          241,
+          0,
+          999,
+          1000
+        ],
+        "sourceImageIndex": 3
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i2",
+        "rank": 1,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 90,
+          "saturatedFat": 1,
+          "sodium": 20,
+          "protein": 1,
+          "carbohydrates": 15,
+          "totalFibre": 1.5,
+          "potassium": 50,
+          "solubleFibre": 0.5,
+          "addedSugar": 7,
+          "transFat": 0
+        },
+        "short_reason": "Lowest sodium and saturated fat among choices, supporting your heart health targets."
+      },
+      {
+        "id": "i1",
+        "rank": 2,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 120,
+          "saturatedFat": 1.5,
+          "sodium": 150,
+          "protein": 4,
+          "carbohydrates": 21,
+          "totalFibre": 1,
+          "potassium": 70,
+          "solubleFibre": 0.3,
+          "addedSugar": 2,
+          "transFat": 0
+        },
+        "short_reason": "Moderate calories and sodium, but lower fibre content than preferred."
+      },
+      {
+        "id": "i3",
+        "rank": 3,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 250,
+          "saturatedFat": 3,
+          "sodium": 330,
+          "protein": 3,
+          "carbohydrates": 38,
+          "totalFibre": 3,
+          "potassium": 120,
+          "solubleFibre": 1,
+          "addedSugar": 4,
+          "transFat": 0
+        },
+        "short_reason": "Higher sodium and calorie count challenge your daily intake targets."
+      },
+      {
+        "id": "i4",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 250,
+          "saturatedFat": 4.5,
+          "sodium": 125,
+          "protein": 6,
+          "carbohydrates": 42,
+          "totalFibre": 1.5,
+          "potassium": 90,
+          "solubleFibre": 0.4,
+          "addedSugar": 19,
+          "transFat": 0
+        },
+        "short_reason": "High added sugar and saturated fat levels work against your targets."
+      }
+    ],
+    "summary": "Comparing these four packaged baked goods reveals significant variation in saturated fat, sodium, and added sugar. The green-packaged item is the most balanced option for your targets, while the yellow-packaged multiseed bread and pastry items present higher saturated fat and sugar risks.",
+    "recommendedId": "i2",
+    "meta": {
+      "latencyMs": 5257,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

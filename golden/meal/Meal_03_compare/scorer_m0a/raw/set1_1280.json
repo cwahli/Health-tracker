@@ -1,0 +1,191 @@
+{
+  "setNum": 1,
+  "resolution": 1280,
+  "wallMs": 4592,
+  "usage": {
+    "promptTokenCount": 4107,
+    "candidatesTokenCount": 1374,
+    "totalTokenCount": 5481,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 3306
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "SilverQueen Milk Chocolate with Cashews 52 g / SilverQueen Milk Chocolate with Cashews",
+        "box_2d": [
+          0,
+          214,
+          1000,
+          532
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Say Bread Polo Keju / Cheese Polo Bread",
+        "box_2d": [
+          168,
+          517,
+          359,
+          719
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i3",
+        "label": "Say Bread Polo Cokelat / Chocolate Polo Bread",
+        "box_2d": [
+          316,
+          252,
+          502,
+          483
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i4",
+        "label": "Say Bread Double Cheese Bread / Double Cheese Bread",
+        "box_2d": [
+          655,
+          738,
+          883,
+          959
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i5",
+        "label": "Magnum Pistachio / Magnum Pistachio Ice Cream Bar",
+        "box_2d": [
+          43,
+          865,
+          396,
+          998
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i6",
+        "label": "SilverQueen Nutrition Facts / SilverQueen Nutrition Facts Label",
+        "box_2d": [
+          189,
+          521,
+          417,
+          725
+        ],
+        "sourceImageIndex": 2
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i2",
+        "rank": 1,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 280,
+          "saturatedFat": 5,
+          "sodium": 220,
+          "protein": 8,
+          "carbohydrates": 38,
+          "totalFibre": 2,
+          "potassium": 140,
+          "solubleFibre": 1,
+          "addedSugar": 10,
+          "transFat": 0
+        },
+        "short_reason": "Moderate calories and protein support your targets while keeping added sugar lower than candy."
+      },
+      {
+        "id": "i4",
+        "rank": 2,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 320,
+          "saturatedFat": 8,
+          "sodium": 340,
+          "protein": 10,
+          "carbohydrates": 36,
+          "totalFibre": 1.5,
+          "potassium": 130,
+          "solubleFibre": 0.5,
+          "addedSugar": 8,
+          "transFat": 0
+        },
+        "short_reason": "Provides beneficial protein, but elevated saturated fat and sodium require caution."
+      },
+      {
+        "id": "i3",
+        "rank": 3,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 310,
+          "saturatedFat": 6,
+          "sodium": 250,
+          "protein": 6,
+          "carbohydrates": 45,
+          "totalFibre": 2,
+          "potassium": 150,
+          "solubleFibre": 1,
+          "addedSugar": 16,
+          "transFat": 0
+        },
+        "short_reason": "Higher added sugar and carbohydrate content work against your daily sugar limits."
+      },
+      {
+        "id": "i1",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 286,
+          "saturatedFat": 9.1,
+          "sodium": 52,
+          "protein": 5.2,
+          "carbohydrates": 26,
+          "totalFibre": 2,
+          "potassium": 200,
+          "solubleFibre": 0.8,
+          "addedSugar": 15.6,
+          "transFat": 0
+        },
+        "short_reason": "High saturated fat and concentrated added sugar directly violate your primary limits."
+      },
+      {
+        "id": "i5",
+        "rank": 5,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 310,
+          "saturatedFat": 12,
+          "sodium": 95,
+          "protein": 4,
+          "carbohydrates": 28,
+          "totalFibre": 1,
+          "potassium": 180,
+          "solubleFibre": 0.5,
+          "addedSugar": 22,
+          "transFat": 0.2
+        },
+        "short_reason": "Excessive saturated fat and added sugar make this the least suitable choice."
+      }
+    ],
+    "summary": "Comparing chocolate and bakery items against your targets for saturated fat, added sugar, calories, and sodium, while supporting protein intake.",
+    "recommendedId": "i2",
+    "meta": {
+      "latencyMs": 4592,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

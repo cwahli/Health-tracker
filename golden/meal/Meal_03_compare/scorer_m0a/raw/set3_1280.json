@@ -1,0 +1,491 @@
+{
+  "setNum": 3,
+  "resolution": 1280,
+  "wallMs": 9728,
+  "usage": {
+    "promptTokenCount": 3005,
+    "candidatesTokenCount": 3391,
+    "totalTokenCount": 6396,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 2204
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "KERUPUK MIE + BUMBU KACANG / Fried noodle crackers with peanut sauce",
+        "box_2d": [
+          183,
+          137,
+          218,
+          350
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "ASINAN BUAH BOGOR / Bogor fruit pickle",
+        "box_2d": [
+          193,
+          145,
+          210,
+          277
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i3",
+        "label": "ASINAN SAYUR RUJAK PENGANTIN / Bride's vegetable rujak pickle",
+        "box_2d": [
+          211,
+          137,
+          222,
+          349
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i4",
+        "label": "SATE USUS / Intestine satay",
+        "box_2d": [
+          181,
+          536,
+          192,
+          603
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i5",
+        "label": "SATE ATI-AMPLA / Liver and gizzard satay",
+        "box_2d": [
+          193,
+          537,
+          203,
+          634
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i6",
+        "label": "SATE KULIT / Skin satay",
+        "box_2d": [
+          206,
+          537,
+          219,
+          610
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i7",
+        "label": "PAKET BURUNG PUYUH / Quail set meal",
+        "box_2d": [
+          253,
+          140,
+          267,
+          283
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i8",
+        "label": "PAKET UDUK BURUNG PUYUH / Quail with uduk rice set meal",
+        "box_2d": [
+          267,
+          140,
+          280,
+          319
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i9",
+        "label": "PAKET AYAM / Chicken set meal",
+        "box_2d": [
+          336,
+          129,
+          347,
+          237
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i10",
+        "label": "PAKET UDUK AYAM / Chicken with uduk rice set meal",
+        "box_2d": [
+          351,
+          128,
+          362,
+          248
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i11",
+        "label": "PAKET EMPAL / Beef empal set meal",
+        "box_2d": [
+          365,
+          129,
+          376,
+          217
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i12",
+        "label": "PAKET UDUK EMPAL / Beef empal with uduk rice set meal",
+        "box_2d": [
+          379,
+          128,
+          391,
+          252
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i13",
+        "label": "PAKET BEBEK / Duck set meal",
+        "box_2d": [
+          392,
+          128,
+          404,
+          211
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i14",
+        "label": "PAKET UDUK BEBEK / Duck with uduk rice set meal",
+        "box_2d": [
+          408,
+          124,
+          419,
+          243
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i15",
+        "label": "PAKET LELE / Catfish set meal",
+        "box_2d": [
+          453,
+          120,
+          462,
+          178
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i16",
+        "label": "PAKET UDUK LELE / Catfish with uduk rice set meal",
+        "box_2d": [
+          468,
+          118,
+          477,
+          222
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i17",
+        "label": "PAKET KEMBUNG / Mackerel set meal",
+        "box_2d": [
+          482,
+          117,
+          491,
+          225
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i18",
+        "label": "PAKET UDUK KEMBUNG / Mackerel with uduk rice set meal",
+        "box_2d": [
+          497,
+          117,
+          506,
+          268
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i19",
+        "label": "PAKET MUJAIR / Mujair fish set meal",
+        "box_2d": [
+          511,
+          115,
+          521,
+          185
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i20",
+        "label": "PAKET UDUK MUJAIR / Mujair fish with uduk rice set meal",
+        "box_2d": [
+          525,
+          113,
+          534,
+          245
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i21",
+        "label": "PAKET NILA / Tilapia set meal",
+        "box_2d": [
+          538,
+          113,
+          549,
+          184
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i22",
+        "label": "PAKET UDUK NILA / Tilapia with uduk rice set meal",
+        "box_2d": [
+          555,
+          111,
+          565,
+          230
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i23",
+        "label": "PENCOK KACANG / Peanut pencok",
+        "box_2d": [
+          626,
+          105,
+          633,
+          215
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i24",
+        "label": "PENCOK KACANG+KETIMUN / Peanut pencok with cucumber",
+        "box_2d": [
+          639,
+          105,
+          647,
+          279
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i25",
+        "label": "SAYUR ASEM / Tamarind vegetable soup",
+        "box_2d": [
+          437,
+          534,
+          447,
+          604
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i26",
+        "label": "KANGKUNG REBUS / Boiled water spinach",
+        "box_2d": [
+          465,
+          529,
+          475,
+          637
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i27",
+        "label": "LALAPAN REBUS (LABU+KANGKUNG+KCG PJG) / Boiled vegetables",
+        "box_2d": [
+          478,
+          529,
+          489,
+          722
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i28",
+        "label": "NASI PUTIH / Plain white rice",
+        "box_2d": [
+          604,
+          106,
+          611,
+          169
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i29",
+        "label": "NASI UDUK / Coconut milk rice",
+        "box_2d": [
+          618,
+          106,
+          627,
+          168
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i30",
+        "label": "IKAN ASIN GORENG / Fried salted fish",
+        "box_2d": [
+          525,
+          114,
+          535,
+          250
+        ],
+        "sourceImageIndex": 1
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i25",
+        "rank": 1,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 65,
+          "saturatedFat": 0.2,
+          "sodium": 320,
+          "protein": 2.5,
+          "carbohydrates": 12,
+          "totalFibre": 3.5,
+          "potassium": 280,
+          "solubleFibre": 1.2,
+          "addedSugar": 1,
+          "transFat": 0
+        },
+        "short_reason": "High fiber, very low calorie and saturated fat."
+      },
+      {
+        "id": "i26",
+        "rank": 2,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 40,
+          "saturatedFat": 0.1,
+          "sodium": 180,
+          "protein": 3,
+          "carbohydrates": 7,
+          "totalFibre": 3,
+          "potassium": 310,
+          "solubleFibre": 1,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "Excellent vegetable source, low calorie and saturated fat."
+      },
+      {
+        "id": "i27",
+        "rank": 3,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 45,
+          "saturatedFat": 0.1,
+          "sodium": 95,
+          "protein": 3.5,
+          "carbohydrates": 9,
+          "totalFibre": 4,
+          "potassium": 340,
+          "solubleFibre": 1.5,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "High fiber, very low sodium and calories."
+      },
+      {
+        "id": "i28",
+        "rank": 4,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 204,
+          "saturatedFat": 0.4,
+          "sodium": 5,
+          "protein": 4.2,
+          "carbohydrates": 44.5,
+          "totalFibre": 0.6,
+          "potassium": 35,
+          "solubleFibre": 0.1,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "Neutral carb source, moderate calories."
+      },
+      {
+        "id": "i24",
+        "rank": 5,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 180,
+          "saturatedFat": 2,
+          "sodium": 280,
+          "protein": 6,
+          "carbohydrates": 14,
+          "totalFibre": 3,
+          "potassium": 290,
+          "solubleFibre": 0.8,
+          "addedSugar": 2,
+          "transFat": 0
+        },
+        "short_reason": "Moderate protein and fiber, but peanuts add calories."
+      },
+      {
+        "id": "i14",
+        "rank": 6,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 750,
+          "saturatedFat": 14,
+          "sodium": 980,
+          "protein": 32,
+          "carbohydrates": 65,
+          "totalFibre": 4,
+          "potassium": 410,
+          "solubleFibre": 1.2,
+          "addedSugar": 2,
+          "transFat": 0.2
+        },
+        "short_reason": "Very high in calories, saturated fat, and sodium."
+      },
+      {
+        "id": "i30",
+        "rank": 7,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 280,
+          "saturatedFat": 5.5,
+          "sodium": 1450,
+          "protein": 22,
+          "carbohydrates": 2,
+          "totalFibre": 0.5,
+          "potassium": 150,
+          "solubleFibre": 0,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "Extremely high sodium content from salted fish."
+      }
+    ],
+    "summary": "Comparing menu options from Sambal Bakar Pencok 89 against your health targets. Lighter vegetable and fish dishes are preferred over heavy fried meats or high-sodium salted fish items.",
+    "recommendedId": "i25",
+    "meta": {
+      "latencyMs": 9728,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

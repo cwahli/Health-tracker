@@ -1,0 +1,202 @@
+{
+  "setNum": 6,
+  "resolution": 1280,
+  "wallMs": 5072,
+  "usage": {
+    "promptTokenCount": 1903,
+    "candidatesTokenCount": 1452,
+    "totalTokenCount": 3355,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1102
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "Happy Tos Tortilla Chips / Happy Tos Tortilla Chips",
+        "box_2d": [
+          108,
+          38,
+          387,
+          297
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Chitato Lite / Chitato Lite Potato Chips",
+        "box_2d": [
+          118,
+          521,
+          339,
+          735
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i3",
+        "label": "Qtela Singkong / Qtela Cassava Chips",
+        "box_2d": [
+          363,
+          577,
+          508,
+          747
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i4",
+        "label": "Doritos Nacho Cheese / Doritos Nacho Cheese Flavored Tortilla Chips",
+        "box_2d": [
+          584,
+          162,
+          688,
+          321
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i5",
+        "label": "Oishi Pacho's / Oishi Panchos Tortilla Chips",
+        "box_2d": [
+          566,
+          273,
+          668,
+          420
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i6",
+        "label": "Happy Tos Merah / Happy Tos Red Tortilla Chips",
+        "box_2d": [
+          133,
+          237,
+          370,
+          439
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i7",
+        "label": "Lay's / Lay's Potato Chips",
+        "box_2d": [
+          146,
+          706,
+          323,
+          895
+        ],
+        "sourceImageIndex": 0
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i2",
+        "rank": 1,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 150,
+          "saturatedFat": 4,
+          "sodium": 170,
+          "protein": 2,
+          "carbohydrates": 15,
+          "totalFibre": 1,
+          "potassium": 150,
+          "solubleFibre": 0.5,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "Moderately lower in saturated fat than heavy tortilla options, but still contains sodium."
+      },
+      {
+        "id": "i7",
+        "rank": 2,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 160,
+          "saturatedFat": 5,
+          "sodium": 180,
+          "protein": 2,
+          "carbohydrates": 15,
+          "totalFibre": 1,
+          "potassium": 200,
+          "solubleFibre": 0.5,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "Adds extra calories and sodium against active reduction targets."
+      },
+      {
+        "id": "i3",
+        "rank": 3,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 170,
+          "saturatedFat": 6,
+          "sodium": 210,
+          "protein": 1,
+          "carbohydrates": 18,
+          "totalFibre": 1,
+          "potassium": 180,
+          "solubleFibre": 0.5,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "Cassava base increases carbohydrate load and contributes to saturated fat."
+      },
+      {
+        "id": "i4",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 150,
+          "saturatedFat": 4.5,
+          "sodium": 220,
+          "protein": 2,
+          "carbohydrates": 16,
+          "totalFibre": 1.5,
+          "potassium": 100,
+          "solubleFibre": 0.5,
+          "addedSugar": 1,
+          "transFat": 0
+        },
+        "short_reason": "High sodium content negatively impacts blood pressure management."
+      },
+      {
+        "id": "i1",
+        "rank": 5,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 160,
+          "saturatedFat": 6,
+          "sodium": 240,
+          "protein": 2,
+          "carbohydrates": 18,
+          "totalFibre": 1.5,
+          "potassium": 120,
+          "solubleFibre": 0.5,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "High saturated fat and sodium levels directly oppose your target limits."
+      }
+    ],
+    "summary": "Multiple high-sodium, high-saturated-fat, and calorie-dense snack options are visible on the shelves, which conflict with the patient's active health targets.",
+    "recommendedId": "i2",
+    "meta": {
+      "latencyMs": 5072,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}
