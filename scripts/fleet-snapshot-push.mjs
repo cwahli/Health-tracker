@@ -875,7 +875,48 @@ export async function pushSnapshot({
     if (!fallbackOnSourceError) throw err;
   }
 
-  if (!status || !Array.isArray(status.channels)) {
+  // M3 (#1555): forward the full unified fleet-snapshot/v1 document
+  // (statuses, history, heals, needs_you, scorecard, agents, machines) so
+  // the gateway can serve it at /fleet/api/state and broadcast it over SSE.
+  // Evidence-only: a missing or non-v1 file means no `unified` key at all —
+  // never a fabricated snapshot.
+  let unified = fleetSnapshot;
+  if (!unified && fleetSnapshotFile) {
+    unified = readFleetSnapshotFile(fleetSnapshotFile);
+  }
+
+  // #1555: a host with no legacy status.json (the VPS2 producer) sends the
+  // unified document ONLY. It must not send an empty `channels: []`, which
+  // would blank the rows cache the 7-tab view reads.
+  const hasLegacy = status && Array.isArray(status.channels);
+  if (!hasLegacy && unified && typeof unified === 'object') {
+    const payload = { source: 'fleet-snapshot.py', unified };
+    const resU = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(secret ? { 'x-fleet-telemetry-secret': secret } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const textU = await resU.text();
+    let dataU = null;
+    try { dataU = JSON.parse(textU); } catch { dataU = null; }
+    if (!resU.ok || !dataU?.ok) {
+      return { ok: false, stage: 'gateway', status: resU.status, error: dataU?.error || textU.slice(0, 200) };
+    }
+    return {
+      ok: true,
+      rows: dataU.rows,
+      receivedAt: dataU.receivedAt,
+      stale: dataU.stale,
+      unifiedOnly: true,
+      pendingActions: Array.isArray(dataU.pendingActions) ? dataU.pendingActions : [],
+      pendingActionIds: Array.isArray(dataU.pendingActionIds) ? dataU.pendingActionIds : null,
+    };
+  }
+
+  if (!hasLegacy) {
     if (!fallbackOnSourceError) {
       return { ok: false, stage: 'source', error: 'status.json has no channels[]' };
     }
@@ -889,16 +930,6 @@ export async function pushSnapshot({
   const payload = { source: 'fleet-status.py', status };
   if (mac) payload.mac = mac;
   if (agentwatch && typeof agentwatch === 'object') payload.agentwatch = agentwatch;
-
-  // M3 (#1555): forward the full unified fleet-snapshot/v1 document
-  // (statuses, history, heals, needs_you, scorecard, agents, machines) so
-  // the gateway can serve it at /fleet/api/state and broadcast it over SSE.
-  // Evidence-only: a missing or non-v1 file means no `unified` key at all —
-  // never a fabricated snapshot.
-  let unified = fleetSnapshot;
-  if (!unified && fleetSnapshotFile) {
-    unified = readFleetSnapshotFile(fleetSnapshotFile);
-  }
   if (unified && typeof unified === 'object') payload.unified = unified;
 
   const res = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {

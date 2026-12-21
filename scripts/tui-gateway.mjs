@@ -2931,18 +2931,28 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           return res.end(JSON.stringify({ ok: false, error: 'invalid json' }));
         }
         try {
-          const rawStatus = parsed && parsed.status && typeof parsed.status === 'object' ? parsed.status : parsed;
-          let status = rawStatus;
-          if (status && typeof status === 'object' && parsed.mac && !status.mac) {
-            status = { ...status, mac: parsed.mac };
-          }
-          if (status && typeof status === 'object' && parsed.agentwatch && typeof parsed.agentwatch === 'object' && !status.agentwatch) {
-            status = { ...status, agentwatch: parsed.agentwatch };
-          }
-          const saved = recordFleetSnapshotStatus(status, { persistPath });
-          if (!saved.ok) {
-            res.writeHead(400, { 'content-type': 'application/json' });
-            return res.end(JSON.stringify(saved));
+          // #1555: a unified-only push (the VPS2 producer) carries no legacy
+          // rows. It must NOT blank the rows cache the 7-tab view reads: when
+          // there is no `status.channels[]`, record the unified document only
+          // and leave the rows untouched.
+          const hasStatus = parsed && parsed.status && typeof parsed.status === 'object'
+            && Array.isArray(parsed.status.channels);
+          const unifiedOnly = !hasStatus && parsed && parsed.unified;
+          let saved = { ok: true, snapshot: null };
+          if (!unifiedOnly) {
+            const rawStatus = parsed && parsed.status && typeof parsed.status === 'object' ? parsed.status : parsed;
+            let status = rawStatus;
+            if (status && typeof status === 'object' && parsed.mac && !status.mac) {
+              status = { ...status, mac: parsed.mac };
+            }
+            if (status && typeof status === 'object' && parsed.agentwatch && typeof parsed.agentwatch === 'object' && !status.agentwatch) {
+              status = { ...status, agentwatch: parsed.agentwatch };
+            }
+            saved = recordFleetSnapshotStatus(status, { persistPath });
+            if (!saved.ok) {
+              res.writeHead(400, { 'content-type': 'application/json' });
+              return res.end(JSON.stringify(saved));
+            }
           }
           // M3 (#1555): the full unified fleet-snapshot/v1 document rides
           // alongside the legacy rows. Optional and evidence-only: a push
@@ -2965,15 +2975,16 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
               broadcastFleetEvent('mac_actions_acknowledged', [publicMacAction(acknowledged)]);
             }
           }
-          broadcastFleetEvent('snapshot', saved.snapshot);
+          if (saved.snapshot) broadcastFleetEvent('snapshot', saved.snapshot);
           const pendingActions = getDispatchableMacActionsStatus({ queue: macActionQueue }).map(publicMacAction);
           const pendingActionIds = getPendingMacActionsStatus({ queue: macActionQueue }).map((action) => action.id);
           res.writeHead(200, { 'content-type': 'application/json' });
           return res.end(JSON.stringify({
             ok: true,
-            rows: saved.snapshot.rows.length,
-            receivedAt: saved.snapshot.receivedAt,
-            stale: saved.snapshot.stale,
+            rows: saved.snapshot ? saved.snapshot.rows.length : null,
+            receivedAt: saved.snapshot ? saved.snapshot.receivedAt : null,
+            stale: saved.snapshot ? saved.snapshot.stale : null,
+            unifiedOnly: Boolean(unifiedOnly),
             pendingActions,
             pendingActionIds,
           }));
