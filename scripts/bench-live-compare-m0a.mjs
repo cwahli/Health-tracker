@@ -7,6 +7,7 @@
  *   node --import tsx scripts/bench-live-compare-m0a.mjs
  *   node --import tsx scripts/bench-live-compare-m0a.mjs --resolutions=1024,1280 --topN=5
  *   node --import tsx scripts/bench-live-compare-m0a.mjs --dry        # resize/load only, no API
+ *   node --import tsx scripts/bench-live-compare-m0a.mjs --saveRaw=tmp/raw --out=tmp/table.md
  *
  * Measures, for all 6 golden Compare sets (12 images):
  *  - 1024px vs 1280px long edge
@@ -40,6 +41,7 @@ const TOP_N = Number(arg('topN', 5));
 const WORST = Number(arg('worst', 2));
 const RESOLUTIONS = String(arg('resolutions', '1024,1280')).split(',').map(Number).filter((n) => n > 0);
 const OUT = arg('out', '');
+const RAW_DIR = arg('saveRaw', '');
 const SETS = String(arg('sets', '1,2,3,4,5,6')).split(',').map(Number);
 
 const WIFI_MBPS = 25;        // simulated client upload, Mbps
@@ -217,6 +219,14 @@ async function main() {
         });
         const wall = Date.now() - t0;
         const score = scoreRun(out, expected);
+        if (RAW_DIR) {
+          const rawPath = path.resolve(ROOT, String(RAW_DIR));
+          fs.mkdirSync(rawPath, { recursive: true });
+          fs.writeFileSync(
+            path.join(rawPath, `set${setNum}_${res}.json`),
+            JSON.stringify({ setNum, resolution: res, wallMs: wall, usage: lastUsage, out }, null, 2),
+          );
+        }
         rows.push({
           ...base,
           apiMs: wall,
