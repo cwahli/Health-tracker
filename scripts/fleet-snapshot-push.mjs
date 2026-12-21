@@ -736,6 +736,26 @@ export async function executeMacAction(action, options = {}) {
   return { id, ok: false, message: 'Unknown action', at };
 }
 
+export function readFleetSnapshotFile(filePath) {
+  /**
+   * Read a unified fleet-snapshot/v1 file written by
+   * sage-prototypes `tooling/fleet/fleet-snapshot.py` (M1/#1654, M2/#1665).
+   * Returns the parsed object when it is a fleet-snapshot/v1 document,
+   * otherwise null (never throws: a missing or malformed file simply means
+   * "no unified snapshot this tick").
+   */
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (parsed && typeof parsed === 'object'
+        && parsed.schema === 'fleet-snapshot/v1') {
+      return parsed;
+    }
+  } catch {
+    // Missing/unreadable/invalid: no unified snapshot.
+  }
+  return null;
+}
+
 export async function pushSnapshot({
   sourceUrl = 'http://127.0.0.1:8765/status.json',
   gatewayUrl = 'https://app.health-tracker.co.uk',
@@ -744,6 +764,8 @@ export async function pushSnapshot({
   mac = undefined,
   agentwatch = undefined,
   fallbackOnSourceError = false,
+  fleetSnapshotFile = '',
+  fleetSnapshot = undefined,
 } = {}) {
   let status = null;
   try {
@@ -773,6 +795,17 @@ export async function pushSnapshot({
   const payload = { source: 'fleet-status.py', status };
   if (mac) payload.mac = mac;
   if (agentwatch && typeof agentwatch === 'object') payload.agentwatch = agentwatch;
+
+  // M3 (#1555): forward the full unified fleet-snapshot/v1 document
+  // (statuses, history, heals, needs_you, scorecard, agents, machines) so
+  // the gateway can serve it at /fleet/api/state and broadcast it over SSE.
+  // Evidence-only: a missing or non-v1 file means no `unified` key at all —
+  // never a fabricated snapshot.
+  let unified = fleetSnapshot;
+  if (!unified && fleetSnapshotFile) {
+    unified = readFleetSnapshotFile(fleetSnapshotFile);
+  }
+  if (unified && typeof unified === 'object') payload.unified = unified;
 
   const res = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {
     method: 'POST',
@@ -907,6 +940,11 @@ async function main() {
   let reporterStopPending = false;
   const receiptPath = getArg('action-receipts', process.env.FLEET_ACTION_RECEIPTS_PATH || ACTION_RECEIPTS);
   const actionReceipts = createActionReceiptStore({ filePath: receiptPath });
+  // M3 (#1555): the unified fleet-snapshot/v1 file produced by
+  // sage-prototypes tooling/fleet/fleet-snapshot.py. Forwarded verbatim when
+  // present; absent file = no unified key, never a fabricated snapshot.
+  const fleetSnapshotFile = getArg('fleet-snapshot-file',
+    process.env.FLEET_SNAPSHOT_FILE || path.join(os.homedir(), '.fleet', 'fleet-snapshot.json'));
 
   const beat = async () => {
     try {
@@ -920,6 +958,7 @@ async function main() {
         mac,
         agentwatch,
         fallbackOnSourceError: true,
+        fleetSnapshotFile,
       });
       const key = res.ok ? `ok:${res.rows}` : `${res.stage}:${res.status || ''}:${res.error || ''}`;
       // One line per state change, not one per 5s push.
