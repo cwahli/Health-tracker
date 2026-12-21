@@ -336,6 +336,35 @@
   .agent-row .who .mu { color: var(--muted); font-weight: 400; }
   .agent-row .tm { font-size: 13px; color: var(--muted); margin-left: auto; }
   .agent-row .what { flex: 1 0 100%; font-size: 13px; color: var(--muted); }
+  /* #1555 M9: the project's blocker line — bold, in the status colour. */
+  .proj-blocker { font-size: 14px; font-weight: 700; color: var(--bad); margin-top: 4px; }
+  /* #1555 M9: prototype details — header hints, the tip chevron, the hero. */
+  .card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card h2 .x { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .hero .tip { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .hero .tip > span:first-child { flex: 1; }
+  .hero .tip .go { font-size: 22px; color: var(--warn); line-height: 1; }
+  .hero .tip b { color: var(--warn); }
+  /* #1555 M9: the group chip's coloured dot (prototype). */
+  .chip-btn .gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--bad); margin-right: 5px; vertical-align: middle; }
+  .chip-btn.zero .gdot { background: var(--muted); }
+  button.heal-fixed-note { background: none; border: 0; padding: 6px 0; min-height: 44px;
+    color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+  /* #1555 M9: the unlabelled row — amber dot, tappable ticket rows. */
+  .unl .udot { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--warn); margin-right: 6px; vertical-align: middle; }
+  .unl .unl-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px;
+    width: 100%; background: none; border: 0; border-top: 1px solid var(--line);
+    padding: 6px 0; min-height: 44px; color: inherit; font: inherit;
+    text-align: left; cursor: pointer; }
+  .unl .unl-row:first-of-type { border-top: 0; }
+  /* #1555 M9: the idle & paused group at the bottom of the projects card. */
+  .proj-dormant { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .proj-dormant h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 4px; }
+  .proj-dormant .proj { display: flex; align-items: baseline; gap: 8px; border-top: 0;
+    padding: 4px 0; }
+  .proj-dormant .proj .mu { font-size: 13px; }
 </style>
 </head>
 <body>
@@ -349,7 +378,7 @@
 
   <main class="layout">
     <div class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
-      <h2>Machines</h2>
+      <h2><span>Machines</span><span class="x mu">tap for detail</span></h2>
       <div class="mach-grid" id="machBody"></div>
     </div>
 
@@ -410,6 +439,9 @@
 (function () {
   'use strict';
 
+  // #1555 M9: the ONE refresh interval (seconds). The prototype's header copy
+  // ("14:13 · next check 30s") and the settings slider read this same value.
+  var REFRESH_S = 30;
   var state = { unified: null, cachedAt: null, offline: false };
 
   function esc(s) {
@@ -465,8 +497,10 @@
     else dot.classList.add('live');
     var gen = u.generated_at ? String(u.generated_at) : '';
     var t = gen ? gen.slice(11, 16) : '';
-    var age = num(u.ageSec);
-    fresh.textContent = (t ? t + ' \u00b7 ' : '') + (age === null ? '' : 'age ' + age + 's');
+    // #1555 M9: the prototype's header copy — "14:13 · next check 30s".
+    // The refresh interval is the shared setting (15–300s, default 30).
+    var every = REFRESH_S;
+    fresh.textContent = (t ? t + ' \u00b7 ' : '') + 'next check ' + every + 's';
   }
 
   // ---- hero: Needs you ----------------------------------------------------
@@ -495,7 +529,8 @@
     }
     var items = Array.isArray(u.needs_you) ? u.needs_you : [];
     count.textContent = String(items.length);
-    sub.textContent = items.length ? 'items need the owner' : 'nothing needs you';
+    // #1555 M9: the prototype has no sub-line under the count.
+    sub.textContent = '';
     var byGroup = {};
     items.forEach(function (it) {
       var g = it && it.group ? String(it.group) : 'other';
@@ -505,13 +540,14 @@
       var n = byGroup[pair[0]] || 0;
       return '<button type="button" class="chip-btn' + (n ? '' : ' zero') + '"' +
         ' data-group="' + esc(pair[0]) + '" data-label="' + esc(pair[1]) + '">' +
-        esc(pair[1]) + ' <b>' + n + '</b></button>';
+        '<i class="gdot" aria-hidden="true"></i>' + esc(pair[1]) + ' <b>' + n + '</b></button>';
     }).join('');
     var first = items[0];
     if (first) {
       var label = first.number ? '#' + first.number + ' ' : '';
-      tip.innerHTML = '<b>Start here</b>' + esc(label + (first.title || first.reason || '')) +
-        (first.marker ? ' <span class="chip">' + esc(first.marker) + '</span>' : '');
+      tip.innerHTML = '<span><b>Start here:</b> ' + esc(label + (first.title || first.reason || '')) +
+        (first.marker ? ' <span class="chip">' + esc(first.marker) + '</span>' : '') +
+        '</span><span class="go" aria-hidden="true">\u203a</span>';
       tip.hidden = false;
     } else {
       tip.hidden = true;
@@ -522,7 +558,7 @@
   // ---- pipeline -----------------------------------------------------------
   var STAGE_LABELS = {
     intake: 'Intake', ready: 'Ready', doing: 'Doing', review: 'Review',
-    landing: 'Landing', verify: 'Verify', done: 'Done 24h'
+    landing: 'Landing', verify: 'Verify', done: 'Done'
   };
   function renderPipeline(u) {
     var box = el('pipeStages');
@@ -619,11 +655,15 @@
     var body = el('projBody');
     if (!body) return;
     var list = u && Array.isArray(u.projects) ? u.projects : [];
-    // #1555 M9: unlabelled tickets are limited to OPEN items only — a done
-    // card is not something the owner can act on.
+    // #1555 M9: unlabelled tickets are limited to OPEN items only. A card
+    // that has landed (done / qa-live / closed) is not something the owner
+    // can act on, so it is dropped — only genuinely open unlabelled cards
+    // (e.g. not-work trackers with no project) stay.
+    var CLOSED_UNL = { done: 1, 'qa-live': 1, landed: 1, closed: 1, merged: 1, cancelled: 1 };
     var unlAll = u && Array.isArray(u.unlabelled) ? u.unlabelled : [];
     var unl = unlAll.filter(function (t) {
-      return !t || String(t.status || '').toLowerCase() !== 'done';
+      if (!t) return false;
+      return !CLOSED_UNL[String(t.status || '').toLowerCase()];
     });
     if (!list.length && !unl.length) {
       body.className = 'empty';
@@ -631,7 +671,17 @@
       return;
     }
     body.className = '';
-    var html = list.map(function (p) {
+    // #1555 M9: the prototype's two groups — active projects first, then an
+    // "Idle & paused" group at the bottom. The snapshot already sorts active
+    // before paused; this also pulls the idle ones out of the active list.
+    function isDormant(p) {
+      if (!p) return false;
+      if (p.paused === true) return true;
+      return String(p.status || '').toLowerCase() === 'idle';
+    }
+    var activeList = list.filter(function (p) { return !isDormant(p); });
+    var dormantList = list.filter(isDormant);
+    var html = activeList.map(function (p) {
       var name = p && p.name ? String(p.name) : (p && p.slug ? p.slug : '?');
       var dod = p && p.dod && typeof p.dod === 'object' ? p.dod : null;
       var bar = '';
@@ -657,6 +707,25 @@
       if (p && p.blocked && st0.toLowerCase() !== 'blocked') meta.push(p.blocked + ' blocked');
       if (p && p.needs_you) meta.push(p.needs_you + ' need you');
       if (p && p.paused && st0.toLowerCase() !== 'paused') meta.push('paused');
+      // #1555 M9: a plain-English blocker line, built from the project's own
+      // pipeline items that carry a hold (never invented text). A project with
+      // no held item and no needs-you row shows no blocker line.
+      var blocker = '';
+      var held = [];
+      var stagesAll = (u && u.pipeline && Array.isArray(u.pipeline.stages)) ? u.pipeline.stages : [];
+      stagesAll.forEach(function (st) {
+        var its = (st && Array.isArray(st.items)) ? st.items : [];
+        its.forEach(function (it) {
+          if (it && String(it.project || '') === String(p && p.slug ? p.slug : '') && it.hold) {
+            var plain = holdPlain(it.hold);
+            if (plain && held.indexOf(plain[0]) < 0) held.push(plain[0]);
+          }
+        });
+      });
+      if (held.length) blocker = held.slice(0, 2).join(' \u00b7 ');
+      if (p && p.needs_you) {
+        blocker = (blocker ? blocker + ' \u00b7 ' : '') + p.needs_you + ' need you';
+      }
       // The next step is the first open DoD item (the data has no per-project
       // blocker text; the DoD item is what the project is actually waiting on).
       var next = '';
@@ -671,15 +740,30 @@
       }
       return '<div class="proj" data-slug="' + esc(p && p.slug ? p.slug : '') + '">' +
         '<div class="proj-head"><span class="proj-name">' + esc(name) + '</span>' + due + '</div>' +
+        (blocker ? '<div class="proj-blocker">' + esc(blocker) + '</div>' : '') +
         (meta.length ? '<div class="proj-meta">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
         bar + next + '</div>';
     }).join('');
+    if (dormantList.length) {
+      html += '<div class="proj-dormant"><h3>Idle &amp; paused \u00b7 resume in settings</h3>' +
+        dormantList.map(function (p) {
+          var nm = p && p.name ? String(p.name) : (p && p.slug ? p.slug : '?');
+          return '<div class="proj dormant" data-slug="' + esc(p && p.slug ? p.slug : '') + '">' +
+            '<span class="proj-name">' + esc(nm) + '</span>' +
+            '<span class="mu">' + esc(p && p.paused ? 'paused' : 'idle') + '</span></div>';
+        }).join('') + '</div>';
+    }
     if (unl.length) {
-      html += '<div class="unl"><h3>Unlabelled tickets \u00b7 ' + unl.length + '</h3>' +
+      // #1555 M9: the prototype's unlabelled row — an amber dot, the count, and
+      // "no agent will pick them up". Each ticket is tappable and opens its
+      // own drawer row; the count stays a real list so the parity check holds.
+      html += '<div class="unl"><h3><i class="udot" aria-hidden="true"></i>Unlabelled tickets \u00b7 ' +
+        unl.length + ' <span class="mu">\u00b7 no agent will pick them up</span></h3>' +
         unl.map(function (t) {
-          return '<div class="agent-row"><span class="who">#' + esc(t.number) + '</span>' +
+          return '<button type="button" class="agent-row unl-row" data-unl="' + esc(t.number) + '">' +
+            '<span class="who">#' + esc(t.number) + '</span>' +
             '<span class="what">' + esc(t.title || '') +
-            (t.hold ? ' \u00b7 ' + esc(t.hold) : '') + '</span></div>';
+            (t.hold ? ' \u00b7 ' + esc(t.hold) : '') + '</span></button>';
         }).join('') + '</div>';
     }
     body.innerHTML = html;
@@ -731,7 +815,8 @@
           '</button>';
       }
       if (fixedRows.length) {
-        html += '<div class="heal-fixed-note">' + fixedRows.length + ' fixed in the last 24h \u2014 tap to see them</div>';
+        html += '<button type="button" class="heal-fixed-note" data-fixed="1">' +
+          fixedRows.length + ' fixed in the last 24h \u2014 tap to see them</button>';
       }
     }
     if (log.length) {
@@ -792,6 +877,10 @@
         disk: num(m.disk_pct)
       };
     }
+    function slotsBusy(sl) {
+      var u = num(sl && sl.used), l = num(sl && sl.limit);
+      return u !== null && l !== null && l > 0 && u >= l;
+    }
     function bar(v) {
       var w = v === null ? 0 : Math.max(0, Math.min(100, v));
       var cls = v === null ? '' : (v >= 90 ? ' bad' : (v >= 75 ? ' warn' : ''));
@@ -808,10 +897,13 @@
       });
       var tone = worst === null ? '' : (worst[1] >= 90 ? ' bad' : (worst[1] >= 75 ? ' warn' : ''));
       var slots = m.slots && typeof m.slots === 'object' ? m.slots : null;
-      var slotText = slots && (num(slots.used) !== null || num(slots.limit) !== null)
-        ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots'
-        : 'slots \u2014';
+      // #1555 M9: the prototype's human status line — a healthy host shows no
+      // sub-line; "no slots" when the host has none; otherwise the biggest
+      // metric in plain words.
+      var hasSlots = slots && (num(slots.used) !== null || num(slots.limit) !== null);
+      var slotText = hasSlots ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots' : 'no slots';
       var status = worst ? (worst[0] + ' ' + Math.round(worst[1]) + '%') : 'no reading';
+      var healthy = worst === null || worst[1] < 75;
       var lab = host + ': CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
         ', RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%') +
         ', swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%') +
@@ -822,7 +914,9 @@
       return '<div class="mach" data-host="' + esc(host) + '" title="' + esc(lab) + '">' +
         '<div class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
         bar(v.cpu) + bar(v.ram) + bar(v.swap) + bar(v.disk) + '</div>' +
-        '<div class="s' + tone + '">' + esc(status) + ' \u00b7 <span class="mu">' + esc(slotText) + '</span></div>' +
+        (healthy && hasSlots && !slotsBusy(slots)
+          ? ''
+          : '<div class="s' + tone + '">' + esc(status) + ' \u00b7 <span class="mu">' + esc(slotText) + '</span></div>') +
         '</div>';
     }
     // Two column divs, each with its own header (the prototype's .mcols).
@@ -1041,7 +1135,7 @@
   function settingsView() {
     var u = state.unified || {};
     var projects = Array.isArray(u.projects) ? u.projects : [];
-    var interval = 30;
+    var interval = REFRESH_S;
     var html =
       '<div class="set-block">' +
         '<label class="set-label" for="set-refresh">Shared refresh <b id="set-refresh-val">' + interval + 's</b></label>' +
@@ -1220,6 +1314,15 @@
           drOpen({ title: 'Errors \u00b7 last 24h \u00b7 ' + rows.length, rows: rows, count: rows.length }, t);
           return;
         }
+        var fx = ev.target && ev.target.closest ? ev.target.closest('[data-fixed]') : null;
+        if (fx) {
+          var uf = state.unified || {};
+          var fixed = (Array.isArray(uf.heals) ? uf.heals : []).filter(function (x) {
+            return x && String(x.state) === 'fixed';
+          });
+          drOpen({ title: 'Fixed \u00b7 last 24h \u00b7 ' + fixed.length, rows: fixed, count: fixed.length }, fx);
+          return;
+        }
         var h = ev.target && ev.target.closest ? ev.target.closest('[data-heals]') : null;
         if (h) {
           var uh = state.unified || {};
@@ -1242,6 +1345,20 @@
           return it && Number(it.number) === num;
         });
         drOpen({ title: 'Needs you \u00b7 #' + num, rows: rows, count: rows.length }, target);
+      });
+    }
+    // M9: an unlabelled ticket row opens that ticket in the drawer.
+    var projBody0 = el('projBody');
+    if (projBody0) {
+      projBody0.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest('[data-unl]') : null;
+        if (!t) return;
+        var n = Number(t.getAttribute('data-unl'));
+        var uu = state.unified || {};
+        var rows = (Array.isArray(uu.unlabelled) ? uu.unlabelled : []).filter(function (x) {
+          return x && Number(x.number) === n;
+        });
+        drOpen({ title: 'Unlabelled \u00b7 #' + n, rows: rows, count: rows.length }, t);
       });
     }
     // Machines card opens the machine list.
@@ -1317,7 +1434,7 @@
   connectSse();
   setInterval(function () {
     if (document.visibilityState === 'visible') fetchState();
-  }, 30000);
+  }, REFRESH_S * 1000);
 
   window.__fleetV14 = { renderAll: renderAll, state: state,
     openDrawer: drOpen, closeDrawer: drClose, drawerStack: function () { return drStack.slice(); } };

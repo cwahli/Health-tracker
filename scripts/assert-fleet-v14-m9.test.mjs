@@ -66,8 +66,9 @@ check('the error-log header opens the full log in the drawer',
 check('the auto-healing card collapses the healing rows into one row',
   html.includes('fixing themselves') && html.includes('data-heals'));
 
-check('unlabelled tickets are limited to open items (done is filtered out)',
-  html.includes("String(t.status || '').toLowerCase() !== 'done'"));
+check('unlabelled tickets are limited to open items (landed/closed statuses are dropped)',
+  html.includes('CLOSED_UNL') && /CLOSED_UNL[^}]*done:\s*1/.test(html) &&
+  html.includes("'qa-live': 1"));
 
 check('agent rows name the ticket and the current step',
   html.includes("var tk = a.number ? '#' + a.number : ''") &&
@@ -245,7 +246,10 @@ if (chromium) {
       }));
       check('the project DoD bar renders one segment per item (4) with 1 done',
         proj.segs === 4 && proj.on === 1, JSON.stringify([proj.segs, proj.on]));
-      check('the project blocker line does not repeat the status word',
+      check('a project blocker line is rendered from its held pipeline items',
+  html.includes('class="proj-blocker"') && html.includes('holdPlain(it.hold)'));
+
+check('the project blocker line does not repeat the status word',
         proj.meta === 'blocked', proj.meta);
       check('the project shows its next step (the first open DoD item)',
         proj.next.includes('T2') && proj.next.includes('Allowance matrix'), proj.next);
