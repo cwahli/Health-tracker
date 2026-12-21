@@ -834,6 +834,9 @@
           '<option value="OWNER-APPROVED">OWNER-APPROVED</option>' +
           '<option value="OWNER-DECIDED">OWNER-DECIDED</option>' +
           '<option value="RESTORE-OK">RESTORE-OK</option>' +
+          '<option value="REVIEW-OK">REVIEW-OK</option>' +
+          '<option value="COPILOT-REVIEW">COPILOT-REVIEW</option>' +
+          '<option value="FRONTIER-REVIEW">FRONTIER-REVIEW</option>' +
         '</select>' +
         '<button type="button" class="set-btn" id="set-marker-confirm">Confirm marker</button>' +
         '<div class="set-msg" id="set-marker-msg"></div>' +
@@ -860,8 +863,9 @@
         });
         var watch = body.querySelector('#set-watch-toggle');
         if (watch) watch.addEventListener('click', function () {
-          postSetting({ kind: 'dispatch', paused: false }).then(function (r) {
-            msg('set-watch-msg', r.ok ? 'queued' : 'refused: ' + r.error, r.ok);
+          // "Watch" is the agent-watch collector, NOT the #102 dispatch switch.
+          postSetting({ kind: 'watch', on: true }).then(function (r) {
+            msg('set-watch-msg', r.ok ? 'queued: watching on' : 'refused: ' + r.error, r.ok);
           });
         });
         var pause = body.querySelector('#set-dispatch-pause');

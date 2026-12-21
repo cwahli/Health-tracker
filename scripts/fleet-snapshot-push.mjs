@@ -746,6 +746,24 @@ export async function executeMacAction(action, options = {}) {
       return { id, ok: true, message: `Project ${slug} set to ${tier}`, at };
     }
 
+    if (action.type === 'set_watch') {
+      // "Watch" is the agent-watch launchd job (com.chiwah.agent-watch): the
+      // collector that feeds the fleet page. Toggling it is a launchctl
+      // load/unload of that job — never the #102 dispatch switch.
+      const on = action.on === true;
+      const plist = path.join(home, 'Library', 'LaunchAgents', 'com.chiwah.agent-watch.plist');
+      if (!fs.existsSync(plist)) {
+        return { id, ok: false, message: 'agent-watch LaunchAgent is not installed', at };
+      }
+      runCmd('/bin/launchctl', [on ? 'load' : 'unload', plist], 15000);
+      const listed = runCmd('/bin/launchctl', ['list'], 10000);
+      const running = String(listed).includes('com.chiwah.agent-watch');
+      if (running !== on) {
+        return { id, ok: false, message: `Watch did not ${on ? 'start' : 'stop'} (launchctl state unchanged)`, at };
+      }
+      return { id, ok: true, message: on ? 'Watching on (agent-watch loaded)' : 'Watching off (agent-watch unloaded)', at };
+    }
+
     if (action.type === 'set_dispatch') {
       // The #102 kill switch is the `dispatch:paused` label on the Dispatch
       // status issue. gh is the canonical writer for a label.
@@ -759,6 +777,11 @@ export async function executeMacAction(action, options = {}) {
       }
       const check = runCmd('gh', ['issue', 'view', '102', '--repo', 'cwah123/sage-prototypes',
         '--json', 'labels', '--jq', '[.labels[].name] | join(",")'], 15000);
+      // Fail closed: an empty read means gh failed, NOT "label absent" — a
+      // failed resume must never report success.
+      if (!String(check).trim()) {
+        return { id, ok: false, message: 'Dispatch switch could not be verified (gh returned nothing)', at };
+      }
       const has = String(check).includes('dispatch:paused');
       if (has !== paused) {
         return { id, ok: false, message: `Dispatch switch did not change (labels: ${String(check).trim().slice(0, 120)})`, at };

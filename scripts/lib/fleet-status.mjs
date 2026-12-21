@@ -527,6 +527,18 @@ function storedMacAction(action) {
       requestedAt: action.requestedAt,
     };
   }
+  if (action.type === 'set_watch') {
+    if (action.on !== true && action.on !== false) {
+      throw new Error(`Fleet watch action ${action.id} has an invalid state`);
+    }
+    return {
+      id: action.id,
+      type: action.type,
+      on: action.on,
+      status: action.status,
+      requestedAt: action.requestedAt,
+    };
+  }
   if (action.type === 'owner_marker') {
     if (!Number.isInteger(action.number) || action.number <= 0) {
       throw new Error(`Fleet owner-marker action ${action.id} has an invalid number`);
@@ -669,7 +681,7 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
   const allowedTypes = new Set([
     'toggle_switch', 'kill_pid', 'send_message',
     // M7 (#1555) settings mutations
-    'set_refresh', 'set_project_policy', 'set_dispatch', 'owner_marker',
+    'set_refresh', 'set_project_policy', 'set_dispatch', 'set_watch', 'owner_marker',
   ]);
   if (!allowedTypes.has(type)) {
     return { ok: false, error: 'unsupported action type' };
@@ -767,6 +779,18 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     const item = {
       id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
       type, paused: action.paused,
+      status: 'queued', requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'set_watch') {
+    if (action.on !== true && action.on !== false) {
+      return { ok: false, error: 'on must be true or false' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type, on: action.on,
       status: 'queued', requestedAt: new Date(now).toISOString(),
     };
     queue.replace([...pendingActions, item]);

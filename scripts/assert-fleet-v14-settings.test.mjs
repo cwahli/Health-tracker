@@ -59,6 +59,10 @@ check('the refresh slider is bounded 15-300',
   check('set_dispatch accepts paused=true', okDispatch.ok === true);
   const badDispatch = queueMacAction({ type: 'set_dispatch', paused: 'yes' }, { queue: q });
   check('set_dispatch refuses a non-boolean', badDispatch.ok === false);
+  const okWatch = queueMacAction({ type: 'set_watch', on: true }, { queue: q });
+  check('set_watch accepts on=true', okWatch.ok === true);
+  const badWatch = queueMacAction({ type: 'set_watch', on: 'yes' }, { queue: q });
+  check('set_watch refuses a non-boolean', badWatch.ok === false);
   const okMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'OWNER-APPROVED' }, { queue: q });
   check('owner_marker accepts OWNER-APPROVED on #1555', okMarker.ok === true);
   const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
@@ -210,6 +214,11 @@ if (chromium) {
       }));
       check('the settings button opens the drawer titled Settings',
         opened.hidden === false && opened.title === 'Settings', JSON.stringify(opened));
+      const markerOpts = await page.evaluate(() =>
+        [...document.querySelectorAll('#dr-body #set-marker-kind option')].map((o) => o.value));
+      check('the marker select offers all six allowlisted markers',
+        markerOpts.length === 6 && markerOpts.includes('FRONTIER-REVIEW') && markerOpts.includes('REVIEW-OK'),
+        JSON.stringify(markerOpts));
       check('the settings drawer has refresh, dispatch, project and marker controls',
         opened.hasRefresh && opened.hasDispatch && opened.hasProject && opened.hasMarker,
         JSON.stringify(opened));
@@ -220,6 +229,14 @@ if (chromium) {
       await page.waitForFunction(() => document.getElementById('set-refresh-msg')?.textContent.includes('queued'));
       check('saving the refresh posts kind=refresh with the interval',
         posted.some((p) => p.kind === 'refresh' && p.interval_s === 60), JSON.stringify(posted));
+
+      // the Watch toggle posts kind=watch (never the #102 dispatch switch)
+      await page.click('#set-watch-toggle');
+      await page.waitForFunction(() => document.getElementById('set-watch-msg')?.textContent.includes('queued'));
+      check('the Watch toggle posts kind=watch on=true (not dispatch)',
+        posted.some((p) => p.kind === 'watch' && p.on === true)
+        && !posted.some((p) => p.kind === 'dispatch' && p.paused === false),
+        JSON.stringify(posted));
 
       // dispatch pause posts kind=dispatch paused=true
       await page.click('#set-dispatch-pause');

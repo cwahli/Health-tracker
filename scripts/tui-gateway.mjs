@@ -2878,6 +2878,8 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           action = { type: 'set_project_policy', slug: parsed.slug, tier: parsed.tier };
         } else if (kind === 'dispatch') {
           action = { type: 'set_dispatch', paused: parsed.paused };
+        } else if (kind === 'watch') {
+          action = { type: 'set_watch', on: parsed.on };
         } else if (kind === 'owner_marker') {
           action = { type: 'owner_marker', number: parsed.number, marker: parsed.marker };
         } else {
