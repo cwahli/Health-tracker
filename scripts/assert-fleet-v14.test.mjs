@@ -1,0 +1,306 @@
+// #1555 M4 — the v14 page shell (src/miniapp/fleet-v14.html).
+//
+// Contract:
+//   * served at /fleet/v14 behind the same auth door as /fleet/app
+//   * one responsive code path: #app.phone is one column, #app.wide (>1000px)
+//     is two columns (360px hero + 1fr pipeline), no left sidebar
+//   * no horizontal scroll at 320px
+//   * every displayed value comes from the unified fleet-snapshot/v1 document
+//     (no hard-coded counts in the page)
+//   * screenshots at 390x844 and 1440x900, light and dark
+//
+// Run: node scripts/assert-fleet-v14.test.mjs
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createGateway } from './tui-gateway.mjs';
+
+let passed = 0;
+let failed = 0;
+const check = (name, cond, detail) => {
+  if (cond) {
+    console.log(`  PASS  ${name}`);
+    passed++;
+  } else {
+    console.error(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
+    failed++;
+  }
+};
+
+const PAGE = path.join(process.cwd(), 'src', 'miniapp', 'fleet-v14.html');
+const html = fs.readFileSync(PAGE, 'utf8');
+
+// ---- static: no hard-coded counts ------------------------------------------
+check('the page reads the unified document from /fleet/api/state',
+  html.includes("'/fleet/api/state'") && html.includes('data.unified'));
+check('the page listens for the unified SSE event',
+  html.includes("addEventListener('unified'"));
+check('the page has no hard-coded needs-you count',
+  !/heroCount[^>]*>\s*\d+\s*</.test(html));
+check('the page has no hard-coded stage counts',
+  !/class="n">\s*\d+\s*</.test(html));
+check('the page has no left sidebar element',
+  !/id="sidebar"|class="sidebar"/.test(html));
+check('the page switches on a 1000px breakpoint',
+  html.includes('(min-width: 1000px)') && html.includes("#app.wide .layout"));
+
+// ---- gateway: /fleet/v14 is served behind the auth door ---------------------
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-v14-'));
+const env = {
+  FLEET_TEST_AUTH: '1',
+  FLEET_SNAPSHOT_CACHE_PATH: path.join(tmp, 'snap.json'),
+  FLEET_UNIFIED_CACHE_PATH: path.join(tmp, 'unified.json'),
+};
+const handle = createGateway({ env, log: () => {} });
+
+function fakeRes() {
+  const res = {
+    statusCode: 0, headers: null, body: '',
+    writeHead(code, headers) { res.statusCode = code; res.headers = headers; },
+    write(chunk) { res.body += String(chunk); },
+    end(body) { if (body !== undefined) res.body += String(body); res.finished = true; },
+  };
+  return res;
+}
+function get(pathname) {
+  const res = fakeRes();
+  const req = { method: 'GET', url: pathname, headers: {}, on() {} };
+  handle(req, res);
+  return res;
+}
+
+const served = get('/fleet/v14');
+check('/fleet/v14 answers 200 with the v14 page',
+  served.statusCode === 200 && served.body.includes('id="app"'));
+check('/fleet/v14 serves the v14 shell (hero + pipeline + machines)',
+  served.body.includes('id="heroCard"') && served.body.includes('id="pipeCard"')
+  && served.body.includes('id="machCard"'));
+check('/fleet/v14 is the v14 file, not the legacy 7-tab page',
+  served.body.includes('id="app"') && !served.body.includes('tab-label-fleet'));
+
+// Without test auth the same route must refuse.
+const noAuth = createGateway({ env: { ...env, FLEET_TEST_AUTH: '' }, log: () => {} });
+const refused = fakeRes();
+noAuth({ method: 'GET', url: '/fleet/v14', headers: {}, on() {} }, refused);
+check('/fleet/v14 refuses an unauthenticated request',
+  refused.statusCode === 401);
+
+// ---- browser: layout, values from unified, screenshots ----------------------
+const FIXTURE = {
+  schema: 'fleet-snapshot/v1',
+  generated_at: '2026-12-21T16:00:00Z',
+  ageSec: 12,
+  stale: false,
+  pipeline: {
+    stages: [
+      { id: 'intake', count: 0, items: [] },
+      { id: 'ready', count: 2, items: [
+        { number: 425, title: 'API-built pages', hold: 'NEXT_IN_LINE' },
+        { number: 678, title: 'Prioritize urgent', hold: 'STALE_SESSION' },
+      ] },
+      { id: 'doing', count: 1, items: [{ number: 453, title: 'Shared header' }] },
+      { id: 'review', count: 0, items: [] },
+      { id: 'landing', count: 0, items: [] },
+      { id: 'verify', count: 0, items: [] },
+      { id: 'done', count: 7, items: [] },
+    ],
+    counts: { ready: 2, 'in-progress': 1, done: 7, 'not-work': 40 },
+    moves: { merged_today: 3, done_24h: 5 },
+    excluded: { not_work: 40, types: ['Trackers', 'Status & digests', 'Owner queue', 'Batches', 'Lanes', 'Contracts'] },
+    ready_by_hold: { NEXT_IN_LINE: 1, STALE_SESSION: 1 },
+  },
+  needs_you: [
+    { group: 'frontier_reviews', number: 1641, title: 'G7 require pass', marker: 'FRONTIER-REVIEW' },
+    { group: 'decisions', number: 1594, title: 'G8 capacity', marker: 'OWNER-DECIDED' },
+    { group: 'provide', number: 1383, title: 'restore', marker: 'RESTORE-OK' },
+  ],
+  blocked_causes: [],
+  awaiting_unset: [],
+  agents: [
+    { number: 453, title: 'Shared header', session: 'ses_a', model: 'm1', host: 'vps2', usable: true, working_no_ticket: false },
+    { number: 1389, title: 'Routing', session: 'pi:0.0', model: 'm2', host: 'vps2', usable: false, working_no_ticket: false },
+    { number: 0, title: '', session: 'ses_b', model: 'm3', host: 'mac', usable: null, working_no_ticket: true },
+  ],
+  machines: [
+    { host: 'vps2', cpu: 8, load1: 2.0, mem_total_mb: 8192, mem_available_mb: 4096, swap_used_mb: 0, disk_free_gb: 107, slots: { used: 1, limit: 4 } },
+    { host: 'mac', cpu: 8, load1: 3.78, mem_total_mb: 8192, mem_available_mb: 1246, swap_used_mb: 0, disk_free_gb: 25.2, slots: null },
+  ],
+  scorecard: { measured: false },
+  heals: [],
+  projects: [],
+  allowance: { models: {} },
+  capacity: null,
+};
+
+let chromium;
+try {
+  ({ chromium } = await import('playwright'));
+} catch {
+  console.log('  SKIP  playwright is not installed (browser checks skipped)');
+  chromium = null;
+}
+
+if (chromium) {
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    console.log('  SKIP  chromium is not installed (browser checks skipped)');
+    browser = null;
+  }
+  if (browser) {
+    // A tiny static server: the page + the state document it reads.
+    const http = await import('node:http');
+    const state = { ok: true, unified: FIXTURE, generatedAt: '2026-12-21T16:00:00Z' };
+    const server = http.createServer((req, res) => {
+      const u = new URL(req.url, 'http://127.0.0.1');
+      if (u.pathname === '/fleet/v14' || u.pathname === '/') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(html);
+      }
+      if (u.pathname === '/fleet/api/state') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify(state));
+      }
+      if (u.pathname === '/fleet/api/events') {
+        res.writeHead(204);
+        return res.end();
+      }
+      res.writeHead(204);
+      res.end();
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const shotDir = path.join(process.cwd(), 'specs', 'checkpoints', 'fleet-v14-m4', 'evidence');
+    fs.mkdirSync(shotDir, { recursive: true });
+
+    try {
+      // --- 390x844 phone, light and dark ---
+      for (const scheme of ['light', 'dark']) {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+        const errors = [];
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        page.on('pageerror', (e) => errors.push(String(e)));
+        await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+        await page.goto(`${base}/fleet/v14`);
+        await page.waitForFunction(() => document.getElementById('heroCount')?.textContent === '3');
+
+        const phone = await page.evaluate(() => ({
+          cls: document.getElementById('app').className,
+          cols: getComputedStyle(document.querySelector('.layout')).gridTemplateColumns,
+          scrollW: document.documentElement.scrollWidth,
+          innerW: window.innerWidth,
+        }));
+        check(`390 ${scheme}: #app is phone (one column)`,
+          phone.cls.includes('phone') && !phone.cls.includes('wide'));
+        check(`390 ${scheme}: no horizontal scroll`, phone.scrollW <= phone.innerW,
+          `${phone.scrollW} > ${phone.innerW}`);
+        check(`390 ${scheme}: no console errors`, errors.length === 0, errors.join(' | '));
+        await page.screenshot({ path: path.join(shotDir, `v14-390-${scheme}.png`), fullPage: true });
+        await page.close();
+      }
+
+      // --- 1440x900 desktop, light and dark ---
+      for (const scheme of ['light', 'dark']) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
+        const errors = [];
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        page.on('pageerror', (e) => errors.push(String(e)));
+        await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+        await page.goto(`${base}/fleet/v14`);
+        await page.waitForFunction(() => document.getElementById('heroCount')?.textContent === '3');
+
+        const wide = await page.evaluate(() => {
+          const app = document.getElementById('app');
+          const layout = document.querySelector('.layout');
+          const cols = getComputedStyle(layout).gridTemplateColumns.split(' ').filter(Boolean);
+          return {
+            cls: app.className,
+            cols,
+            scrollW: document.documentElement.scrollWidth,
+            innerW: window.innerWidth,
+          };
+        });
+        check(`1440 ${scheme}: #app is wide`, wide.cls.includes('wide'));
+        check(`1440 ${scheme}: two columns, hero 360px + 1fr`,
+          wide.cols.length === 2 && Math.round(parseFloat(wide.cols[0])) === 360,
+          wide.cols.join(' '));
+        check(`1440 ${scheme}: no horizontal scroll`, wide.scrollW <= wide.innerW);
+        check(`1440 ${scheme}: no console errors`, errors.length === 0, errors.join(' | '));
+        await page.screenshot({ path: path.join(shotDir, `v14-1440-${scheme}.png`), fullPage: true });
+        await page.close();
+      }
+
+      // --- values come from unified, not the page ---
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await page.goto(`${base}/fleet/v14`);
+      await page.waitForFunction(() => document.getElementById('heroCount')?.textContent === '3');
+      const values = await page.evaluate(() => ({
+        hero: document.getElementById('heroCount').textContent,
+        chips: document.getElementById('heroChips').textContent,
+        tip: document.getElementById('heroTip').textContent,
+        stages: [...document.querySelectorAll('#pipeStages .stage')].map((el) => ({
+          id: el.getAttribute('data-stage'),
+          n: el.querySelector('.n').textContent,
+          pills: el.textContent,
+        })),
+        moves: document.getElementById('pipeMoves').textContent,
+        excluded: document.getElementById('pipeExcludedSummary').textContent,
+        machines: [...document.querySelectorAll('#machBody .mach')].map((el) => el.getAttribute('data-host')),
+        agentsTitle: document.getElementById('agentsTitle').textContent,
+        agents: document.getElementById('agentsBody').textContent,
+      }));
+      check('hero count equals needs_you length', values.hero === '3', values.hero);
+      check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
+        /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),
+        values.chips);
+      check('hero tip names the highest-impact item',
+        values.tip.includes('#1641') && values.tip.includes('FRONTIER-REVIEW'), values.tip);
+      check('pipeline renders all 7 stages with the fixture counts',
+        values.stages.length === 7
+        && values.stages.find((s) => s.id === 'ready')?.n === '2'
+        && values.stages.find((s) => s.id === 'doing')?.n === '1'
+        && values.stages.find((s) => s.id === 'done')?.n === '7',
+        JSON.stringify(values.stages.map((s) => [s.id, s.n])));
+      check('stage pills carry the real hold codes',
+        values.stages.find((s) => s.id === 'ready')?.pills.includes('NEXT_IN_LINE')
+        && values.stages.find((s) => s.id === 'ready')?.pills.includes('STALE_SESSION'));
+      check('moves come from pipeline.moves',
+        values.moves.includes('+3 merged today') && values.moves.includes('5 done in 24h'), values.moves);
+      check('excluded drawer shows the not-work count',
+        values.excluded.includes('+40 not work'), values.excluded);
+      check('machines render one card per host',
+        values.machines.join(',') === 'vps2,mac', values.machines.join(','));
+      check('agents title carries the real count', values.agentsTitle === 'Agents · 3', values.agentsTitle);
+      check('agents list shows building and working-no-ticket rows',
+        values.agents.includes('Building') && values.agents.includes('Working, no ticket'),
+        values.agents.slice(0, 200));
+      check('agents legend counts usable and unusable',
+        /Available\s*1/.test(values.agents) && /Out of quota\s*1/.test(values.agents));
+      await page.close();
+
+      // --- 320px: no horizontal scroll ---
+      const narrow = await browser.newPage({ viewport: { width: 320, height: 700 } });
+      await narrow.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await narrow.goto(`${base}/fleet/v14`);
+      await narrow.waitForFunction(() => document.getElementById('heroCount')?.textContent === '3');
+      const at320 = await narrow.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+      }));
+      check('320px: no horizontal scroll', at320.scrollW <= at320.innerW,
+        `${at320.scrollW} > ${at320.innerW}`);
+      await narrow.close();
+    } finally {
+      await browser.close();
+      server.closeAllConnections?.();
+      server.close();
+    }
+  }
+}
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
