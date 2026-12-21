@@ -437,6 +437,12 @@ let fleetSnapshotCache = { at: 0, data: null };
 // it: the two shapes are different contracts and must not be conflated.
 let fleetUnifiedCache = { at: 0, data: null };
 const MAC_ACTION_QUEUE_LIMIT = 20;
+// M7 (#1555): the owner markers the fleet actually reads (#1555 audit table).
+// A marker outside this set is refused rather than posted as free text.
+const OWNER_MARKERS = new Set([
+  'OWNER-APPROVED', 'OWNER-DECIDED', 'RESTORE-OK', 'REVIEW-OK',
+  'COPILOT-REVIEW', 'FRONTIER-REVIEW',
+]);
 
 function storedMacAction(action) {
   if (!action || typeof action !== 'object' || typeof action.id !== 'string' || !action.id) {
@@ -475,6 +481,76 @@ function storedMacAction(action) {
       id: action.id,
       type: action.type,
       pid: action.pid,
+      status: action.status,
+      requestedAt: action.requestedAt,
+    };
+  }
+  // M7 (#1555): settings mutations. Each is a small, validated record the
+  // Mac drain executes against the canonical writer (never a second writer).
+  if (action.type === 'set_refresh') {
+    if (!Number.isInteger(action.interval_s) || action.interval_s < 15 || action.interval_s > 300) {
+      throw new Error(`Fleet refresh action ${action.id} has an invalid interval`);
+    }
+    return {
+      id: action.id,
+      type: action.type,
+      interval_s: action.interval_s,
+      status: action.status,
+      requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'set_project_policy') {
+    if (typeof action.slug !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(action.slug)) {
+      throw new Error(`Fleet project-policy action ${action.id} has an invalid slug`);
+    }
+    if (!['urgent', 'priority', 'normal', 'paused'].includes(action.tier)) {
+      throw new Error(`Fleet project-policy action ${action.id} has an invalid tier`);
+    }
+    return {
+      id: action.id,
+      type: action.type,
+      slug: action.slug,
+      tier: action.tier,
+      status: action.status,
+      requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'set_dispatch') {
+    if (action.paused !== true && action.paused !== false) {
+      throw new Error(`Fleet dispatch action ${action.id} has an invalid state`);
+    }
+    return {
+      id: action.id,
+      type: action.type,
+      paused: action.paused,
+      status: action.status,
+      requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'set_watch') {
+    if (action.on !== true && action.on !== false) {
+      throw new Error(`Fleet watch action ${action.id} has an invalid state`);
+    }
+    return {
+      id: action.id,
+      type: action.type,
+      on: action.on,
+      status: action.status,
+      requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'owner_marker') {
+    if (!Number.isInteger(action.number) || action.number <= 0) {
+      throw new Error(`Fleet owner-marker action ${action.id} has an invalid number`);
+    }
+    if (typeof action.marker !== 'string' || !OWNER_MARKERS.has(action.marker)) {
+      throw new Error(`Fleet owner-marker action ${action.id} has an invalid marker`);
+    }
+    return {
+      id: action.id,
+      type: action.type,
+      number: action.number,
+      marker: action.marker,
       status: action.status,
       requestedAt: action.requestedAt,
     };
@@ -602,7 +678,12 @@ export function normalizeMacTelemetry(mac) {
 export function queueMacAction(action, { now = Date.now(), queue = defaultMacActionQueue } = {}) {
   if (!action || typeof action !== 'object') return { ok: false, error: 'invalid action' };
   const type = String(action.type || '').trim();
-  if (type !== 'toggle_switch' && type !== 'kill_pid' && type !== 'send_message') {
+  const allowedTypes = new Set([
+    'toggle_switch', 'kill_pid', 'send_message',
+    // M7 (#1555) settings mutations
+    'set_refresh', 'set_project_policy', 'set_dispatch', 'set_watch', 'owner_marker',
+  ]);
+  if (!allowedTypes.has(type)) {
     return { ok: false, error: 'unsupported action type' };
   }
   const pendingActions = queue.getPending();
@@ -659,6 +740,71 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       state,
       status: 'queued',
       requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'set_refresh') {
+    const interval = Number(action.interval_s);
+    if (!Number.isInteger(interval) || interval < 15 || interval > 300) {
+      return { ok: false, error: 'interval_s must be an integer 15-300' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type, interval_s: interval,
+      status: 'queued', requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'set_project_policy') {
+    const slug = String(action.slug || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug)) return { ok: false, error: 'invalid project slug' };
+    const tier = String(action.tier || '').trim().toLowerCase();
+    if (!['urgent', 'priority', 'normal', 'paused'].includes(tier)) {
+      return { ok: false, error: 'tier must be urgent, priority, normal or paused' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type, slug, tier,
+      status: 'queued', requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'set_dispatch') {
+    if (action.paused !== true && action.paused !== false) {
+      return { ok: false, error: 'paused must be true or false' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type, paused: action.paused,
+      status: 'queued', requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'set_watch') {
+    if (action.on !== true && action.on !== false) {
+      return { ok: false, error: 'on must be true or false' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type, on: action.on,
+      status: 'queued', requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'owner_marker') {
+    const num = Number(action.number);
+    if (!Number.isInteger(num) || num <= 0) return { ok: false, error: 'number must be a positive integer' };
+    const marker = String(action.marker || '').trim().toUpperCase();
+    if (!OWNER_MARKERS.has(marker)) return { ok: false, error: 'unknown owner marker' };
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type, number: num, marker,
+      status: 'queued', requestedAt: new Date(now).toISOString(),
     };
     queue.replace([...pendingActions, item]);
     return { ok: true, action: item, pending: pendingActions.length + 1 };

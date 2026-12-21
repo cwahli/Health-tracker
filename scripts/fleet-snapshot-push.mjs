@@ -709,6 +709,100 @@ export async function executeMacAction(action, options = {}) {
       return { id, ok: false, message: `Unsupported switch toggle: ${target}`, at };
     }
 
+    // M7 (#1555): settings mutations. Each calls the CANONICAL writer — the
+    // gh-mirror gateway on VPS2 (POST /refresh-policy, /project-policy) or gh
+    // for an owner marker — never a second writer of the same file.
+    if (action.type === 'set_refresh') {
+      const interval = Number(action.interval_s);
+      if (!Number.isInteger(interval) || interval < 15 || interval > 300) {
+        return { id, ok: false, message: `Refused invalid interval ${action.interval_s}`, at };
+      }
+      const out = runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps2',
+        `curl -s -X POST -H 'Content-Type: application/json' --max-time 8 ` +
+        `-d '{"interval_s":${interval},"actor":"fleet-v14-settings"}' http://127.0.0.1:8792/refresh-policy`], 15000);
+      let parsed = null;
+      try { parsed = JSON.parse(out); } catch { /* not json */ }
+      if (!parsed || parsed.ok !== true) {
+        return { id, ok: false, message: `Refresh policy write failed: ${String(out || 'no response').slice(0, 160)}`, at };
+      }
+      return { id, ok: true, message: `Refresh interval set to ${interval}s`, at };
+    }
+
+    if (action.type === 'set_project_policy') {
+      const slug = String(action.slug || '').trim().toLowerCase();
+      const tier = String(action.tier || '').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug) || !['urgent', 'priority', 'normal', 'paused'].includes(tier)) {
+        return { id, ok: false, message: `Refused invalid project policy ${slug}/${tier}`, at };
+      }
+      const payload = JSON.stringify({ slug, tier, actor: 'fleet-v14-settings' });
+      const out = runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps2',
+        `curl -s -X POST -H 'Content-Type: application/json' --max-time 8 ` +
+        `-d '${payload}' http://127.0.0.1:8792/project-policy`], 15000);
+      let parsed = null;
+      try { parsed = JSON.parse(out); } catch { /* not json */ }
+      if (!parsed || parsed.ok !== true) {
+        return { id, ok: false, message: `Project policy write failed: ${String(out || 'no response').slice(0, 160)}`, at };
+      }
+      return { id, ok: true, message: `Project ${slug} set to ${tier}`, at };
+    }
+
+    if (action.type === 'set_watch') {
+      // "Watch" is the agent-watch launchd job (com.chiwah.agent-watch): the
+      // collector that feeds the fleet page. Toggling it is a launchctl
+      // load/unload of that job — never the #102 dispatch switch.
+      const on = action.on === true;
+      const plist = path.join(home, 'Library', 'LaunchAgents', 'com.chiwah.agent-watch.plist');
+      if (!fs.existsSync(plist)) {
+        return { id, ok: false, message: 'agent-watch LaunchAgent is not installed', at };
+      }
+      runCmd('/bin/launchctl', [on ? 'load' : 'unload', plist], 15000);
+      const listed = runCmd('/bin/launchctl', ['list'], 10000);
+      const running = String(listed).includes('com.chiwah.agent-watch');
+      if (running !== on) {
+        return { id, ok: false, message: `Watch did not ${on ? 'start' : 'stop'} (launchctl state unchanged)`, at };
+      }
+      return { id, ok: true, message: on ? 'Watching on (agent-watch loaded)' : 'Watching off (agent-watch unloaded)', at };
+    }
+
+    if (action.type === 'set_dispatch') {
+      // The #102 kill switch is the `dispatch:paused` label on the Dispatch
+      // status issue. gh is the canonical writer for a label.
+      const paused = action.paused === true;
+      const args = paused
+        ? ['issue', 'edit', '102', '--repo', 'cwah123/sage-prototypes', '--add-label', 'dispatch:paused']
+        : ['issue', 'edit', '102', '--repo', 'cwah123/sage-prototypes', '--remove-label', 'dispatch:paused'];
+      const out = runCmd('gh', args, 20000);
+      if (!out && paused) {
+        // gh prints nothing on success for issue edit; verify the label.
+      }
+      const check = runCmd('gh', ['issue', 'view', '102', '--repo', 'cwah123/sage-prototypes',
+        '--json', 'labels', '--jq', '[.labels[].name] | join(",")'], 15000);
+      // Fail closed: an empty read means gh failed, NOT "label absent" — a
+      // failed resume must never report success.
+      if (!String(check).trim()) {
+        return { id, ok: false, message: 'Dispatch switch could not be verified (gh returned nothing)', at };
+      }
+      const has = String(check).includes('dispatch:paused');
+      if (has !== paused) {
+        return { id, ok: false, message: `Dispatch switch did not change (labels: ${String(check).trim().slice(0, 120)})`, at };
+      }
+      return { id, ok: true, message: paused ? 'Dispatch paused on #102' : 'Dispatch resumed on #102', at };
+    }
+
+    if (action.type === 'owner_marker') {
+      const num = Number(action.number);
+      const marker = String(action.marker || '').trim().toUpperCase();
+      if (!Number.isInteger(num) || num <= 0 || !/^[A-Z][A-Z0-9-]{2,40}$/.test(marker)) {
+        return { id, ok: false, message: `Refused invalid owner marker ${marker} on #${num}`, at };
+      }
+      const out = runCmd('gh', ['issue', 'comment', String(num), '--repo', 'cwah123/sage-prototypes',
+        '--body', `${marker} (posted from the fleet v14 settings drawer)`], 20000);
+      if (!String(out).trim()) {
+        return { id, ok: false, message: `Owner marker ${marker} on #${num} did not post`, at };
+      }
+      return { id, ok: true, message: `Posted ${marker} on #${num}`, at };
+    }
+
     if (action.type === 'kill_pid') {
       const pid = Number(action.pid);
       if (!Number.isInteger(pid) || pid <= 100) {

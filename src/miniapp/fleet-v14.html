@@ -224,6 +224,23 @@
   .err-row .e-msg { min-width: 0; overflow-wrap: anywhere; }
   .err-row.warn .e-msg { color: var(--warn); }
   .err-row.error .e-msg { color: var(--bad); }
+  /* M7: the settings drawer controls. */
+  .set-block { border-top: 1px solid var(--line); padding: 10px 0; }
+  .set-block:first-child { border-top: 0; }
+  .set-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .set-range { width: 100%; min-height: 44px; }
+  .set-input { width: 100%; min-height: 44px; font-size: 14px; padding: 6px 8px;
+               border: 1px solid var(--line); border-radius: 8px;
+               background: var(--card); color: var(--ink); margin-bottom: 6px; }
+  .set-btn { min-height: 44px; padding: 6px 12px; border-radius: 8px;
+             border: 1px solid var(--line); background: var(--chip); color: var(--ink);
+             font-size: 14px; cursor: pointer; }
+  .set-btn.set-danger { border-color: var(--bad); color: var(--bad); }
+  .set-proj { display: flex; align-items: center; justify-content: space-between;
+              gap: 8px; padding: 4px 0; font-size: 13px; }
+  .set-msg { font-size: 13px; margin-top: 4px; min-height: 18px; }
+  .set-msg.ok { color: var(--ok); }
+  .set-msg.bad { color: var(--bad); }
 </style>
 </head>
 <body>
@@ -687,11 +704,16 @@
     var countText = (total !== null && total !== rows.length)
       ? total + ' item' + (total === 1 ? '' : 's') + ' · showing ' + rows.length
       : rows.length + ' item' + (rows.length === 1 ? '' : 's');
-    e.body.innerHTML =
-      '<div class="dr-count">' + countText + '</div>' +
-      (rows.length ? rows.map(drItem).join('')
-                   : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
+    if (view.html) {
+      e.body.innerHTML = view.html;
+    } else {
+      e.body.innerHTML =
+        '<div class="dr-count">' + countText + '</div>' +
+        (rows.length ? rows.map(drItem).join('')
+                     : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
+    }
     e.back.hidden = drStack.length <= 1;
+    if (view.wire) view.wire(e.body);
   }
 
   function drOpen(view, trigger) {
@@ -758,10 +780,135 @@
     return { title: 'Machines', rows: rows };
   }
 
+  // ---- M7: the settings drawer --------------------------------------------
+  // Every control POSTs to /fleet/api/settings, which is authenticated (the
+  // same door as /fleet/api/mac-action) and queues one action for the Mac
+  // drain to execute against the canonical writer.
+  function postSetting(payload) {
+    return fetch('/fleet/api/settings' + location.search, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then(function (res) { return res.json(); })
+      .then(function (data) { return data && data.ok === true ? data : { ok: false, error: (data && data.error) || 'refused' }; })
+      .catch(function () { return { ok: false, error: 'network' }; });
+  }
+
+  function settingsView() {
+    var u = state.unified || {};
+    var projects = Array.isArray(u.projects) ? u.projects : [];
+    var interval = 30;
+    var html =
+      '<div class="set-block">' +
+        '<label class="set-label" for="set-refresh">Shared refresh <b id="set-refresh-val">' + interval + 's</b></label>' +
+        '<input id="set-refresh" class="set-range" type="range" min="15" max="300" step="5" value="' + interval + '">' +
+        '<button type="button" class="set-btn" id="set-refresh-save">Save refresh</button>' +
+        '<div class="set-msg" id="set-refresh-msg"></div>' +
+      '</div>' +
+      '<div class="set-block">' +
+        '<label class="set-label">Watch</label>' +
+        '<button type="button" class="set-btn" id="set-watch-toggle">Toggle watching</button>' +
+        '<div class="set-msg" id="set-watch-msg"></div>' +
+      '</div>' +
+      '<div class="set-block">' +
+        '<label class="set-label">Dispatch kill switch (#102)</label>' +
+        '<button type="button" class="set-btn set-danger" id="set-dispatch-pause">Pause dispatch</button> ' +
+        '<button type="button" class="set-btn" id="set-dispatch-resume">Resume dispatch</button>' +
+        '<div class="set-msg" id="set-dispatch-msg"></div>' +
+      '</div>' +
+      '<div class="set-block">' +
+        '<label class="set-label">Project pause / resume</label>' +
+        projects.map(function (p) {
+          var slug = String(p.slug || '');
+          var paused = p.paused === true;
+          return '<div class="set-proj"><span>' + esc(p.name || slug) + '</span>' +
+            '<button type="button" class="set-btn" data-proj="' + esc(slug) + '" data-tier="' +
+            (paused ? 'normal' : 'paused') + '">' + (paused ? 'Resume' : 'Pause') + '</button></div>';
+        }).join('') +
+        '<div class="set-msg" id="set-proj-msg"></div>' +
+      '</div>' +
+      '<div class="set-block">' +
+        '<label class="set-label" for="set-marker-num">Owner marker</label>' +
+        '<input id="set-marker-num" class="set-input" type="number" min="1" placeholder="issue #">' +
+        '<select id="set-marker-kind" class="set-input">' +
+          '<option value="OWNER-APPROVED">OWNER-APPROVED</option>' +
+          '<option value="OWNER-DECIDED">OWNER-DECIDED</option>' +
+          '<option value="RESTORE-OK">RESTORE-OK</option>' +
+          '<option value="REVIEW-OK">REVIEW-OK</option>' +
+          '<option value="COPILOT-REVIEW">COPILOT-REVIEW</option>' +
+          '<option value="FRONTIER-REVIEW">FRONTIER-REVIEW</option>' +
+        '</select>' +
+        '<button type="button" class="set-btn" id="set-marker-confirm">Confirm marker</button>' +
+        '<div class="set-msg" id="set-marker-msg"></div>' +
+      '</div>';
+    return {
+      title: 'Settings',
+      rows: [], count: 0,
+      html: html,
+      wire: function (body) {
+        function msg(id, text, ok) {
+          var m = body.querySelector('#' + id);
+          if (m) { m.textContent = text; m.className = 'set-msg ' + (ok ? 'ok' : 'bad'); }
+        }
+        var range = body.querySelector('#set-refresh');
+        var val = body.querySelector('#set-refresh-val');
+        if (range && val) {
+          range.addEventListener('input', function () { val.textContent = range.value + 's'; });
+        }
+        var save = body.querySelector('#set-refresh-save');
+        if (save) save.addEventListener('click', function () {
+          postSetting({ kind: 'refresh', interval_s: Number(range.value) }).then(function (r) {
+            msg('set-refresh-msg', r.ok ? 'queued: refresh ' + range.value + 's' : 'refused: ' + r.error, r.ok);
+          });
+        });
+        var watch = body.querySelector('#set-watch-toggle');
+        if (watch) watch.addEventListener('click', function () {
+          // "Watch" is the agent-watch collector, NOT the #102 dispatch switch.
+          postSetting({ kind: 'watch', on: true }).then(function (r) {
+            msg('set-watch-msg', r.ok ? 'queued: watching on' : 'refused: ' + r.error, r.ok);
+          });
+        });
+        var pause = body.querySelector('#set-dispatch-pause');
+        if (pause) pause.addEventListener('click', function () {
+          postSetting({ kind: 'dispatch', paused: true }).then(function (r) {
+            msg('set-dispatch-msg', r.ok ? 'queued: dispatch paused' : 'refused: ' + r.error, r.ok);
+          });
+        });
+        var resume = body.querySelector('#set-dispatch-resume');
+        if (resume) resume.addEventListener('click', function () {
+          postSetting({ kind: 'dispatch', paused: false }).then(function (r) {
+            msg('set-dispatch-msg', r.ok ? 'queued: dispatch resumed' : 'refused: ' + r.error, r.ok);
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-proj]'), function (btn) {
+          btn.addEventListener('click', function () {
+            postSetting({ kind: 'project_policy', slug: btn.getAttribute('data-proj'), tier: btn.getAttribute('data-tier') })
+              .then(function (r) {
+                msg('set-proj-msg', r.ok ? 'queued: ' + btn.getAttribute('data-proj') + ' -> ' + btn.getAttribute('data-tier') : 'refused: ' + r.error, r.ok);
+              });
+          });
+        });
+        var confirmBtn = body.querySelector('#set-marker-confirm');
+        if (confirmBtn) confirmBtn.addEventListener('click', function () {
+          var num = Number((body.querySelector('#set-marker-num') || {}).value);
+          var kind = (body.querySelector('#set-marker-kind') || {}).value || 'OWNER-APPROVED';
+          if (!Number.isInteger(num) || num <= 0) { msg('set-marker-msg', 'enter an issue number', false); return; }
+          // Type A confirm step: ask before posting an owner marker.
+          if (!window.confirm('Post ' + kind + ' on #' + num + '?')) return;
+          postSetting({ kind: 'owner_marker', number: num, marker: kind }).then(function (r) {
+            msg('set-marker-msg', r.ok ? 'queued: ' + kind + ' on #' + num : 'refused: ' + r.error, r.ok);
+          });
+        });
+      },
+    };
+  }
+
   function wireDrawer() {
     var e = drEls();
     if (!e.dr) return;
     if (e.close) e.close.addEventListener('click', drClose);
+    var settingsBtn = el('btn-settings');
+    if (settingsBtn) settingsBtn.addEventListener('click', function () { drOpen(settingsView(), settingsBtn); });
     if (e.back) e.back.addEventListener('click', drBack);
     if (e.scrim) e.scrim.addEventListener('click', drClose);
     document.addEventListener('keydown', function (ev) {
