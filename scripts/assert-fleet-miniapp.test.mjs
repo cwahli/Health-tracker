@@ -237,17 +237,25 @@ test('gateway /fleet routes: landing, auth, app, state, and heartbeat', async ()
     const setCookie = authRes.headers.get('set-cookie') || '';
     assert.ok(setCookie.includes(COOKIE_NAME));
 
-    // 3. GET /fleet/app returns the v14 page (M8 cutover: the old 7-tab view
-    //    is retired from the gateway; /fleet/app now serves fleet-v14.html).
+    // 3. GET /fleet/app returns fleet.html (the old 7-tab view is NOT retired
+    //    until the owner posts OWNER-APPROVED fleet-dashboard-v14 live; the
+    //    v14 page is at /fleet/v14).
     const appRes = await fetch(`${base}/fleet/app`);
     assert.equal(appRes.status, 200);
     const appHtml = await appRes.text();
-    assert.ok(appHtml.includes('id="app"'));
-    assert.ok(appHtml.includes('id="heroCard"'));
-    assert.ok(appHtml.includes('id="pipeCard"'));
-    assert.ok(appHtml.includes('id="dr"'));
-    assert.ok(appHtml.includes('id="btn-settings"'));
-    assert.equal(appHtml.includes('id="table-fleet"'), false, 'the old 7-tab view is retired');
+    assert.ok(appHtml.includes('Fleet Status'));
+    assert.ok(appHtml.includes('id="table-fleet"'));
+    assert.ok(appHtml.includes('id="body-fleet"'));
+    assert.ok(appHtml.includes('id="table-tickets"'));
+    assert.ok(appHtml.includes('id="table-bots"'));
+    assert.ok(appHtml.includes('>Brief<'));
+    assert.ok(appHtml.includes('>Status &amp; working on<'));
+    assert.ok(appHtml.includes('>Model<'));
+    assert.ok(appHtml.includes('>Last activity<'));
+    assert.ok(appHtml.includes('>Allowance<'));
+    assert.ok(appHtml.includes('id="fleet-send-dialog"'));
+    assert.ok(appHtml.includes('id="fleet-history-dialog"'));
+    assert.ok(appHtml.includes('position: sticky; left: 0'));
 
     // 4. POST /fleet/api/heartbeat records heartbeat
     const beatRes = await fetch(`${base}/fleet/api/heartbeat`, {
