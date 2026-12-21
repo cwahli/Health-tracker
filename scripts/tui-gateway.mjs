@@ -2549,19 +2549,22 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         res.writeHead(401, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
       }
-      const fleetHtmlPath = path.join(REPO_ROOT, 'src', 'miniapp', 'fleet.html');
+      // #1555 M8 cutover: /fleet/app now serves the v14 page. The old 7-tab
+      // view (fleet.html) is retired from the gateway; the file stays on disk
+      // only until its own tests are removed.
+      const fleetHtmlPath = path.join(REPO_ROOT, 'src', 'miniapp', 'fleet-v14.html');
       try {
         const body = fs.readFileSync(fleetHtmlPath, 'utf8');
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
         return res.end(body);
       } catch (err) {
         res.writeHead(404, { 'content-type': 'application/json' });
-        return res.end(JSON.stringify({ ok: false, error: 'fleet.html not found' }));
+        return res.end(JSON.stringify({ ok: false, error: 'fleet-v14.html not found' }));
       }
     }
 
-    // #1555 M4: the v14 page shell. Served beside the legacy 7-tab view
-    // (`/fleet/app`) until M8 retires it, behind the same auth door.
+    // #1555 M4/M8: the v14 page shell. /fleet/app now serves this same file
+    // (the 7-tab view is retired); /fleet/v14 stays as the explicit alias.
     if (url.pathname === '/fleet/v14') {
       const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
       const verdict = isTestAuth ? { ok: true } : verifyAnyToken(req, url, secret);
