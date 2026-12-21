@@ -43,7 +43,7 @@
     display: flex; align-items: center; gap: 10px;
     padding: 6px 2px 12px;
   }
-  .hdr h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  .hdr h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
   .dot {
     width: 10px; height: 10px; border-radius: 50%;
     background: var(--muted); flex: none;
@@ -52,12 +52,14 @@
   .dot.stale { background: var(--warn); }
   .dot.off { background: var(--bad); }
   .freshness { color: var(--muted); font-size: 13px; margin-left: auto; }
+  /* #1555 M9: the prototype's borderless 44px icon button. */
   .icon-btn {
-    min-width: 44px; min-height: 44px; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    min-width: 44px; min-height: 44px; border-radius: 12px;
+    border: 0; background: none; color: var(--muted);
     font-size: 18px; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center;
   }
+  .icon-btn:hover { background: #ffffff0f; color: var(--ink); }
   /* A class selector beats the UA [hidden] rule, so state it explicitly:
      #dback sets .hidden = true and must actually disappear. */
   .icon-btn[hidden] { display: none; }
@@ -66,11 +68,14 @@
   #app.wide .col-a { grid-column: 1; }
   #app.wide .col-b { grid-column: 2; }
   #app.wide .full { grid-column: 1 / -1; }
+  /* #1555 M9: the prototype's flat blocks — no card border, a 1px top rule,
+     on the one #0b1017 panel. */
   .card {
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow);
+    background: transparent; border: 0; border-top: 1px solid var(--line);
+    border-radius: 0; padding: 12px 0; box-shadow: none;
     min-width: 0;
   }
+  .card:first-child { border-top: 0; padding-top: 8px; }
   .card h2 {
     font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
     color: var(--muted); margin: 0 0 10px; font-weight: 600;
@@ -163,12 +168,16 @@
   .dr-item .m { color: var(--muted); overflow-wrap: anywhere; }
   .dr-count { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
   [data-dr] { cursor: pointer; }
+  /* #1555 M9: the prototype's group chips — transparent inline buttons with a
+     coloured dot, no pill background. */
   button.chip-btn {
-    background: var(--chip); border: 0; border-radius: 999px; padding: 4px 10px;
-    font-size: 13px; color: var(--ink); cursor: pointer;
+    background: none; border: 0; border-radius: 0; padding: 0 2px;
+    font-size: 14px; color: var(--ink); cursor: pointer;
+    display: inline-flex; align-items: center;
     /* WCAG 2.2 AA 2.5.8: 44px minimum tap target. */
     min-height: 44px; min-width: 44px;
   }
+  button.chip-btn:hover { background: #ffffff0f; }
   .stage[data-dr]:focus-visible, .chip-btn:focus-visible, .icon-btn:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
@@ -258,8 +267,9 @@
   /* #1555 M9: the prototype's hero — big red count beside a compact Start. */
   .hero .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .hero .big { display: flex; align-items: baseline; gap: 8px; }
-  .hero .big b { font-size: 44px; line-height: 1; font-weight: 800; color: var(--bad); }
-  .hero .big span { font-size: 15px; color: var(--muted); }
+  .hero .big b { font-size: 40px; line-height: 1; font-weight: 800; color: var(--bad);
+    letter-spacing: -.02em; }
+  .hero .big span { font-size: 16px; font-weight: 700; color: var(--ink); }
   .hero .cta { width: auto; min-width: 96px; margin-top: 0; padding: 0 20px; }
   .hero .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .hero .chips { margin-top: 8px; }
@@ -285,6 +295,15 @@
   .stage .nd.t-in { background: var(--accent); }
   .stage .nd.t-pa { background: var(--muted); }
   .stage .nd.t-al { background: var(--bad); }
+  /* #1555 M9: a zero-count stage is a hollow ring (prototype .nd.zero). */
+  .stage .nd.zero { background: var(--bg); border: 2px solid currentColor; box-sizing: border-box;
+    width: 14px; height: 14px; }
+  .stage .nd.t-wa.zero { border-color: var(--warn); }
+  .stage .nd.t-ok.zero { border-color: var(--ok); }
+  .stage .nd.t-vi.zero { border-color: #c9a8ff; }
+  .stage .nd.t-in.zero { border-color: var(--accent); }
+  .stage .nd.t-pa.zero { border-color: var(--muted); }
+  .stage .nd.t-al.zero { border-color: var(--bad); }
   .stage .name { font-size: 13px; color: var(--muted); white-space: nowrap;
     line-height: 1.2; letter-spacing: -.3px; }
   .stage .hc { display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -312,7 +331,8 @@
   .card.pipe h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .card.pipe h2 .excluded { margin-top: 0; }
   .card.pipe h2 .excluded summary { min-height: 44px; display: inline-flex; align-items: center;
-    color: var(--accent); font-size: 13px; font-weight: 400; }
+    color: var(--accent); font-size: 13px; font-weight: 400; text-transform: none;
+    letter-spacing: 0; }
   /* #1555 M9: the project's next-step line. */
   .proj .next { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .proj .next b { color: var(--ink); }
@@ -341,7 +361,10 @@
   /* #1555 M9: prototype details — header hints, the tip chevron, the hero. */
   .card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .card h2 .x { font-size: 13px; font-weight: 400; color: var(--muted); }
-  .hero .tip { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .hero .tip { display: flex; align-items: center; gap: 10px; cursor: pointer;
+    color: var(--ink); background: #ffb5470f; border-left: 3px solid var(--warn);
+    border-radius: 0 8px 8px 0; padding: 6px 6px 6px 10px; font-size: 14px;
+    min-height: 44px; width: 100%; text-align: left; }
   .hero .tip > span:first-child { flex: 1; }
   .hero .tip .go { font-size: 22px; color: var(--warn); line-height: 1; }
   .hero .tip b { color: var(--warn); }
@@ -365,6 +388,64 @@
   .proj-dormant .proj { display: flex; align-items: baseline; gap: 8px; border-top: 0;
     padding: 4px 0; }
   .proj-dormant .proj .mu { font-size: 13px; }
+  /* #1555 M9: the prototype's agents bar + dot legend + header button. */
+  .agent-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden;
+    gap: 2px; background: none; margin: 2px 0 6px; }
+  .agent-bar span { display: block; height: 100%; border-radius: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 4px; }
+  .legend .lg { display: inline-flex; align-items: center; gap: 6px; font-size: 14px;
+    min-height: 32px; }
+  .legend .ldot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .legend .ldot.ok { background: var(--ok); }
+  .legend .ldot.bad { background: var(--bad); }
+  .hdr-btn { background: none; border: 0; color: var(--accent); font-size: 13px;
+    font-weight: 600; min-height: 44px; min-width: 44px; cursor: pointer; padding: 0 4px; }
+  /* #1555 M9: the prototype's project card — dot + name + inline bar + due. */
+  .proj-head { align-items: center; gap: 8px; }
+  .proj-head .pdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    flex: none; }
+  .pdot.bad { background: var(--bad); }
+  .pdot.ok { background: var(--ok); }
+  .pdot.warn { background: var(--warn); }
+  .pdot.pa { background: var(--muted); }
+  .proj-head .dod { margin-top: 0; flex: 1; max-width: 120px; }
+  .proj-head .dod-bar { height: 6px; gap: 2px; }
+  .proj-head .dod-text { display: none; }
+  .proj-head .due { background: none; color: var(--ink); font-size: 14px; font-weight: 700;
+    padding: 0; display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+    white-space: nowrap; }
+  .proj-head .due .pdot { width: 8px; height: 8px; }
+  #app.wide #projBody { display: grid; grid-template-columns: repeat(2, 1fr);
+    column-gap: 28px; }
+  #app.wide #projBody > .proj:nth-child(2) { border-top: 0; }
+  .proj .proj-meta { font-size: 14px; }
+  /* #1555 M9: the prototype's heal header summary, row dots and chevron. */
+  .heal-sum { background: none; border: 0; font-size: 13px; cursor: pointer;
+    min-height: 44px; padding: 0 2px; color: var(--ink); }
+  .heal-sum .wa { color: var(--warn); }
+  .heal-sum .ok { color: var(--ok); }
+  .heal-sum .al { color: var(--bad); }
+  .heal .hdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 7px; vertical-align: middle; }
+  .heal .hdot.bad { background: var(--bad); }
+  .heal .hdot.warn { background: var(--warn); }
+  .heal .chev { float: right; color: var(--muted); font-size: 18px; line-height: 1; }
+  #app.wide #agentsBody { display: grid; grid-template-columns: repeat(3, 1fr);
+    column-gap: 28px; }
+  #app.wide #agentsBody .agent-row:nth-child(-n+3) { border-top: 0; }
+  #app.wide #healBody { display: grid; grid-template-columns: repeat(2, 1fr);
+    column-gap: 28px; }
+  #app.wide #healBody > .heal:nth-child(2) { border-top: 0; }
+  #app.wide #healBody > .errlog { grid-column: 1 / -1; }
+  /* #1555 M9: the wide stage detail line — plain English, code muted after it. */
+  .stage .codes .code .cd { color: var(--muted); opacity: .75; font-size: 13px; }
+  /* #1555 M9: the prototype's project agent line (tinted row, green dot). */
+  .proj .wk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px;
+    margin-top: 4px; padding: 4px 8px; border-radius: 8px; background: #ffffff08; }
+  .proj .wk .pdot { margin-top: 6px; }
+  .proj .wk span { flex: 1; min-width: 0; }
+  .proj .wk em { font-style: normal; color: var(--muted); white-space: nowrap; }
+  .proj .wk.none { background: none; padding-left: 0; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -373,7 +454,7 @@
     <span id="live-dot" class="dot" aria-hidden="true"></span>
     <h1>Fleet</h1>
     <span id="freshness" class="freshness" aria-live="polite"></span>
-    <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings">&#9881;</button>
+    <button id="btn-settings" class="icon-btn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </header>
 
   <main class="layout">
@@ -390,7 +471,7 @@
         </div>
         <div class="sub" id="heroSub"></div>
         <div class="chips" id="heroChips"></div>
-        <div class="tip" id="heroTip" hidden></div>
+        <button class="tip" id="heroTip" type="button" hidden></button>
       </div>
     </section>
 
@@ -413,13 +494,14 @@
     </section>
 
     <section class="card full" id="healCard">
-      <h2>Auto-healing</h2>
-      <div id="healSummary" class="sub"></div>
+      <h2 class="t"><span>Auto-healing</span>
+        <button type="button" class="heal-sum" id="healSummary"></button></h2>
       <div id="healBody"></div>
     </section>
 
-    <div class="card full" id="agentsCard" data-dr="agents" tabindex="0" role="button">
-      <h2 id="agentsTitle">Agents</h2>
+    <div class="card full" id="agentsCard" data-dr="agents">
+      <h2 class="t"><span id="agentsTitle">Agents</span>
+        <button type="button" class="hdr-btn" id="agentsAll" hidden>All</button></h2>
       <div id="agentsBody"></div>
     </div>
   </main>
@@ -578,8 +660,9 @@
     // #1555 M9: the prototype's horizontal flow — a number above, a coloured
     // dot on the line, the stage name, then small waiting/blocked chips.
     // Hold codes are secondary (muted, small); the primary text is plain.
-    var TONE = { intake: 'pa', ready: 'wa', doing: 'ok', review: 'vi',
-                 landing: 'in', verify: 'pa', done: 'al' };
+    // #1555 M9: the prototype's dot colours — intake amber, landing amber.
+    var TONE = { intake: 'wa', ready: 'wa', doing: 'ok', review: 'vi',
+                 landing: 'wa', verify: 'pa', done: 'al' };
     if (!stages.length) {
       box.innerHTML = '<div class="empty">No stages reported</div>';
     } else {
@@ -590,14 +673,20 @@
         items.forEach(function (it) {
           if (it && it.hold) holds[String(it.hold)] = (holds[String(it.hold)] || 0) + 1;
         });
+        // #1555 M9: a hold is "blocked" only when its code is in the named
+        // STOP_HOLDS table below; every other hold waits. An unknown code is
+        // never silently counted as blocked, and never silently dropped.
         var wait = 0, stop = 0;
         Object.keys(holds).forEach(function (h) {
-          if (/STALE|BLOCK|NO_USABLE|OVERLAP/i.test(h)) stop += holds[h]; else wait += holds[h];
+          var code = String(h).split(' ')[0].toUpperCase();
+          if (STOP_HOLDS[code]) stop += holds[h]; else wait += holds[h];
         });
-        // One code per line: a wrapped "ASSIGN_UNCLAIMED 1" was breaking
-        // mid-word at 1440.
+        // #1555 M9: the wide detail line is plain English first, the raw code
+        // second (muted). One per line so a code never breaks mid-word.
         var codes = Object.keys(holds).map(function (h) {
-          return '<span class="code">' + esc(h) + ' ' + holds[h] + '</span>';
+          var plain = holdPlain(h);
+          return '<span class="code">' + esc(plain ? plain[0] : h) + ' ' + holds[h] +
+            ' <span class="cd">' + esc(h) + '</span></span>';
         }).join('');
         var n = num(st.count) === null ? '\u2014' : st.count;
         var tone = TONE[id] || 'pa';
@@ -612,7 +701,7 @@
         return '<div class="stage" data-stage="' + esc(id) + '" data-dr="' + esc(id) +
           '" role="button" tabindex="0">' +
           '<span class="n">' + esc(String(n)) + '</span>' +
-          '<span class="nd t-' + tone + '"></span>' +
+          '<span class="nd t-' + tone + (num(st.count) === 0 ? ' zero' : '') + '"></span>' +
           '<span class="name">' + esc(STAGE_LABELS[id] || id) + '</span>' +
           chips +
           (codes ? '<span class="codes">' + codes + '</span>' : '') +
@@ -679,6 +768,14 @@
       if (p.paused === true) return true;
       return String(p.status || '').toLowerCase() === 'idle';
     }
+    // #1555 M9: the prototype's project status tone (dot + colour).
+    function st0Tone(p) {
+      var st = String((p && p.status) || '').toLowerCase();
+      if (st === 'blocked') return 'bad';
+      if (st === 'working') return 'ok';
+      if (st === 'pending') return 'warn';
+      return 'pa';
+    }
     var activeList = list.filter(function (p) { return !isDormant(p); });
     var dormantList = list.filter(isDormant);
     var html = activeList.map(function (p) {
@@ -690,12 +787,18 @@
         for (var i = 0; i < dod.total; i++) {
           segs.push('<span class="dod-seg' + (i < (dod.done || 0) ? ' on' : '') + '"></span>');
         }
+        // #1555 M9: the prototype's small inline bar (<=120px, 6px high) on the
+        // name line, with the DoD text kept for the count check.
         bar = '<div class="dod"><div class="dod-bar" role="img" aria-label="DoD ' +
           (dod.done || 0) + ' of ' + dod.total + '">' + segs.join('') + '</div>' +
           '<div class="dod-text">DoD ' + (dod.done || 0) + '/' + dod.total + '</div></div>';
       }
+      // #1555 M9: the prototype's due — a status dot plus the date, inline on
+      // the name line (no amber pill).
+      var stTone = st0Tone(p);
       var due = p && p.earliest_due
-        ? '<span class="due">due ' + esc(String(p.earliest_due).slice(0, 10)) + '</span>'
+        ? '<span class="due"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
+          'Due ' + esc(String(p.earliest_due).slice(0, 10)) + '</span>'
         : '';
       // #1555 M9: the prototype's project row — name + DoD bar + due/status,
       // then a plain-English blocker line and the next step.
@@ -738,11 +841,41 @@
             '</div>';
         }
       }
-      return '<div class="proj" data-slug="' + esc(p && p.slug ? p.slug : '') + '">' +
-        '<div class="proj-head"><span class="proj-name">' + esc(name) + '</span>' + due + '</div>' +
+      // #1555 M9: the prototype's project agent line — the agent working a
+      // ticket in this project (model · host building #N), or "No agent
+      // working". Matched through the pipeline item's project, never guessed.
+      var agentLine = '';
+      var agentsAll = (u && Array.isArray(u.agents)) ? u.agents : [];
+      var projSlug = String(p && p.slug ? p.slug : '');
+      var projNumbers = {};
+      stagesAll.forEach(function (st) {
+        var its = (st && Array.isArray(st.items)) ? st.items : [];
+        its.forEach(function (it) {
+          if (it && String(it.project || '') === projSlug && it.number) projNumbers[String(it.number)] = 1;
+        });
+      });
+      var mine = agentsAll.filter(function (a) {
+        return a && a.number && projNumbers[String(a.number)];
+      })[0];
+      if (mine) {
+        var who = [mine.model || mine.session || '', mine.host || ''].filter(function (x) { return x; }).join(' \u00b7 ');
+        agentLine = '<div class="wk"><i class="pdot ok" aria-hidden="true"></i><span><b>' +
+          esc(who) + '</b> building #' + esc(mine.number) + ' \u00b7 ' +
+          esc(mine.title || mine.state || '') + '</span>' +
+          (num(mine.since) !== null ? '<em>' + esc(ago(mine.since)) + '</em>' : '') + '</div>';
+      } else if (dod && Array.isArray(dod.items)) {
+        var openItem2 = dod.items.filter(function (it) { return it && it.done !== true; })[0];
+        if (openItem2) {
+          agentLine = '<div class="wk none"><i class="pdot pa" aria-hidden="true"></i>' +
+            '<span>No agent working \u00b7 waiting on ' + esc(openItem2.id || '') + '</span></div>';
+        }
+      }
+      return '<div class="proj" data-slug="' + esc(projSlug) + '">' +
+        '<div class="proj-head"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
+        '<span class="proj-name">' + esc(name) + '</span>' + bar + due + '</div>' +
         (blocker ? '<div class="proj-blocker">' + esc(blocker) + '</div>' : '') +
         (meta.length ? '<div class="proj-meta">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
-        bar + next + '</div>';
+        agentLine + next + '</div>';
     }).join('');
     if (dormantList.length) {
       html += '<div class="proj-dormant"><h3>Idle &amp; paused \u00b7 resume in settings</h3>' +
@@ -783,7 +916,10 @@
       else if (st === 'fixed') fixed++;
       else if (st === 'cant') cant++;
     });
-    summary.textContent = healing + ' healing \u00b7 ' + fixed + ' fixed \u00b7 ' + cant + ' need you';
+    // #1555 M9: the prototype's colour-coded summary in the card header.
+    summary.innerHTML = '<span class="wa">' + healing + ' healing</span> \u00b7 ' +
+      '<span class="ok">' + fixed + ' fixed</span> \u00b7 ' +
+      '<span class="al">' + cant + ' need you</span>';
     var html = '';
     if (!list.length) {
       html = '<div class="empty">No heals reported yet</div>';
@@ -804,13 +940,16 @@
           links = ' <button type="button" class="heal-link" data-needs-you="' +
             esc(h.needs_you[0].number) + '">needs you: #' + esc(h.needs_you[0].number) + '</button>';
         }
-        return '<div class="heal cant"><div class="h-t">' + esc(title) + links + '</div>' +
+        return '<div class="heal cant"><div class="h-t"><i class="hdot bad" aria-hidden="true"></i>' +
+          esc(title) + links + '</div>' +
           (why ? '<div class="h-m">' + esc(why) + '</div>' : '') +
           (you ? '<div class="h-y"><b>You:</b> ' + esc(you) + '</div>' : '') + '</div>';
       }).join('');
       if (healRows.length) {
         html += '<button type="button" class="heal heal heal-all" data-heals="1">' +
-          '<div class="h-t">' + healRows.length + ' fixing themselves</div>' +
+          '<div class="h-t"><i class="hdot warn" aria-hidden="true"></i>' +
+          healRows.length + ' fixing themselves' +
+          '<span class="chev" aria-hidden="true">\u203a</span></div>' +
           '<div class="h-m">' + esc(healRows.map(function (h) { return h.title || h.id || ''; }).join(' \u00b7 ')) + '</div>' +
           '</button>';
       }
@@ -889,7 +1028,10 @@
     var head = '<div class="mh" aria-hidden="true"><span></span><span>CPU</span>' +
       '<span>RAM</span><span>Swap</span><span>Disk</span></div>';
     function rowFor(m) {
-      var host = m && m.host ? String(m.host) : '?';
+      // #1555 M9: the prototype's host labels — "Mac", "VPS4" (not raw ids).
+      var hostRaw = m && m.host ? String(m.host) : '?';
+      var host = /^vps\d+$/i.test(hostRaw) ? hostRaw.toUpperCase()
+        : (hostRaw.toLowerCase() === 'mac' ? 'Mac' : hostRaw);
       var v = pct(m);
       var worst = null;
       [['CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
@@ -911,7 +1053,7 @@
       // Rows are plain divs: the card itself is the button that opens the
       // machines drawer (a button inside role=button is a nested-interactive
       // violation, and the card-level aria-label already names every host).
-      return '<div class="mach" data-host="' + esc(host) + '" title="' + esc(lab) + '">' +
+      return '<div class="mach" data-host="' + esc(hostRaw) + '" title="' + esc(lab) + '">' +
         '<div class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
         bar(v.cpu) + bar(v.ram) + bar(v.swap) + bar(v.disk) + '</div>' +
         (healthy && hasSlots && !slotsBusy(slots)
@@ -934,6 +1076,12 @@
     if (!box) return;
     var list = u && Array.isArray(u.agents) ? u.agents : [];
     if (title) title.textContent = 'Agents \u00b7 ' + list.length;
+    var allBtn = el('agentsAll');
+    if (allBtn) {
+      // #1555 M9: the prototype's "All N" button on the right of the title.
+      allBtn.textContent = 'All ' + list.length;
+      allBtn.hidden = !list.length;
+    }
     if (!list.length) {
       box.innerHTML = '<div class="empty">No agents reported yet</div>';
       return;
@@ -943,10 +1091,12 @@
     var available = list.filter(function (a) { return a && a.usable === true; });
     var outOfQuota = list.filter(function (a) { return a && a.usable === false; });
     var total = list.length || 1;
+    // #1555 M9: the prototype's 8px bar with gaps and five colours; working
+    // is green (the prototype's "build" tone), not blue.
     var bar = '<div class="agent-bar" role="img" aria-label="agent mix">' +
-      '<span style="width:' + (working.length / total * 100) + '%;background:var(--accent)"></span>' +
+      '<span style="width:' + (working.length / total * 100) + '%;background:var(--ok)"></span>' +
       '<span style="width:' + (noTicket.length / total * 100) + '%;background:var(--warn)"></span>' +
-      '<span style="width:' + (available.length / total * 100) + '%;background:var(--ok)"></span>' +
+      '<span style="width:' + (available.length / total * 100) + '%;background:var(--accent)"></span>' +
       '<span style="width:' + (outOfQuota.length / total * 100) + '%;background:var(--bad)"></span>' +
       '</div>';
     // #1555 M9: the prototype's two-line agent row — who + host + age on the
@@ -965,10 +1115,11 @@
     }
     var rows = working.map(function (a) { return row(a, 'Building'); })
       .concat(noTicket.map(function (a) { return row(a, 'Working, no ticket'); }));
+    // #1555 M9: the prototype's legend — coloured dots, not pills.
     box.innerHTML = bar + rows.join('') +
       '<div class="legend">' +
-      '<span class="chip">Available <b>' + available.length + '</b></span>' +
-      '<span class="chip">Out of quota <b>' + outOfQuota.length + '</b></span>' +
+      '<span class="lg"><i class="ldot ok"></i>Available <b>' + available.length + '</b></span>' +
+      '<span class="lg"><i class="ldot bad"></i>Out of quota <b>' + outOfQuota.length + '</b></span>' +
       '</div>';
   }
 
@@ -1005,6 +1156,13 @@
       'It retries when a worktree frees.'],
     HOST_HEADROOM: ['The host is at its headroom limit',
       'It retries when the host frees capacity.']
+  };
+  // #1555 M9: the hold codes that BLOCK a card (a stop, not a wait). Named
+  // explicitly instead of a regex on the code name: an unknown code waits.
+  var STOP_HOLDS = {
+    STALE_SESSION: 1, OVERLAP: 1, NO_USABLE_MODEL: 1, HOST_HEADROOM: 1,
+    WORKTREE_BUDGET: 1, DISK_PRESSURE: 1, RATE_LIMIT: 1, ALL_MODELS_EXHAUSTED: 1,
+    NO_CAPABLE_SEAT: 1, LANE_SERIAL: 1, CIRCUIT_OPEN: 1, ASSIGN_UNCLAIMED: 1
   };
   function holdPlain(code) {
     var key = String(code || '').split(' ')[0].trim().toUpperCase();
@@ -1295,9 +1453,12 @@
       });
     }
     // Agents card opens the full agent list.
+    // #1555 M9: the "All N" button (and the card body) opens the agents drawer.
     var agents = el('agentsCard');
     if (agents) {
       agents.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('#agentsAll') : null;
+        if (btn) { drOpen(agentsView(), btn); return; }
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="agents"]') : null;
         if (target) drOpen(agentsView(), target);
       });
