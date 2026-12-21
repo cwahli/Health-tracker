@@ -46,6 +46,28 @@
       "call_sites_must_contain": [
         "scoutOnlyCompareSystemInstruction"
       ]
+    },
+    {
+      "id": "food_compare_live",
+      "label": "Live Compare (camera + voice)",
+      "instruction_file": "src/server/food/liveCompareInstructions.ts",
+      "schema_file": "src/server/food/liveCompareSchema.ts",
+      "schema_export": "foodCompareLiveResponseSchema",
+      "must_in_instruction": [
+        "EVALUATION ONLY"
+      ],
+      "must_not_in_instruction": [],
+      "must_in_schema_file": [
+        "foodCompareLiveResponseSchema",
+        "box_2d"
+      ],
+      "call_sites": [
+        "src/server/food/liveCompareScan.ts"
+      ],
+      "call_sites_must_contain": [
+        "foodCompareLiveSystemInstruction",
+        "buildNutritionTargetStatus"
+      ]
     }
   ],
   "features": [
@@ -62,6 +84,9 @@
           "buildNutritionTargetStatus",
           "systemInstruction: resolvedScoutSystemInstruction",
           "scoutOnlyCompareSystemInstruction"
+        ],
+        "src/server/food/liveCompareScan.ts": [
+          "buildNutritionTargetStatus"
         ]
       }
     },
