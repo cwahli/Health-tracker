@@ -196,6 +196,88 @@ check('a legacy-only push still succeeds (no regression)', postRes2.statusCode =
 check('a legacy-only push leaves the unified cache intact',
   JSON.parse(fs.readFileSync(unifiedPersist, 'utf8')).data?.schema === 'fleet-snapshot/v1');
 
+// ---- #1555: a unified-only push (VPS2 producer) must not blank the rows ----
+{
+  const tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-unified-only-'));
+  const cachePath3 = path.join(tmp3, 'gw-snapshot.json');
+  const unifiedPersist3 = path.join(tmp3, 'gw-unified.json');
+  const env3 = {
+    FLEET_TEST_AUTH: '1',
+    FLEET_SNAPSHOT_CACHE_PATH: cachePath3,
+    FLEET_UNIFIED_CACHE_PATH: unifiedPersist3,
+  };
+  const handle3 = createGateway({ env: env3, log: () => {} });
+  // Seed the rows cache with a legacy push first.
+  const seedRes = fakeRes();
+  const seedReq = {
+    method: 'POST', url: '/fleet/api/snapshot',
+    headers: { 'content-type': 'application/json' },
+    on(event, cb) {
+      if (event === 'data') cb(JSON.stringify({
+        source: 'fleet-status.py',
+        status: { project: 'x', channels: [{ name: 'Mac', resources: [{ name: 'opencode', state: 'idle' }] }] },
+      }));
+      if (event === 'end') cb();
+    },
+  };
+  await new Promise((resolve) => {
+    const origEnd = seedRes.end;
+    seedRes.end = (body) => { origEnd.call(seedRes, body); resolve(); };
+    handle3(seedReq, seedRes);
+  });
+  const rowsBefore = JSON.parse(fs.readFileSync(cachePath3, 'utf8')).data.rows.length;
+  check('seed: the rows cache holds the legacy rows', rowsBefore === 1, String(rowsBefore));
+
+  // Now a unified-only push (no status.channels[]).
+  const uRes = fakeRes();
+  const uReq = {
+    method: 'POST', url: '/fleet/api/snapshot',
+    headers: { 'content-type': 'application/json' },
+    on(event, cb) {
+      if (event === 'data') cb(JSON.stringify({ source: 'fleet-snapshot.py', unified: UNIFIED }));
+      if (event === 'end') cb();
+    },
+  };
+  await new Promise((resolve) => {
+    const origEnd = uRes.end;
+    uRes.end = (body) => { origEnd.call(uRes, body); resolve(); };
+    handle3(uReq, uRes);
+  });
+  check('a unified-only push answers 200', uRes.statusCode === 200, uRes.body.slice(0, 120));
+  check('a unified-only push is flagged unifiedOnly',
+    JSON.parse(uRes.body).unifiedOnly === true);
+  check('a unified-only push does NOT blank the rows cache',
+    JSON.parse(fs.readFileSync(cachePath3, 'utf8')).data.rows.length === rowsBefore,
+    'rows were blanked');
+  check('a unified-only push records the unified document',
+    JSON.parse(fs.readFileSync(unifiedPersist3, 'utf8')).data?.schema === 'fleet-snapshot/v1');
+  fs.rmSync(tmp3, { recursive: true, force: true });
+}
+
+// ---- #1555: pushSnapshot sends unified-only when there is no status.json ----
+{
+  let body = null;
+  const stub = async (url, init = {}) => {
+    if (String(url).includes('/fleet/api/snapshot')) {
+      body = JSON.parse(String(init.body || '{}'));
+      return { ok: true, text: async () => JSON.stringify({ ok: true, rows: null, unifiedOnly: true }) };
+    }
+    return { ok: false, status: 404 };  // no status.json on this host
+  };
+  const out = await pushSnapshot({
+    sourceUrl: 'http://127.0.0.1:1/status.json',
+    gatewayUrl: 'http://gateway.test',
+    fetchImpl: stub,
+    fallbackOnSourceError: true,
+    fleetSnapshotFile: pushFile,
+  });
+  check('pushSnapshot with no status.json sends unified-only', out.ok === true && out.unifiedOnly === true);
+  check('the unified-only body carries no empty channels[]', body && !('status' in body),
+    JSON.stringify(body).slice(0, 120));
+  check('the unified-only body carries the unified document',
+    body?.unified?.schema === 'fleet-snapshot/v1');
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 fs.rmSync(tmp2, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
