@@ -1,0 +1,191 @@
+{
+  "setNum": 6,
+  "resolution": 1024,
+  "wallMs": 12466,
+  "usage": {
+    "promptTokenCount": 1903,
+    "candidatesTokenCount": 1263,
+    "totalTokenCount": 3166,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1102
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "Happy Tos / Happy Tos Tortilla Chips",
+        "box_2d": [
+          116,
+          28,
+          390,
+          301
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Happy Tos / Happy Tos Tortilla Chips Green",
+        "box_2d": [
+          133,
+          237,
+          369,
+          442
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i3",
+        "label": "Oishi / Oishi Popcorn",
+        "box_2d": [
+          183,
+          404,
+          355,
+          537
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i4",
+        "label": "Chitato Lite / Chitato Lite Potato Chips",
+        "box_2d": [
+          117,
+          520,
+          339,
+          747
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i5",
+        "label": "Lays / Lays Potato Chips",
+        "box_2d": [
+          148,
+          706,
+          323,
+          894
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i6",
+        "label": "Qtela / Qtela Cassava Chips",
+        "box_2d": [
+          363,
+          574,
+          508,
+          747
+        ],
+        "sourceImageIndex": 0
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i3",
+        "rank": 1,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 130,
+          "saturatedFat": 2.5,
+          "sodium": 140,
+          "protein": 2,
+          "carbohydrates": 20,
+          "totalFibre": 2,
+          "potassium": 100,
+          "solubleFibre": 0.5,
+          "addedSugar": 3,
+          "transFat": 0
+        },
+        "short_reason": "Relatively lower in saturated fat compared to heavy frying oils."
+      },
+      {
+        "id": "i5",
+        "rank": 2,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 160,
+          "saturatedFat": 4,
+          "sodium": 170,
+          "protein": 2,
+          "carbohydrates": 15,
+          "totalFibre": 1,
+          "potassium": 250,
+          "solubleFibre": 0,
+          "addedSugar": 1,
+          "transFat": 0
+        },
+        "short_reason": "Exceeds saturated fat targets due to frying oils."
+      },
+      {
+        "id": "i1",
+        "rank": 3,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 150,
+          "saturatedFat": 4.5,
+          "sodium": 200,
+          "protein": 2,
+          "carbohydrates": 16,
+          "totalFibre": 1,
+          "potassium": 120,
+          "solubleFibre": 0,
+          "addedSugar": 0,
+          "transFat": 0
+        },
+        "short_reason": "High in saturated fat and sodium, conflicting with your limits."
+      },
+      {
+        "id": "i4",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 170,
+          "saturatedFat": 5,
+          "sodium": 220,
+          "protein": 2,
+          "carbohydrates": 18,
+          "totalFibre": 1,
+          "potassium": 300,
+          "solubleFibre": 0,
+          "addedSugar": 1,
+          "transFat": 0
+        },
+        "short_reason": "Elevated sodium and saturated fat push past your daily surplus budgets."
+      },
+      {
+        "id": "i6",
+        "rank": 5,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 180,
+          "saturatedFat": 6,
+          "sodium": 250,
+          "protein": 1,
+          "carbohydrates": 20,
+          "totalFibre": 1,
+          "potassium": 150,
+          "solubleFibre": 0,
+          "addedSugar": 2,
+          "transFat": 0
+        },
+        "short_reason": "High saturated fat and calorie content work strongly against targets."
+      }
+    ],
+    "summary": "The shelves are stocked with processed snacks high in saturated fat, sodium, and calories, which conflict with your active targets.",
+    "recommendedId": "i3",
+    "meta": {
+      "latencyMs": 12466,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

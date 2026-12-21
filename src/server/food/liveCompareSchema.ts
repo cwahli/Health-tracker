@@ -1,0 +1,101 @@
+import { Type } from '@google/genai';
+
+/**
+ * Contract #934 / M0a #935 — capped item-level schema for `food_compare_live`.
+ *
+ * Deliberately lean: every visible item keeps `id + label + box_2d`, while the
+ * expensive clinical detail (rank / level / 10-nutrient vector / reason) is
+ * capped to the top-N plus worst callouts so a live phone session stays fast.
+ */
+export const foodCompareLiveResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    summary: {
+      type: Type.STRING,
+      description: 'One or two sentences on the visible choice landscape versus the patient targets.',
+    },
+    recommendedId: {
+      type: Type.STRING,
+      description: 'id of the single best candidate in items[] (must reference an emitted item).',
+    },
+    items: {
+      type: Type.ARRAY,
+      description:
+        'EVERY visible dish/product, one entry per distinct physical item across all images. Capped fields only: id + label + box_2d + sourceImageIndex.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: {
+            type: Type.STRING,
+            description: 'Stable short id: i1, i2, i3 … Referenced by ranked[].id and recommendedId.',
+          },
+          label: {
+            type: Type.STRING,
+            description: "Item name as 'Local Name / English Translation' (identity stays as seen on the label/menu).",
+          },
+          box_2d: {
+            type: Type.ARRAY,
+            items: { type: Type.INTEGER },
+            description:
+              'Tight box around this item as [ymin, xmin, ymax, xmax], normalized 0-1000 (y vertical, x horizontal). Hug the item, not the shelf or the whole photo.',
+          },
+          sourceImageIndex: {
+            type: Type.INTEGER,
+            description: '0-based index of the photo containing this item (default 0).',
+          },
+        },
+        required: ['id', 'label', 'box_2d', 'sourceImageIndex'],
+      },
+    },
+    ranked: {
+      type: Type.ARRAY,
+      description:
+        'FULL detail ONLY for the top-N candidates plus the worst/avoid callouts (as instructed in the prompt). Never repeat detail for uncapped items.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: {
+            type: Type.STRING,
+            description: 'Must match an id emitted in items[].',
+          },
+          rank: {
+            type: Type.INTEGER,
+            description: '1 = most suitable for this patient, ascending to least suitable.',
+          },
+          level: {
+            type: Type.STRING,
+            enum: ['good', 'neutral', 'warning', 'alert'],
+            description: "Traffic-light level: 'good' (best), 'neutral', 'warning', 'alert' (avoid).",
+          },
+          approxNutrients: {
+            type: Type.OBJECT,
+            description:
+              'Approximate per-serving nutrients from clinical/agent memory. Track strictly the 10 patient allowance keys. Do NOT emit meal-logging trace minerals (no selenium, iodine, phosphorus, zinc, vitamin B12).',
+            properties: {
+              calories: { type: Type.NUMBER },
+              saturatedFat: { type: Type.NUMBER },
+              sodium: { type: Type.NUMBER },
+              protein: { type: Type.NUMBER },
+              carbohydrates: { type: Type.NUMBER },
+              totalFibre: { type: Type.NUMBER },
+              potassium: { type: Type.NUMBER },
+              solubleFibre: { type: Type.NUMBER },
+              addedSugar: { type: Type.NUMBER },
+              transFat: { type: Type.NUMBER },
+            },
+            required: [
+              'calories', 'saturatedFat', 'sodium', 'protein', 'carbohydrates',
+              'totalFibre', 'potassium', 'solubleFibre', 'addedSugar', 'transFat',
+            ],
+          },
+          short_reason: {
+            type: Type.STRING,
+            description: 'Why this rank/level for THIS patient, <= 18 words (surplus or deficit it moves).',
+          },
+        },
+        required: ['id', 'rank', 'level', 'approxNutrients', 'short_reason'],
+      },
+    },
+  },
+  required: ['summary', 'recommendedId', 'items', 'ranked'],
+};

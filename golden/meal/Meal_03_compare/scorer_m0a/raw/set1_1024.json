@@ -1,0 +1,173 @@
+{
+  "setNum": 1,
+  "resolution": 1024,
+  "wallMs": 6896,
+  "usage": {
+    "promptTokenCount": 4107,
+    "candidatesTokenCount": 1148,
+    "totalTokenCount": 5255,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 3306
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "SilverQueen Milk Chocolate with Cashews / SilverQueen Milk Chocolate with Cashews",
+        "box_2d": [
+          0,
+          0,
+          1000,
+          532
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Polo Cokelat / Polo Chocolate",
+        "box_2d": [
+          203,
+          85,
+          526,
+          290
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i3",
+        "label": "Polo Keju / Polo Cheese",
+        "box_2d": [
+          308,
+          252,
+          508,
+          497
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i4",
+        "label": "Double Cheese Bread / Double Cheese Bread",
+        "box_2d": [
+          638,
+          737,
+          882,
+          966
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i5",
+        "label": "Cheese Topping Pie / Cheese Topping Pie",
+        "box_2d": [
+          673,
+          489,
+          915,
+          693
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i6",
+        "label": "Choco Topping Pie / Choco Topping Pie",
+        "box_2d": [
+          683,
+          31,
+          946,
+          257
+        ],
+        "sourceImageIndex": 1
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i1",
+        "rank": 1,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 286,
+          "saturatedFat": 9.1,
+          "sodium": 52,
+          "protein": 5.2,
+          "carbohydrates": 26,
+          "totalFibre": 1.5,
+          "potassium": 180,
+          "solubleFibre": 0.5,
+          "addedSugar": 20,
+          "transFat": 0
+        },
+        "short_reason": "High added sugar and saturated fat; moderate protein from cashews."
+      },
+      {
+        "id": "i4",
+        "rank": 2,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 340,
+          "saturatedFat": 6,
+          "sodium": 380,
+          "protein": 9,
+          "carbohydrates": 45,
+          "totalFibre": 2,
+          "potassium": 150,
+          "solubleFibre": 0.5,
+          "addedSugar": 12,
+          "transFat": 0
+        },
+        "short_reason": "High sodium and calories with moderate protein."
+      },
+      {
+        "id": "i3",
+        "rank": 3,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 360,
+          "saturatedFat": 7.5,
+          "sodium": 410,
+          "protein": 7,
+          "carbohydrates": 48,
+          "totalFibre": 1.5,
+          "potassium": 140,
+          "solubleFibre": 0.4,
+          "addedSugar": 16,
+          "transFat": 0
+        },
+        "short_reason": "Excessive sodium, saturated fat, and calories."
+      },
+      {
+        "id": "i2",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 370,
+          "saturatedFat": 7,
+          "sodium": 350,
+          "protein": 7,
+          "carbohydrates": 52,
+          "totalFibre": 2,
+          "potassium": 160,
+          "solubleFibre": 0.5,
+          "addedSugar": 22,
+          "transFat": 0
+        },
+        "short_reason": "High added sugar and calories conflict with your goals."
+      }
+    ],
+    "summary": "Comparing chocolate and bakery items against targets for calories, saturated fat, sodium, protein, and added sugar.",
+    "recommendedId": "i1",
+    "meta": {
+      "latencyMs": 6896,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

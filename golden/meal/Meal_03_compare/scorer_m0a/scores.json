@@ -1,0 +1,1117 @@
+{
+  "runs": [
+    {
+      "file": "set1_1024.json",
+      "setNum": 1,
+      "resolution": 1024,
+      "wallMs": 6896,
+      "items": 6,
+      "ranked": 4,
+      "expectedItems": 6,
+      "matched": 6,
+      "labelRecall": 1,
+      "labelPrecision": 1,
+      "topPick": 1,
+      "recJ": 0.5,
+      "recRank": 1,
+      "tierPairs": 4,
+      "tierAgreeRate": 0.25,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 3,
+      "groupsNutrientMatched": 3,
+      "nutrientMape": 0.8400501212198382,
+      "boxGroups": 3,
+      "boxIou": 0.3693308671679198,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 3: Portion-Controlled Nut Confectionery",
+          "matchedRanked": "i1",
+          "keys": 9,
+          "mape": 1.75,
+          "errs": {
+            "calories": 1.6,
+            "saturatedFat": 1.5999999999999999,
+            "sodium": 1.6,
+            "protein": 1.6,
+            "carbohydrates": 1.6,
+            "totalFibre": 2,
+            "potassium": 1.25,
+            "solubleFibre": 1.4999999999999998,
+            "addedSugar": 3
+          }
+        },
+        {
+          "groupName": "Tier 3: Sweet Bakery Buns and Pastries",
+          "matchedRanked": "i3",
+          "keys": 10,
+          "mape": 0.35315058504713676,
+          "errs": {
+            "calories": 0.2413793103448276,
+            "saturatedFat": 0.6666666666666666,
+            "sodium": 0.4642857142857143,
+            "protein": 0.07692307692307693,
+            "carbohydrates": 0.14285714285714285,
+            "totalFibre": 0,
+            "potassium": 0.2727272727272727,
+            "solubleFibre": 0.3333333333333335,
+            "addedSugar": 0.3333333333333333,
+            "transFat": 1
+          }
+        },
+        {
+          "groupName": "Tier 4: High Saturated Fat & Sodium Bakery Items",
+          "matchedRanked": "i4",
+          "keys": 10,
+          "mape": 0.4169997786123779,
+          "errs": {
+            "calories": 0.10526315789473684,
+            "saturatedFat": 0.3684210526315789,
+            "sodium": 0.09523809523809523,
+            "protein": 0.058823529411764705,
+            "carbohydrates": 0.021739130434782608,
+            "totalFibre": 0.6666666666666667,
+            "potassium": 0.15384615384615385,
+            "solubleFibre": 1.4999999999999998,
+            "addedSugar": 0.2,
+            "transFat": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "set1_1280.json",
+      "setNum": 1,
+      "resolution": 1280,
+      "wallMs": 4592,
+      "items": 6,
+      "ranked": 5,
+      "expectedItems": 6,
+      "matched": 4,
+      "labelRecall": 0.6666666666666666,
+      "labelPrecision": 0.6666666666666666,
+      "topPick": 0,
+      "recJ": 0,
+      "recRank": 1,
+      "tierPairs": 4,
+      "tierAgreeRate": 0.25,
+      "tierAdjacentRate": 0.5,
+      "groupsExpected": 3,
+      "groupsNutrientMatched": 3,
+      "nutrientMape": 0.9495506505757806,
+      "boxGroups": 3,
+      "boxIou": 0.2822558774523758,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 3: Portion-Controlled Nut Confectionery",
+          "matchedRanked": "i1",
+          "keys": 9,
+          "mape": 1.9577777777777778,
+          "errs": {
+            "calories": 1.6,
+            "saturatedFat": 1.5999999999999999,
+            "sodium": 1.6,
+            "protein": 1.6,
+            "carbohydrates": 1.6,
+            "totalFibre": 3,
+            "potassium": 1.5,
+            "solubleFibre": 3.0000000000000004,
+            "addedSugar": 2.12
+          }
+        },
+        {
+          "groupName": "Tier 3: Sweet Bakery Buns and Pastries",
+          "matchedRanked": "i2",
+          "keys": 10,
+          "mape": 0.4791947516085447,
+          "errs": {
+            "calories": 0.034482758620689655,
+            "saturatedFat": 0.1111111111111111,
+            "sodium": 0.21428571428571427,
+            "protein": 0.23076923076923078,
+            "carbohydrates": 0.09523809523809523,
+            "totalFibre": 0.3333333333333333,
+            "potassium": 0.2727272727272727,
+            "solubleFibre": 2.3333333333333335,
+            "addedSugar": 0.16666666666666666,
+            "transFat": 1
+          }
+        },
+        {
+          "groupName": "Tier 4: High Saturated Fat & Sodium Bakery Items",
+          "matchedRanked": "i4",
+          "keys": 10,
+          "mape": 0.4116794223410188,
+          "errs": {
+            "calories": 0.15789473684210525,
+            "saturatedFat": 0.15789473684210525,
+            "sodium": 0.19047619047619047,
+            "protein": 0.17647058823529413,
+            "carbohydrates": 0.21739130434782608,
+            "totalFibre": 0.25000000000000006,
+            "potassium": 0,
+            "solubleFibre": 1.4999999999999998,
+            "addedSugar": 0.4666666666666667,
+            "transFat": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "set2_1024.json",
+      "setNum": 2,
+      "resolution": 1024,
+      "wallMs": 5257,
+      "items": 4,
+      "ranked": 4,
+      "expectedItems": 4,
+      "matched": 2,
+      "labelRecall": 0.5,
+      "labelPrecision": 0.5,
+      "topPick": 0,
+      "recJ": 0.18,
+      "recRank": 1,
+      "tierPairs": 2,
+      "tierAgreeRate": 0,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 2,
+      "groupsNutrientMatched": 2,
+      "nutrientMape": 0.33487527999741423,
+      "boxGroups": 2,
+      "boxIou": 0.573111,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 2 - Moderate Calorie & Controlled Portion Bakery Items",
+          "matchedRanked": "i2",
+          "keys": 9,
+          "mape": 0.47754598915589636,
+          "errs": {
+            "calories": 0.14285714285714285,
+            "saturatedFat": 0.16666666666666663,
+            "sodium": 0.7647058823529411,
+            "protein": 0.6666666666666666,
+            "carbohydrates": 0.16666666666666666,
+            "totalFibre": 0.5,
+            "potassium": 0.47368421052631576,
+            "solubleFibre": 0.6666666666666667,
+            "addedSugar": 0.75
+          }
+        },
+        {
+          "groupName": "Tier 3 - Higher Calorie & Sodium Bakery Items",
+          "matchedRanked": "i4",
+          "keys": 9,
+          "mape": 0.19220457083893208,
+          "errs": {
+            "calories": 0,
+            "saturatedFat": 0.21621621621621614,
+            "sodium": 0.44933920704845814,
+            "protein": 0.7142857142857143,
+            "carbohydrates": 0.05,
+            "totalFibre": 0,
+            "potassium": 0.25,
+            "solubleFibre": 0,
+            "addedSugar": 0.05
+          }
+        }
+      ]
+    },
+    {
+      "file": "set2_1280.json",
+      "setNum": 2,
+      "resolution": 1280,
+      "wallMs": 3460,
+      "items": 4,
+      "ranked": 4,
+      "expectedItems": 4,
+      "matched": 1,
+      "labelRecall": 0.25,
+      "labelPrecision": 0.25,
+      "topPick": 0,
+      "recJ": 0.08,
+      "recRank": 1,
+      "tierPairs": 1,
+      "tierAgreeRate": 0,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 2,
+      "groupsNutrientMatched": 1,
+      "nutrientMape": 0.32939784100774816,
+      "boxGroups": 1,
+      "boxIou": 0.391,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 2 - Moderate Calorie & Controlled Portion Bakery Items",
+          "matchedRanked": "i2",
+          "keys": 9,
+          "mape": 0.32939784100774816,
+          "errs": {
+            "calories": 0.14285714285714285,
+            "saturatedFat": 0.16666666666666663,
+            "sodium": 0.7647058823529411,
+            "protein": 0.6666666666666666,
+            "carbohydrates": 0.16666666666666666,
+            "totalFibre": 0,
+            "potassium": 0.47368421052631576,
+            "solubleFibre": 0.33333333333333326,
+            "addedSugar": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "file": "set3_1024.json",
+      "setNum": 3,
+      "resolution": 1024,
+      "wallMs": 8771,
+      "items": 42,
+      "ranked": 7,
+      "expectedItems": 95,
+      "matched": 36,
+      "labelRecall": 0.37894736842105264,
+      "labelPrecision": 0.8571428571428571,
+      "topPick": 0,
+      "recJ": 0.08,
+      "recRank": 1,
+      "tierPairs": 3,
+      "tierAgreeRate": 0.6666666666666666,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 4,
+      "groupsNutrientMatched": 2,
+      "nutrientMape": 0.5398715010479717,
+      "boxGroups": 4,
+      "boxIou": 0.003312066622271276,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 3 - Warning Choice: Fried Meal Sets, Balado & Peanut Dishes",
+          "matchedRanked": "i40",
+          "keys": 10,
+          "mape": 0.7387174630924631,
+          "errs": {
+            "calories": 0.8194444444444444,
+            "saturatedFat": 0.8181818181818182,
+            "sodium": 0.6272727272727273,
+            "protein": 0.90625,
+            "carbohydrates": 0.9076923076923077,
+            "totalFibre": 0.3333333333333333,
+            "potassium": 0.475,
+            "solubleFibre": 0.5,
+            "addedSugar": 1,
+            "transFat": 1
+          }
+        },
+        {
+          "groupName": "Tier 4 - Alert Choice: Salted Fish, Heavy Pencok, Fried Rice & Seblak",
+          "matchedRanked": "i41",
+          "keys": 10,
+          "mape": 0.34102553900348015,
+          "errs": {
+            "calories": 0.35294117647058826,
+            "saturatedFat": 0.43333333333333335,
+            "sodium": 0.45555555555555555,
+            "protein": 0.5,
+            "carbohydrates": 0.18181818181818182,
+            "totalFibre": 0.5,
+            "potassium": 0.09375,
+            "solubleFibre": 0.142857142857143,
+            "addedSugar": 0.25,
+            "transFat": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "file": "set3_1280.json",
+      "setNum": 3,
+      "resolution": 1280,
+      "wallMs": 9728,
+      "items": 30,
+      "ranked": 7,
+      "expectedItems": 95,
+      "matched": 30,
+      "labelRecall": 0.3157894736842105,
+      "labelPrecision": 1,
+      "topPick": 1,
+      "recJ": 1,
+      "recRank": 1,
+      "tierPairs": 7,
+      "tierAgreeRate": 0.7142857142857143,
+      "tierAdjacentRate": 0.8571428571428571,
+      "groupsExpected": 4,
+      "groupsNutrientMatched": 4,
+      "nutrientMape": 0.5620504532912621,
+      "boxGroups": 4,
+      "boxIou": 0,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 1 - Safest Choice: Clear Soups & Boiled Vegetables",
+          "matchedRanked": "i25",
+          "keys": 9,
+          "mape": 0.13994708994708993,
+          "errs": {
+            "calories": 0.2777777777777778,
+            "saturatedFat": 0,
+            "sodium": 0.14285714285714285,
+            "protein": 0.16666666666666666,
+            "carbohydrates": 0.25,
+            "totalFibre": 0.2222222222222222,
+            "potassium": 0.2,
+            "solubleFibre": 0,
+            "addedSugar": 0
+          }
+        },
+        {
+          "groupName": "Tier 2 - Moderate Choice: Lean Soups, Steamed Tofu & Light Stir-Fries",
+          "matchedRanked": "i28",
+          "keys": 9,
+          "mape": 0.7550613275613275,
+          "errs": {
+            "calories": 0.3625,
+            "saturatedFat": 0.8857142857142858,
+            "sodium": 0.990909090909091,
+            "protein": 0.7666666666666667,
+            "carbohydrates": 0.2714285714285714,
+            "totalFibre": 0.76,
+            "potassium": 0.8833333333333333,
+            "solubleFibre": 0.875,
+            "addedSugar": 1
+          }
+        },
+        {
+          "groupName": "Tier 3 - Warning Choice: Fried Meal Sets, Balado & Peanut Dishes",
+          "matchedRanked": "i30",
+          "keys": 10,
+          "mape": 0.7169357031857032,
+          "errs": {
+            "calories": 0.6111111111111112,
+            "saturatedFat": 0.5,
+            "sodium": 0.3181818181818182,
+            "protein": 0.3125,
+            "carbohydrates": 0.9692307692307692,
+            "totalFibre": 0.8333333333333334,
+            "potassium": 0.625,
+            "solubleFibre": 1,
+            "addedSugar": 1,
+            "transFat": 1
+          }
+        },
+        {
+          "groupName": "Tier 4 - Alert Choice: Salted Fish, Heavy Pencok, Fried Rice & Seblak",
+          "matchedRanked": "i24",
+          "keys": 10,
+          "mape": 0.6362576924709278,
+          "errs": {
+            "calories": 0.788235294117647,
+            "saturatedFat": 0.8666666666666667,
+            "sodium": 0.8444444444444444,
+            "protein": 0.7857142857142857,
+            "carbohydrates": 0.8409090909090909,
+            "totalFibre": 0.5,
+            "potassium": 0.09375,
+            "solubleFibre": 0.142857142857143,
+            "addedSugar": 0.5,
+            "transFat": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "set4_1024.json",
+      "setNum": 4,
+      "resolution": 1024,
+      "wallMs": 8918,
+      "items": 31,
+      "ranked": 7,
+      "expectedItems": 28,
+      "matched": 28,
+      "labelRecall": 1,
+      "labelPrecision": 0.9032258064516129,
+      "topPick": 0,
+      "recJ": 0,
+      "recRank": 1,
+      "tierPairs": 6,
+      "tierAgreeRate": 0.3333333333333333,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 4,
+      "groupsNutrientMatched": 4,
+      "nutrientMape": 0.7041402126030342,
+      "boxGroups": 4,
+      "boxIou": 0.1641322352654328,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 1 - Safest Choice: Unsweetened Hot Beverage",
+          "matchedRanked": "i6",
+          "keys": 5,
+          "mape": 0.4,
+          "errs": {
+            "calories": 0,
+            "sodium": 0,
+            "protein": 1,
+            "carbohydrates": 1,
+            "potassium": 0
+          }
+        },
+        {
+          "groupName": "Tier 2 - Moderate Choice: Fresh Fruit Juices & Teas",
+          "matchedRanked": "i4",
+          "keys": 9,
+          "mape": 0.941137566137566,
+          "errs": {
+            "calories": 0.5,
+            "saturatedFat": 1,
+            "sodium": 0.6666666666666666,
+            "protein": 1,
+            "carbohydrates": 0.375,
+            "totalFibre": 1,
+            "potassium": 0.9285714285714286,
+            "solubleFibre": 1,
+            "addedSugar": 2
+          }
+        },
+        {
+          "groupName": "Tier 3 - Caution Choice: Sweetened Mocktails & Syrups",
+          "matchedRanked": "i11",
+          "keys": 9,
+          "mape": 1.0264213564213565,
+          "errs": {
+            "calories": 0.5714285714285714,
+            "saturatedFat": 1,
+            "sodium": 0.75,
+            "protein": 0.5,
+            "carbohydrates": 0.5,
+            "totalFibre": 1,
+            "potassium": 0.6363636363636364,
+            "solubleFibre": 4,
+            "addedSugar": 0.28
+          }
+        },
+        {
+          "groupName": "Tier 4 - Alert Choice: Condensed Milk Dessert Soups",
+          "matchedRanked": "i19",
+          "keys": 9,
+          "mape": 0.4490019278532143,
+          "errs": {
+            "calories": 0.10526315789473684,
+            "saturatedFat": 0.05263157894736842,
+            "sodium": 0.7647058823529411,
+            "protein": 0.2,
+            "carbohydrates": 0.29310344827586204,
+            "totalFibre": 0.6666666666666666,
+            "potassium": 0.14285714285714285,
+            "solubleFibre": 1.4999999999999998,
+            "addedSugar": 0.3157894736842105
+          }
+        }
+      ]
+    },
+    {
+      "file": "set4_1280.json",
+      "setNum": 4,
+      "resolution": 1280,
+      "wallMs": 6666,
+      "items": 31,
+      "ranked": 7,
+      "expectedItems": 28,
+      "matched": 27,
+      "labelRecall": 0.9642857142857143,
+      "labelPrecision": 0.8709677419354839,
+      "topPick": 0,
+      "recJ": 0,
+      "recRank": 1,
+      "tierPairs": 6,
+      "tierAgreeRate": 0.5,
+      "tierAdjacentRate": 0.8333333333333334,
+      "groupsExpected": 4,
+      "groupsNutrientMatched": 3,
+      "nutrientMape": 0.5259693661695369,
+      "boxGroups": 4,
+      "boxIou": 0.10635563384705622,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 2 - Moderate Choice: Fresh Fruit Juices & Teas",
+          "matchedRanked": "i8",
+          "keys": 9,
+          "mape": 0.41825396825396827,
+          "errs": {
+            "calories": 0.08333333333333333,
+            "saturatedFat": 1,
+            "sodium": 0.3333333333333333,
+            "protein": 0,
+            "carbohydrates": 0.08333333333333333,
+            "totalFibre": 0.25,
+            "potassium": 0.21428571428571427,
+            "solubleFibre": 0,
+            "addedSugar": 1.8
+          }
+        },
+        {
+          "groupName": "Tier 3 - Caution Choice: Sweetened Mocktails & Syrups",
+          "matchedRanked": "i11",
+          "keys": 9,
+          "mape": 0.8620105820105819,
+          "errs": {
+            "calories": 0.5714285714285714,
+            "saturatedFat": 1,
+            "sodium": 0.75,
+            "protein": 0.5,
+            "carbohydrates": 0.5454545454545454,
+            "totalFibre": 0.6666666666666666,
+            "potassium": 0.45454545454545453,
+            "solubleFibre": 2.75,
+            "addedSugar": 0.52
+          }
+        },
+        {
+          "groupName": "Tier 4 - Alert Choice: Condensed Milk Dessert Soups",
+          "matchedRanked": "i19",
+          "keys": 9,
+          "mape": 0.29764354824406064,
+          "errs": {
+            "calories": 0,
+            "saturatedFat": 0.3684210526315789,
+            "sodium": 0.47058823529411764,
+            "protein": 0.2,
+            "carbohydrates": 0.29310344827586204,
+            "totalFibre": 0.3333333333333333,
+            "potassium": 0.08571428571428572,
+            "solubleFibre": 0.8749999999999999,
+            "addedSugar": 0.05263157894736842
+          }
+        }
+      ]
+    },
+    {
+      "file": "set5_1024.json",
+      "setNum": 5,
+      "resolution": 1024,
+      "wallMs": 3953,
+      "items": 6,
+      "ranked": 5,
+      "expectedItems": 57,
+      "matched": 6,
+      "labelRecall": 0.10526315789473684,
+      "labelPrecision": 1,
+      "topPick": 1,
+      "recJ": 1,
+      "recRank": 1,
+      "tierPairs": 5,
+      "tierAgreeRate": 0.2,
+      "tierAdjacentRate": 0.8,
+      "groupsExpected": 3,
+      "groupsNutrientMatched": 3,
+      "nutrientMape": 0.38215231737033584,
+      "boxGroups": 3,
+      "boxIou": 0.01291920087484249,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 2 - Grilled Fish and Chicken Dishes",
+          "matchedRanked": "i1",
+          "keys": 9,
+          "mape": 0.04019478161635024,
+          "errs": {
+            "calories": 0.0625,
+            "saturatedFat": 0,
+            "sodium": 0,
+            "protein": 0.029411764705882353,
+            "carbohydrates": 0.2222222222222222,
+            "totalFibre": 0,
+            "potassium": 0.047619047619047616,
+            "solubleFibre": 0,
+            "addedSugar": 0
+          }
+        },
+        {
+          "groupName": "Tier 3 - Spicy and Sour Broths and Fried Poultry",
+          "matchedRanked": "i3",
+          "keys": 10,
+          "mape": 0.6954555696880566,
+          "errs": {
+            "calories": 0.2903225806451613,
+            "saturatedFat": 0.6,
+            "sodium": 0.30434782608695654,
+            "protein": 0.125,
+            "carbohydrates": 0.3076923076923077,
+            "totalFibre": 0.2,
+            "potassium": 0.21052631578947367,
+            "solubleFibre": 0.16666666666666663,
+            "addedSugar": 0.75,
+            "transFat": 4
+          }
+        },
+        {
+          "groupName": "Tier 4 - Fried Rice, Noodles, and Heavy Seafood Platters",
+          "matchedRanked": "i4",
+          "keys": 10,
+          "mape": 0.41080660080660075,
+          "errs": {
+            "calories": 0.23076923076923078,
+            "saturatedFat": 0.45454545454545453,
+            "sodium": 0.37037037037037035,
+            "protein": 0.1111111111111111,
+            "carbohydrates": 0.2857142857142857,
+            "totalFibre": 0.38888888888888884,
+            "potassium": 0.2,
+            "solubleFibre": 0.6666666666666667,
+            "addedSugar": 0.4,
+            "transFat": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "set5_1280.json",
+      "setNum": 5,
+      "resolution": 1280,
+      "wallMs": 6157,
+      "items": 7,
+      "ranked": 7,
+      "expectedItems": 57,
+      "matched": 7,
+      "labelRecall": 0.12280701754385964,
+      "labelPrecision": 1,
+      "topPick": 1,
+      "recJ": 1,
+      "recRank": 1,
+      "tierPairs": 7,
+      "tierAgreeRate": 0.7142857142857143,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 3,
+      "groupsNutrientMatched": 3,
+      "nutrientMape": 0.5213304081955933,
+      "boxGroups": 3,
+      "boxIou": 0.01392527258233906,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 2 - Grilled Fish and Chicken Dishes",
+          "matchedRanked": "i1",
+          "keys": 9,
+          "mape": 0.22874697016853882,
+          "errs": {
+            "calories": 0.0625,
+            "saturatedFat": 0.3333333333333333,
+            "sodium": 0.36363636363636365,
+            "protein": 0.029411764705882353,
+            "carbohydrates": 0.2222222222222222,
+            "totalFibre": 0,
+            "potassium": 0.047619047619047616,
+            "solubleFibre": 1,
+            "addedSugar": 0
+          }
+        },
+        {
+          "groupName": "Tier 3 - Spicy and Sour Broths and Fried Poultry",
+          "matchedRanked": "i5",
+          "keys": 10,
+          "mape": 0.7250585142325011,
+          "errs": {
+            "calories": 0.0967741935483871,
+            "saturatedFat": 0.2,
+            "sodium": 0.18478260869565216,
+            "protein": 0.125,
+            "carbohydrates": 0.07692307692307693,
+            "totalFibre": 0.6,
+            "potassium": 0.34210526315789475,
+            "solubleFibre": 1,
+            "addedSugar": 0.625,
+            "transFat": 4
+          }
+        },
+        {
+          "groupName": "Tier 4 - Fried Rice, Noodles, and Heavy Seafood Platters",
+          "matchedRanked": "i6",
+          "keys": 10,
+          "mape": 0.6101857401857401,
+          "errs": {
+            "calories": 0.038461538461538464,
+            "saturatedFat": 0.09090909090909091,
+            "sodium": 0.2962962962962963,
+            "protein": 0.2222222222222222,
+            "carbohydrates": 0.14285714285714285,
+            "totalFibre": 0.11111111111111108,
+            "potassium": 0.2,
+            "solubleFibre": 1,
+            "addedSugar": 0,
+            "transFat": 4
+          }
+        }
+      ]
+    },
+    {
+      "file": "set6_1024.json",
+      "setNum": 6,
+      "resolution": 1024,
+      "wallMs": 12466,
+      "items": 6,
+      "ranked": 5,
+      "expectedItems": 14,
+      "matched": 4,
+      "labelRecall": 0.2857142857142857,
+      "labelPrecision": 0.6666666666666666,
+      "topPick": 1,
+      "recJ": 0.67,
+      "recRank": 1,
+      "tierPairs": 3,
+      "tierAgreeRate": 0.6666666666666666,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 3,
+      "groupsNutrientMatched": 2,
+      "nutrientMape": 0.3755221386800334,
+      "boxGroups": 2,
+      "boxIou": 0.11031654039072578,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 2 - Moderate Portion-Controlled Snacks",
+          "matchedRanked": "i3",
+          "keys": 9,
+          "mape": 0.23015873015873012,
+          "errs": {
+            "calories": 0.07142857142857142,
+            "saturatedFat": 0,
+            "sodium": 0.2222222222222222,
+            "protein": 0,
+            "carbohydrates": 0.1111111111111111,
+            "totalFibre": 1,
+            "potassium": 0.16666666666666666,
+            "solubleFibre": 0,
+            "addedSugar": 0.5
+          }
+        },
+        {
+          "groupName": "Tier 3 - Standard Fried Tortilla & Potato Chips",
+          "matchedRanked": "i1",
+          "keys": 9,
+          "mape": 0.5208855472013367,
+          "errs": {
+            "calories": 0.4642857142857143,
+            "saturatedFat": 0.25,
+            "sodium": 0.47368421052631576,
+            "protein": 0.3333333333333333,
+            "carbohydrates": 0.5,
+            "totalFibre": 0.3333333333333333,
+            "potassium": 0.3333333333333333,
+            "solubleFibre": 1,
+            "addedSugar": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "set6_1280.json",
+      "setNum": 6,
+      "resolution": 1280,
+      "wallMs": 5072,
+      "items": 7,
+      "ranked": 5,
+      "expectedItems": 14,
+      "matched": 4,
+      "labelRecall": 0.2857142857142857,
+      "labelPrecision": 0.5714285714285714,
+      "topPick": 0,
+      "recJ": 0,
+      "recRank": 1,
+      "tierPairs": 2,
+      "tierAgreeRate": 0.5,
+      "tierAdjacentRate": 1,
+      "groupsExpected": 3,
+      "groupsNutrientMatched": 1,
+      "nutrientMape": 0.3223510164299638,
+      "boxGroups": 1,
+      "boxIou": 0.08254137931034483,
+      "groupNutrients": [
+        {
+          "groupName": "Tier 3 - Standard Fried Tortilla & Potato Chips",
+          "matchedRanked": "i1",
+          "keys": 9,
+          "mape": 0.3223510164299638,
+          "errs": {
+            "calories": 0.42857142857142855,
+            "saturatedFat": 0,
+            "sodium": 0.3684210526315789,
+            "protein": 0.3333333333333333,
+            "carbohydrates": 0.4375,
+            "totalFibre": 0,
+            "potassium": 0.3333333333333333,
+            "solubleFibre": 0,
+            "addedSugar": 1
+          }
+        }
+      ]
+    }
+  ],
+  "byRes": {
+    "1024": {
+      "n": 6,
+      "labelRecall": {
+        "n": 6,
+        "median": 0.44,
+        "p25": 0.31,
+        "p75": 0.88,
+        "min": 0.11,
+        "max": 1,
+        "mean": 0.54
+      },
+      "labelPrecision": {
+        "n": 6,
+        "median": 0.88,
+        "p25": 0.71,
+        "p75": 0.98,
+        "min": 0.5,
+        "max": 1,
+        "mean": 0.82
+      },
+      "topPick": 0.5,
+      "tierAgree": {
+        "n": 6,
+        "median": 0.29,
+        "p25": 0.21,
+        "p75": 0.58,
+        "min": 0,
+        "max": 0.67,
+        "mean": 0.35
+      },
+      "tierAdjacent": {
+        "n": 6,
+        "median": 1,
+        "p25": 1,
+        "p75": 1,
+        "min": 0.8,
+        "max": 1,
+        "mean": 0.97
+      },
+      "nutrientMape": {
+        "n": 6,
+        "median": 0.46,
+        "p25": 0.38,
+        "p75": 0.66,
+        "min": 0.33,
+        "max": 0.84,
+        "mean": 0.53
+      },
+      "boxIou": {
+        "n": 6,
+        "median": 0.14,
+        "p25": 0.04,
+        "p75": 0.32,
+        "min": 0,
+        "max": 0.57,
+        "mean": 0.21
+      }
+    },
+    "1280": {
+      "n": 6,
+      "labelRecall": {
+        "n": 6,
+        "median": 0.3,
+        "p25": 0.26,
+        "p75": 0.58,
+        "min": 0.12,
+        "max": 0.96,
+        "mean": 0.43
+      },
+      "labelPrecision": {
+        "n": 6,
+        "median": 0.77,
+        "p25": 0.6,
+        "p75": 0.97,
+        "min": 0.25,
+        "max": 1,
+        "mean": 0.73
+      },
+      "topPick": 0.33,
+      "tierAgree": {
+        "n": 6,
+        "median": 0.5,
+        "p25": 0.31,
+        "p75": 0.66,
+        "min": 0,
+        "max": 0.71,
+        "mean": 0.45
+      },
+      "tierAdjacent": {
+        "n": 6,
+        "median": 0.93,
+        "p25": 0.84,
+        "p75": 1,
+        "min": 0.5,
+        "max": 1,
+        "mean": 0.87
+      },
+      "nutrientMape": {
+        "n": 6,
+        "median": 0.52,
+        "p25": 0.38,
+        "p75": 0.55,
+        "min": 0.32,
+        "max": 0.95,
+        "mean": 0.54
+      },
+      "boxIou": {
+        "n": 6,
+        "median": 0.09,
+        "p25": 0.03,
+        "p75": 0.24,
+        "min": 0,
+        "max": 0.39,
+        "mean": 0.15
+      }
+    }
+  },
+  "overall": {
+    "n": 12,
+    "labelRecall": {
+      "n": 12,
+      "median": 0.35,
+      "p25": 0.28,
+      "p75": 0.74,
+      "min": 0.11,
+      "max": 1,
+      "mean": 0.49
+    },
+    "labelPrecision": {
+      "n": 12,
+      "median": 0.86,
+      "p25": 0.64,
+      "p75": 1,
+      "min": 0.25,
+      "max": 1,
+      "mean": 0.77
+    },
+    "topPick": 0.42,
+    "tierAgree": {
+      "n": 12,
+      "median": 0.42,
+      "p25": 0.24,
+      "p75": 0.67,
+      "min": 0,
+      "max": 0.71,
+      "mean": 0.4
+    },
+    "tierAdjacent": {
+      "n": 12,
+      "median": 1,
+      "p25": 0.85,
+      "p75": 1,
+      "min": 0.5,
+      "max": 1,
+      "mean": 0.92
+    },
+    "nutrientMape": {
+      "n": 12,
+      "median": 0.52,
+      "p25": 0.37,
+      "p75": 0.6,
+      "min": 0.32,
+      "max": 0.95,
+      "mean": 0.53
+    },
+    "boxIou": {
+      "n": 12,
+      "median": 0.11,
+      "p25": 0.01,
+      "p75": 0.3,
+      "min": 0,
+      "max": 0.57,
+      "mean": 0.18
+    }
+  },
+  "perKeyError": [
+    {
+      "key": "transFat",
+      "n": 12,
+      "median": 1,
+      "p25": 1,
+      "p75": 1.75,
+      "min": 0.5,
+      "max": 4,
+      "mean": 1.71
+    },
+    {
+      "key": "solubleFibre",
+      "n": 30,
+      "median": 0.88,
+      "p25": 0.15,
+      "p75": 1.37,
+      "min": 0,
+      "max": 4,
+      "mean": 0.96
+    },
+    {
+      "key": "addedSugar",
+      "n": 30,
+      "median": 0.48,
+      "p25": 0.21,
+      "p75": 1,
+      "min": 0,
+      "max": 3,
+      "mean": 0.68
+    },
+    {
+      "key": "sodium",
+      "n": 31,
+      "median": 0.45,
+      "p25": 0.26,
+      "p75": 0.75,
+      "min": 0,
+      "max": 1.6,
+      "mean": 0.51
+    },
+    {
+      "key": "saturatedFat",
+      "n": 30,
+      "median": 0.37,
+      "p25": 0.16,
+      "p75": 0.85,
+      "min": 0,
+      "max": 1.6,
+      "mean": 0.5
+    },
+    {
+      "key": "totalFibre",
+      "n": 30,
+      "median": 0.36,
+      "p25": 0.21,
+      "p75": 0.67,
+      "min": 0,
+      "max": 3,
+      "mean": 0.55
+    },
+    {
+      "key": "protein",
+      "n": 31,
+      "median": 0.31,
+      "p25": 0.13,
+      "p75": 0.69,
+      "min": 0,
+      "max": 1.6,
+      "mean": 0.45
+    },
+    {
+      "key": "carbohydrates",
+      "n": 31,
+      "median": 0.27,
+      "p25": 0.15,
+      "p75": 0.5,
+      "min": 0.02,
+      "max": 1.6,
+      "mean": 0.42
+    },
+    {
+      "key": "potassium",
+      "n": 31,
+      "median": 0.25,
+      "p25": 0.15,
+      "p75": 0.47,
+      "min": 0,
+      "max": 1.5,
+      "mean": 0.37
+    },
+    {
+      "key": "calories",
+      "n": 31,
+      "median": 0.23,
+      "p25": 0.08,
+      "p75": 0.48,
+      "min": 0,
+      "max": 1.6,
+      "mean": 0.35
+    }
+  ]
+}

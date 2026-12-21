@@ -1,0 +1,502 @@
+{
+  "setNum": 4,
+  "resolution": 1280,
+  "wallMs": 6666,
+  "usage": {
+    "promptTokenCount": 1903,
+    "candidatesTokenCount": 3414,
+    "totalTokenCount": 5317,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1102
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "Es Leci Jelly / Lychee Jelly Ice",
+        "box_2d": [
+          121,
+          1,
+          276,
+          103
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Es Bango Ager Item / Black Grass Jelly Ice",
+        "box_2d": [
+          131,
+          149,
+          276,
+          245
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i3",
+        "label": "Es Moctail Renbow / Rainbow Mocktail Ice",
+        "box_2d": [
+          146,
+          281,
+          277,
+          381
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i4",
+        "label": "Es Teh Manis / Sweet Iced Tea",
+        "box_2d": [
+          146,
+          420,
+          283,
+          513
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i5",
+        "label": "Wedang Jahe / Ginger Drink",
+        "box_2d": [
+          152,
+          532,
+          283,
+          621
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i6",
+        "label": "Kopi / Coffee",
+        "box_2d": [
+          174,
+          650,
+          255,
+          730
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i7",
+        "label": "Jus Alpukat / Avocado Juice",
+        "box_2d": [
+          168,
+          764,
+          286,
+          831
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i8",
+        "label": "Jus Melon / Melon Juice",
+        "box_2d": [
+          168,
+          866,
+          289,
+          915
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i9",
+        "label": "Es Leci Yakult / Lychee Yakult Ice",
+        "box_2d": [
+          376,
+          31,
+          521,
+          143
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i10",
+        "label": "Es Leci Kelapa / Lychee Coconut Ice",
+        "box_2d": [
+          369,
+          212,
+          514,
+          303
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i11",
+        "label": "Es Nipis Jely Selasih / Lime Jelly Basil Seed Ice",
+        "box_2d": [
+          372,
+          362,
+          508,
+          447
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i12",
+        "label": "Es Lemon Jely Selasih / Lemon Jelly Basil Seed Ice",
+        "box_2d": [
+          372,
+          503,
+          498,
+          577
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i13",
+        "label": "Es Kuwut Bali / Bali Kuwut Ice",
+        "box_2d": [
+          366,
+          623,
+          492,
+          700
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i14",
+        "label": "Es Kuwut Nanas / Pineapple Kuwut Ice",
+        "box_2d": [
+          360,
+          747,
+          484,
+          829
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i15",
+        "label": "Es Virgin Mojito / Virgin Mojito",
+        "box_2d": [
+          363,
+          856,
+          477,
+          936
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i16",
+        "label": "Es Jeruk / Orange Ice",
+        "box_2d": [
+          631,
+          52,
+          778,
+          140
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i17",
+        "label": "Es Kelapa Muda / Young Coconut Ice",
+        "box_2d": [
+          631,
+          233,
+          755,
+          301
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i18",
+        "label": "Es Jeruk Kelapa / Orange Coconut Ice",
+        "box_2d": [
+          611,
+          329,
+          745,
+          401
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i19",
+        "label": "Es Campur / Mixed Ice Dessert",
+        "box_2d": [
+          595,
+          439,
+          735,
+          541
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i20",
+        "label": "Es Alpukat Kocoek / Shaken Avocado Ice",
+        "box_2d": [
+          583,
+          555,
+          712,
+          655
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i21",
+        "label": "Es Teler Alpukat / Teler Avocado Ice",
+        "box_2d": [
+          573,
+          663,
+          706,
+          757
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i22",
+        "label": "Es Teler Durian / Teler Durian Ice",
+        "box_2d": [
+          568,
+          775,
+          692,
+          855
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i23",
+        "label": "Sop Buah / Fruit Soup Ice",
+        "box_2d": [
+          559,
+          868,
+          680,
+          952
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i24",
+        "label": "Es Jeruk / Orange Ice",
+        "box_2d": [
+          757,
+          888,
+          869,
+          951
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i25",
+        "label": "Jus Pisang / Banana Juice",
+        "box_2d": [
+          759,
+          804,
+          887,
+          861
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i26",
+        "label": "Jus Sirsak / Soursop Juice",
+        "box_2d": [
+          800,
+          715,
+          893,
+          764
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i27",
+        "label": "Jus Kedondong / Kedondong Juice",
+        "box_2d": [
+          804,
+          622,
+          922,
+          672
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i28",
+        "label": "Jus Durian / Durian Juice",
+        "box_2d": [
+          816,
+          467,
+          946,
+          529
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i29",
+        "label": "Jus Mangga / Mango Juice",
+        "box_2d": [
+          837,
+          339,
+          977,
+          421
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i30",
+        "label": "Jus Pir / Pear Juice",
+        "box_2d": [
+          854,
+          240,
+          995,
+          321
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i31",
+        "label": "Jus Merah / Red Juice",
+        "box_2d": [
+          875,
+          59,
+          999,
+          149
+        ],
+        "sourceImageIndex": 0
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i21",
+        "rank": 1,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 180,
+          "saturatedFat": 2,
+          "sodium": 15,
+          "protein": 2.5,
+          "carbohydrates": 35,
+          "totalFibre": 3,
+          "potassium": 280,
+          "solubleFibre": 1,
+          "addedSugar": 12,
+          "transFat": 0
+        },
+        "short_reason": "Provides natural fruit fiber and potassium while keeping added sugar relatively moderate."
+      },
+      {
+        "id": "i17",
+        "rank": 2,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 60,
+          "saturatedFat": 0.5,
+          "sodium": 20,
+          "protein": 1,
+          "carbohydrates": 12,
+          "totalFibre": 1.5,
+          "potassium": 250,
+          "solubleFibre": 0.5,
+          "addedSugar": 4,
+          "transFat": 0
+        },
+        "short_reason": "Low calorie, hydrating choice with natural potassium and minimal added sugars."
+      },
+      {
+        "id": "i8",
+        "rank": 3,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 110,
+          "saturatedFat": 0,
+          "sodium": 10,
+          "protein": 1.5,
+          "carbohydrates": 26,
+          "totalFibre": 1.5,
+          "potassium": 220,
+          "solubleFibre": 0.5,
+          "addedSugar": 14,
+          "transFat": 0
+        },
+        "short_reason": "Refreshing melon option, though contains moderate carbohydrates and added sugar."
+      },
+      {
+        "id": "i16",
+        "rank": 4,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 120,
+          "saturatedFat": 0,
+          "sodium": 5,
+          "protein": 1,
+          "carbohydrates": 28,
+          "totalFibre": 1,
+          "potassium": 200,
+          "solubleFibre": 0.3,
+          "addedSugar": 18,
+          "transFat": 0
+        },
+        "short_reason": "Vitamin C rich fresh citrus, but note the added sweetener load."
+      },
+      {
+        "id": "i11",
+        "rank": 5,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 90,
+          "saturatedFat": 0,
+          "sodium": 10,
+          "protein": 1,
+          "carbohydrates": 20,
+          "totalFibre": 2.5,
+          "potassium": 120,
+          "solubleFibre": 1.5,
+          "addedSugar": 12,
+          "transFat": 0
+        },
+        "short_reason": "Basil seeds offer helpful soluble fibre to balance out the added syrup."
+      },
+      {
+        "id": "i19",
+        "rank": 6,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 380,
+          "saturatedFat": 6,
+          "sodium": 45,
+          "protein": 4,
+          "carbohydrates": 75,
+          "totalFibre": 4,
+          "potassium": 320,
+          "solubleFibre": 1.5,
+          "addedSugar": 40,
+          "transFat": 0
+        },
+        "short_reason": "High calorie dessert beverage loaded with added sugar and saturated fat from condensed milk."
+      },
+      {
+        "id": "i22",
+        "rank": 7,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 420,
+          "saturatedFat": 8,
+          "sodium": 50,
+          "protein": 5,
+          "carbohydrates": 80,
+          "totalFibre": 5,
+          "potassium": 450,
+          "solubleFibre": 2,
+          "addedSugar": 45,
+          "transFat": 0
+        },
+        "short_reason": "Exceeds calorie, saturated fat, and added sugar limits due to rich durian and toppings."
+      }
+    ],
+    "summary": "Comparing these beverage menu items against your targets for calories, added sugar, and saturated fat, simpler or fruit-based choices like coconut water are preferable, while heavy dessert drinks should be avoided.",
+    "recommendedId": "i21",
+    "meta": {
+      "latencyMs": 6666,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

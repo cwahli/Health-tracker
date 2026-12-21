@@ -1,0 +1,191 @@
+{
+  "setNum": 5,
+  "resolution": 1024,
+  "wallMs": 3953,
+  "usage": {
+    "promptTokenCount": 1903,
+    "candidatesTokenCount": 1438,
+    "totalTokenCount": 3341,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      },
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1102
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "NILA BAKAR / GR + NASI / Grilled or Fried Tilapia with Rice",
+        "box_2d": [
+          217,
+          56,
+          242,
+          342
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "GURAME ASAM MANIS + NASI / Sweet and Sour Carp with Rice",
+        "box_2d": [
+          375,
+          75,
+          392,
+          392
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i3",
+        "label": "AYAM GORENG GEPREK TEPUNG + NASI / Crispy Smashed Fried Chicken with Rice",
+        "box_2d": [
+          856,
+          138,
+          873,
+          309
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i4",
+        "label": "NASI GORENG SEAFOOD / Seafood Fried Rice",
+        "box_2d": [
+          217,
+          651,
+          233,
+          910
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i5",
+        "label": "SEBLAK COBEK VIRAL / Spicy Savory Seblak",
+        "box_2d": [
+          504,
+          638,
+          521,
+          820
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i6",
+        "label": "CUMI GORENG TEPUNG + NASI / Crispy Fried Squid with Rice",
+        "box_2d": [
+          927,
+          639,
+          942,
+          896
+        ],
+        "sourceImageIndex": 0
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i1",
+        "rank": 1,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 450,
+          "saturatedFat": 3,
+          "sodium": 550,
+          "protein": 35,
+          "carbohydrates": 55,
+          "totalFibre": 2,
+          "potassium": 400,
+          "solubleFibre": 0.5,
+          "addedSugar": 1,
+          "transFat": 0
+        },
+        "short_reason": "High protein and lower saturated fat compared to fried choices, supporting calorie goals."
+      },
+      {
+        "id": "i4",
+        "rank": 2,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 600,
+          "saturatedFat": 6,
+          "sodium": 850,
+          "protein": 20,
+          "carbohydrates": 75,
+          "totalFibre": 2.5,
+          "potassium": 300,
+          "solubleFibre": 0.5,
+          "addedSugar": 3,
+          "transFat": 0
+        },
+        "short_reason": "Moderate calories but higher sodium and oil from frying."
+      },
+      {
+        "id": "i5",
+        "rank": 3,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 550,
+          "saturatedFat": 7,
+          "sodium": 1100,
+          "protein": 12,
+          "carbohydrates": 70,
+          "totalFibre": 3,
+          "potassium": 250,
+          "solubleFibre": 1,
+          "addedSugar": 4,
+          "transFat": 0
+        },
+        "short_reason": "Elevated sodium levels and refined carbohydrates require caution."
+      },
+      {
+        "id": "i2",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 750,
+          "saturatedFat": 9,
+          "sodium": 950,
+          "protein": 30,
+          "carbohydrates": 90,
+          "totalFibre": 2.5,
+          "potassium": 350,
+          "solubleFibre": 0.5,
+          "addedSugar": 22,
+          "transFat": 0.2
+        },
+        "short_reason": "High added sugar in the sauce and fried fish work against your targets."
+      },
+      {
+        "id": "i3",
+        "rank": 5,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 800,
+          "saturatedFat": 12,
+          "sodium": 1200,
+          "protein": 28,
+          "carbohydrates": 85,
+          "totalFibre": 2,
+          "potassium": 300,
+          "solubleFibre": 0.5,
+          "addedSugar": 2,
+          "transFat": 0.5
+        },
+        "short_reason": "Excessive saturated fat, calories, and sodium from deep frying."
+      }
+    ],
+    "summary": "Comparing menu options for a patient managing saturated fat, sodium, and calories. Grilled fish and plain dishes are preferable over fried or sweet-and-sour selections.",
+    "recommendedId": "i1",
+    "meta": {
+      "latencyMs": 3953,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}

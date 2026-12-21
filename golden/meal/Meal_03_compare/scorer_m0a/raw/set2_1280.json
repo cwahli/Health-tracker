@@ -1,0 +1,151 @@
+{
+  "setNum": 2,
+  "resolution": 1280,
+  "wallMs": 3460,
+  "usage": {
+    "promptTokenCount": 5209,
+    "candidatesTokenCount": 1025,
+    "totalTokenCount": 6234,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 801
+      },
+      {
+        "modality": "IMAGE",
+        "tokenCount": 4408
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "out": {
+    "items": [
+      {
+        "id": "i1",
+        "label": "Mr Bread Roti Tawar / White Bread",
+        "box_2d": [
+          308,
+          0,
+          924,
+          1000
+        ],
+        "sourceImageIndex": 0
+      },
+      {
+        "id": "i2",
+        "label": "Mr Bread Hijau / Green Bread Snack",
+        "box_2d": [
+          366,
+          0,
+          757,
+          1000
+        ],
+        "sourceImageIndex": 1
+      },
+      {
+        "id": "i3",
+        "label": "Mr Bread Multiseed / Multiseed Bread",
+        "box_2d": [
+          257,
+          0,
+          1000,
+          1000
+        ],
+        "sourceImageIndex": 2
+      },
+      {
+        "id": "i4",
+        "label": "Mr Bread Sarikaya / Sarikaya Bread",
+        "box_2d": [
+          242,
+          0,
+          1000,
+          1000
+        ],
+        "sourceImageIndex": 3
+      }
+    ],
+    "ranked": [
+      {
+        "id": "i2",
+        "rank": 1,
+        "level": "good",
+        "approxNutrients": {
+          "calories": 90,
+          "saturatedFat": 1,
+          "sodium": 20,
+          "protein": 1,
+          "carbohydrates": 15,
+          "totalFibre": 1,
+          "potassium": 50,
+          "solubleFibre": 0.2,
+          "addedSugar": 5,
+          "transFat": 0
+        },
+        "short_reason": "Lowest calories and sodium, fitting your targets best."
+      },
+      {
+        "id": "i1",
+        "rank": 2,
+        "level": "neutral",
+        "approxNutrients": {
+          "calories": 120,
+          "saturatedFat": 1.5,
+          "sodium": 150,
+          "protein": 4,
+          "carbohydrates": 21,
+          "totalFibre": 1,
+          "potassium": 60,
+          "solubleFibre": 0.2,
+          "addedSugar": 2,
+          "transFat": 0
+        },
+        "short_reason": "Moderate calories and protein, but higher sodium content."
+      },
+      {
+        "id": "i3",
+        "rank": 3,
+        "level": "warning",
+        "approxNutrients": {
+          "calories": 250,
+          "saturatedFat": 3,
+          "sodium": 330,
+          "protein": 3,
+          "carbohydrates": 38,
+          "totalFibre": 3,
+          "potassium": 120,
+          "solubleFibre": 0.5,
+          "addedSugar": 4,
+          "transFat": 0
+        },
+        "short_reason": "Higher calories and elevated sodium level."
+      },
+      {
+        "id": "i4",
+        "rank": 4,
+        "level": "alert",
+        "approxNutrients": {
+          "calories": 250,
+          "saturatedFat": 4.5,
+          "sodium": 125,
+          "protein": 6,
+          "carbohydrates": 42,
+          "totalFibre": 1.5,
+          "potassium": 80,
+          "solubleFibre": 0.3,
+          "addedSugar": 12,
+          "transFat": 0.1
+        },
+        "short_reason": "High in saturated fat, calories, and added sugar."
+      }
+    ],
+    "summary": "Comparing four packaged bread and snack options against your targets for calories, saturated fat, sugar, sodium, and protein. The green-packaged snack offers the lowest calorie and fat content, making it the most suitable choice.",
+    "recommendedId": "i2",
+    "meta": {
+      "latencyMs": 3460,
+      "topN": 5,
+      "worstCallouts": 2,
+      "droppedRanked": 0
+    }
+  }
+}
