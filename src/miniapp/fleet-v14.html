@@ -192,6 +192,38 @@
     .card { padding: 10px 10px; }
     .stages { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
   }
+  /* M6: projects (DoD bars), auto-healing, the 24h error log. */
+  .proj { border-top: 1px solid var(--line); padding: 10px 0; }
+  .proj:first-child { border-top: 0; }
+  .proj-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .proj-name { font-weight: 700; font-size: 14px; }
+  .due { background: var(--warn); color: #fff; border-radius: 999px; padding: 2px 8px;
+         font-size: 13px; }
+  .proj-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .dod { margin-top: 6px; }
+  .dod-bar { display: flex; gap: 2px; height: 10px; }
+  .dod-seg { flex: 1; border-radius: 2px; background: var(--bar); }
+  .dod-seg.on { background: var(--ok); }
+  .dod-text { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .unl { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .unl h3 { font-size: 13px; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+  .heal { border-top: 1px solid var(--line); padding: 8px 0; font-size: 13px; }
+  .heal:first-child { border-top: 0; }
+  .heal .h-t { font-weight: 600; }
+  .heal .h-m { color: var(--muted); overflow-wrap: anywhere; }
+  .heal.cant .h-t { color: var(--bad); }
+  .heal.fixed .h-t { color: var(--ok); }
+  .heal-link { color: var(--accent); text-decoration: underline; cursor: pointer;
+               background: none; border: 0; padding: 0; font: inherit; }
+  .errlog { margin-top: 10px; }
+  .errlog h3 { font-size: 13px; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+  .err-row { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line);
+             font-size: 13px; }
+  .err-row:first-child { border-top: 0; }
+  .err-row .e-at { color: var(--muted); flex: none; }
+  .err-row .e-msg { min-width: 0; overflow-wrap: anywhere; }
+  .err-row.warn .e-msg { color: var(--warn); }
+  .err-row.error .e-msg { color: var(--bad); }
 </style>
 </head>
 <body>
@@ -440,25 +472,57 @@
     var body = el('projBody');
     if (!body) return;
     var list = u && Array.isArray(u.projects) ? u.projects : [];
-    if (!list.length) {
+    var unl = u && Array.isArray(u.unlabelled) ? u.unlabelled : [];
+    if (!list.length && !unl.length) {
       body.className = 'empty';
       body.textContent = 'No projects reported yet';
       return;
     }
     body.className = '';
-    body.innerHTML = list.map(function (p) {
-      var name = p && p.name ? String(p.name) : '?';
-      return '<div class="agent-row"><span class="who">' + esc(name) + '</span>' +
-        '<span class="what">' + esc(p && p.summary ? p.summary : '') + '</span></div>';
+    var html = list.map(function (p) {
+      var name = p && p.name ? String(p.name) : (p && p.slug ? p.slug : '?');
+      var dod = p && p.dod && typeof p.dod === 'object' ? p.dod : null;
+      var bar = '';
+      if (dod && typeof dod.total === 'number' && dod.total > 0) {
+        var segs = [];
+        for (var i = 0; i < dod.total; i++) {
+          segs.push('<span class="dod-seg' + (i < (dod.done || 0) ? ' on' : '') + '"></span>');
+        }
+        bar = '<div class="dod"><div class="dod-bar" role="img" aria-label="DoD ' +
+          (dod.done || 0) + ' of ' + dod.total + '">' + segs.join('') + '</div>' +
+          '<div class="dod-text">DoD ' + (dod.done || 0) + '/' + dod.total + '</div></div>';
+      }
+      var due = p && p.earliest_due
+        ? '<span class="due">due ' + esc(String(p.earliest_due).slice(0, 10)) + '</span>'
+        : '';
+      var meta = [];
+      if (p && p.status) meta.push(String(p.status));
+      if (p && p.blocked) meta.push(p.blocked + ' blocked');
+      if (p && p.needs_you) meta.push(p.needs_you + ' need you');
+      if (p && p.paused) meta.push('paused');
+      return '<div class="proj" data-slug="' + esc(p && p.slug ? p.slug : '') + '">' +
+        '<div class="proj-head"><span class="proj-name">' + esc(name) + '</span>' + due + '</div>' +
+        (meta.length ? '<div class="proj-meta">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
+        bar + '</div>';
     }).join('');
+    if (unl.length) {
+      html += '<div class="unl"><h3>Unlabelled tickets \u00b7 ' + unl.length + '</h3>' +
+        unl.map(function (t) {
+          return '<div class="agent-row"><span class="who">#' + esc(t.number) + '</span>' +
+            '<span class="what">' + esc(t.title || '') +
+            (t.hold ? ' \u00b7 ' + esc(t.hold) : '') + '</span></div>';
+        }).join('') + '</div>';
+    }
+    body.innerHTML = html;
   }
 
-  // ---- auto-healing (M6 fills the producer) --------------------------------
+  // ---- auto-healing (M6: heals[] + the 24h error log) ----------------------
   function renderHeals(u) {
     var summary = el('healSummary');
     var body = el('healBody');
     if (!summary || !body) return;
     var list = u && Array.isArray(u.heals) ? u.heals : [];
+    var log = u && Array.isArray(u.error_log) ? u.error_log : [];
     var healing = 0, fixed = 0, cant = 0;
     list.forEach(function (h) {
       var st = h && h.state ? String(h.state) : '';
@@ -467,15 +531,36 @@
       else if (st === 'cant') cant++;
     });
     summary.textContent = healing + ' healing \u00b7 ' + fixed + ' fixed \u00b7 ' + cant + ' need you';
+    var html = '';
     if (!list.length) {
-      body.innerHTML = '<div class="empty">No heals reported yet</div>';
-      return;
+      html = '<div class="empty">No heals reported yet</div>';
+    } else {
+      html = list.map(function (h) {
+        var st = h && h.state ? String(h.state) : '';
+        var title = h && h.title ? String(h.title) : st;
+        var detail = (h && (h.doing || h.why || h.how)) ? String(h.doing || h.why || h.how) : '';
+        var ids = (h && Array.isArray(h.ids) && h.ids.length)
+          ? ' \u00b7 ' + h.ids.map(function (n) { return '#' + n; }).join(', ') : '';
+        var links = '';
+        if (st === 'cant' && h && Array.isArray(h.needs_you) && h.needs_you.length) {
+          links = ' <button type="button" class="heal-link" data-needs-you="' +
+            esc(h.needs_you[0].number) + '">needs you: #' + esc(h.needs_you[0].number) + '</button>';
+        }
+        return '<div class="heal ' + esc(st) + '"><div class="h-t">' + esc(title) + links + '</div>' +
+          '<div class="h-m">' + esc(detail + ids) + '</div></div>';
+      }).join('');
     }
-    body.innerHTML = list.map(function (h) {
-      var st = h && h.state ? String(h.state) : '';
-      return '<div class="agent-row"><span class="who">' + esc(st) + '</span>' +
-        '<span class="what">' + esc(h && (h.doing || h.why || h.how) || '') + '</span></div>';
-    }).join('');
+    if (log.length) {
+      html += '<div class="errlog"><h3>Errors \u00b7 last 24h \u00b7 ' + log.length + '</h3>' +
+        log.map(function (r) {
+          var sev = String(r.severity || 'info').toLowerCase();
+          var cls = (sev === 'error' || sev === 'critical') ? ' error' : (sev === 'warn' || sev === 'warning' ? ' warn' : '');
+          var at = r.at ? String(r.at).slice(11, 16) : '';
+          return '<div class="err-row' + cls + '"><span class="e-at">' + esc(at) + '</span>' +
+            '<span class="e-msg">' + esc(r.message || r.code || '') + '</span></div>';
+        }).join('') + '</div>';
+    }
+    body.innerHTML = html;
   }
 
   // ---- machines ------------------------------------------------------------
@@ -730,6 +815,20 @@
       agents.addEventListener('click', function (ev) {
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="agents"]') : null;
         if (target) drOpen(agentsView(), target);
+      });
+    }
+    // M6: a cant heal's "needs you: #N" link opens that needs_you row.
+    var healBody = el('healBody');
+    if (healBody) {
+      healBody.addEventListener('click', function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target.closest('[data-needs-you]') : null;
+        if (!target) return;
+        var num = Number(target.getAttribute('data-needs-you'));
+        var u = state.unified || {};
+        var rows = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (it) {
+          return it && Number(it.number) === num;
+        });
+        drOpen({ title: 'Needs you \u00b7 #' + num, rows: rows, count: rows.length }, target);
       });
     }
     // Machines card opens the machine list.
