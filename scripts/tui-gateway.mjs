@@ -1002,6 +1002,8 @@ import {
   recordFleetHeartbeat as recordFleetHeartbeatStatus,
   recordFleetSnapshot as recordFleetSnapshotStatus,
   getFleetSnapshot as getFleetSnapshotStatus,
+  recordFleetUnified as recordFleetUnifiedStatus,
+  getFleetUnified as getFleetUnifiedStatus,
   queueMacAction as queueMacActionStatus,
   createMacActionQueue as createMacActionQueueStatus,
   getDispatchableMacActions as getDispatchableMacActionsStatus,
@@ -2578,9 +2580,14 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       ]);
       const terminals = getFleetNodes({ tickets });
       const fleet = getFleetSnapshotStatus({ persistPath });
+      // M3 (#1555): the unified fleet-snapshot/v1 document, served beside
+      // the legacy rows so the v14 page can render from one contract.
+      const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
+        || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
+      const unified = getFleetUnifiedStatus({ persistPath: unifiedPersist });
       const pendingMacActions = getPendingMacActionsStatus({ queue: macActionQueue }).map(publicMacAction);
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, pendingMacActions, generatedAt: new Date().toISOString() }));
+      return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, unified, pendingMacActions, generatedAt: new Date().toISOString() }));
     }
 
     if (url.pathname.startsWith('/fleet/api/proof/')) {
@@ -2646,7 +2653,11 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       ]).then(([tickets, bots]) => {
         const terminals = getFleetNodes({ tickets });
         const fleet = getFleetSnapshotStatus({ persistPath });
-        res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet })}\n\n`);
+        // M3 (#1555): the unified document rides the initial SSE state too.
+        const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
+          || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
+        const unified = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+        res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet, unified })}\n\n`);
       }).catch(() => {});
       return;
     }
@@ -2836,6 +2847,20 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           if (!saved.ok) {
             res.writeHead(400, { 'content-type': 'application/json' });
             return res.end(JSON.stringify(saved));
+          }
+          // M3 (#1555): the full unified fleet-snapshot/v1 document rides
+          // alongside the legacy rows. Optional and evidence-only: a push
+          // without it (or with a non-v1 payload) leaves the unified cache
+          // untouched rather than recording a fake.
+          let unifiedOk = false;
+          if (parsed && parsed.unified) {
+            const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
+              || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
+            const recorded = recordFleetUnifiedStatus(parsed.unified, { persistPath: unifiedPersist });
+            unifiedOk = recorded.ok;
+            if (recorded.ok) {
+              broadcastFleetEvent('unified', recorded.unified);
+            }
           }
           const actionResult = saved.snapshot?.mac?.lastActionResult;
           if (actionResult?.id) {

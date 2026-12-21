@@ -432,6 +432,10 @@ export const FLEET_SNAPSHOT_STALE_MS = 90 * 1000;
 export const MAC_REPORTER_OFFLINE_SEC = 20;
 
 let fleetSnapshotCache = { at: 0, data: null };
+// M3 (#1555): the unified fleet-snapshot/v1 document (sage-prototypes
+// fleet-snapshot.py M1/M2). Kept beside the legacy rows cache, never inside
+// it: the two shapes are different contracts and must not be conflated.
+let fleetUnifiedCache = { at: 0, data: null };
 const MAC_ACTION_QUEUE_LIMIT = 20;
 
 function storedMacAction(action) {
@@ -1515,6 +1519,55 @@ export function getFleetSnapshot({ now = Date.now(), persistPath = '' } = {}) {
   return withSnapshotAge(fleetSnapshotCache.data, now);
 }
 
+// ---- Unified fleet-snapshot/v1 (M3, #1555) ----------------------------------
+// The full unified document produced by sage-prototypes
+// tooling/fleet/fleet-snapshot.py (statuses, history, heals, needs_you,
+// scorecard, agents, machines). Forwarded through the same
+// /fleet/api/snapshot door as the legacy rows, served at /fleet/api/state
+// and broadcast over SSE as its own event. Evidence-only: anything that is
+// not a fleet-snapshot/v1 object is rejected, never normalised into one.
+
+export function normalizeFleetUnified(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  if (snapshot.schema !== 'fleet-snapshot/v1') return null;
+  // Shallow-validated: the producer's own validate() owns the full contract;
+  // the gateway only refuses shapes that cannot be the v1 document.
+  if (!Array.isArray(snapshot.pipeline) && typeof snapshot.pipeline !== 'object') return null;
+  return snapshot;
+}
+
+export function recordFleetUnified(snapshot, { now = Date.now(), persistPath = '' } = {}) {
+  const data = normalizeFleetUnified(snapshot);
+  if (!data) return { ok: false, error: 'invalid unified snapshot: fleet-snapshot/v1 required' };
+  fleetUnifiedCache = { at: now, data };
+  if (persistPath) {
+    try {
+      fs.mkdirSync(path.dirname(persistPath), { recursive: true });
+      fs.writeFileSync(persistPath, JSON.stringify({ at: now, data }), 'utf8');
+    } catch {
+      // Best-effort offline cache on disk
+    }
+  }
+  return { ok: true, unified: { ...data, receivedAt: new Date(now).toISOString() } };
+}
+
+/** The newest unified fleet-snapshot/v1, aged at read time; null before the first push. */
+export function getFleetUnified({ now = Date.now(), persistPath = '' } = {}) {
+  if (!fleetUnifiedCache.data && persistPath) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(persistPath, 'utf8'));
+      if (raw && typeof raw.at === 'number' && normalizeFleetUnified(raw.data)) {
+        fleetUnifiedCache = { at: raw.at, data: raw.data };
+      }
+    } catch {
+      // Ignore missing or unreadable disk cache
+    }
+  }
+  if (!fleetUnifiedCache.data) return null;
+  const ageSec = Math.max(0, Math.round((now - fleetUnifiedCache.at) / 1000));
+  return { ...fleetUnifiedCache.data, ageSec, stale: ageSec * 1000 > FLEET_SNAPSHOT_STALE_MS };
+}
+
 /** Explicit mapping table: one pane per ticket, no loose substring overlap. */
 export const LOCATION_OWNER_KEYS = {
   'mac': ['mac', 'darwin'],
@@ -2237,6 +2290,7 @@ export function resetFleetState() {
   fleetTicketsCache = { cachedAt: 0, rows: [] };
   fleetNodeHeartbeats.clear();
   fleetSnapshotCache = { at: 0, data: null };
+  fleetUnifiedCache = { at: 0, data: null };
   vmSessionsCaches.clear();
   defaultMacActionQueue.replace([]);
 }

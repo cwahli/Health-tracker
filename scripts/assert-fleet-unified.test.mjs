@@ -1,0 +1,202 @@
+// M3 (#1555): the unified fleet-snapshot/v1 transport.
+// Push side: fleet-snapshot-push.mjs forwards the full unified document
+// (statuses, history, heals, needs_you, scorecard, agents, machines) to
+// /fleet/api/snapshot. Gateway side: tui-gateway.mjs records it beside the
+// legacy rows, serves it at /fleet/api/state, and broadcasts `unified` over
+// SSE. Evidence-only: a missing or non-v1 payload never becomes a snapshot.
+//
+// Run: node scripts/assert-fleet-unified.test.mjs
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {
+  readFleetSnapshotFile, pushSnapshot,
+} from './fleet-snapshot-push.mjs';
+import {
+  normalizeFleetUnified, recordFleetUnified, getFleetUnified, resetFleetState,
+} from './lib/fleet-status.mjs';
+import { createGateway, fleetSseClients } from './tui-gateway.mjs';
+
+let passed = 0;
+let failed = 0;
+const check = (name, cond) => {
+  if (cond) {
+    console.log(`  PASS  ${name}`);
+    passed++;
+  } else {
+    console.error(`  FAIL  ${name}`);
+    failed++;
+  }
+};
+
+const UNIFIED = {
+  schema: 'fleet-snapshot/v1',
+  generated_at: '2026-12-21T14:00:00Z',
+  pipeline: { stages: [] },
+  needs_you: [{ group: 'decisions', number: 1594, marker: 'OWNER-DECIDED' }],
+  blocked_causes: [],
+  awaiting_unset: [],
+  agents: [],
+  machines: [],
+  scorecard: { measured: false },
+  heals: [],
+  projects: [],
+  allowance: null,
+  capacity: null,
+};
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-unified-'));
+const pushFile = path.join(tmp, 'fleet-snapshot.json');
+fs.writeFileSync(pushFile, JSON.stringify(UNIFIED), 'utf8');
+
+// ---- push side: readFleetSnapshotFile ---------------------------------------
+check('a fleet-snapshot/v1 file reads back as the document',
+  readFleetSnapshotFile(pushFile)?.schema === 'fleet-snapshot/v1');
+check('a missing file reads as null, never a throw',
+  readFleetSnapshotFile(path.join(tmp, 'nope.json')) === null);
+fs.writeFileSync(path.join(tmp, 'legacy.json'),
+  JSON.stringify({ project: 'x', channels: [] }), 'utf8');
+check('a legacy status.json is NOT a unified snapshot',
+  readFleetSnapshotFile(path.join(tmp, 'legacy.json')) === null);
+fs.writeFileSync(path.join(tmp, 'garbage.json'), '{not json', 'utf8');
+check('a malformed file reads as null',
+  readFleetSnapshotFile(path.join(tmp, 'garbage.json')) === null);
+
+// ---- push side: pushSnapshot forwards `unified` -----------------------------
+let lastBody = null;
+const stubFetch = async (url, init = {}) => {
+  if (String(url).includes('/fleet/api/snapshot')) {
+    lastBody = JSON.parse(String(init.body || '{}'));
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ ok: true, rows: 1, receivedAt: 'now', stale: false }),
+    };
+  }
+  // the legacy status.json source
+  return {
+    ok: true,
+    json: async () => ({ project: 'x', channels: [{ name: 'Mac', resources: [] }] }),
+  };
+};
+const pushed = await pushSnapshot({
+  sourceUrl: 'http://127.0.0.1:1/status.json',
+  gatewayUrl: 'http://gateway.test',
+  fetchImpl: stubFetch,
+  fleetSnapshotFile: pushFile,
+});
+check('push with a unified file succeeds', pushed.ok === true);
+check('the POST body carries the full unified document',
+  lastBody?.unified?.schema === 'fleet-snapshot/v1'
+  && Array.isArray(lastBody.unified.needs_you));
+check('legacy rows still ride alongside (no regression)',
+  lastBody?.status?.channels?.length === 1);
+
+lastBody = null;
+const pushedNoFile = await pushSnapshot({
+  sourceUrl: 'http://127.0.0.1:1/status.json',
+  gatewayUrl: 'http://gateway.test',
+  fetchImpl: stubFetch,
+});
+check('push WITHOUT a unified file sends no unified key (never fabricated)',
+  pushedNoFile.ok === true && !('unified' in (lastBody || {})));
+
+// ---- gateway lib: normalize/record/get --------------------------------------
+check('normalize accepts the v1 document', normalizeFleetUnified(UNIFIED) !== null);
+check('normalize rejects the legacy shape',
+  normalizeFleetUnified({ project: 'x', channels: [] }) === null);
+check('normalize rejects null', normalizeFleetUnified(null) === null);
+check('record rejects a non-v1 payload',
+  recordFleetUnified({ channels: [] }).ok === false);
+
+resetFleetState();
+const recPath = path.join(tmp, 'unified-cache.json');
+const recorded = recordFleetUnified(UNIFIED, { persistPath: recPath });
+check('record accepts and persists the v1 document',
+  recorded.ok === true && fs.existsSync(recPath));
+resetFleetState();
+const fetched = getFleetUnified({ persistPath: recPath });
+check('get reads the persisted unified document after a reset',
+  fetched?.schema === 'fleet-snapshot/v1');
+check('the aged read carries ageSec and stale',
+  typeof fetched?.ageSec === 'number' && fetched.stale === false);
+resetFleetState();
+check('get with nothing recorded is null', getFleetUnified() === null);
+
+// ---- gateway end-to-end: POST /fleet/api/snapshot with unified --------------
+const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-unified-gw-'));
+const cachePath = path.join(tmp2, 'gw-snapshot.json');
+const unifiedPersist = path.join(tmp2, 'gw-unified.json');
+const env = {
+  FLEET_TEST_AUTH: '1',
+  FLEET_SNAPSHOT_CACHE_PATH: cachePath,
+  FLEET_UNIFIED_CACHE_PATH: unifiedPersist,
+};
+const handle = createGateway({ env, log: () => {} });
+
+function fakeRes() {
+  const res = {
+    statusCode: 0,
+    headers: null,
+    body: '',
+    writeHead(code, headers) { res.statusCode = code; res.headers = headers; },
+    write(chunk) { res.body += String(chunk); },
+    end(body) { if (body !== undefined) res.body += String(body); res.finished = true; },
+  };
+  return res;
+}
+
+// SSE listener first: the broadcast must reach it.
+const sseRes = fakeRes();
+fleetSseClients.add(sseRes);
+
+const payload = {
+  source: 'fleet-status.py',
+  status: { project: 'x', channels: [{ name: 'Mac', resources: [] }] },
+  unified: UNIFIED,
+};
+const postRes = fakeRes();
+const req = {
+  method: 'POST',
+  url: '/fleet/api/snapshot',
+  headers: { 'content-type': 'application/json' },
+  on(event, cb) { if (event === 'data') cb(JSON.stringify(payload)); if (event === 'end') cb(); },
+};
+await new Promise((resolve) => {
+  const origEnd = postRes.end;
+  postRes.end = (body) => { origEnd.call(postRes, body); resolve(); };
+  handle(req, postRes);
+});
+check('the gateway accepts the snapshot POST', postRes.statusCode === 200);
+check('the persisted unified file holds the v1 document',
+  fs.existsSync(unifiedPersist)
+  && JSON.parse(fs.readFileSync(unifiedPersist, 'utf8')).data?.schema === 'fleet-snapshot/v1');
+check('the SSE clients received the unified event',
+  sseRes.body.includes('event: unified')
+  && sseRes.body.includes('fleet-snapshot/v1'));
+fleetSseClients.delete(sseRes);
+
+// A push WITHOUT unified must not overwrite or fake the unified cache.
+const postRes2 = fakeRes();
+const req2 = {
+  method: 'POST',
+  url: '/fleet/api/snapshot',
+  headers: { 'content-type': 'application/json' },
+  on(event, cb) {
+    if (event === 'data') cb(JSON.stringify({ source: 'fleet-status.py', status: payload.status }));
+    if (event === 'end') cb();
+  },
+};
+await new Promise((resolve) => {
+  const origEnd = postRes2.end;
+  postRes2.end = (body) => { origEnd.call(postRes2, body); resolve(); };
+  handle(req2, postRes2);
+});
+check('a legacy-only push still succeeds (no regression)', postRes2.statusCode === 200);
+check('a legacy-only push leaves the unified cache intact',
+  JSON.parse(fs.readFileSync(unifiedPersist, 'utf8')).data?.schema === 'fleet-snapshot/v1');
+
+fs.rmSync(tmp, { recursive: true, force: true });
+fs.rmSync(tmp2, { recursive: true, force: true });
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
