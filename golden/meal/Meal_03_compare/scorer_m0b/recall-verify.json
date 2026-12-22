@@ -1,0 +1,439 @@
+{
+  "recall": [
+    {
+      "keyframeId": "kf01",
+      "resolution": 1024,
+      "items": 2,
+      "myGroups": 3,
+      "myFound": 1,
+      "myRecall": 0.33,
+      "builderGroups": 4,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 0.25,
+      "builderRecallLoose": 0.25,
+      "labels": [
+        "Oliven Manzanilla / Manzanilla Olives",
+        "Olives Hojiblanca / Black Olives Hojiblanca"
+      ]
+    },
+    {
+      "keyframeId": "kf01",
+      "resolution": 1280,
+      "items": 3,
+      "myGroups": 3,
+      "myFound": 1,
+      "myRecall": 0.33,
+      "builderGroups": 4,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 0.25,
+      "builderRecallLoose": 0.25,
+      "labels": [
+        "Migros Manzanilla Oliven / Migros Manzanilla Olives",
+        "Migros Hojiblanca Oliven / Migros Hojiblanca Olives",
+        "Migros Oliven / Migros Olives (Right pack)"
+      ]
+    },
+    {
+      "keyframeId": "kf02",
+      "resolution": 1024,
+      "items": 6,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 4,
+      "builderFoundStrict": 3,
+      "builderRecallStrict": 0.75,
+      "builderRecallLoose": 0.75,
+      "labels": [
+        "Pâte à tartiner / Spread jar",
+        "Miel / Honey",
+        "Saucisson Sèche / Dry Sausage",
+        "Sauce Soja / Soy Sauce Bottle",
+        "Piment / Chili Paste Jar",
+        "Pâte de Prune / Plum Paste Jar"
+      ]
+    },
+    {
+      "keyframeId": "kf02",
+      "resolution": 1280,
+      "items": 6,
+      "myGroups": 3,
+      "myFound": 2,
+      "myRecall": 0.67,
+      "builderGroups": 4,
+      "builderFoundStrict": 2,
+      "builderRecallStrict": 0.5,
+      "builderRecallLoose": 0.5,
+      "labels": [
+        "Pâte à tartiner aux cacahuètes / Peanut Butter",
+        "Miel / Honey",
+        "Sauce Huître / Oyster Sauce",
+        "Saucisson Sec / Dry Cured Sausage",
+        "Piment / Chili Paste",
+        "Pâte de Haricots / Bean Paste"
+      ]
+    },
+    {
+      "keyframeId": "kf03",
+      "resolution": 1024,
+      "items": 2,
+      "myGroups": 3,
+      "myFound": 2,
+      "myRecall": 0.67,
+      "builderGroups": 3,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 0.33,
+      "builderRecallLoose": 0.67,
+      "labels": [
+        "Basque burnt cheesecake / Basque burnt cheesecake slice",
+        "SUNQUEEN Green Produce Pouch / SUNQUEEN Green Produce Pouch"
+      ]
+    },
+    {
+      "keyframeId": "kf03",
+      "resolution": 1280,
+      "items": 2,
+      "myGroups": 3,
+      "myFound": 2,
+      "myRecall": 0.67,
+      "builderGroups": 3,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 0.33,
+      "builderRecallLoose": 0.67,
+      "labels": [
+        "Basque Burnt Cheesecake / Basque Burnt Cheesecake",
+        "SUNQUEEN / Sunqueen Vegetable and Fruit Pack"
+      ]
+    },
+    {
+      "keyframeId": "kf04",
+      "resolution": 1024,
+      "items": 3,
+      "myGroups": 3,
+      "myFound": 2,
+      "myRecall": 0.67,
+      "builderGroups": 1,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Coca-Cola Goût Original / Original Taste Coca-Cola Can",
+        "Orangina Can",
+        "Gâteau au chocolat / Chocolate Cake"
+      ]
+    },
+    {
+      "keyframeId": "kf04",
+      "resolution": 1280,
+      "items": 3,
+      "myGroups": 3,
+      "myFound": 2,
+      "myRecall": 0.67,
+      "builderGroups": 1,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Coca-Cola Goût Original / Coca-Cola Original Taste",
+        "Orangina Can / Orangina Citrus Soda",
+        "Gâteau au chocolat / Chocolate cake"
+      ]
+    },
+    {
+      "keyframeId": "kf05",
+      "resolution": 1024,
+      "items": 3,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 2,
+      "builderFoundStrict": 2,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "冷凍鶏肉 / Frozen Chicken Pieces",
+        "白身魚の切り身 / White Fish Fillet",
+        "骨付き鶏肉 / Bone-in Chicken Parts"
+      ]
+    },
+    {
+      "keyframeId": "kf05",
+      "resolution": 1280,
+      "items": 2,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 2,
+      "builderFoundStrict": 2,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Frozen Fish Fillet / Fichas de Pescado Congelado",
+        "Chicken Portions / Presas de Pollo"
+      ]
+    },
+    {
+      "keyframeId": "kf06",
+      "resolution": 1024,
+      "items": 2,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 1,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Frozen Meat / Viande congelée",
+        "Frozen Potato Product / Produit de pommes de terre congelé"
+      ]
+    },
+    {
+      "keyframeId": "kf06",
+      "resolution": 1280,
+      "items": 2,
+      "myGroups": 3,
+      "myFound": 2,
+      "myRecall": 0.67,
+      "builderGroups": 1,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Frozen Meat / Frozen Meat",
+        "Frozen Mixed Vegetables / Frozen Mixed Vegetables"
+      ]
+    },
+    {
+      "keyframeId": "kf07",
+      "resolution": 1024,
+      "items": 0,
+      "myGroups": 0,
+      "myFound": 0,
+      "myRecall": null,
+      "builderGroups": 0,
+      "builderFoundStrict": 0,
+      "builderRecallStrict": null,
+      "builderRecallLoose": null,
+      "labels": []
+    },
+    {
+      "keyframeId": "kf07",
+      "resolution": 1280,
+      "items": 0,
+      "myGroups": 0,
+      "myFound": 0,
+      "myRecall": null,
+      "builderGroups": 0,
+      "builderFoundStrict": 0,
+      "builderRecallStrict": null,
+      "builderRecallLoose": null,
+      "labels": []
+    },
+    {
+      "keyframeId": "kf08",
+      "resolution": 1024,
+      "items": 4,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 1,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Sliced Mushrooms / Champignons émincés",
+        "Chopped Green Vegetables / Légumes verts coupés",
+        "Frozen Meat Pieces / Morceaux de viande congelés",
+        "Chestnuts / Châtaignes"
+      ]
+    },
+    {
+      "keyframeId": "kf08",
+      "resolution": 1280,
+      "items": 6,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 1,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 1,
+      "builderRecallLoose": 1,
+      "labels": [
+        "Frozen Scallions / Leeks (bagged) / Bagged chopped green onions",
+        "Champignons émincés / Sliced Mushrooms",
+        "Légumes surgelés / Mixed Frozen Vegetables",
+        "Viande congelée emballée / Wrapped Frozen Meat",
+        "Bolets / Morilles / Wild Mushrooms",
+        "Légumes hachés surgelés / Chopped Green Vegetables"
+      ]
+    },
+    {
+      "keyframeId": "kf09",
+      "resolution": 1024,
+      "items": 4,
+      "myGroups": 4,
+      "myFound": 3,
+      "myRecall": 0.75,
+      "builderGroups": 2,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 0.5,
+      "builderRecallLoose": 0.5,
+      "labels": [
+        "Viande congelée / Frozen meat",
+        "Champignons de Paris émincés / Sliced mushrooms",
+        "Légumes verts / Green vegetables",
+        "Cèpes entiers / Whole porcini mushrooms"
+      ]
+    },
+    {
+      "keyframeId": "kf09",
+      "resolution": 1280,
+      "items": 4,
+      "myGroups": 4,
+      "myFound": 3,
+      "myRecall": 0.75,
+      "builderGroups": 2,
+      "builderFoundStrict": 1,
+      "builderRecallStrict": 0.5,
+      "builderRecallLoose": 0.5,
+      "labels": [
+        "Viande congelée enveloppée / Wrapped Frozen Meat",
+        "Champignons de Paris émincés surgelés / Frozen Sliced Mushrooms",
+        "Légumes verts surgelés / Frozen Green Vegetables",
+        "Cèpes entiers surgelés / Frozen Whole Porcini Mushrooms"
+      ]
+    },
+    {
+      "keyframeId": "kf10",
+      "resolution": 1024,
+      "items": 0,
+      "myGroups": 0,
+      "myFound": 0,
+      "myRecall": null,
+      "builderGroups": 0,
+      "builderFoundStrict": 0,
+      "builderRecallStrict": null,
+      "builderRecallLoose": null,
+      "labels": []
+    },
+    {
+      "keyframeId": "kf10",
+      "resolution": 1280,
+      "items": 0,
+      "myGroups": 0,
+      "myFound": 0,
+      "myRecall": null,
+      "builderGroups": 0,
+      "builderFoundStrict": 0,
+      "builderRecallStrict": null,
+      "builderRecallLoose": null,
+      "labels": []
+    },
+    {
+      "keyframeId": "kf11",
+      "resolution": 1024,
+      "items": 0,
+      "myGroups": 0,
+      "myFound": 0,
+      "myRecall": null,
+      "builderGroups": 0,
+      "builderFoundStrict": 0,
+      "builderRecallStrict": null,
+      "builderRecallLoose": null,
+      "labels": []
+    },
+    {
+      "keyframeId": "kf11",
+      "resolution": 1280,
+      "items": 0,
+      "myGroups": 0,
+      "myFound": 0,
+      "myRecall": null,
+      "builderGroups": 0,
+      "builderFoundStrict": 0,
+      "builderRecallStrict": null,
+      "builderRecallLoose": null,
+      "labels": []
+    },
+    {
+      "keyframeId": "kf12",
+      "resolution": 1024,
+      "items": 8,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 4,
+      "builderFoundStrict": 3,
+      "builderRecallStrict": 0.75,
+      "builderRecallLoose": 0.75,
+      "labels": [
+        "Miel / Honey",
+        "Sauce / Chili Paste Jar",
+        "Confiture / Jam",
+        "Bouteille de Sauce / Sauce Bottle",
+        "Moutarde / Mustard",
+        "Saucisson Sec / Dry Sausage",
+        "Carafe d'eau / Water Pitcher",
+        "Fromage / Cheese (Top Shelf)"
+      ]
+    },
+    {
+      "keyframeId": "kf12",
+      "resolution": 1280,
+      "items": 7,
+      "myGroups": 3,
+      "myFound": 3,
+      "myRecall": 1,
+      "builderGroups": 4,
+      "builderFoundStrict": 3,
+      "builderRecallStrict": 0.75,
+      "builderRecallLoose": 0.75,
+      "labels": [
+        "Miel de Fleurs / Flower Honey Jar",
+        "Lao Gan Ma Chili Crisp",
+        "Pâte de Haricots / Bean Paste",
+        "Sauce Huître / Oyster Sauce Bottle",
+        "Moutarde / Mustard Jar",
+        "Saucisson Sec / Cured Sausage",
+        "Pichet d'eau / Water Pitcher"
+      ]
+    }
+  ],
+  "byRes": {
+    "1024": {
+      "n": 12,
+      "meanMyRecall": 0.824,
+      "medianMyRecall": 1,
+      "meanBuilderStrict": 0.731,
+      "meanBuilderLoose": 0.769,
+      "emptyPass": [
+        {
+          "id": "kf10",
+          "items": 0
+        },
+        {
+          "id": "kf11",
+          "items": 0
+        }
+      ]
+    },
+    "1280": {
+      "n": 12,
+      "meanMyRecall": 0.751,
+      "medianMyRecall": 0.67,
+      "meanBuilderStrict": 0.703,
+      "meanBuilderLoose": 0.741,
+      "emptyPass": [
+        {
+          "id": "kf10",
+          "items": 0
+        },
+        {
+          "id": "kf11",
+          "items": 0
+        }
+      ]
+    }
+  }
+}

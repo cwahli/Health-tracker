@@ -20,7 +20,7 @@ import { zh } from './translations/zh';
 import { localePacks, translations } from './translations';
 
 /** Baseline recorded when the packs were split out (both packs held 1,980 keys). Lowered once for the L-5 follow-up orphan prune (16 provably-unused keys removed from all four packs; en+id now 1,977 each) — deliberate, sensor-visible, not silent. Raised by one for the ICU pilot sibling key (biomarkersExtractedStatusOne); en+id now 1,978 each. */
-const BASELINE_TOTAL_KEYS = 4000;
+const BASELINE_TOTAL_KEYS = 4074;
 /**
  * sha256 of the sorted `[key, value]` pairs, first 16 hex chars.
  *
@@ -66,8 +66,12 @@ const BASELINE_TOTAL_KEYS = 4000;
  * sign in again" banner is not hardcoded English. The page-count collapse
  * ("Page 1 Of 3" for a 451-meal account) happened silently; these strings are
  * what makes it visible. Growth only — no existing copy value edited.
+ *
+ * Re-recorded for Live Spatial Compare M1 (#937): 37 liveCompare* keys added
+ * to all four packs for the LiveCompareOverlay UI. Growth only — no existing
+ * copy value edited.
  */
-const FROZEN_DIGESTS = { en: 'de625c4d331d9dc6', id: 'c4175d837fc6077f', fr: '4a8cb23aab437178', zh: '28dd052d4bca071c' } as const;
+const FROZEN_DIGESTS = { en: 'ed05cf702e1d2d6d', id: '7bfab56befbe820f', fr: '281272766a6e7968', zh: 'dac7dcc0706e4a4e' } as const;
 
 const stablePairs = (pack: Record<string, unknown>) =>
   JSON.stringify(Object.keys(pack).sort().map((key) => [key, pack[key]]));

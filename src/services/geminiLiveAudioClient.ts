@@ -20,6 +20,10 @@ export interface LiveSessionSetup {
   page?: string;
   authState?: 'logged-in' | 'logged-out';
   authMode?: 'login' | 'signup';
+  /** Relay mode: receptionist voice (default) or Live Compare guide. */
+  mode?: 'receptionist' | 'compare_live';
+  /** Latest compare scan manifest; re-sent on automatic reconnect. */
+  compareManifest?: any;
 }
 
 export interface LiveToolCall {
@@ -305,17 +309,29 @@ export class GeminiLiveAudioClient {
       ws.onopen = () => {
         if (gen !== this.socketGen) return;
         this.mark('ws-open');
+        // Use the latest stored setup: a compare manifest can arrive while
+        // the socket is still connecting (first sharp scan) and must ride
+        // the setup frame / reconnect payload instead of being dropped.
+        const latest = this.setup || setup;
+        const hadManifestAtConnect = !!setup.compareManifest;
         ws.send(JSON.stringify({
           type: 'setup',
-          profile: setup.profile || null,
-          language: setup.language || setup.profile?.language || 'en',
-          voice: setup.voice || 'Aoede',
-          recentMeals: setup.recentMeals || [],
-          page: setup.page || 'unknown',
-          authState: setup.authState || (setup.profile ? 'logged-in' : 'logged-out'),
-          ...(setup.authMode ? { authMode: setup.authMode } : {}),
+          profile: latest.profile || null,
+          language: latest.language || latest.profile?.language || 'en',
+          voice: latest.voice || 'Aoede',
+          recentMeals: latest.recentMeals || [],
+          page: latest.page || 'unknown',
+          authState: latest.authState || (latest.profile ? 'logged-in' : 'logged-out'),
+          mode: latest.mode || 'receptionist',
+          ...(latest.authMode ? { authMode: latest.authMode } : {}),
+          ...(latest.compareManifest ? { compareManifest: latest.compareManifest } : {}),
           ...(this.resumeHandle ? { resumeHandle: this.resumeHandle } : {}),
         }));
+        if (latest.compareManifest && !hadManifestAtConnect) {
+          try {
+            ws.send(JSON.stringify({ type: 'compare_manifest', manifest: latest.compareManifest }));
+          } catch { /* ignore */ }
+        }
         for (const m of this.pendingMarks.splice(0)) {
           try { ws.send(JSON.stringify(m)); } catch { /* ignore */ }
         }
@@ -622,6 +638,17 @@ export class GeminiLiveAudioClient {
     if (!text.trim() || this.ws?.readyState !== WebSocket.OPEN) return;
     this.touchActivity();
     this.ws.send(JSON.stringify({ type: 'text', text: text.slice(0, 2000) }));
+  }
+
+  /** Update the latest Live Compare manifest; also stored for reconnect setup. */
+  sendCompareManifest(manifest: any): void {
+    if (!manifest || typeof manifest !== 'object') return;
+    this.setup = { ...this.setup, compareManifest: manifest };
+    if (this.ws?.readyState !== WebSocket.OPEN) return;
+    this.touchActivity();
+    try {
+      this.ws.send(JSON.stringify({ type: 'compare_manifest', manifest }));
+    } catch { /* ignore */ }
   }
 
   sendToolResult(id: string | undefined, name: string, result: any): void {

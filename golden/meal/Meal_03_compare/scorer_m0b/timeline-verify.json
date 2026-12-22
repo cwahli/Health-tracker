@@ -1,0 +1,110 @@
+[
+  {
+    "id": "kf01",
+    "slug": "fridge_door_packs",
+    "manifestTs": 3,
+    "bestMatchTs": 3,
+    "bestMad": 23.6,
+    "secondMad": 30.3,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf02",
+    "slug": "fridge_top_shelf_jars",
+    "manifestTs": 6,
+    "bestMatchTs": 6,
+    "bestMad": 15.3,
+    "secondMad": 22.8,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf03",
+    "slug": "fridge_bun_containers",
+    "manifestTs": 9.8,
+    "bestMatchTs": 9.8,
+    "bestMad": 17.4,
+    "secondMad": 27.1,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf04",
+    "slug": "fridge_cans_top",
+    "manifestTs": 10.9,
+    "bestMatchTs": 10.8,
+    "bestMad": 21.6,
+    "secondMad": 38.1,
+    "deltaSec": 0.1
+  },
+  {
+    "id": "kf05",
+    "slug": "freezer_fish_packs",
+    "manifestTs": 22.4,
+    "bestMatchTs": 22.4,
+    "bestMad": 17.1,
+    "secondMad": 22.3,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf06",
+    "slug": "freezer_red_bag",
+    "manifestTs": 29.3,
+    "bestMatchTs": 29.2,
+    "bestMad": 14,
+    "secondMad": 25.5,
+    "deltaSec": 0.1
+  },
+  {
+    "id": "kf07",
+    "slug": "freezer_white_lid",
+    "manifestTs": 37,
+    "bestMatchTs": 37,
+    "bestMad": 23.5,
+    "secondMad": 29.1,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf08",
+    "slug": "freezer_green_packs",
+    "manifestTs": 40.4,
+    "bestMatchTs": 40.4,
+    "bestMad": 14.9,
+    "secondMad": 28.6,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf09",
+    "slug": "freezer_shrimp_meat",
+    "manifestTs": 46.4,
+    "bestMatchTs": 46.4,
+    "bestMad": 19.4,
+    "secondMad": 35.6,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf10",
+    "slug": "empty_fridge_panel",
+    "manifestTs": 53.2,
+    "bestMatchTs": 53.2,
+    "bestMad": 18.7,
+    "secondMad": 30.2,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf11",
+    "slug": "empty_fresh_zone_drawer",
+    "manifestTs": 57.2,
+    "bestMatchTs": 57.2,
+    "bestMad": 19.6,
+    "secondMad": 37.7,
+    "deltaSec": 0
+  },
+  {
+    "id": "kf12",
+    "slug": "fridge_top_shelf_revisit",
+    "manifestTs": 64.8,
+    "bestMatchTs": 64.8,
+    "bestMad": 12.6,
+    "secondMad": 35.7,
+    "deltaSec": 0
+  }
+]

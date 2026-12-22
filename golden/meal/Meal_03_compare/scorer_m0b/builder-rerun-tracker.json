@@ -1,0 +1,318 @@
+{
+  "generatedAt": "2026-12-22T01:42:11.108Z",
+  "contract": "#934",
+  "card": "#936",
+  "clipSource": {
+    "driveFolderId": "1bKYPkLNrbMop3eIB8-HWu0LNf9G8yGAy",
+    "fileId": "1Nf_0HOll6zhWouBO2AY61ddrMITft144",
+    "name": "live_food.mp4",
+    "sizeBytes": 166426830,
+    "sha256": "5f8b10b1ba7c0cf96b254c3e5070953f3a624696fc4f9c223f1552f3f07b7a7e"
+  },
+  "tracker": {
+    "clips": [
+      {
+        "clip": "compressed",
+        "file": ".cache/live-compare/live_food_720p.mp4",
+        "processWidth": 270,
+        "processHeight": 480,
+        "fps": 30,
+        "frames": 1994,
+        "registeredKeyframes": [
+          "kf01",
+          "kf02",
+          "kf03",
+          "kf04",
+          "kf05",
+          "kf06",
+          "kf07",
+          "kf08",
+          "kf09",
+          "kf12"
+        ],
+        "processingFps": 36.2,
+        "avgFrameMs": 27.62,
+        "p95FrameMs": 59.61,
+        "trackedPct": 41.5,
+        "relockCount": 25,
+        "scannedSpanFrames": 1107,
+        "scannedTrackedPct": 60.4,
+        "scannedCorrectPct": 60.4,
+        "overlayAttachmentPct": 56.2,
+        "overlayAttachmentCount": 622,
+        "emptySpanFrames": 45,
+        "emptyTrackedFrames": 0,
+        "emptyGhostOverlayFrames": 0,
+        "wrongItemRelocks": 0,
+        "wrongVisibleFrames": 0,
+        "revisitLatency": [
+          {
+            "spanStart": 12.2,
+            "section": "fridge_bun_containers",
+            "keyframeId": "kf04",
+            "latencySec": 0
+          },
+          {
+            "spanStart": 13.2,
+            "section": "fridge_top_shelf",
+            "keyframeId": "kf12",
+            "latencySec": 0
+          },
+          {
+            "spanStart": 34,
+            "section": "freezer_red_bag",
+            "keyframeId": "kf06",
+            "latencySec": 1.9
+          },
+          {
+            "spanStart": 60.8,
+            "section": "fridge_door_packs",
+            "keyframeId": "kf01",
+            "latencySec": 2.73
+          },
+          {
+            "spanStart": 64.1,
+            "section": "fridge_top_shelf",
+            "keyframeId": "kf02",
+            "latencySec": 0
+          }
+        ],
+        "jitterReductionPct": 51.2,
+        "jitterPairs": 802,
+        "rawJitterEnergy": 942.818,
+        "smoothedJitterEnergy": 460.046,
+        "crossScenePairs": 45,
+        "crossSceneFalseMatches": 0,
+        "relockEvents": [
+          {
+            "t": 2.3,
+            "keyframeId": "kf01",
+            "section": "fridge_door_packs",
+            "confidence": 0.87,
+            "inliers": 33,
+            "matches": 37,
+            "reason": "ok"
+          },
+          {
+            "t": 4.87,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.69,
+            "inliers": 21,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 5.1,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.84,
+            "inliers": 31,
+            "matches": 33,
+            "reason": "ok"
+          },
+          {
+            "t": 6.03,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.94,
+            "inliers": 172,
+            "matches": 173,
+            "reason": "ok"
+          },
+          {
+            "t": 7.87,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.48,
+            "inliers": 16,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 9.2,
+            "keyframeId": "kf03",
+            "section": "fridge_bun_containers",
+            "confidence": 0.61,
+            "inliers": 18,
+            "matches": 28,
+            "reason": "ok"
+          },
+          {
+            "t": 10.7,
+            "keyframeId": "kf04",
+            "section": "fridge_cans",
+            "confidence": 0.76,
+            "inliers": 23,
+            "matches": 35,
+            "reason": "ok"
+          },
+          {
+            "t": 13.1,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.6,
+            "inliers": 21,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 14.1,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.68,
+            "inliers": 20,
+            "matches": 20,
+            "reason": "ok"
+          },
+          {
+            "t": 14.13,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.77,
+            "inliers": 29,
+            "matches": 36,
+            "reason": "ok"
+          },
+          {
+            "t": 14.3,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.56,
+            "inliers": 18,
+            "matches": 19,
+            "reason": "ok"
+          },
+          {
+            "t": 22.33,
+            "keyframeId": "kf05",
+            "section": "freezer_fish",
+            "confidence": 0.69,
+            "inliers": 27,
+            "matches": 29,
+            "reason": "ok"
+          },
+          {
+            "t": 29.17,
+            "keyframeId": "kf06",
+            "section": "freezer_red_bag",
+            "confidence": 0.64,
+            "inliers": 21,
+            "matches": 23,
+            "reason": "ok"
+          },
+          {
+            "t": 35.9,
+            "keyframeId": "kf06",
+            "section": "freezer_red_bag",
+            "confidence": 0.56,
+            "inliers": 18,
+            "matches": 28,
+            "reason": "ok"
+          },
+          {
+            "t": 36.97,
+            "keyframeId": "kf07",
+            "section": "freezer_white_lid",
+            "confidence": 0.81,
+            "inliers": 29,
+            "matches": 32,
+            "reason": "ok"
+          },
+          {
+            "t": 39.27,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.52,
+            "inliers": 17,
+            "matches": 20,
+            "reason": "ok"
+          },
+          {
+            "t": 41.2,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.49,
+            "inliers": 22,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 41.97,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.72,
+            "inliers": 24,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 46.13,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.81,
+            "inliers": 30,
+            "matches": 37,
+            "reason": "ok"
+          },
+          {
+            "t": 48.47,
+            "keyframeId": "kf07",
+            "section": "freezer_white_lid",
+            "confidence": 0.89,
+            "inliers": 28,
+            "matches": 32,
+            "reason": "ok"
+          },
+          {
+            "t": 50.13,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.52,
+            "inliers": 16,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 54.83,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.66,
+            "inliers": 20,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 63.53,
+            "keyframeId": "kf01",
+            "section": "fridge_door_packs",
+            "confidence": 0.49,
+            "inliers": 16,
+            "matches": 23,
+            "reason": "ok"
+          },
+          {
+            "t": 63.97,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.62,
+            "inliers": 20,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 65.27,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.82,
+            "inliers": 43,
+            "matches": 55,
+            "reason": "ok"
+          }
+        ],
+        "wrongEvents": []
+      }
+    ]
+  },
+  "scan": null
+}
