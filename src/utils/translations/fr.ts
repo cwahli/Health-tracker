@@ -2040,4 +2040,5 @@ export const fr = {
   "liveCompareCloseItem": "Fermer les d\u00e9tails de l\u2019\u00e9l\u00e9ment",
   "liveCompareScanningAgain": "Nouvelle analyse\u2026",
   "liveCompareCameraLive": "Cam\u00e9ra en direct",
+  "liveCompareNewAreaPrompt": "Nouvelle zone \u2014 appuyez sur R\u00e9analyser pour comparer ce rayon",
 } as const;

@@ -2052,4 +2052,5 @@ export const id = {
   "liveCompareCloseItem": "Tutup detail item",
   "liveCompareScanningAgain": "Memindai lagi\u2026",
   "liveCompareCameraLive": "Kamera langsung",
+  "liveCompareNewAreaPrompt": "Area baru \u2014 ketuk Pindai ulang untuk membandingkan rak ini",
 } as const;

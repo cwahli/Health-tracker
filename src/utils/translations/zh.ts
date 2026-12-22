@@ -2040,4 +2040,5 @@ export const zh = {
   "liveCompareCloseItem": "\u5173\u95ed\u9879\u76ee\u8be6\u60c5",
   "liveCompareScanningAgain": "\u518d\u6b21\u626b\u63cf\u2026",
   "liveCompareCameraLive": "\u6444\u50cf\u5934\u5b9e\u65f6",
+  "liveCompareNewAreaPrompt": "\u65b0\u533a\u57df\u2014\u2014\u70b9\u6309\u91cd\u65b0\u626b\u63cf\u4ee5\u6bd4\u8f83\u8fd9\u4e2a\u8d27\u67b6",
 } as const;

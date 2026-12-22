@@ -408,14 +408,12 @@ export default function AppShell(p: AppViewProps) {
           setActiveJobId(jobId);
         }}
         onCompareMeal={() => {
-          const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          JobStore.createJob({
-            id: jobId,
-            kind: 'food_compare',
-            lockedModeFamily: 'D',
-            status: 'draft',
-          });
-          setActiveJobId(jobId);
+          // M2 #938 cutover: Live Compare is the default Compare entry point
+          // from the quick-action sheet; Photo Compare is its Freeze/fallback
+          // state on the same screen. (FloatingActionSheet.tsx itself stays
+          // untouched while open PR #875 holds the claim-guard lock.)
+          setIsFloatingOpen(false);
+          setLiveCompareOpen(true);
         }}
         onHealthInfo={() => {
           setIsFrontDeskOpen(true);
@@ -481,14 +479,7 @@ export default function AppShell(p: AppViewProps) {
           setActiveJobId(jobId);
         }}
         onCompareMeal={() => {
-          const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          JobStore.createJob({
-            id: jobId,
-            kind: 'food_compare',
-            lockedModeFamily: 'D',
-            status: 'draft',
-          });
-          setActiveJobId(jobId);
+          setLiveCompareOpen(true);
         }}
         onOpenMedical={() => {
           setIsMedicalChatOpen(true);
