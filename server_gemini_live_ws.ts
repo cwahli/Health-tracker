@@ -584,6 +584,32 @@ function safeSend(client: RelaySocket, payload: unknown): void {
   } catch { /* socket already gone */ }
 }
 
+/**
+ * Terminal error frame: `fatal: true` tells the browser client to stop
+ * auto-reconnect instead of looping through 6 retries while the relay keeps
+ * closing the socket. `reason`/`model` give the HUD a clear close reason.
+ */
+export function buildLiveTerminalError(
+  message: string,
+  extra: { reason?: string; model?: string; code?: number } = {},
+): {
+  type: 'error';
+  message: string;
+  fatal: true;
+  reason?: string;
+  model?: string;
+  code?: number;
+} {
+  return {
+    type: 'error',
+    message,
+    fatal: true,
+    ...(extra.reason ? { reason: extra.reason } : {}),
+    ...(extra.model ? { model: extra.model } : {}),
+    ...(typeof extra.code === 'number' ? { code: extra.code } : {}),
+  };
+}
+
 async function handleLiveConnection(clientRaw: unknown): Promise<void> {
   const client = clientRaw as RelaySocket;
   const startedAt = Date.now();
@@ -670,7 +696,10 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
 
   const setupTimer = setTimeout(() => {
     if (!setupReceived && !closed) {
-      safeSend(client, { type: 'error', message: 'Live voice setup timed out. Reopen the receptionist to retry.' });
+      safeSend(client, buildLiveTerminalError('Live voice setup timed out. Reopen the receptionist to retry.', {
+        reason: 'setup-timeout',
+        model: liveModel,
+      }));
       cleanup(1000, 'setup-timeout');
     }
   }, SETUP_TIMEOUT_MS);
@@ -679,7 +708,10 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
     if (closed) return;
     const now = Date.now();
     if (now - startedAt > MAX_SESSION_MS) {
-      safeSend(client, { type: 'error', message: 'Voice session reached its 10-minute limit. Start a fresh one to continue.' });
+      safeSend(client, buildLiveTerminalError('Voice session reached its 10-minute limit. Start a fresh one to continue.', {
+        reason: 'max-session',
+        model: liveModel,
+      }));
       cleanup(1000, 'max-session');
     } else if (now - lastActivity > IDLE_CLOSE_MS) {
       safeSend(client, { type: 'idleTimeout' });
@@ -792,7 +824,10 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
   }): Promise<boolean> => {
     const apiKey = getLiveApiKey();
     if (!apiKey) {
-      safeSend(client, { type: 'error', message: 'Live voice is not configured on this server (missing Gemini API key).', fatal: true });
+      safeSend(client, buildLiveTerminalError('Live voice is not configured on this server (missing Gemini API key).', {
+        reason: 'not-configured',
+        model: PRIMARY_LIVE_MODEL,
+      }));
       return false;
     }
     const browserHandle = typeof setup.resumeHandle === 'string' && setup.resumeHandle.length > 0 && setup.resumeHandle.length < 500
@@ -880,10 +915,10 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
               safeSend(client, { type: 'status', message: 'Switching voice engine…' });
               void openWithModel(FALLBACK_LIVE_MODEL).then((ok) => {
                 if (ok || closed) return;
-                safeSend(client, {
-                  type: 'error',
-                  message: `Voice connection closed${code ? ` (code ${code})` : ''}${reason ? `: ${reason}` : ''}. Reopen the receptionist to continue.`,
-                });
+                safeSend(client, buildLiveTerminalError(
+                  `Voice connection closed${code ? ` (code ${code})` : ''}${reason ? `: ${reason}` : ''}. Reopen the receptionist to continue.`,
+                  { reason: 'failover-failed', model: FALLBACK_LIVE_MODEL, code: typeof code === 'number' ? code : undefined },
+                ));
                 cleanup(1000, 'failover-failed');
               });
               return;
@@ -905,15 +940,18 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
                 // Resume handshake rejected: try one fresh session on the same model.
                 const fresh = await openWithModel(model);
                 if (fresh || closed) return;
-                safeSend(client, { type: 'error', message: 'Voice connection could not be resumed. Reopen the receptionist to continue.' });
+                safeSend(client, buildLiveTerminalError('Voice connection could not be resumed. Reopen the receptionist to continue.', {
+                  reason: 'resume-failed',
+                  model,
+                }));
                 cleanup(1000, 'resume-failed');
               }, 800 * resumeAttempts);
               return;
             }
-            safeSend(client, {
-              type: 'error',
-              message: `Voice connection closed${code ? ` (code ${code})` : ''}${reason ? `: ${reason}` : ''}. Reopen the receptionist to continue.`,
-            });
+            safeSend(client, buildLiveTerminalError(
+              `Voice connection closed${code ? ` (code ${code})` : ''}${reason ? `: ${reason}` : ''}. Reopen the receptionist to continue.`,
+              { reason: 'google-closed', model, code: typeof code === 'number' ? code : undefined },
+            ));
             cleanup(1000, 'google-closed');
           },
         });
@@ -964,7 +1002,10 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
     for (const model of [PRIMARY_LIVE_MODEL, FALLBACK_LIVE_MODEL]) {
       if (await openWithModel(model)) return true;
     }
-    safeSend(client, { type: 'error', message: 'Could not reach the live voice engine. Please retry in a moment.', fatal: true });
+    safeSend(client, buildLiveTerminalError('Could not reach the live voice engine. Please retry in a moment.', {
+      reason: 'connect-failed',
+      model: PRIMARY_LIVE_MODEL,
+    }));
     return false;
   };
 
@@ -1041,7 +1082,7 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
         }
         return;
       }
-      safeSend(client, { type: 'error', message: 'Voice session is not ready yet — send setup first.', fatal: true });
+      safeSend(client, buildLiveTerminalError('Voice session is not ready yet — send setup first.', { reason: 'not-ready' }));
       return;
     }
 

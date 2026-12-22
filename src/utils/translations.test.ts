@@ -20,7 +20,7 @@ import { zh } from './translations/zh';
 import { localePacks, translations } from './translations';
 
 /** Baseline recorded when the packs were split out (both packs held 1,980 keys). Lowered once for the L-5 follow-up orphan prune (16 provably-unused keys removed from all four packs; en+id now 1,977 each) — deliberate, sensor-visible, not silent. Raised by one for the ICU pilot sibling key (biomarkersExtractedStatusOne); en+id now 1,978 each. Raised again for the Contract #934 Option #2 confidence-pill keys added to all four packs; en+id now 2,056 each (total 4,112). */
-const BASELINE_TOTAL_KEYS = 4112;
+const BASELINE_TOTAL_KEYS = 4156;
 /**
  * sha256 of the sorted `[key, value]` pairs, first 16 hex chars.
  *
@@ -87,8 +87,13 @@ const BASELINE_TOTAL_KEYS = 4112;
  * (`liveCompareConfidenceScanning`, `liveCompareConfidenceCoarse`,
  * `liveCompareConfidenceConfirmed`) added to all four packs for the gradual
  * inventory drawer. Growth only — no existing copy value edited.
+ *
+ * Re-recorded for Contract #934 live debug HUD: 22 keys added to all four
+ * packs (Analyzing model indicator, last-scan badge, voice model/stopped
+ * label, Debug drawer chrome + metric labels). Growth only — no existing
+ * copy value edited. en+id now 2,078 each (total 4,156).
  */
-const FROZEN_DIGESTS = { en: '760260db29b9de71', id: 'd43d6da768a13e87', fr: '1350d5fe38f2afbb', zh: '56ca8daccc529bc0' } as const;
+const FROZEN_DIGESTS = { en: 'c394bf5ef1eca8a5', id: 'aae802c1f3f02cb1', fr: 'fe7a7e6a0036d9ce', zh: '8daa2cff844c9f45' } as const;
 
 const stablePairs = (pack: Record<string, unknown>) =>
   JSON.stringify(Object.keys(pack).sort().map((key) => [key, pack[key]]));

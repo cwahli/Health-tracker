@@ -105,7 +105,7 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
   const context = await browser.newContext({
     baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000',
     viewport: { width: 412, height: 915 },
-    permissions: ['camera', 'microphone'],
+    permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'],
   });
   const page = await context.newPage();
 
@@ -143,6 +143,9 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
       pendingPass2: [] as Array<() => void>,
       pass2Released: false,
     };
+    state.firstResponseGate = new Promise<void>((resolve: () => void) => {
+      state.releaseFirstResponse = resolve;
+    });
     (window as any).__progressiveTest = state;
     const enc = new TextEncoder();
     const origFetch = window.fetch.bind(window);
@@ -180,6 +183,7 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
         try { body = JSON.parse(String(init?.body || '{}')); } catch { body = null; }
         const first = state.requests.length === 0;
         state.requests.push({ body, accept: init?.headers?.Accept || init?.headers?.accept || null });
+        if (first) await state.firstResponseGate;
         return new Response(buildStream(first), {
           status: 200,
           headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' },
@@ -191,7 +195,10 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
 
   const receivedManifests: Array<{ items: number; hasDetail: boolean }> = [];
   let highlightSent = false;
+  let setupCount = 0;
+  let serverWs: any = null;
   await page.routeWebSocket('**/api/gemini/live-ws', (ws) => {
+    serverWs = ws;
     const inspectManifest = (manifest: any) => {
       if (!manifest) return;
       const items = Array.isArray(manifest.items) ? manifest.items : [];
@@ -217,6 +224,7 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
         return;
       }
       if (frame?.type === 'setup') {
+        setupCount += 1;
         ws.send(JSON.stringify({ type: 'ready', model: 'fake-live', voice: frame.voice || 'Aoede' }));
         inspectManifest(frame.compareManifest);
       } else if (frame?.type === 'compare_manifest') {
@@ -242,6 +250,11 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     const overlay = page.locator('[data-testid="live-compare-overlay"]');
     await expect(overlay).toBeVisible({ timeout: 10000 });
     await expect(overlay).toHaveAttribute('data-camera-state', 'ready', { timeout: 15000 });
+    // Scanning HUD shows the active agent/model while the response is in flight.
+    const mappingPill = page.locator('[data-testid="live-compare-mapping-pill"]');
+    await expect(mappingPill).toBeVisible({ timeout: 15000 });
+    await expect(mappingPill).toContainText('Analyzing (gemini-3.5-flash-lite)…');
+    await page.evaluate(() => (window as any).__progressiveTest.releaseFirstResponse());
     // Pass 1 landed: boxes, #1, traffic light and refining pill show while Pass 2 is still pending.
     await expect(overlay).toHaveAttribute('data-scan-state', 'ready', { timeout: 20000 });
     await expect(overlay).toHaveAttribute('data-manifest-items', '2', { timeout: 10000 });
@@ -280,8 +293,70 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     // Enriched detail was pushed back to the Live relay after Pass 2.
     await expect.poll(() => receivedManifests.some((m) => m.hasDetail), { timeout: 10000 }).toBe(true);
 
-    // Gradual inventory drawer shows the confidence pill + view count per item.
+    // Last-scan badge shows the answered model + duration (not clipped by the
+    // inventory toggle), and the header voice badge names the active engine.
+    const lastScan = page.locator('[data-testid="live-compare-last-scan"]');
+    await expect(lastScan).toBeVisible({ timeout: 10000 });
+    await expect(lastScan).toContainText('mock-pass1');
+    await expect(lastScan).toContainText('· 0.2s');
+    await expect(overlay).toHaveAttribute('data-last-scan-ttfi', '25');
+    await expect(overlay).toHaveAttribute('data-last-scan-total', '180');
+    await expect(page.locator('[data-testid="live-compare-voice-status"]')).toContainText('Live · fake-live');
+    await expect(overlay).toHaveAttribute('data-voice-model', 'fake-live');
     const invToggle = page.locator('[data-testid="live-compare-inventory-toggle"]');
+    await expect(invToggle).toBeVisible();
+    const overlaps = (a: any, b: any) => !!a && !!b
+      && a.x < b.x + b.width && b.x < a.x + a.width
+      && a.y < b.y + b.height && b.y < a.y + a.height;
+    const [lastScanBox, invToggleBox] = await Promise.all([
+      lastScan.boundingBox(),
+      invToggle.boundingBox(),
+    ]);
+    expect(overlaps(lastScanBox, invToggleBox)).toBe(false);
+
+    // Debug drawer: live summary metrics, scrollable event log, Copy JSON and
+    // Download JSON exports driven by the shared liveDebugTrace ring buffer.
+    await page.locator('[data-testid="live-compare-debug-toggle"]').click();
+    const debugDrawer = page.locator('[data-testid="live-compare-debug-drawer"]');
+    await expect(debugDrawer).toBeVisible();
+    const debugSummary = page.locator('[data-testid="live-compare-debug-summary"]');
+    await expect(debugSummary).toContainText('Active scan model');
+    await expect(debugSummary).toContainText('mock-pass1');
+    await expect(debugSummary).toContainText('TTFI 25ms');
+    await expect(debugSummary).toContainText('fake-live');
+    await expect(debugSummary).toContainText('Keyframes stored');
+    await expect(debugSummary).toContainText('Accepted / rejected relocks');
+    await expect(debugSummary).toContainText('Gyro yaw / pitch');
+    await expect(debugSummary).toContainText('Inventory (total / scanning / coarse / confirmed)');
+    const debugEvents = page.locator('[data-testid="live-compare-debug-events"]');
+    await expect(debugEvents).toContainText('[scan] trigger');
+    await expect(debugEvents).toContainText('[scan] capture');
+    await expect(debugEvents).toContainText('[scan] pass1_complete');
+    await expect(debugEvents).toContainText('[scan] pass2_complete');
+    await expect(debugEvents).toContainText('[inventory] sync');
+    await page.locator('[data-testid="live-compare-debug-copy"]').click();
+    await expect(page.locator('[data-testid="live-compare-debug-copy"]')).toContainText('Copied');
+    const clipText = await page.evaluate(async () => {
+      try { return await navigator.clipboard.readText(); } catch { return ''; }
+    });
+    if (clipText) {
+      const parsedClip = JSON.parse(clipText);
+      expect(Array.isArray(parsedClip.events)).toBe(true);
+      expect(parsedClip.events.some((e: any) => e.cat === 'scan' && e.ev === 'pass2_complete')).toBe(true);
+    }
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-testid="live-compare-debug-download"]').click();
+    const download = await downloadPromise;
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+    const downloaded = JSON.parse(fs.readFileSync(downloadPath as string, 'utf8'));
+    expect(downloaded.version).toBe(1);
+    expect(downloaded.events.some((e: any) => e.cat === 'scan' && e.ev === 'pass1_complete')).toBe(true);
+    expect(downloaded.events.some((e: any) => e.cat === 'inventory')).toBe(true);
+    await page.locator('[data-testid="live-compare-debug-toggle"]').click();
+    await expect(debugDrawer).toHaveCount(0);
+
+    // Gradual inventory drawer shows the confidence pill + view count per item.
     await invToggle.click();
     await expect(page.locator('[data-testid="live-compare-inventory-drawer"]')).toBeVisible();
     const invItem = page.locator('[data-testid="live-compare-inventory-item-kf_1_i2"]');
@@ -299,6 +374,30 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     await expect(overlay).toHaveAttribute('data-gyro-aim', '30.0,0.0');
     await page.evaluate(() => (window as any).__fireOrientation(50, 90, 0));
     await expect(overlay).toHaveAttribute('data-gyro-aim', '50.0,0.0');
+
+    // Fatal server voice error stops auto-reconnect (no 6-attempt loop) and
+    // shows a clear close reason instead of endless "Reconnecting…".
+    expect(serverWs).toBeTruthy();
+    expect(setupCount).toBe(1);
+    serverWs.send(JSON.stringify({
+      type: 'error',
+      message: 'Voice connection closed (1006): google-closed. Reopen the receptionist to continue.',
+      fatal: true,
+      reason: 'google-closed',
+      model: 'gemini-3.8-live',
+    }));
+    await expect(overlay).toHaveAttribute('data-voice-state', 'off', { timeout: 5000 });
+    await expect(overlay).toHaveAttribute('data-voice-error', /google-closed|Voice connection closed/);
+    const voiceErrorPill = page.locator('[data-testid="live-compare-voice-error"]');
+    await expect(voiceErrorPill).toBeVisible();
+    await expect(voiceErrorPill).toContainText('Voice stopped:');
+    await expect(page.locator('[data-testid="live-compare-voice-reconnect-pill"]')).toHaveCount(0);
+    await page.waitForTimeout(600);
+    expect(setupCount).toBe(1);
+    await page.locator('[data-testid="live-compare-debug-toggle"]').click();
+    await expect(page.locator('[data-testid="live-compare-debug-drawer"]')).toContainText('google-closed');
+    await expect(page.locator('[data-testid="live-compare-debug-events"]')).toContainText('[voice] error');
+    await page.locator('[data-testid="live-compare-debug-toggle"]').click();
 
     // Tapping the box exposes Pass 2's exact nutrient/reason detail sheet.
     const canvasBox = await page.locator('[data-testid="live-compare-canvas"]').boundingBox();

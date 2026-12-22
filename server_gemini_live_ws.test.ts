@@ -243,3 +243,22 @@ describe('compare_live mode (M1 #937)', () => {
     expect(normal.tools[0].functionDeclarations.map((d: any) => d.name)).toContain('update_profile');
   });
 });
+
+describe('live terminal error frames (Contract #934)', () => {
+  it('buildLiveTerminalError marks fatal + reason + model so the client stops reconnecting', async () => {
+    const mod: any = await import('./server_gemini_live_ws.js');
+    expect(mod.buildLiveTerminalError('Voice connection closed (1006).', {
+      reason: 'google-closed',
+      model: 'gemini-3.8-live',
+      code: 1006,
+    })).toEqual({
+      type: 'error',
+      message: 'Voice connection closed (1006).',
+      fatal: true,
+      reason: 'google-closed',
+      model: 'gemini-3.8-live',
+      code: 1006,
+    });
+    expect(mod.buildLiveTerminalError('x')).toEqual({ type: 'error', message: 'x', fatal: true });
+  });
+});

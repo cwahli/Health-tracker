@@ -32,11 +32,13 @@ export type LiveCompareStreamEvent =
       type: 'pass1_complete';
       manifest: LiveCompareManifestData;
       meta?: {
-        ttfiMs?: number;
+        ttfiMs?: number | null;
         pass1Ms?: number;
+        totalMs?: number;
         latencyMs?: number;
         itemCount?: number;
         model?: string;
+        failoverFrom?: string | null;
         thinkingFallback?: string | null;
       };
     }
@@ -46,14 +48,20 @@ export type LiveCompareStreamEvent =
       meta?: {
         pass2Ms?: number;
         totalMs?: number;
+        ttfiMs?: number | null;
+        pass1Ms?: number;
         rankedCount?: number;
         model?: string;
+        failoverFrom?: string | null;
         mode?: 'text' | 'vision';
+        degraded?: boolean;
+        error?: string;
       };
     }
   | {
       type: 'error';
       error: string;
+      scanId?: string;
     };
 
 function clampInt(v: unknown, min: number, max: number, fallback: number): number {

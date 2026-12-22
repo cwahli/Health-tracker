@@ -418,6 +418,15 @@ test('Live Compare Demo B: throttled/offline scan retry keeps highlights and can
     const pill = page.locator('[data-testid="live-compare-retry-pill"]');
     await expect(pill).toBeVisible({ timeout: 10000 });
     await expect(pill).toContainText('Reconnecting');
+    // Stacked top HUD rows: the retry pill never overlaps the inventory toggle.
+    const retryBox = await pill.boundingBox();
+    const invToggleBox = await page.locator('[data-testid="live-compare-inventory-toggle"]').boundingBox();
+    const boxesOverlap = !!retryBox && !!invToggleBox
+      && retryBox.x < invToggleBox.x + invToggleBox.width
+      && invToggleBox.x < retryBox.x + retryBox.width
+      && retryBox.y < invToggleBox.y + invToggleBox.height
+      && invToggleBox.y < retryBox.y + retryBox.height;
+    expect(boxesOverlap).toBe(false);
     await expect(overlay).toHaveAttribute('data-manifest-items', '4');
     await expect(overlay).toHaveAttribute('data-highlighted-ids', 'i4');
     await expect(overlay).toHaveAttribute('data-track-visible', 'true');
