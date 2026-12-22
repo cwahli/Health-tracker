@@ -1387,11 +1387,21 @@
         if (it && String(it.project || '') === slug) items.push(it);
       });
     });
+    // #1555 M10: a needs_you row belongs to its project (the producer now
+    // carries `project`); a blocked card (not in a v14 stage) is matched the
+    // same way through its needs_you row.
     var needsYou = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (n) {
-      return n && items.some(function (it) { return Number(it.number) === Number(n.number); });
+      if (!n) return false;
+      if (String(n.project || '') === slug) return true;
+      return items.some(function (it) { return Number(it.number) === Number(n.number); });
     });
     var youNums = {};
     needsYou.forEach(function (n) { youNums[String(n.number)] = 1; });
+    // blocked cards for this project (from blocked_causes, matched via needs_you)
+    var blockedNums = {};
+    (Array.isArray(u.blocked_causes) ? u.blocked_causes : []).forEach(function (b) {
+      if (b && youNums[String(b.number)]) blockedNums[String(b.number)] = 1;
+    });
     var stuck = items.filter(function (it) { return it.hold && !youNums[String(it.number)]; });
     var moving = items.filter(function (it) { return !it.hold && !youNums[String(it.number)]; });
     var tabs = [
