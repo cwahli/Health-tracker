@@ -324,6 +324,7 @@
         <h1>Fleet</h1>
         <button id="btn-refresh" class="btn-refresh" title="Refresh state" aria-label="Refresh state">🔄</button>
         <button id="mac-switch-pill" class="switch-pill" type="button" title="Jump to Mac switches &amp; resources">Mac: —</button>
+        <button id="v14-link" class="switch-pill" type="button" title="Open the v14 fleet dashboard">v14</button>
       </div>
       <div class="tabs">
         <label for="btabs-vw-0" id="tab-label-fleet">Fleet (<span id="count-fleet">0</span>)</label>
@@ -2014,6 +2015,14 @@ var init="";try{init=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.W
 if(init){var bot=q("bot")||"vm";window.location.href="/app/?bot="+encodeURIComponent(bot)+"&initData="+encodeURIComponent(init);return}
 var t=q("token");window.location.href=t?("/app/app?token="+encodeURIComponent(t)+"&tab=fleet"):("/app/login?tab=fleet");
 });
+(function(){
+var b=document.getElementById("v14-link");if(!b)return;
+function q(k){try{return new URLSearchParams(window.location.search||"").get(k)||""}catch(e){return""}}
+b.addEventListener("click",function(){
+var t=q("token");
+window.location.href="/fleet/v14"+(t?("?token="+encodeURIComponent(t)):"");
+});
+})();
 })();</script>
 </body>
 </html>
