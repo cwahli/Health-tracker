@@ -596,6 +596,24 @@
     if (n === null) return '\u2014';
     return digits ? n.toFixed(digits) : String(Math.round(n));
   }
+  // #1555 M10: due pills use a human date/time, never the producer's raw ISO
+  // string. Explicit times are preserved when they are not midnight.
+  function humanDue(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    var d = new Date(s);
+    if (!isFinite(d.getTime())) return '';
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var date = d.getUTCDate() + ' ' + months[d.getUTCMonth()];
+    var hasTime = /T\d{2}:\d{2}/.test(s);
+    if (hasTime) {
+      var hh = String(d.getUTCHours()).padStart(2, '0');
+      var mm = String(d.getUTCMinutes()).padStart(2, '0');
+      if (hh !== '00' || mm !== '00') return 'Due ' + date + ' · ' + hh + ':' + mm;
+    }
+    return 'Due ' + date;
+  }
   function ago(epoch) {
     var n = num(epoch);
     if (n === null) return '';
@@ -884,11 +902,11 @@
       // #1555 M9: the prototype's due — a status dot plus the date, inline on
       // the name line (no amber pill).
       var stTone = st0Tone(p);
-      // The due keeps the ISO date: the M6 contract asserts it
-      // ("the earliest-due pill shows the deadline date" -> 2026-12-22).
+      // #1555 M10: format the producer ISO deadline for people, deliberately
+      // preserving both date and explicit time where meaningful.
       var due = p && p.earliest_due
         ? '<span class="due"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
-          'Due ' + esc(String(p.earliest_due).slice(0, 10)) + '</span>'
+          esc(humanDue(p.earliest_due)) + '</span>'
         : '';
       // #1555 M9: the prototype's project row — name + DoD bar + due/status,
       // then a plain-English blocker line and the next step.
