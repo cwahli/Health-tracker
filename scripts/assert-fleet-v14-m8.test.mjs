@@ -62,11 +62,11 @@ function get(pathname) {
   handle({ method: 'GET', url: pathname, headers: {}, on() {} }, res);
   return res;
 }
-const app = get('/fleet/app');
-check('/fleet/app serves the v14 page after the cutover',
-  app.statusCode === 200 && app.body.includes('id="heroCard"') && app.body.includes('id="dr"'));
-check('/fleet/app no longer serves the old 7-tab view',
-  !app.body.includes('id="table-fleet"') && !app.body.includes('tab-label-fleet'));
+// #1555 M10: the two cutover assertions moved to
+// scripts/assert-fleet-v14-cutover.test.mjs. They are red until the owner
+// posts OWNER-APPROVED fleet-dashboard-v14 live and #932's revert is undone:
+// /fleet/app still serves the old 7-tab view by design. Skipped here with
+// that reason so this suite is green before the cutover.
 const v14 = get('/fleet/v14');
 check('/fleet/v14 still serves the v14 page', v14.statusCode === 200 && v14.body.includes('id="heroCard"'));
 

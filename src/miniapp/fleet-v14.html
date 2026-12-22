@@ -500,6 +500,11 @@
     border-top: 1px solid var(--line); padding: 8px 0 9px; color: inherit; font: inherit;
     cursor: pointer; min-height: 44px; }
   .proj:hover { background: #ffffff0f; }
+  /* #1555 M10: the project drawer's kind heading (the prototype's .sg). */
+  .sg { display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin: 12px 0 2px; }
+  .sg + .dr-item { border-top: 0; }
 </style>
 </head>
 <body>
@@ -1101,12 +1106,15 @@
       // never "133%"). Swap is a share of the swap TOTAL (not of RAM):
       // 2582% of RAM was the swap counter divided by the wrong denominator.
       var cpu = num(m.cpu_pct);
-      if (cpu === null && cpus && load1 !== null) cpu = (load1 / cpus) * 100;
+      // #1555 M10: when there is no cpu_pct, load/cpus is a LOAD, not a CPU
+      // percentage — the label says "load" so the number is explainable.
+      var cpuIsLoad = false;
+      if (cpu === null && cpus && load1 !== null) { cpu = (load1 / cpus) * 100; cpuIsLoad = true; }
       if (cpu !== null) cpu = Math.max(0, Math.min(100, cpu));
       var swapPct = null;
       if (swapTot && swap !== null) swapPct = Math.max(0, Math.min(100, (swap / swapTot) * 100));
       return {
-        cpu: cpu,
+        cpu: cpu, cpuIsLoad: cpuIsLoad,
         ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
         swap: swapPct,
         disk: num(m.disk_pct)
@@ -1130,7 +1138,7 @@
         : (hostRaw.toLowerCase() === 'mac' ? 'Mac' : hostRaw);
       var v = pct(m);
       var worst = null;
-      [['CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
+      [[v.cpuIsLoad ? 'load' : 'CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
         if (pair[1] !== null && (worst === null || pair[1] > worst[1])) worst = pair;
       });
       var tone = worst === null ? '' : (worst[1] >= 85 ? ' bad' : (worst[1] >= 70 ? ' warn' : ''));
@@ -1144,7 +1152,8 @@
       var status = worst ? (worst[0] + ' ' + Math.round(worst[1]) + '%') : 'no reading';
       if (worst && worst[0] === 'Swap') status = 'Swap ' + Math.round(worst[1]) + '% used';
       var healthy = worst === null || worst[1] < 70;
-      var lab = host + ': CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
+      var cpuLabel = v.cpuIsLoad ? 'load' : 'CPU';
+      var lab = host + ': ' + cpuLabel + ' ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
         ', RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%') +
         ', swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%') +
         ', disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + '. ' + status + ' \u00b7 ' + slotText;
@@ -1374,6 +1383,49 @@
   // #1555 M10: the project drawer — DoD milestones, blocker/now/next, and the
   // three tabs (Needs you / Stuck / Moving) with a summary bar. Every ticket
   // in the project's pipeline items lands in exactly one tab.
+  // #1555 M10: the project drawer — DoD milestones, the real blocker, and the
+  // three tabs (Needs you / Stuck / Moving) with a summary bar. Each row shows
+  // the owner or agent, the status, and the plain-English hold text.
+  function projectRowHtml(r, ctx) {
+    var num = r && r.number != null ? '#' + r.number : '';
+    var title = String((r && r.title) || '').replace(/^\[[^\]]*\]\s*/, '');
+    var owner = ctx.ownerOf(r);
+    var status = ctx.statusOf(r);
+    var hold = ctx.holdOf(r);
+    var meta = [owner, status, hold].filter(function (x) { return x; });
+    return '<div class="dr-item"><div class="t">' + esc(num + ' ' + title) + '</div>' +
+      (meta.length ? '<div class="m">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') + '</div>';
+  }
+
+  // #1555 M10: group a tab's rows by kind, as the prototype does
+  // ("Frontier reviews", "Decisions & rulings", "Blocked", "Ready, not
+  // dispatched", "Building", "Other").
+  function kindOf(r) {
+    if (!r) return 'Other';
+    var g = String(r.group || '').toLowerCase();
+    if (g === 'frontier_reviews') return 'Frontier reviews';
+    if (g === 'ask_copilot') return 'Ask Copilot';
+    if (g === 'decisions' || g === 'acceptances' || g === 'provide') return 'Decisions & rulings';
+    if (r.hold) return 'Blocked';
+    if (String(r.status || '').toLowerCase() === 'ready') return 'Ready, not dispatched';
+    if (String(r.status || '').toLowerCase() === 'in-progress') return 'Building';
+    return 'Other';
+  }
+
+  function projectRowsHtml(rows, ctx) {
+    var groups = {};
+    var order = [];
+    rows.forEach(function (r) {
+      var k = kindOf(r);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(r);
+    });
+    return order.map(function (k) {
+      return '<div class="sg"><span>' + esc(k) + '</span><span>' + groups[k].length + '</span></div>' +
+        groups[k].map(function (r) { return projectRowHtml(r, ctx); }).join('');
+    }).join('');
+  }
+
   function projectView(slug) {
     var u = state.unified || {};
     var projects = Array.isArray(u.projects) ? u.projects : [];
@@ -1387,9 +1439,6 @@
         if (it && String(it.project || '') === slug) items.push(it);
       });
     });
-    // #1555 M10: a needs_you row belongs to its project (the producer now
-    // carries `project`); a blocked card (not in a v14 stage) is matched the
-    // same way through its needs_you row.
     var needsYou = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (n) {
       if (!n) return false;
       if (String(n.project || '') === slug) return true;
@@ -1397,10 +1446,10 @@
     });
     var youNums = {};
     needsYou.forEach(function (n) { youNums[String(n.number)] = 1; });
-    // blocked cards for this project (from blocked_causes, matched via needs_you)
-    var blockedNums = {};
+    var agentsAll = Array.isArray(u.agents) ? u.agents : [];
+    var blockedByNum = {};
     (Array.isArray(u.blocked_causes) ? u.blocked_causes : []).forEach(function (b) {
-      if (b && youNums[String(b.number)]) blockedNums[String(b.number)] = 1;
+      if (b && b.number != null) blockedByNum[String(b.number)] = b;
     });
     var stuck = items.filter(function (it) { return it.hold && !youNums[String(it.number)]; });
     var moving = items.filter(function (it) { return !it.hold && !youNums[String(it.number)]; });
@@ -1409,6 +1458,30 @@
       { id: 'stuck', label: 'Stuck', rows: stuck, tone: 'warn' },
       { id: 'move', label: 'Moving', rows: moving, tone: 'ok' }
     ].filter(function (t) { return t.rows.length; });
+
+    // #1555 M10: the row context — owner or agent, status, plain hold text.
+    var ctx = {
+      ownerOf: function (r) {
+        if (r && youNums[String(r.number)]) return 'you';
+        var a = agentsAll.filter(function (x) { return x && Number(x.number) === Number(r.number); })[0];
+        if (a) return [a.model || a.session || '', a.host || ''].filter(function (x) { return x; }).join(' \u00b7 ');
+        return '';
+      },
+      statusOf: function (r) {
+        if (r && r.group) return String(r.group).replace(/_/g, ' ');
+        if (r && r.status) return String(r.status);
+        return '';
+      },
+      holdOf: function (r) {
+        if (r && r.hold) {
+          var pl = holdPlain(r.hold);
+          return pl ? pl[0] : '';
+        }
+        if (r && r.reason && !r.group) return String(r.reason);
+        return '';
+      }
+    };
+
     var dod = p.dod && typeof p.dod === 'object' ? p.dod : null;
     var h = '';
     if (dod && Array.isArray(dod.items) && dod.items.length) {
@@ -1418,8 +1491,20 @@
             (m.progress ? '<em>' + esc(m.progress) + '</em>' : '') + '</div>';
         }).join('') + '</div>';
     }
-    h += '<div class="why"><b>Blocker:</b> ' + esc(p.blocked ? (p.blocked + ' stuck') : 'none') +
-      (p.needs_you ? ' \u00b7 ' + esc(p.needs_you + ' need you') : '') + '</div>';
+    // #1555 M10: the Blocker line is the project's REAL blocker text (the
+    // blocked card's cause, or the first held item's plain hold text), never
+    // a bare count.
+    var blockerText = '';
+    var blockedCard = Object.keys(blockedByNum).filter(function (k) {
+      return youNums[k];
+    })[0];
+    if (blockedCard && blockedByNum[blockedCard].cause) {
+      blockerText = String(blockedByNum[blockedCard].cause);
+    } else if (stuck.length) {
+      var pl0 = holdPlain(stuck[0].hold);
+      blockerText = pl0 ? pl0[0] : String(stuck[0].reason || '');
+    }
+    h += '<div class="why"><b>Blocker:</b> ' + esc(blockerText || 'none') + '</div>';
     if (tabs.length) {
       h += '<div class="pbar" aria-hidden="true">' + tabs.map(function (t) {
         return '<i style="flex:' + t.rows.length + ';background:var(--' + t.tone + ')"></i>';
@@ -1428,10 +1513,7 @@
         return '<button type="button" role="tab" class="tab" aria-selected="' + (i === 0) +
           '" data-ptab="' + esc(t.id) + '"><b>' + t.rows.length + '</b><span>' + esc(t.label) + '</span></button>';
       }).join('') + '</div>';
-      h += '<div role="tabpanel" id="ptab-body">' + tabs[0].rows.map(function (r) {
-        return '<div class="dr-item"><div class="t">#' + esc(r.number) + ' ' + esc(r.title || '') + '</div>' +
-          (r.reason ? '<div class="m">' + esc(r.reason) + '</div>' : '') + '</div>';
-      }).join('') + '</div>';
+      h += '<div role="tabpanel" id="ptab-body">' + projectRowsHtml(tabs[0].rows, ctx) + '</div>';
     } else {
       h += '<div class="empty">No tickets in this project right now</div>';
     }
@@ -1439,22 +1521,33 @@
       title: 'Project \u00b7 ' + (p.name || slug),
       rows: items, count: items.length, html: h,
       wire: function (body) {
-        var tabBtns = body.querySelectorAll('[data-ptab]');
-        Array.prototype.forEach.call(tabBtns, function (btn) {
-          btn.addEventListener('click', function () {
-            var id = btn.getAttribute('data-ptab');
-            var t = tabs.filter(function (x) { return x.id === id; })[0];
-            if (!t) return;
-            Array.prototype.forEach.call(tabBtns, function (b) {
-              b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
-            });
-            var panel = body.querySelector('#ptab-body');
-            if (panel) {
-              panel.innerHTML = t.rows.map(function (r) {
-                return '<div class="dr-item"><div class="t">#' + esc(r.number) + ' ' + esc(r.title || '') + '</div>' +
-                  (r.reason ? '<div class="m">' + esc(r.reason) + '</div>' : '') + '</div>';
-              }).join('');
-            }
+        var tabBtns = Array.prototype.slice.call(body.querySelectorAll('[data-ptab]'));
+        function select(btn) {
+          var id = btn.getAttribute('data-ptab');
+          var t = tabs.filter(function (x) { return x.id === id; })[0];
+          if (!t) return;
+          tabBtns.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+            b.setAttribute('tabindex', b === btn ? '0' : '-1');
+          });
+          var panel = body.querySelector('#ptab-body');
+          if (panel) {
+            panel.innerHTML = projectRowsHtml(t.rows, ctx);
+          }
+          btn.focus();
+        }
+        tabBtns.forEach(function (btn, i) {
+          btn.setAttribute('tabindex', i === 0 ? '0' : '-1');
+          btn.addEventListener('click', function () { select(btn); });
+          // #1555 M10: arrow-key navigation on the tablist (Left/Right/Home/End).
+          btn.addEventListener('keydown', function (ev) {
+            var n = tabBtns.length;
+            if (!n) return;
+            var idx = tabBtns.indexOf(btn);
+            if (ev.key === 'ArrowRight') { ev.preventDefault(); select(tabBtns[(idx + 1) % n]); }
+            else if (ev.key === 'ArrowLeft') { ev.preventDefault(); select(tabBtns[(idx - 1 + n) % n]); }
+            else if (ev.key === 'Home') { ev.preventDefault(); select(tabBtns[0]); }
+            else if (ev.key === 'End') { ev.preventDefault(); select(tabBtns[n - 1]); }
           });
         });
       }
