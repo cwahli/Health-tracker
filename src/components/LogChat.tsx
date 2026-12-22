@@ -67,6 +67,7 @@ import { JobQueueRunner } from '../jobs/JobQueueRunner';
 import { recordBreadcrumb, setActiveJobScope } from '../utils/breadcrumbTracker';
 import { consumeGoldenAnalyzeToken, GOLDEN_NEW_ANALYZE_EVENT } from '../utils/goldenIngestClient';
 import { getTopTargetNutrientKeys } from '../utils/nutrients';
+import { initialDraftHandoffImages, initialDraftHandoffInput, type LiveCompareDraftHandoff } from '../hooks/useLiveCompareDraftHandoff';
 import { AgentType, AGENT_REGISTRY, getAgentRolloutStatus } from '../utils/agentConfig';
 import { getAvailableCredits, deductAgentCredits, DEFAULT_AGENT_COSTS } from '../utils/creditManager';
 import { getAdminSettings } from '../utils/userManagement';
@@ -122,6 +123,8 @@ interface LogChatProps {
   onDataReviewBatchChange?: (idx: number | string) => void;
   onJobEnqueued?: (jobId: string, kind: 'food' | 'medical') => void;
   handoffPayload?: any;
+  /** Live Compare -> Photo Compare seeded draft composer hydration. */
+  draftHandoff?: LiveCompareDraftHandoff | null;
   /** App tab the user is looking at (front-desk page context). */
   activeTab?: string;
 }
@@ -173,6 +176,7 @@ export default function LogChat({
   onDataReviewBatchChange,
   onJobEnqueued,
   handoffPayload = null,
+  draftHandoff = null,
   activeTab,
 }: LogChatProps) {
   const [delegatedAgentType, setDelegatedAgentType] = useState<AgentType | null>(null);
@@ -825,7 +829,7 @@ ${logsText}`);
       debouncedSaveConversation(activeConversationId, messages, lastSentPayload);
     }
   }, [messages, lastSentPayload, activeConversationId]);
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState(() => initialDraftHandoffInput(draftHandoff));
   const [explicitFoodTags, setExplicitFoodTags] = useState<any[]>([]);
   // T-8: the search query consumed by the latest Add (snapshot — local rows
   // can precede API results, so live search terms may still be empty).
@@ -898,8 +902,31 @@ ${logsText}`);
       }
     }
   }, []);
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [selectedImages, setSelectedImages] = useState<string[]>(() => initialDraftHandoffImages(draftHandoff));
   const [selectedImagesForAnalysis, setSelectedImagesForAnalysis] = useState<string[]>([]);
+  // Live Compare -> Photo Compare / Full Analysis draft hydration: populate
+  // both the composer text and the frozen photo thumbnail without touching
+  // submit / loadJobMessages.
+  const draftHandoffSeedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) {
+      draftHandoffSeedRef.current = null;
+      return;
+    }
+    if (!draftHandoff || !draftHandoff.jobId) return;
+    if (draftHandoffSeedRef.current === draftHandoff.jobId) {
+      // Async ImageStore photo resolution may arrive after text hydration.
+      if (draftHandoff.photoUrl) {
+        setSelectedImages((prev) => (prev.includes(draftHandoff.photoUrl as string) ? prev : [draftHandoff.photoUrl as string, ...prev.filter((u) => u !== draftHandoff.photoUrl)]));
+      }
+      return;
+    }
+    draftHandoffSeedRef.current = draftHandoff.jobId;
+    if (draftHandoff.text) setInputText(draftHandoff.text);
+    if (draftHandoff.photoUrl) {
+      setSelectedImages((prev) => (prev.includes(draftHandoff.photoUrl as string) ? prev : [draftHandoff.photoUrl as string, ...prev]));
+    }
+  }, [isOpen, draftHandoff]);
   // Saved-meal re-review seed: a draft job carrying reviewMealId opens the
   // composer prefilled with the meal's photos. Card saves in this session
   // keep the reviewed log id (see reviewSaveOverride) instead of duplicating.

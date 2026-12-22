@@ -38,8 +38,8 @@ CLINICAL INVARIANTS:
 6. recommendedId must reference one of the emitted items[] ids.
 
 7. EMPTY / NON-FOOD SCENES:
-   - Emit items[] entries ONLY for edible food or beverage products a person could choose.
-   - Shelves, fridge walls, doors, drawers, bins, panels, shelves with no food, appliances, labels without a product, and hands are NOT items.
+   - Emit items[] entries ONLY for edible food or beverage products a person could choose; exclude electric kettles, water pitchers/carafes, empty jugs and plain tap water from candidates and ranking unless the user explicitly asks about water/drinks.
+   - Shelves, fridge walls, doors, drawers, bins, empty panels, appliances, labels without a product, and hands are NOT items.
    - If a frame shows an empty fridge/drawer/panel or no edible product, return items: [], ranked: [], recommendedId: "".
    - Never invent an item or box the whole shelf/drawer/appliance to force a recommendation.`;
 

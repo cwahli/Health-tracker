@@ -298,10 +298,16 @@ export function normalizeLiveRelayMode(input: unknown): LiveRelayMode {
 /** Keep only the bounded manifest shape the relay needs; never persist frames. */
 export function sanitizeCompareManifest(input: any): any | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const cleanBox = (box: any): number[] | undefined =>
+    Array.isArray(box) ? box.slice(0, 4).map((n: any) => Number(n) || 0) : undefined;
+  const cleanPose = (pose: any): { camX: number; camY: number } | undefined =>
+    pose && typeof pose === 'object'
+      ? { camX: Number(pose.camX) || 0, camY: Number(pose.camY) || 0 }
+      : undefined;
   const items = Array.isArray(input.items) ? input.items.slice(0, 40).map((it: any) => ({
     id: String(it?.id ?? '').slice(0, 40),
     label: String(it?.label ?? it?.name ?? '').slice(0, 120),
-    ...(Array.isArray(it?.box_2d) ? { box_2d: it.box_2d.slice(0, 4).map((n: any) => Number(n) || 0) } : {}),
+    ...(cleanBox(it?.box_2d) ? { box_2d: cleanBox(it?.box_2d) } : {}),
     ...(it?.sourceImageIndex !== undefined ? { sourceImageIndex: Number(it.sourceImageIndex) || 0 } : {}),
   })).filter((it: any) => it.id) : [];
   const ranked = Array.isArray(input.ranked) ? input.ranked.slice(0, 20).map((r: any) => ({
@@ -311,13 +317,41 @@ export function sanitizeCompareManifest(input: any): any | null {
     short_reason: String(r?.short_reason ?? r?.reason ?? '').slice(0, 180),
     ...(r?.approxNutrients && typeof r.approxNutrients === 'object' ? { approxNutrients: r.approxNutrients } : {}),
   })).filter((r: any) => r.id) : [];
+  const inventory = Array.isArray(input.inventory) ? input.inventory.slice(0, 80).map((it: any) => {
+    const itemId = String(it?.itemId ?? '').slice(0, 80);
+    const keyframeId = String(it?.keyframeId ?? '').slice(0, 40);
+    const label = String(it?.label ?? '').slice(0, 120);
+    const box_2d = cleanBox(it?.box_2d);
+    const pose = cleanPose(it?.pose) || { camX: Number(it?.camX) || 0, camY: Number(it?.camY) || 0 };
+    return {
+      itemId,
+      localId: String(it?.localId ?? '').slice(0, 40),
+      keyframeId,
+      label,
+      section: String(it?.section ?? '').slice(0, 80),
+      ...(box_2d ? { box_2d } : {}),
+      rank: it?.rank === null || it?.rank === undefined ? null : Number(it.rank) || 0,
+      level: ['good', 'neutral', 'warning', 'alert'].includes(String(it?.level)) ? String(it.level) : 'neutral',
+      ...(it?.approxNutrients && typeof it.approxNutrients === 'object' ? { approxNutrients: it.approxNutrients } : {}),
+      short_reason: String(it?.short_reason ?? '').slice(0, 180),
+      pose,
+      camX: pose.camX,
+      camY: pose.camY,
+    };
+  }).filter((it: any) => it.itemId && it.keyframeId && it.label) : [];
+  const visibleItemIds = Array.isArray(input.visibleItemIds)
+    ? [...new Set(input.visibleItemIds.map((id: any) => String(id ?? '').slice(0, 40)).filter(Boolean))].slice(0, 80)
+    : undefined;
   return {
-    version: 1,
+    version: Number(input.version) >= 2 || inventory.length > 0 ? 2 : 1,
     updatedAt: Number(input.updatedAt) || Date.now(),
+    ...(typeof input.activeKeyframeId === 'string' && input.activeKeyframeId ? { activeKeyframeId: input.activeKeyframeId.slice(0, 40) } : {}),
+    ...(visibleItemIds ? { visibleItemIds } : {}),
     ...(typeof input.summary === 'string' ? { summary: input.summary.slice(0, 600) } : {}),
     ...(typeof input.recommendedId === 'string' ? { recommendedId: input.recommendedId.slice(0, 40) } : {}),
     items,
     ranked,
+    ...(inventory.length > 0 ? { inventory, inventoryCount: inventory.length } : { inventory: [], inventoryCount: 0 }),
   };
 }
 
@@ -345,8 +379,9 @@ export function buildCompareLiveSystemInstruction(opts: {
     'You are the Health Tracker LIVE COMPARE voice guide for a live camera session.',
     `RESPOND IN ${languageName} (${languageCode}). Speak naturally and concisely: 1-2 short sentences unless the user asks to explain more. You may name and discuss ALL visible items in the current compare manifest — do not cap the conversation at 2 items.`,
     'LIVE COMPARE WORKFLOW:',
-    '- The camera scans shelves or menus and injects a COMPARE MANIFEST with items (id, label, box_2d), ranked detail (rank, level, approx nutrients, short_reason), summary and recommendedId. The manifest always reflects the latest scan; use its exact ids.',
+    '- The camera scans shelves or menus and injects a COMPARE MANIFEST with items (id, label, box_2d), ranked detail (rank, level, approx nutrients, short_reason), summary and recommendedId. The manifest always reflects the latest scan plus the cumulative session inventory across all scanned sections; use its exact ids.',
     '- When you name or recommend an item, call highlight(ids) with the exact manifest item id(s) so the app circles/pulses the matching overlay. Never speak raw pixel coordinates; highlight by id only.',
+    '- The manifest also carries a cumulative inventory array (itemId, label, section, rank, approxNutrients, pose) of every mapped item across the whole moving-video session, including sections no longer in view. You may compare any inventory items; to highlight an off-screen item call highlight(ids) with its inventory itemId — the app hides stale boxes and shows a directional arrow toward its section.',
     '- If the user points at a new area, the manifest looks stale/incomplete, or the user asks to look again, call request_rescan() to trigger a fresh sharp-frame compare scan.',
     '- When the user asks "what is best for me?", answer with the recommended item (rank 1) first, explain why briefly using their target/profile context, then offer alternatives using the traffic-light levels (good/neutral/warning/alert).',
     '- Evaluation only: never auto-log a meal, never write biomarkers, and do not ask for portion confirmation unless the user wants to log.',
@@ -919,12 +954,14 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
     if (frame.type === 'compare_manifest') {
       const stored = compareManifestRelay.set(frame.manifest ?? frame.compareManifest);
       const injected = session ? compareManifestRelay.inject(session) : false;
+      const inventoryCount = Array.isArray(stored?.inventory) ? stored.inventory.length : 0;
       trace('compare-manifest-update', {
         ok: !!stored,
         injected,
         items: Array.isArray(stored?.items) ? stored.items.length : 0,
+        inventoryCount,
       });
-      if (session) safeSend(client, { type: 'compareManifestAck', items: Array.isArray(stored?.items) ? stored.items.length : 0, injected });
+      if (session) safeSend(client, { type: 'compareManifestAck', items: Array.isArray(stored?.items) ? stored.items.length : 0, inventoryCount, injected });
       return;
     }
 

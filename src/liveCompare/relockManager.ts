@@ -74,6 +74,8 @@ export interface RelockFrameResult {
   confidence: number;
   inliers: number;
   matches: number;
+  /** Keyframe -> current frame homography (processing pixels), when tracked. */
+  homography: number[] | null;
   boxes: ProjectedBox[];
   reason: string;
   /** Latched true when the current high-texture area has never been scanned. */
@@ -91,7 +93,9 @@ const DEFAULT_STRICT = {
   promptNewScanFrames: 4,
   promptNewScanMs: 600,
   ambiguityMargin: 1.35,
-  maxKeyframes: 16,
+  // Keep enough scanned sections that long moving-video tours can still
+  // relock an early target after visiting many fridge/freezer aisles.
+  maxKeyframes: 48,
 };
 
 export class MultiKeyframeRelockManager {
@@ -240,6 +244,7 @@ export class MultiKeyframeRelockManager {
             confidence: res.confidence,
             inliers: res.inliers,
             matches: res.matches,
+            homography: res.homography,
             boxes: [],
             reason: `strict_relock_rejected:${res.reason}`,
             needsNewScan: this.promptLatched,
@@ -267,6 +272,7 @@ export class MultiKeyframeRelockManager {
         confidence: res.confidence,
         inliers: res.inliers,
         matches: res.matches,
+        homography: res.homography,
         boxes: res.boxes,
         reason: res.reason,
         needsNewScan: false,
@@ -292,6 +298,7 @@ export class MultiKeyframeRelockManager {
         confidence: res.confidence,
         inliers: res.inliers,
         matches: res.matches,
+        homography: res.homography,
         boxes: [],
         reason: res.reason,
         needsNewScan: this.promptLatched,
@@ -315,6 +322,7 @@ export class MultiKeyframeRelockManager {
         confidence: 0,
         inliers: 0,
         matches: 0,
+        homography: null,
         boxes: [],
         reason: res.reason,
         needsNewScan: this.promptLatched,
@@ -337,6 +345,7 @@ export class MultiKeyframeRelockManager {
       confidence: res.confidence,
       inliers: res.inliers,
       matches: res.matches,
+      homography: res.homography,
       boxes: [],
       reason: res.reason,
       needsNewScan: this.promptLatched,

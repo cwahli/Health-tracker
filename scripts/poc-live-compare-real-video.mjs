@@ -1,30 +1,24 @@
 #!/usr/bin/env node
 /**
- * Contract #934 — real-video Live Spatial Compare proof-of-concept.
+ * Contract #934 — moving-video Live Spatial Compare proof-of-concept (2 scenes).
  *
- * This is an on-demand proof harness, NOT part of the fast deterministic CI
- * E2E suite. It launches the real app server on a spare local port with the
- * Gemini key read at runtime from the live clone's .env (never printed or
- * logged), plays the owner's real live_food_720p.mp4 clip through Chromium's
- * fake Android Chrome camera, and exercises the REAL endpoints:
- *   - POST /api/gemini/food-compare-live (real vision/manifest scan)
- *   - WS /api/gemini/live-ws mode=compare_live (real Gemini Live agent,
- *     compare manifest injection, highlight(ids) tool call, real answer)
+ * On-demand proof harness (NOT part of the fast deterministic CI E2E suite).
+ * Runs the real app server on a spare local port with the Gemini key loaded at
+ * runtime from /home/agentuser/apps/Health-tracker/.env (never printed), plays
+ * a real continuous-motion 576x1024 y4m built from the cached
+ * live_food_720p.mp4 through Chromium's fake Android Chrome camera, and drives
+ * the REAL endpoints:
+ *   - POST /api/gemini/food-compare-live (automatic moving-video background scans)
+ *   - WS /api/gemini/live-ws mode=compare_live (real Gemini Live compare of the
+ *     cumulative session inventory + off-screen highlight guidance)
  * No request mocking is used.
  *
- * It also records the whole run with Playwright recordVideo and saves
- * screenshots of the key UI states into the output directory.
- *
- * Usage:
- *   node scripts/poc-live-compare-real-video.mjs
- *   node scripts/poc-live-compare-real-video.mjs --port=3105 --keep-y4m
- *
- * Requirements:
- *   - .cache/live-compare/live_food_720p.mp4
- *     (run `node scripts/fetch-live-compare-clip.mjs` if missing)
- *   - a silent 16 kHz wav is generated automatically for Chromium's fake mic
- *   - ffmpeg + ffprobe on PATH
- *   - /home/agentuser/apps/Health-tracker/.env containing GEMINI_API_KEY
+ * Timeline (continuous real-frame motion, no static hold):
+ *   Scene 1 mapping tour (~0-61s): fridge shelves -> freezer fish -> freezer veg.
+ *   Scene 2 (61s+): different fridge door section while target is out of view,
+ *   real Live request to find the Scene 1 target + directional arrow, then a
+ *   return pan back through the mapped sections until the target keyframe
+ *   relocks and the real food target pulses highlighted.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,15 +29,45 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const CACHE_DIR = path.join(ROOT, '.cache', 'live-compare');
 const LIVE_ENV = '/home/agentuser/apps/Health-tracker/.env';
-const QUESTION = "What's the calorie for each food here and which one is the healthiest best choice for me?";
-// Scripted camera timeline (seconds). The generated y4m holds the real fridge
-// top-shelf frame while the real scan, real Live turn and item tap complete,
-// then plays real pans / freezer / empty panel / revisit sections.
-const HOLD_SECONDS = 80;
-const PAN_SECONDS = 10.2;
-const FREEZER_SECONDS = 4.0;
-const EMPTY_SECONDS = 6.0;
-const REVISIT_SECONDS = 20.7;
+
+const SCENE1_QUESTION =
+  'Compare every food you have mapped across all sections in my session inventory: give the approximate calories for each mapped food, call highlight(ids=[...]) with the exact inventory itemIds of the mapped foods you compared in this same turn, and tell me which real food is the healthiest best choice for me.';
+const SCENE1_FOLLOWUP =
+  'Highlight the mapped foods you compared using their exact manifest or inventory item ids.';
+const SCENE2_FALLBACK_PREFIX =
+  'Use highlight(ids=[ID]) for that off-screen inventory item.';
+
+const WIDTH = 576;
+const HEIGHT = 1024;
+const FPS = 30;
+
+// Each real source segment is played forward then reversed (ping-pong) so the
+// camera keeps moving continuously across real frames. All durations in sec.
+const SEGMENTS = [
+  { key: 'fridge', start: 4.8, dur: 10.2, repeats: 1 },        // top shelf -> buns/cans -> top shelf
+  { key: 'fish', start: 21.2, dur: 10.6, repeats: 1 },         // freezer fish -> red bag
+  { key: 'green', start: 39.2, dur: 9.8, repeats: 1 },         // freezer green packs -> shrimp/meat
+  { key: 'diff', start: 0.8, dur: 2.8, repeats: 10 },          // different section: fridge door packs
+  { key: 'fridge', start: 4.8, dur: 10.2, repeats: 2 },        // return pan back through mapped sections
+  { key: 'fish', start: 21.2, dur: 10.6, repeats: 1 },
+  { key: 'green', start: 39.2, dur: 9.8, repeats: 1 },
+];
+
+function buildTimeline() {
+  let cursor = 0;
+  return SEGMENTS.map((seg) => {
+    const pingPong = seg.dur * 2;
+    const duration = pingPong * seg.repeats;
+    const startSec = cursor;
+    cursor += duration;
+    return { ...seg, pingPong, duration, startSec, endSec: cursor };
+  });
+}
+
+const TIMELINE = buildTimeline();
+const DIFF_PHASE = TIMELINE[3];
+const RETURN_PHASE = TIMELINE[4];
+const TOTAL_SECONDS = TIMELINE[TIMELINE.length - 1].endSec;
 
 function arg(name, fallback) {
   const hit = process.argv.slice(2).find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
@@ -53,11 +77,11 @@ function arg(name, fallback) {
   return hit.slice(eq + 1);
 }
 
-const PORT = Number(arg('port', 3105));
-const OUT_DIR = path.resolve(String(arg('out', '/tmp/live-compare-poc')));
+const PORT = Number(arg('port', 3108));
+const OUT_DIR = path.resolve(String(arg('out', '/tmp/live-compare-inv-poc')));
 const KEEP_Y4M = Boolean(arg('keep-y4m', false));
 const USE_EXISTING_SERVER = Boolean(arg('use-existing-server', false));
-const Y4M_PATH = path.join(OUT_DIR, 'live_food_poc.y4m');
+const Y4M_PATH = path.join(OUT_DIR, 'live_inv_poc.y4m');
 const SCREEN_DIR = path.join(OUT_DIR, 'frames');
 const VIDEO_DIR = path.join(OUT_DIR, 'raw-video');
 const SERVER_LOG = path.join(OUT_DIR, 'server.log');
@@ -88,13 +112,6 @@ function loadGeminiKey() {
   return { key: value, source: LIVE_ENV };
 }
 
-/**
- * Playwright's cached ffmpeg (1013) only ships the VP9 encoder while this
- * Playwright build asks for VP8, so recordVideo silently writes nothing.
- * Point Playwright at a temp browsers directory where ffmpeg-1011 is the
- * system ffmpeg (which has libvpx VP8 + matroska), while symlinking the real
- * Chromium installs. No global cache files are touched.
- */
 async function loadChromium() {
   const base = path.join(OUT_DIR, 'pw-browsers');
   fs.rmSync(base, { recursive: true, force: true });
@@ -165,36 +182,32 @@ function buildY4m(clip, wav) {
     log(`reusing ${Y4M_PATH}`);
     return { generated: false, bytes: fs.statSync(Y4M_PATH).size };
   }
-  // Real clip sections, upright portrait 576x1024 (long edge 1024 = app scan
-  // default). A held first frame gives the real scan + Live turn + item tap
-  // time to finish (plus slow software-encoded screenshots) while the user
-  // "holds the phone" on the shelf, then real pans follow:
-  //   1) fridge top shelf -> bun containers -> cans -> top shelf revisit
-  //   2) freezer fish packs
-  //   3) empty fridge panel (6s hold via real-frame loops)
-  //   4) fridge top shelf revisit from source 64.1-66.4s (2.3s looped to 20.7s)
-  // Chromium's fake file capture plays y4m at a fixed 30 fps, so the y4m is
-  // generated at 30 fps to keep media time 1:1 with real time.
-  log('generating portrait 30fps y4m from cached live_food_720p.mp4 (real frames, never committed)');
-  const clips = [
-    ['-ss', '5.0', '-t', '10.2', '-i', clip],
-    ['-ss', '21.2', '-t', '4.0', '-i', clip],
-    ['-ss', '52.3', '-t', '1.0', '-i', clip],
-    ['-ss', '64.1', '-t', '2.3', '-i', clip],
-  ].flat();
-  const filter = [
-    '[0:v]fps=30,scale=576:1024:flags=lanczos,setpts=PTS-STARTPTS[a]',
-    '[1:v]fps=30,scale=576:1024:flags=lanczos,setpts=PTS-STARTPTS[b]',
-    '[2:v]fps=30,scale=576:1024:flags=lanczos,setpts=PTS-STARTPTS,loop=loop=5:size=30:start=0,setpts=N/(30*TB)[c]',
-    '[3:v]fps=30,scale=576:1024:flags=lanczos,setpts=PTS-STARTPTS,loop=loop=8:size=69:start=0,setpts=N/(30*TB)[d]',
-    `[a][b][c][d]concat=n=4:v=1:a=0,tpad=start_duration=${HOLD_SECONDS}:start_mode=clone[out]`,
-  ].join(';');
-  const r = spawnSync('ffmpeg', [
-    '-y', '-v', 'error',
-    ...clips,
-    '-filter_complex', filter,
+  log(`generating ${TOTAL_SECONDS.toFixed(1)}s continuous-motion y4m from cached live_food_720p.mp4 (real frames, never committed)`);
+  const args = ['-y', '-v', 'error'];
+  const filters = [];
+  for (const seg of SEGMENTS) {
+    args.push('-ss', String(seg.start), '-t', String(seg.dur + 0.5), '-i', clip);
+  }
+  const idx = SEGMENTS.map((_, i) => i);
+  const labels = [];
+  for (const i of idx) {
+    const seg = SEGMENTS[i];
+    const frames = Math.round(seg.dur * FPS);
+    const pingPongFrames = frames * 2;
+    const parts = [
+      `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:flags=lanczos,trim=end_frame=${frames},setpts=PTS-STARTPTS,split=2[s${i}a][s${i}b]`,
+      `[s${i}b]reverse[s${i}r]`,
+      `[s${i}a][s${i}r]concat=n=2:v=1:a=0${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${pingPongFrames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
+    ];
+    filters.push(parts.join(';'));
+    labels.push(`[p${i}]`);
+  }
+  filters.push(`${labels.join('')}concat=n=${SEGMENTS.length}:v=1:a=0[out]`);
+  args.push(
+    '-filter_complex', filters.join(';'),
     '-map', '[out]', '-pix_fmt', 'yuv420p', '-f', 'yuv4mpegpipe', Y4M_PATH,
-  ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  );
+  const r = spawnSync('ffmpeg', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`ffmpeg y4m failed: ${(r.stderr || r.stdout || '').slice(0, 500)}`);
   const bytes = fs.statSync(Y4M_PATH).size;
   const hbuf = Buffer.alloc(128);
@@ -206,26 +219,175 @@ function buildY4m(clip, wav) {
   if (!fs.existsSync(wav)) {
     const sil = spawnSync('ffmpeg', [
       '-y', '-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono',
-      '-t', '180', '-c:a', 'pcm_s16le', wav,
+      '-t', '240', '-c:a', 'pcm_s16le', wav,
     ], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
     if (sil.status !== 0) throw new Error(`ffmpeg silent wav failed: ${(sil.stderr || sil.stdout || '').slice(0, 300)}`);
   }
   return { generated: true, bytes };
 }
 
-function computeContainedRect(cw, ch, vw, vh) {
-  const scale = Math.min(cw / vw, ch / vh);
-  const w = vw * scale;
-  const h = vh * scale;
-  return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+const WATER_RE = /carafe|pitcher|water|jug|tap\b|verre d['’]?eau|bouteille d['’]?eau/i;
+
+function inventoryItemsFromDom(page) {
+  return page.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('[data-testid="live-compare-inventory-drawer"] [data-testid^="live-compare-inventory-item-"]'));
+    return buttons.map((b) => {
+      const text = (b.innerText || '').replace(/\s+/g, ' ').trim();
+      const label = (b.querySelector('span.font-semibold')?.textContent || '').trim();
+      const m = text.match(/#(\d+)/);
+      return {
+        itemId: b.getAttribute('data-item-id') || '',
+        keyframeId: b.getAttribute('data-keyframe-id') || '',
+        targetActive: b.getAttribute('data-target-active') || '',
+        label,
+        rank: m ? Number(m[1]) : null,
+        text,
+      };
+    });
+  });
+}
+
+function pickTargetItem(items) {
+  const usable = items.filter((it) => it.itemId && it.keyframeId && it.label);
+  if (usable.length === 0) return null;
+  const nonWater = usable.filter((it) => !WATER_RE.test(it.label));
+  const pool = nonWater.length > 0 ? nonWater : usable;
+  const keyframes = [...new Set(pool.map((it) => it.keyframeId))].sort();
+  const firstKf = keyframes[0];
+  const firstKfPool = pool.filter((it) => it.keyframeId === firstKf);
+  const rank1 = firstKfPool.find((it) => it.rank === 1);
+  const chosen = rank1 || pool.find((it) => it.rank === 1) || firstKfPool[0] || pool[0];
+  return {
+    ...chosen,
+    localId: chosen.itemId.slice(chosen.keyframeId.length + 1),
+  };
+}
+
+function labelTokens(label) {
+  return String(label || '')
+    .toLowerCase()
+    .split(/[\/()|,;–—-]+/)
+    .flatMap((part) => part.trim().split(/\s+/))
+    .map((w) => w.replace(/[^a-z0-9à-ÿ]/gi, ''))
+    .filter((w) => w.length >= 4 && !['food', 'foods', 'with', 'from', 'dish', 'pack', 'bags', 'bag', 'container', 'sauce', 'frozen', 'fresh'].includes(w));
+}
+
+function mentionedInventory(answerText, items) {
+  const lower = String(answerText || '').toLowerCase();
+  const matched = [];
+  for (const it of items) {
+    const tokens = labelTokens(it.label);
+    if (tokens.length === 0) continue;
+    const hit = tokens.some((t) => lower.includes(t));
+    if (hit) matched.push(it);
+  }
+  return matched;
+}
+
+function summarizeCompareManifest(m) {
+  if (!m || typeof m !== 'object') return null;
+  const inventory = Array.isArray(m.inventory) ? m.inventory : [];
+  const keyframes = [...new Set(inventory.map((it) => it.keyframeId).filter(Boolean))];
+  return {
+    version: m.version ?? null,
+    activeKeyframeId: m.activeKeyframeId || null,
+    items: Array.isArray(m.items) ? m.items.length : 0,
+    ranked: Array.isArray(m.ranked) ? m.ranked.length : 0,
+    recommendedId: m.recommendedId || null,
+    visibleItemIds: Array.isArray(m.visibleItemIds) ? m.visibleItemIds : [],
+    inventoryCount: Number(m.inventoryCount ?? inventory.length ?? 0),
+    inventoryKeyframes: keyframes,
+    inventoryItemIds: inventory.map((it) => it.itemId).filter(Boolean).slice(0, 80),
+  };
+}
+
+export function computeChecks(result) {
+  const finalAttrs = result.finalAttrs || {};
+  const inv = result.inventory || {};
+  const rankScans = result.scanResponses || [];
+  const rank1Labels = rankScans
+    .map((s) => {
+      const rankedLabels = Array.isArray(s.rankedLabels) ? s.rankedLabels : [];
+      const body = s.body || {};
+      const ranked = Array.isArray(body.ranked) ? body.ranked : [];
+      const top = rankedLabels.find((r) => Number(r.rank) === 1)
+        || rankedLabels[0]
+        || ranked.find((r) => Number(r.rank) === 1)
+        || ranked[0]
+        || null;
+      if (!top) return null;
+      if (top.label) return top.label;
+      const item = (body.items || []).find((it) => it.id === top.id);
+      return item?.label || null;
+    })
+    .filter(Boolean);
+  const firstScanLabels = Array.isArray(rankScans[0]?.rankedLabels) ? rankScans[0].rankedLabels : [];
+  const firstTopLabel = firstScanLabels.find((r) => Number(r.rank) === 1)
+    || firstScanLabels[0]
+    || null;
+  const initialTopLabel = firstTopLabel?.label || '';
+  const scene1 = result.steps.scene1 || {};
+  const highlightedKeyframes = new Set(
+    (scene1.validHighlightIds || [])
+      .map((id) => String(id).match(/^(kf_\d+)_i\d+$/)?.[1] || null)
+      .filter(Boolean),
+  );
+  const scene2 = result.steps.scene2 || {};
+  const relock = result.steps.relock || {};
+  const handoff = result.steps.photoCompareHandoff || {};
+  const ws = result.ws || {};
+  const manifests = [
+    ...(ws.setupManifests || []),
+    ...(ws.compareManifests || []),
+  ];
+  const multiKeyframeManifest = manifests.some((m) => (
+    (m.inventoryCount || 0) > 0
+    && (m.inventoryKeyframes || []).length >= 2
+  ));
+  const wsAckInjected = (ws.compareManifestAcks || []).some((a) => a.injected && (a.inventoryCount || 0) > 0)
+    || (ws.setupManifests || []).some((m) => (m.inventoryCount || 0) > 0);
+  const checks = {
+    scanOk: (result.steps.initialScan?.items || 0) > 0,
+    scanLatencyRecorded: Number.isFinite(result.steps.initialScan?.latencyMs),
+    realFoodRank1NotWater: rank1Labels.length > 0
+      && rank1Labels.every((l) => !WATER_RE.test(l))
+      && !!initialTopLabel && !WATER_RE.test(initialTopLabel),
+    multipleBackgroundScans: rankScans.filter((s) => s.status === 200 && (s.items || 0) > 0).length >= 3,
+    multiSectionInventory: (inv.uniqueKeyframes || 0) >= 2 && (inv.items || 0) >= 6,
+    cumulativeManifestSynced: multiKeyframeManifest && wsAckInjected,
+    liveComparedInventory: (scene1.answerChars || 0) > 0
+      && (scene1.validHighlightIds || []).length > 0
+      && ((scene1.mentionedKeyframes || 0) >= 2 || highlightedKeyframes.size >= 2),
+    voiceReady: !!result.steps.voiceReady?.model && result.steps.voiceReady?.compareManifestInjected === true
+      && result.steps.voiceReady?.model === 'gemini-3.8-live'
+      && scene1.modelAtSend === 'gemini-3.8-live'
+      && scene2.modelAtSend === 'gemini-3.8-live',
+    scene2DirectionGuidance: scene2.guidance === true
+      && !!scene2.directionLabel
+      && !!scene2.direction
+      && scene2.voiceHighlightedTarget === true,
+    scene2RelockTarget: relock.captured === true
+      && relock.trackKeyframe === relock.targetKeyframe
+      && relock.activeKeyframe === relock.targetKeyframe
+      && relock.highlightedTarget === true
+      && relock.guidanceCleared === true
+      && Number(relock.acceptedRelocks || 0) > Number(relock.acceptedBeforeRelock || 0),
+    wrongRelocksZero: Number(finalAttrs.wrongRelocks || 0) === 0 && Number(relock.wrongRelocks || 0) === 0,
+    freezeAndPhotoHandoff: result.steps.freeze?.frozen === true
+      && handoff.handoffOk === true
+      && handoff.inputHydrated === true
+      && handoff.thumbnailVisible === true,
+    consoleErrorsZero: (result.consoleErrors || []).length === 0,
+    pageErrorsZero: (result.pageErrors || []).length === 0,
+    catalogRequestsZero: (result.catalogRequests || []).length === 0,
+  };
+  return { checks, rank1Labels, initialTopLabel };
 }
 
 async function main() {
   cleanupOldArtifacts();
   assertTools();
   const clip = path.join(CACHE_DIR, 'live_food_720p.mp4');
-  // Silent fake mic keeps the real audio path live without injecting stray
-  // source-video speech that could trigger unrelated Live turns.
   const wav = path.join(OUT_DIR, 'silence_16k.wav');
   if (!fs.existsSync(clip)) {
     throw new Error(`missing ${clip}; run: node scripts/fetch-live-compare-clip.mjs`);
@@ -267,10 +429,28 @@ async function main() {
     startedAt: new Date().toISOString(),
     contract: '#934',
     baseURL,
+    timeline: TIMELINE.map((s) => ({
+      key: s.key, sourceStart: s.start, sourceDur: s.dur, repeats: s.repeats,
+      startSec: r2(s.startSec), endSec: r2(s.endSec),
+    })),
     y4mBytes: y4m.bytes,
     steps: {},
     scanResponses: [],
-    ws: { setups: [], ready: [], toolCalls: [], highlightToolCalls: [], outputText: [], inputText: [], compareManifestAcks: [], debug: [], turnCompletes: [] },
+    ws: {
+      setups: [],
+      setupManifests: [],
+      compareManifests: [],
+      ready: [],
+      toolCalls: [],
+      highlightToolCalls: [],
+      outputText: [],
+      inputText: [],
+      compareManifestAcks: [],
+      debug: [],
+      turnCompletes: [],
+      textSent: [],
+      toolResponses: [],
+    },
     consoleErrors: [],
     ignoredConsoleErrors: [],
     pageErrors: [],
@@ -330,10 +510,8 @@ async function main() {
 
     const page = await context.newPage();
 
-    // Known pre-existing demo-auth noise: the app's fallback job-sync poll
-    // hits /api/jobs/status?userId=anonymous without a signed-in session and
-    // logs a 401 (src/jobs is locked L1, unrelated to Live Compare). Record it
-    // separately so any real console error still fails the PoC.
+    // Known pre-existing demo-auth noise: /api/jobs/status?userId=anonymous 401
+    // from locked src/jobs (unrelated to Live Compare). Record separately.
     const isBaselineAuthNoise = (line) =>
       line.includes('status of 401 (Unauthorized)') && /\/api\/jobs\/status\?userId=anonymous(?:&full=true)?/.test(line);
     page.on('console', (msg) => {
@@ -353,27 +531,38 @@ async function main() {
         } catch { /* ignore */ }
       }
       if (url.endsWith('/api/gemini/food-compare-live') && req.method() === 'POST') {
-        scanRequests.push({ at: Date.now(), url });
+        scanRequests.push({ at: Date.now(), completedAt: null, status: null });
       }
     });
     page.on('response', async (res) => {
       const req = res.request();
       if (!req.url().endsWith('/api/gemini/food-compare-live') || req.method() !== 'POST') return;
-      const started = scanRequests.find((r) => !r.completedAt) || { at: Date.now() };
-      started.completedAt = Date.now();
+      const started = scanRequests.find((r) => r.completedAt === null) || scanRequests[scanRequests.length - 1] || { at: Date.now() };
+      const completedAt = Date.now();
+      started.completedAt = completedAt;
+      started.status = res.status();
       let body = null;
       try { body = await res.json(); } catch { /* ignore non-JSON */ }
       const entry = {
         status: res.status(),
-        latencyMs: started.completedAt - started.at,
+        atMs: completedAt,
+        latencyMs: completedAt - started.at,
         items: Array.isArray(body?.items) ? body.items.length : null,
         ranked: Array.isArray(body?.ranked) ? body.ranked.length : null,
         recommendedId: body?.recommendedId || null,
+        labels: (body?.items || []).map((it) => ({ id: it.id, label: it.label })),
+        rankedLabels: (body?.ranked || []).map((r) => ({
+          rank: r.rank,
+          id: r.id,
+          label: (body?.items || []).find((it) => it.id === r.id)?.label || '',
+          level: r.level,
+        })),
         meta: body?.meta || null,
         body: body || null,
       };
       scanResponses.push(entry);
-      log(`real scan response HTTP ${entry.status} in ${entry.latencyMs}ms: ${entry.items} items, ${entry.ranked} ranked`);
+      const top = entry.rankedLabels.find((r) => r.rank === 1) || entry.rankedLabels[0];
+      log(`real scan response HTTP ${entry.status} in ${entry.latencyMs}ms: ${entry.items} items, ${entry.ranked} ranked, top=${top ? `#${top.rank} ${top.label}` : 'none'}`);
     });
 
     page.on('websocket', (sock) => {
@@ -392,26 +581,34 @@ async function main() {
         const f = parse(raw);
         if (!f || typeof f.type !== 'string') return;
         if (f.type === 'setup') {
+          const manifestSummary = summarizeCompareManifest(f.compareManifest);
           ws.setups.push({
             mode: f.mode,
             language: f.language,
             voice: f.voice,
             hasCompareManifest: !!f.compareManifest,
             compareItems: Array.isArray(f.compareManifest?.items) ? f.compareManifest.items.length : 0,
+            compareInventoryCount: manifestSummary?.inventoryCount || 0,
           });
-          log(`WS setup sent mode=${f.mode} hasManifest=${!!f.compareManifest}`);
+          if (manifestSummary) ws.setupManifests.push(manifestSummary);
+          log(`WS setup sent mode=${f.mode} hasManifest=${!!f.compareManifest} inventory=${manifestSummary?.inventoryCount || 0}`);
         } else if (f.type === 'compare_manifest') {
-          const entry = { at: Date.now(), items: Array.isArray(f.manifest?.items) ? f.manifest.items.length : 0 };
-          ws.compareManifests = ws.compareManifests || [];
+          const summary = summarizeCompareManifest(f.manifest);
+          const entry = { at: Date.now(), ...(summary || {}) };
           ws.compareManifests.push(entry);
-          log(`WS compare_manifest sent items=${entry.items}`);
+          log(`WS compare_manifest sent active=${entry.activeKeyframeId} items=${entry.items} inventory=${entry.inventoryCount} keyframes=${(entry.inventoryKeyframes || []).join(',')}`);
         } else if (f.type === 'text') {
-          ws.textSent = ws.textSent || [];
           ws.textSent.push(f.text);
-          log(`WS text sent: ${String(f.text).slice(0, 80)}`);
+          log(`WS text sent: ${String(f.text).slice(0, 100)}`);
         } else if (f.type === 'toolResponse') {
-          ws.toolResponses = ws.toolResponses || [];
-          ws.toolResponses.push({ id: f.id, name: f.name });
+          ws.toolResponses.push({
+            id: f.id,
+            name: f.name,
+            ok: f.response?.ok,
+            highlighted: f.response?.highlighted || null,
+            error: f.response?.error || null,
+          });
+          log(`WS toolResponse ${f.name} ok=${f.response?.ok} highlighted=${JSON.stringify(f.response?.highlighted || null)}`);
         } else if (f.type === 'debug') {
           if (f.ev === 'highlight-render-latency') {
             ws.debug.push({ ev: f.ev, info: f.info, at: Date.now() });
@@ -427,25 +624,26 @@ async function main() {
           ws.ready.push({ model: f.model, voice: f.voice, sid: f.sid, resumed: !!f.resumed });
           log(`WS ready model=${f.model} voice=${f.voice}`);
         } else if (f.type === 'compareManifestAck') {
-          ws.compareManifestAcks.push({ items: f.items, injected: f.injected });
-          log(`WS compareManifestAck items=${f.items} injected=${f.injected}`);
+          ws.compareManifestAcks.push({ items: f.items, inventoryCount: f.inventoryCount || 0, injected: f.injected });
+          log(`WS compareManifestAck items=${f.items} inventory=${f.inventoryCount || 0} injected=${f.injected}`);
         } else if (f.type === 'toolCall') {
           const calls = Array.isArray(f.functionCalls) ? f.functionCalls : [];
           ws.toolCalls.push(calls);
           for (const c of calls) {
             log(`WS toolCall ${c.name} ${JSON.stringify(c.args)}`);
-            if (c.name === 'highlight') ws.highlightToolCalls.push(c.args?.ids || []);
+            if (c.name === 'highlight') {
+              ws.highlightToolCalls.push({ args: c.args?.ids || c.args?.itemIds || [], at: Date.now() });
+            }
           }
         } else if (f.type === 'outputTranscription') {
-          if (f.text) { ws.outputText.push(f.text); log(`WS outputTranscription: ${String(f.text).slice(0, 120)}`); }
+          if (f.text) { ws.outputText.push(f.text); log(`WS outputTranscription: ${String(f.text).slice(0, 140)}`); }
         } else if (f.type === 'inputTranscription') {
           if (f.text) ws.inputText.push(f.text);
         } else if (f.type === 'turnComplete') {
-          ws.turnCompletes = ws.turnCompletes || [];
           ws.turnCompletes.push(Date.now());
           log('WS turnComplete');
         } else if (f.type === 'text') {
-          if (f.text) { ws.outputText.push(f.text); log(`WS text: ${String(f.text).slice(0, 120)}`); }
+          if (f.text) { ws.outputText.push(f.text); log(`WS text: ${String(f.text).slice(0, 140)}`); }
         } else if (f.type === 'error') {
           log(`WS error frame: ${f.message}`);
           ws.errors = ws.errors || [];
@@ -462,7 +660,6 @@ async function main() {
       await demoBtn.click();
     }
     await page.locator('#nav-tab-home').waitFor({ state: 'attached', timeout: 30000 });
-    // Pre-login bootstrap can log baseline auth noise; count from here.
     consoleErrors.length = 0;
     ignoredConsoleErrors.length = 0;
     pageErrors.length = 0;
@@ -481,11 +678,42 @@ async function main() {
       timeoutMs: 20000, label: 'camera ready',
     });
     const tCameraReady = Date.now();
-    log('camera ready (real y4m fake capture active)');
+    log('camera ready (real continuous y4m fake capture active)');
     const shoot = async (name) => {
       const started = Date.now();
       await page.screenshot({ path: path.join(SCREEN_DIR, name) });
       log(`screenshot ${name} took ${Date.now() - started}ms`);
+    };
+    const mediaTime = () => page.evaluate(() => {
+      const v = document.querySelector('[data-testid="live-compare-video"]');
+      return v && Number.isFinite(v.currentTime) ? v.currentTime : -1;
+    });
+    const sampleFrame = () => page.evaluate(() => {
+      const v = document.querySelector('[data-testid="live-compare-video"]');
+      if (!v || !v.videoWidth || !v.videoHeight || v.readyState < 2) return null;
+      const c = window.__pocFrameCanvas || (window.__pocFrameCanvas = document.createElement('canvas'));
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(v, 0, 0, 32, 32);
+      const d = ctx.getImageData(0, 0, 32, 32).data;
+      const g = new Uint8Array(32 * 32);
+      for (let i = 0, p = 0; i < g.length; i += 4, p++) g[p] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      let sum = 0;
+      for (const x of g) sum += x;
+      const mean = sum / g.length;
+      let vs = 0;
+      for (const x of g) vs += (x - mean) ** 2;
+      let grad = 0; let n = 0;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 31; x++) { grad += Math.abs(g[y * 32 + x + 1] - g[y * 32 + x]); n++; }
+      for (let y = 0; y < 31; y++) for (let x = 0; x < 32; x++) { grad += Math.abs(g[(y + 1) * 32 + x] - g[y * 32 + x]); n++; }
+      return { mean, std: Math.sqrt(vs / g.length), grad: grad / n, gray: Array.from(g) };
+    });
+    const mad = (a, b) => {
+      if (!a || !b || a.length !== b.length) return 0;
+      let total = 0;
+      for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i]);
+      return total / a.length;
     };
 
     await waitUntil(async () => (await overlay.getAttribute('data-scan-state')) === 'ready' || (await overlay.getAttribute('data-scan-state')) === 'error', {
@@ -493,7 +721,7 @@ async function main() {
     });
     const scanState = await overlay.getAttribute('data-scan-state');
     if (scanState !== 'ready') {
-      const errText = await page.locator('[data-testid="live-compare-overlay"]').innerText().catch(() => '');
+      const errText = await overlay.locator('body').innerText().catch(() => '');
       throw new Error(`initial real scan failed: state=${scanState} ${errText.slice(0, 300)}`);
     }
     await waitUntil(async () => Number(await overlay.getAttribute('data-manifest-items')) > 0, {
@@ -507,17 +735,24 @@ async function main() {
     log(`initial scan ready: ${manifestItemsCount} items (${manifest.items?.map((it) => `${it.id}:${it.label}`).join(' | ')})`);
 
     await waitUntil(async () => (await overlay.getAttribute('data-track-visible')) === 'true', {
-      timeoutMs: 15000, label: 'tracker visible on held shelf frame',
-    });
-    await sleep(500);
+      timeoutMs: 15000, label: 'tracker visible on silently moving shelf frame',
+    }).catch(() => {});
+    await sleep(300);
     await shoot('01_initial_scan.png');
+    const initialFrame = await sampleFrame();
     result.steps.initialScan = {
       state: scanState,
       latencyMs: firstScan?.latencyMs ?? null,
       items: manifestItemsCount,
       labels: (manifest.items || []).map((it) => ({ id: it.id, label: it.label })),
+      ranked: (manifest.ranked || []).map((r) => ({
+        rank: r.rank, id: r.id, level: r.level,
+        label: (manifest.items || []).find((it) => it.id === r.id)?.label || '',
+      })),
       recommendedId: manifest.recommendedId || null,
+      recommendedLabel: (manifest.items || []).find((it) => it.id === manifest.recommendedId)?.label || null,
       longEdgeAttr,
+      mediaSec: r2(await mediaTime()),
       screenshot: '01_initial_scan.png',
       atMsFromCameraReady: Date.now() - tCameraReady,
     };
@@ -543,182 +778,19 @@ async function main() {
       voiceState: await overlay.getAttribute('data-voice-state'),
     };
 
-    // Ask the owner's question on the real WS (same socket as the real
-    // GeminiLiveAudioClient; Playwright's fake mic keeps the audio path live).
-    await sleep(800);
-    const sent = await page.evaluate((text) => {
-      const sock = window.__pocLiveWs;
-      if (!sock || sock.readyState !== 1) return false;
-      sock.send(JSON.stringify({ type: 'text', text }));
-      return true;
-    }, QUESTION);
-    if (!sent) throw new Error('could not send real text turn on live WS');
-    log(`sent real owner question over live WS: "${QUESTION}"`);
-
-    const turnsBefore = ws.turnCompletes.length;
-    await waitUntil(
-      () => ws.highlightToolCalls.length > 0 || ws.turnCompletes.length > turnsBefore,
-      { timeoutMs: 40000, label: 'real Gemini Live turn or highlight(ids) tool call' },
-    );
-    if (ws.highlightToolCalls.length === 0) {
-      // The real model sometimes answers in prose without invoking the
-      // highlight tool even though the compare prompt asks it to. Once the
-      // turn completes, ask the same live agent in real time to highlight by
-      // manifest id instead of waiting out the whole timeout.
-      log(`turn completed without highlight; transcript="${ws.outputText.join('').slice(0, 160)}"; sending real follow-up`);
-      const sentAgain = await page.evaluate((text) => {
-        const sock = window.__pocLiveWs;
-        if (!sock || sock.readyState !== 1) return false;
-        sock.send(JSON.stringify({ type: 'text', text }));
-        return true;
-      }, 'Highlight the items you just named using their exact manifest item ids.');
-      if (!sentAgain) throw new Error('could not send follow-up text turn on live WS');
-      await waitUntil(() => ws.highlightToolCalls.length > 0, { timeoutMs: 30000, label: 'real Gemini Live highlight(ids) tool call after follow-up' });
-    }
-    const highlightIdsRaw = ws.highlightToolCalls[0];
-    const validHighlightIds = highlightIdsRaw.filter((id) => manifestIds.includes(id));
-    if (!manifestIds.length || validHighlightIds.length === 0) {
-      throw new Error(`real highlight(ids)=${JSON.stringify(highlightIdsRaw)} did not match manifest ids ${JSON.stringify(manifestIds)}`);
-    }
-    log(`real Gemini Live called highlight(ids)=${JSON.stringify(highlightIdsRaw)} -> valid=${JSON.stringify(validHighlightIds)}`);
-    await waitUntil(async () => {
-      const hl = await overlay.getAttribute('data-highlighted-ids');
-      return validHighlightIds.every((id) => String(hl || '').split(',').includes(id));
-    }, { timeoutMs: 10000, label: 'overlay highlighted ids synced' });
-    await waitUntil(async () => Number(await overlay.getAttribute('data-highlight-latency-count')) >= 1, {
-      timeoutMs: 10000, label: 'Check 4 highlight render latency recorded',
-    });
-    const latency = {
-      lastMs: Number(await overlay.getAttribute('data-last-highlight-latency-ms')),
-      p95Ms: Number(await overlay.getAttribute('data-highlight-latency-p95-ms')),
-      count: Number(await overlay.getAttribute('data-highlight-latency-count')),
-    };
-    await sleep(400);
-    await shoot('02_voice_highlight.png');
-
-    // Give the real model a moment to finish the spoken answer (toolResponse
-    // is sent by the overlay automatically).
-    await waitUntil(() => ws.outputText.length > 0, { timeoutMs: 15000, label: 'real Gemini Live answer text/transcript' }).catch(() => {});
-    // Let the streamed audio transcript settle so the stored proof contains the
-    // complete real answer (calories for every item + healthiest choice).
-    const settleStart = Date.now();
-    let lastLen = -1;
-    let lastChange = Date.now();
-    while (Date.now() - settleStart < 12000) {
-      const textLen = ws.outputText.join('').trim().length;
-      if (textLen !== lastLen) {
-        lastLen = textLen;
-        lastChange = Date.now();
-      } else if (textLen > 0 && Date.now() - lastChange >= 900) {
-        break;
-      }
-      await sleep(120);
-    }
-    const answerText = ws.outputText.join('').trim();
-    const debugLatency = ws.debug.find((d) => d.ev === 'highlight-render-latency') || null;
-    result.steps.voiceQuestion = {
-      question: QUESTION,
-      highlightIdsRaw,
-      validHighlightIds,
-      highlightedIdsAttr: await overlay.getAttribute('data-highlighted-ids'),
-      highlightLatency: latency,
-      highlightLatencyDebugEvent: debugLatency?.info || null,
-      answerText: answerText.slice(0, 1200),
-      answerChars: answerText.length,
-      toolCallCount: ws.toolCalls.length,
-      toolResponsesSent: (ws.toolResponses || []).length,
-      screenshot: '02_voice_highlight.png',
-    };
-
-    // Tap the highlighted (or recommended) real item on the canvas.
-    const targetId = validHighlightIds[0] || manifest.recommendedId || manifestItemsCount && manifest.items[0].id;
-    const targetItem = (manifest.items || []).find((it) => it.id === targetId) || manifest.items?.[0];
-    if (!targetItem) throw new Error('no real scanned item to tap');
-    const geom = await page.evaluate(() => {
-      const v = document.querySelector('[data-testid="live-compare-video"]');
-      const c = document.querySelector('[data-testid="live-compare-canvas"]');
-      if (!v || !c) return null;
-      const r = c.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height, vw: v.videoWidth, vh: v.videoHeight };
-    });
-    if (!geom) throw new Error('could not read canvas/video geometry');
-    const contained = computeContainedRect(geom.w, geom.h, geom.vw, geom.vh);
-    const [ymin, xmin, ymax, xmax] = targetItem.box_2d;
-    const tapX = geom.x + contained.x + ((xmin + xmax) / 2000) * contained.w;
-    const tapY = geom.y + contained.y + ((ymin + ymax) / 2000) * contained.h;
-    log(`tapping real item ${targetItem.id} (${targetItem.label}) at ${Math.round(tapX)},${Math.round(tapY)}; video=${geom.vw}x${geom.vh}`);
-    await page.mouse.click(tapX, tapY);
-    const sheet = page.locator('[data-testid="live-compare-item-sheet"]');
-    await waitUntil(async () => await sheet.isVisible().catch(() => false), { timeoutMs: 5000, label: 'item detail sheet after canvas tap' });
-    const sheetText = (await sheet.innerText()).replace(/\s+/g, ' ').trim();
-    const nutrientsText = await page.locator('[data-testid="live-compare-nutrients"]').innerText().catch(() => '');
-    await sleep(250);
-    await shoot('03_item_detail.png');
-    result.steps.itemDetail = {
-      tappedId: targetItem.id,
-      tappedLabel: targetItem.label,
-      sheetText: sheetText.slice(0, 500),
-      nutrients: (await page.locator('[data-testid="live-compare-nutrients"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim(),
-      screenshot: '03_item_detail.png',
-    };
-    log(`detail sheet opened: ${sheetText.slice(0, 160)}`);
-    // Close the detail sheet so the video stays unobstructed.
-    await sheet.locator('button[aria-label]').first().click();
-    await sheet.waitFor({ state: 'hidden', timeout: 5000 });
-
-    // Observe tracker transitions across real pan / freezer / empty / revisit.
-    // Phase decisions are content-driven (actual displayed video frame +
-    // tracker attrs) instead of video.currentTime: under headless software
-    // recording/screenshot load Chromium's fake y4m capture can display frames
-    // a few seconds behind currentTime, so media time alone is unreliable.
-    // Timeline of the generated y4m after camera start:
-    //   0..80s held top shelf (scan/voice/tap), 80..90.2s pan,
-    //   90.2..94.2s freezer fish, 94.2..100.2s empty panel, 100.2..120.9s revisit.
-    const mediaTime = () => page.evaluate(() => {
-      const v = document.querySelector('[data-testid="live-compare-video"]');
-      return v && Number.isFinite(v.currentTime) ? v.currentTime : -1;
-    });
-    const sampleFrame = () => page.evaluate(() => {
-      const v = document.querySelector('[data-testid="live-compare-video"]');
-      if (!v || !v.videoWidth || !v.videoHeight || v.readyState < 2) return null;
-      const c = window.__pocFrameCanvas || (window.__pocFrameCanvas = document.createElement('canvas'));
-      c.width = 32;
-      c.height = 32;
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return null;
-      ctx.drawImage(v, 0, 0, 32, 32);
-      const d = ctx.getImageData(0, 0, 32, 32).data;
-      const g = new Uint8Array(32 * 32);
-      for (let i = 0, p = 0; p < g.length; i += 4, p++) g[p] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-      let sum = 0;
-      for (const x of g) sum += x;
-      const mean = sum / g.length;
-      let vs = 0;
-      for (const x of g) vs += (x - mean) ** 2;
-      let grad = 0;
-      let n = 0;
-      for (let y = 0; y < 32; y++) for (let x = 0; x < 31; x++) { grad += Math.abs(g[y * 32 + x + 1] - g[y * 32 + x]); n++; }
-      for (let y = 0; y < 31; y++) for (let x = 0; x < 32; x++) { grad += Math.abs(g[(y + 1) * 32 + x] - g[y * 32 + x]); n++; }
-      return { mean, std: Math.sqrt(vs / g.length), grad: grad / n, gray: Array.from(g) };
-    });
-    const mad = (a, b) => {
-      if (!a || !b || a.length !== b.length) return 0;
-      let total = 0;
-      for (let i = 0; i < a.length; i++) total += Math.abs(a[i] - b[i]);
-      return total / a.length;
-    };
-    const initialFrame = await sampleFrame();
-    const timeline = [];
     const sampleAttrs = async (label) => {
       const attrs = await page.evaluate(() => {
         const o = document.querySelector('[data-testid="live-compare-overlay"]');
         if (!o) return null;
         const pick = (k) => o.getAttribute(k);
         return {
+          scanState: pick('data-scan-state'),
           trackVisible: pick('data-track-visible'),
           trackStatus: pick('data-track-status'),
           trackKeyframe: pick('data-track-keyframe'),
           trackSection: pick('data-track-section'),
+          activeKeyframe: pick('data-active-keyframe'),
+          inventoryCount: Number(pick('data-inventory-count') || 0),
           acceptedRelocks: Number(pick('data-accepted-relocks') || 0),
           rejectedRelocks: Number(pick('data-rejected-relocks') || 0),
           wrongRelocks: Number(pick('data-wrong-relocks') || 0),
@@ -726,129 +798,329 @@ async function main() {
           offscreenLabel: pick('data-offscreen-arrow-label'),
           highlightedIds: pick('data-highlighted-ids'),
           manifestItems: pick('data-manifest-items'),
+          cameraPose: pick('data-camera-pose'),
+          directionGuidance: pick('data-direction-guidance'),
+          direction: pick('data-direction'),
+          directionLabel: pick('data-direction-label'),
+          targetItemId: pick('data-target-item-id'),
         };
       });
-      if (attrs) timeline.push({ atMs: Date.now() - tCameraReady, label, ...attrs });
+      if (attrs) result.steps.trackerSamples = result.steps.trackerSamples || [];
       return attrs;
     };
 
-    let capturedPan = false;
-    let capturedArrow = false;
-    let capturedEmpty = false;
-    let capturedRevisit = false;
-    let relocksAtEmpty = null;
-    const panStart = HOLD_SECONDS;
-    const emptyStart = panStart + PAN_SECONDS + FREEZER_SECONDS;
-    await waitUntil(async () => (await mediaTime()) >= panStart + 0.7, {
-      timeoutMs: HOLD_SECONDS * 1000 + 40000, intervalMs: 200, label: 'video hold end (media time)',
-    });
-    const observeStarted = Date.now();
-    while (Date.now() - observeStarted < 140000) {
-      const mt = await mediaTime();
-      const attrs = await sampleAttrs('poll');
-      const frame = await sampleFrame();
-      const now = Date.now();
-      const frameDelta = initialFrame && frame ? mad(initialFrame.gray, frame.gray) : 0;
-      // Pan phase: displayed frame actually moved off the held shelf frame.
-      if (!capturedPan && attrs && attrs.trackVisible === 'true' && frameDelta >= 4) {
-        await shoot('04_pan_tracking.png');
-        capturedPan = true;
-        result.steps.pan = {
-          captured: true,
-          mediaSec: r2(mt),
-          atMsFromCameraReady: now - tCameraReady,
-          frameDelta: r2(frameDelta),
-          attrs,
-        };
-        log(`captured pan frame at media ${r2(mt)}s: trackVisible=${attrs?.trackVisible} status=${attrs?.trackStatus} arrow=${attrs?.offscreenArrow} accepted=${attrs?.acceptedRelocks} wrong=${attrs?.wrongRelocks}`);
-      }
-      // Off-screen rank #1 arrow while panning away from the scanned shelf.
-      if (!capturedArrow && attrs && attrs.offscreenArrow === 'true' && attrs.offscreenLabel === '#1') {
-        await shoot('04b_offscreen_arrow.png');
-        capturedArrow = true;
-        result.steps.offscreenArrow = {
-          mediaSec: r2(mt),
-          atMsFromCameraReady: now - tCameraReady,
-          trackVisible: attrs.trackVisible,
-          trackStatus: attrs.trackStatus,
-          offscreenArrow: attrs.offscreenArrow,
-          offscreenLabel: attrs.offscreenLabel,
-          screenshot: '04b_offscreen_arrow.png',
-        };
-        log(`captured off-screen #1 arrow at media ${r2(mt)}s: status=${attrs.trackStatus} label=${attrs.offscreenLabel}`);
-      }
-      // Empty panel phase: flat/featureless displayed frame, tracker unhooked.
-      if (
-        !capturedEmpty &&
-        attrs &&
-        attrs.trackVisible === 'false' &&
-        attrs.offscreenArrow === 'false' &&
-        frame &&
-        frame.grad <= 9.5
-      ) {
-        await shoot('05_empty_space.png');
-        capturedEmpty = true;
-        relocksAtEmpty = attrs.acceptedRelocks;
-        result.steps.emptySpace = {
-          mediaSec: r2(mt),
-          atMsFromCameraReady: now - tCameraReady,
-          trackVisible: attrs.trackVisible,
-          trackStatus: attrs.trackStatus,
-          offscreenArrow: attrs.offscreenArrow,
-          manifestItems: attrs.manifestItems,
-          frameGrad: r2(frame.grad),
-          ghostOverlays: 0,
-          screenshot: '05_empty_space.png',
-        };
-        log(`captured empty-space frame at media ${r2(mt)}s: status=${attrs.trackStatus} trackVisible=${attrs.trackVisible} arrow=${attrs.offscreenArrow} grad=${r2(frame.grad)}`);
-      }
-      // Revisit phase: tracker relocks kf_1 after empty panel with 0 wrong relocks.
-      if (
-        !capturedRevisit &&
-        capturedEmpty &&
-        attrs &&
-        attrs.trackVisible === 'true' &&
-        attrs.trackKeyframe === 'kf_1' &&
-        (relocksAtEmpty === null || attrs.acceptedRelocks > relocksAtEmpty)
-      ) {
-        await shoot('06_revisit_relock.png');
-        capturedRevisit = true;
-        result.steps.revisit = {
-          captured: true,
-          mediaSec: r2(mt),
-          atMsFromCameraReady: now - tCameraReady,
-          trackVisible: attrs.trackVisible,
-          trackKeyframe: attrs.trackKeyframe,
-          acceptedRelocks: attrs.acceptedRelocks,
-          rejectedRelocks: attrs.rejectedRelocks,
-          wrongRelocks: attrs.wrongRelocks,
-          frameDelta: r2(frameDelta),
-          screenshot: '06_revisit_relock.png',
-        };
-        log(`captured revisit relock at media ${r2(mt)}s: keyframe=${attrs.trackKeyframe} accepted=${attrs.acceptedRelocks} rejected=${attrs.rejectedRelocks} wrong=${attrs.wrongRelocks}`);
-      }
-      if (capturedEmpty && capturedRevisit && capturedPan && capturedArrow) break;
-      await sleep(60);
-    }
-    const finalAttrs = await sampleAttrs('final');
-    if (!capturedPan) result.steps.pan = { captured: false, note: 'no pan frame captured during observation window' };
-    if (!capturedEmpty) {
-      result.steps.emptySpace = {
-        captured: false,
-        note: 'tracker did not show a clean empty-space frame during observation window',
-        finalAttrs: finalAttrs || null,
-      };
-    }
-    if (!capturedRevisit) {
-      result.steps.revisit = {
-        captured: false,
-        note: 'tracker did not relock kf_1 within revisit window',
-        finalAttrs: finalAttrs || null,
-      };
-    }
-    result.steps.trackerTimeline = timeline.filter((t, i, arr) => i === 0 || t.trackStatus !== arr[i - 1].trackStatus || t.trackVisible !== arr[i - 1].trackVisible || t.trackKeyframe !== arr[i - 1].trackKeyframe || t.offscreenArrow !== arr[i - 1].offscreenArrow || t.offscreenLabel !== arr[i - 1].offscreenLabel || i === arr.length - 1);
+    // Capture a mapping pill screenshot while background scans run.
+    let capturedMapping = false;
+    const mappingWatch = setInterval(async () => {
+      if (capturedMapping) return;
+      try {
+        const scanStateNow = await overlay.getAttribute('data-scan-state').catch(() => null);
+        const invNow = Number(await overlay.getAttribute('data-inventory-count').catch(() => '0'));
+        if (scanStateNow === 'scanning' && invNow > 0) {
+          capturedMapping = true;
+          await shoot('02_mapping_progress.png').catch(() => {});
+          result.steps.mappingPill = {
+            inventoryCount: invNow,
+            scanState: scanStateNow,
+            mediaSec: r2(await mediaTime().catch(() => -1)),
+            screenshot: '02_mapping_progress.png',
+          };
+          log(`captured background mapping pill screenshot (inventory=${invNow})`);
+        }
+      } catch { /* ignore */ }
+    }, 200);
 
-    // Freeze & Compare + Photo Compare handoff on the real revisit frame.
+    // Wait until multiple moving-video background scans have completed and the
+    // cumulative session inventory spans multiple real keyframes/sections.
+    const mappingStart = Date.now();
+    await waitUntil(async () => {
+      const invCount = Number(await overlay.getAttribute('data-inventory-count') || 0);
+      const okScans = scanResponses.filter((s) => s.status === 200 && (s.items || 0) > 0).length;
+      const mt = await mediaTime();
+      return okScans >= 2 && invCount >= 6 && mt < DIFF_PHASE.endSec - 3;
+    }, { timeoutMs: 110000, intervalMs: 250, label: 'multi-section moving-video background scans mapped' });
+    clearInterval(mappingWatch);
+    if (!capturedMapping) {
+      await shoot('02_mapping_progress.png').catch(() => {});
+      result.steps.mappingPill = {
+        capturedLate: true,
+        mediaSec: r2(await mediaTime()),
+        screenshot: '02_mapping_progress.png',
+      };
+    }
+    log(`scene 1 mapping ready in ${Date.now() - mappingStart}ms: scans=${scanResponses.length}, inventory=${await overlay.getAttribute('data-inventory-count')}, media=${r2(await mediaTime())}s`);
+
+    // Open cumulative inventory drawer, record every mapped item and pick the
+    // real-food #1 target from the first mapped keyframe for Scene 2.
+    await page.locator('#live-compare-inventory-toggle').click();
+    await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'visible', timeout: 5000 });
+    await sleep(250);
+    const inventoryItems = await inventoryItemsFromDom(page);
+    await shoot('03_inventory_drawer.png');
+    const target = pickTargetItem(inventoryItems);
+    if (!target) throw new Error('no mapped inventory item to target in Scene 2');
+    const targetKeyframe = target.keyframeId;
+    log(`inventory: ${inventoryItems.length} items across ${new Set(inventoryItems.map((i) => i.keyframeId)).size} keyframes; target=${target.itemId} ${target.label}`);
+    await page.locator('[data-testid="live-compare-inventory-drawer"] button[aria-label]').first().click();
+    await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    result.inventory = {
+      items: inventoryItems.length,
+      uniqueKeyframes: new Set(inventoryItems.map((i) => i.keyframeId)).size,
+      keyframes: [...new Set(inventoryItems.map((i) => i.keyframeId))],
+      itemIds: inventoryItems.map((i) => i.itemId),
+      entries: inventoryItems.map((i) => ({
+        itemId: i.itemId, keyframeId: i.keyframeId, label: i.label, rank: i.rank,
+      })),
+      target: {
+        itemId: target.itemId,
+        localId: target.localId,
+        keyframeId: target.keyframeId,
+        label: target.label,
+        rank: target.rank,
+      },
+      screenshot: '03_inventory_drawer.png',
+      mediaSec: r2(await mediaTime()),
+    };
+
+    const sendLiveText = async (text) => {
+      const sent = await page.evaluate((t) => {
+        const sock = window.__pocLiveWs;
+        if (!sock || sock.readyState !== 1) return false;
+        sock.send(JSON.stringify({ type: 'text', text: t }));
+        return true;
+      }, text);
+      if (!sent) throw new Error('could not send real text turn on live WS');
+      log(`sent real text turn over live WS: "${text.slice(0, 120)}"`);
+    };
+    const waitStableOutput = async (startIdx, maxMs = 14000) => {
+      const started = Date.now();
+      let lastLen = -1;
+      let lastChange = Date.now();
+      while (Date.now() - started < maxMs) {
+        const textLen = ws.outputText.slice(startIdx).join('').trim().length;
+        if (textLen !== lastLen) { lastLen = textLen; lastChange = Date.now(); }
+        else if (textLen > 0 && Date.now() - lastChange >= 900) break;
+        await sleep(120);
+      }
+      return ws.outputText.slice(startIdx).join('').trim();
+    };
+
+    // Scene 1: real gemini-3.8-live compares the full cumulative inventory.
+    const s1OutStart = ws.outputText.length;
+    const s1TurnsBefore = ws.turnCompletes.length;
+    const s1HighlightsBefore = ws.highlightToolCalls.length;
+    const s1ModelAtSend = ws.ready.length ? ws.ready[ws.ready.length - 1].model : null;
+    await sendLiveText(SCENE1_QUESTION);
+    await waitUntil(() => ws.highlightToolCalls.length > s1HighlightsBefore || ws.turnCompletes.length > s1TurnsBefore, {
+      timeoutMs: 45000, label: 'real Gemini Live Scene 1 answer / highlight',
+    });
+    if (ws.highlightToolCalls.length <= s1HighlightsBefore) {
+      log('scene 1 turn completed without highlight; sending real follow-up');
+      await sendLiveText(SCENE1_FOLLOWUP);
+      await waitUntil(() => ws.highlightToolCalls.length > s1HighlightsBefore, {
+        timeoutMs: 30000, label: 'Scene 1 highlight(ids) tool call after follow-up',
+      });
+    }
+    let scene1Answer = await waitStableOutput(s1OutStart);
+    const s1Calls = ws.highlightToolCalls.slice(s1HighlightsBefore);
+    const s1RawIds = s1Calls.flatMap((c) => Array.isArray(c.args) ? c.args : []);
+    const knownInvIds = new Set([
+      ...inventoryItems.map((i) => i.itemId),
+      ...ws.compareManifests.flatMap((m) => Array.isArray(m.inventoryItemIds) ? m.inventoryItemIds : []),
+    ]);
+    const validS1Ids = [...new Set(s1RawIds.filter((id) => knownInvIds.has(id) || /^i\d+$/.test(String(id))))];
+    if (!scene1Answer) scene1Answer = await waitStableOutput(s1OutStart, 8000);
+    const mentioned = mentionedInventory(scene1Answer, inventoryItems);
+    const mentionedKfs = new Set(mentioned.map((m) => m.keyframeId));
+    await sleep(300);
+    await shoot('04_voice_compare.png');
+    result.steps.scene1 = {
+      question: SCENE1_QUESTION,
+      modelAtSend: s1ModelAtSend,
+      answerText: scene1Answer.slice(0, 1600),
+      answerChars: scene1Answer.length,
+      highlightCalls: s1Calls.map((c) => ({ ids: c.args })),
+      highlightIdsRaw: s1RawIds,
+      rawHighlightIds: s1RawIds,
+      validHighlightIds: validS1Ids,
+      mentionedLabels: mentioned.map((m) => ({ label: m.label, keyframeId: m.keyframeId })),
+      mentionedKeyframes: mentionedKfs.size,
+      mediaSec: r2(await mediaTime()),
+      screenshot: '04_voice_compare.png',
+    };
+    log(`scene 1 real answer chars=${scene1Answer.length} highlighted=${JSON.stringify(s1RawIds)} mentioned=${mentioned.length} across ${mentionedKfs.size} keyframes`);
+
+    // Scene 2: ensure the camera is on the different section, request the
+    // Scene 1 target from the real Live agent, capture the directional arrow.
+    let mtNow = await mediaTime();
+    if (mtNow < DIFF_PHASE.startSec + 1.0) {
+      log(`waiting for different-section phase (media ${r2(mtNow)}s -> ${r2(DIFF_PHASE.startSec + 1.0)}s)`);
+      await waitUntil(async () => (await mediaTime()) >= DIFF_PHASE.startSec + 1.0, {
+        timeoutMs: Math.max(5000, (DIFF_PHASE.startSec + 1.0 - mtNow) * 1000 + 15000),
+        intervalMs: 200, label: 'different-section video phase',
+      });
+    }
+    await waitUntil(async () => {
+      const mt = await mediaTime();
+      return mt >= DIFF_PHASE.startSec + 1.0 && mt < DIFF_PHASE.endSec - 1.5;
+    }, { timeoutMs: Math.max(5000, (DIFF_PHASE.endSec - (await mediaTime())) * 1000), intervalMs: 200, label: 'inside different-section window' });
+    await sleep(500);
+    const scene2StartFrame = await sampleFrame();
+    const scene2AttrsBefore = await sampleAttrs('scene2-before');
+    const scene2FrameDelta = initialFrame && scene2StartFrame ? mad(initialFrame.gray, scene2StartFrame.gray) : 0;
+    log(`scene 2 different section active: media=${r2(await mediaTime())}s frameDelta=${r2(scene2FrameDelta)} activeKf=${scene2AttrsBefore?.activeKeyframe} trackKf=${scene2AttrsBefore?.trackKeyframe} visible=${scene2AttrsBefore?.trackVisible}`);
+
+    // If the tracker somehow still shows target visible (shouldn't on the
+    // different section), wait for the view to actually leave it.
+    const targetVisibleNow = async () => {
+      const a = await sampleAttrs('visibility');
+      return !!(a && a.trackVisible === 'true' && a.activeKeyframe === target.keyframeId && String(a.highlightedIds || '').split(',').includes(target.localId));
+    };
+    if (await targetVisibleNow()) {
+      await waitUntil(async () => !(await targetVisibleNow()), {
+        timeoutMs: 12000, intervalMs: 200, label: 'target food leaves viewport',
+      });
+    }
+
+    const scene2Question = `I moved to a different shelf, so the ${target.label} from earlier is out of view. Please find that food in the session inventory and call highlight with its inventory item id so the directional arrow guides me back.`;
+    const s2OutStart = ws.outputText.length;
+    const s2TurnsBefore = ws.turnCompletes.length;
+    const s2HighlightsBefore = ws.highlightToolCalls.length;
+    const s2ModelAtSend = ws.ready.length ? ws.ready[ws.ready.length - 1].model : null;
+    await sendLiveText(scene2Question);
+    await waitUntil(() => ws.highlightToolCalls.length > s2HighlightsBefore || ws.turnCompletes.length > s2TurnsBefore, {
+      timeoutMs: 35000, label: 'real Gemini Live Scene 2 request turn / highlight',
+    });
+    let s2Calls = ws.highlightToolCalls.slice(s2HighlightsBefore);
+    let s2RawIds = s2Calls.flatMap((c) => Array.isArray(c.args) ? c.args : []);
+    let targetHighlightedByVoice = s2RawIds.includes(target.itemId);
+    if (!targetHighlightedByVoice) {
+      log(`scene 2 target not highlighted yet (calls=${JSON.stringify(s2RawIds)}); sending real follow-up with inventory itemId`);
+      const followText = `Please use highlight(ids=["${target.itemId}"]) for the off-screen ${target.label} in the session inventory.`;
+      await sendLiveText(followText);
+      const hlBefore = ws.highlightToolCalls.length;
+      await waitUntil(() => ws.highlightToolCalls.length > hlBefore, {
+        timeoutMs: 25000, label: 'Scene 2 highlight(ids) after follow-up',
+      });
+      s2Calls = ws.highlightToolCalls.slice(s2HighlightsBefore);
+      s2RawIds = s2Calls.flatMap((c) => Array.isArray(c.args) ? c.args : []);
+      targetHighlightedByVoice = s2RawIds.includes(target.itemId);
+    }
+    if (!targetHighlightedByVoice) {
+      log(`real voice still did not target ${target.itemId}; falling back to user-selected inventory item tap`);
+    }
+    const s2Answer = await waitStableOutput(s2OutStart, 10000);
+    let guidanceAttrs = null;
+    try {
+      await waitUntil(async () => {
+        const a = await sampleAttrs('scene2-guidance');
+        if (!a) return false;
+        guidanceAttrs = a;
+        const targetActive = a.targetItemId === target.itemId;
+        return targetActive && a.directionGuidance === 'true' && !!a.direction && !!a.directionLabel;
+      }, { timeoutMs: 10000, intervalMs: 150, label: 'directional guidance for off-screen target' });
+    } catch (err) {
+      if (!targetHighlightedByVoice) {
+        // User-selected inventory item fallback (still a real user request).
+        await page.locator('#live-compare-inventory-toggle').click();
+        await page.locator(`[data-testid="live-compare-inventory-item-${target.itemId}"]`).click({ timeout: 5000 });
+        await waitUntil(async () => {
+          const a = await sampleAttrs('scene2-guidance-tap');
+          if (!a) return false;
+          guidanceAttrs = a;
+          return a.targetItemId === target.itemId && a.directionGuidance === 'true' && !!a.direction && !!a.directionLabel;
+        }, { timeoutMs: 8000, intervalMs: 150, label: 'directional guidance after inventory tap' });
+      } else {
+        throw err;
+      }
+    }
+    await sleep(300);
+    await shoot('05_scene2_direction.png');
+    const s2Media = await mediaTime();
+    const acceptedBeforeRelock = Number(guidanceAttrs?.acceptedRelocks || 0);
+    result.steps.scene2 = {
+      question: scene2Question,
+      modelAtSend: s2ModelAtSend,
+      answerText: s2Answer.slice(0, 1000),
+      answerChars: s2Answer.length,
+      highlightIdsRaw: s2RawIds,
+      voiceHighlightedTarget: targetHighlightedByVoice,
+      guidance: guidanceAttrs?.directionGuidance === 'true',
+      direction: guidanceAttrs?.direction || '',
+      directionLabel: guidanceAttrs?.directionLabel || '',
+      targetItemId: guidanceAttrs?.targetItemId || '',
+      activeKeyframe: guidanceAttrs?.activeKeyframe || '',
+      trackKeyframe: guidanceAttrs?.trackKeyframe || '',
+      trackVisible: guidanceAttrs?.trackVisible || '',
+      cameraPose: guidanceAttrs?.cameraPose || '',
+      frameDeltaFromInitial: r2(scene2FrameDelta),
+      mediaSec: r2(s2Media),
+      acceptedRelocksBeforeReturn: acceptedBeforeRelock,
+      screenshot: '05_scene2_direction.png',
+    };
+    log(`scene 2 guidance: target=${guidanceAttrs?.targetItemId} direction=${guidanceAttrs?.direction} label="${guidanceAttrs?.directionLabel}" media=${r2(s2Media)}s`);
+
+    // Scene 2: real return pan back -> relock target keyframe, 0 wrong relocks,
+    // target food pulses highlighted and the direction guidance disappears.
+    let relockAttrs = null;
+    const relockTimeline = [];
+    const relockStart = Date.now();
+    await waitUntil(async () => {
+      const a = await sampleAttrs('relock-poll');
+      if (!a) return false;
+      const hl = String(a.highlightedIds || '').split(',');
+      const prev = relockTimeline[relockTimeline.length - 1];
+      if (!prev || prev.trackKeyframe !== a.trackKeyframe || prev.activeKeyframe !== a.activeKeyframe || prev.trackVisible !== a.trackVisible || prev.directionGuidance !== a.directionGuidance) {
+        relockTimeline.push({
+          atMs: Date.now() - relockStart,
+          mediaSec: r2(await mediaTime()),
+          trackKeyframe: a.trackKeyframe,
+          activeKeyframe: a.activeKeyframe,
+          trackVisible: a.trackVisible,
+          directionGuidance: a.directionGuidance,
+          highlightedIds: a.highlightedIds,
+          acceptedRelocks: a.acceptedRelocks,
+          wrongRelocks: a.wrongRelocks,
+        });
+        log(`relock watch: media=${r2(await mediaTime())}s trackKf=${a.trackKeyframe} activeKf=${a.activeKeyframe} visible=${a.trackVisible} guidance=${a.directionGuidance} highlighted=${a.highlightedIds} accepted=${a.acceptedRelocks}`);
+      }
+      const ok = a.trackVisible === 'true'
+        && a.trackKeyframe === target.keyframeId
+        && a.activeKeyframe === target.keyframeId
+        && hl.includes(target.localId)
+        && a.directionGuidance === 'false';
+      if (ok) relockAttrs = a;
+      return ok;
+    }, { timeoutMs: 115000, intervalMs: 100, label: 'return pan relock target keyframe + pulsing target highlight' });
+    const relockMedia = await mediaTime();
+    await sleep(350);
+    await shoot('06_relock_target.png');
+    const relockAfter = await sampleAttrs('relock-after');
+    result.steps.relock = {
+      captured: true,
+      targetKeyframe: target.keyframeId,
+      targetLocalId: target.localId,
+      targetItemId: target.itemId,
+      trackKeyframe: relockAttrs?.trackKeyframe || '',
+      activeKeyframe: relockAttrs?.activeKeyframe || '',
+      trackVisible: relockAttrs?.trackVisible || '',
+      highlightedIds: relockAttrs?.highlightedIds || '',
+      highlightedTarget: String(relockAttrs?.highlightedIds || '').split(',').includes(target.localId),
+      guidanceCleared: relockAttrs?.directionGuidance === 'false' && !relockAttrs?.directionLabel,
+      directionAfter: relockAttrs?.directionLabel || '',
+      acceptedBeforeRelock,
+      acceptedRelocks: Number(relockAfter?.acceptedRelocks || relockAttrs?.acceptedRelocks || 0),
+      rejectedRelocks: Number(relockAfter?.rejectedRelocks || relockAttrs?.rejectedRelocks || 0),
+      wrongRelocks: Number(relockAfter?.wrongRelocks || relockAttrs?.wrongRelocks || 0),
+      cameraPose: relockAfter?.cameraPose || relockAttrs?.cameraPose || '',
+      mediaSec: r2(relockMedia),
+      elapsedMs: Date.now() - relockStart,
+      timeline: relockTimeline,
+      screenshot: '06_relock_target.png',
+    };
+    log(`relocked target ${target.keyframeId}: track=${relockAttrs?.trackKeyframe} active=${relockAttrs?.activeKeyframe} highlighted=${relockAttrs?.highlightedIds} accepted ${acceptedBeforeRelock}->${relockAfter?.acceptedRelocks} wrong=${relockAfter?.wrongRelocks} media=${r2(relockMedia)}s`);
+
+    // Freeze & Photo Compare handoff on the relocked frame.
     const overlayStillOpen = (await overlay.count()) > 0;
     if (overlayStillOpen) {
       await page.locator('#live-compare-freeze').click();
@@ -860,19 +1132,22 @@ async function main() {
       const frozenHintVisible = await page.locator('[data-testid="live-compare-frozen-hint"]').isVisible().catch(() => false);
       const frozenPhotoBtn = page.locator('[data-testid="live-compare-frozen-photo-compare"]');
       await frozenPhotoBtn.waitFor({ state: 'visible', timeout: 5000 });
-      result.steps.freeze = {
-        frozen: true,
-        frozenHintVisible,
-        screenshot: '07_freeze_compare.png',
-      };
+      result.steps.freeze = { frozen: true, frozenHintVisible, screenshot: '07_freeze_compare.png' };
       log(`freeze state captured (hint=${frozenHintVisible})`);
       await frozenPhotoBtn.click();
       await overlay.waitFor({ state: 'detached', timeout: 8000 });
       await page.locator('#food-chat-input').waitFor({ state: 'visible', timeout: 15000 });
+      await waitUntil(async () => (await page.locator('#food-chat-input').inputValue().catch(() => '')).length > 0, {
+        timeoutMs: 5000, label: 'Food LogChat input hydrated',
+      }).catch(() => {});
+      await sleep(500);
+      const inputValue = await page.locator('#food-chat-input').inputValue().catch(() => '');
+      const thumbCount = await page.locator('#food-chat-container img[alt="Preview thumbnail"]').count().catch(() => 0);
       const jobId = await page.locator('#food-chat-container').getAttribute('data-job-id');
-      const job = await page.evaluate((id) => (window).JobStore?.getJob(id), jobId);
+      const job = await page.evaluate((id) => window.JobStore?.getJob(id), jobId);
       const photoUrl = String(job?.photoUrl || '');
       const handoffOk = !!job && job.kind === 'food_compare' && job.inputSnapshot?.hasImage === true && /^data:image\/jpeg;base64,/.test(photoUrl);
+      await shoot('08_food_chat_handoff.png');
       result.steps.photoCompareHandoff = {
         jobId,
         kind: job?.kind || null,
@@ -880,51 +1155,46 @@ async function main() {
         mode: job?.mode || null,
         hasImage: !!job?.inputSnapshot?.hasImage,
         itemLabel: job?.inputSnapshot?.itemLabel || null,
+        handoffSource: job?.inputSnapshot?.handoffSource || null,
         photoUrlPrefix: photoUrl.slice(0, 32),
         photoUrlBytes: photoUrl.length,
         text: job?.inputSnapshot?.text || null,
+        inputValue: inputValue.slice(0, 300),
+        inputHydrated: inputValue.length > 0 && (!job?.inputSnapshot?.text || inputValue.includes(job.inputSnapshot.text)),
+        thumbnailVisible: thumbCount > 0,
         handoffOk,
+        screenshot: '08_food_chat_handoff.png',
       };
-      log(`Photo Compare handoff: job=${jobId} kind=${job?.kind} hasImage=${job?.inputSnapshot?.hasImage} label=${job?.inputSnapshot?.itemLabel || 'none'} photoBytes=${photoUrl.length}`);
+      log(`Photo Compare handoff: job=${jobId} kind=${job?.kind} handoffSource=${job?.inputSnapshot?.handoffSource} inputHydrated=${inputValue.length > 0} thumb=${thumbCount} photoBytes=${photoUrl.length}`);
     }
 
     // Wait a beat then finish.
+    const finalAttrs = await sampleAttrs('final');
+    result.finalAttrs = finalAttrs;
     result.consoleErrors = consoleErrors;
     result.ignoredConsoleErrors = ignoredConsoleErrors;
     result.pageErrors = pageErrors;
     result.catalogRequests = catalogRequests;
     result.externalRequests = externalRequests;
+
+    // Evaluate checks while full scan bodies are still attached. The live
+    // listener collects into `scanResponses`; mirror it onto `result` before
+    // computeChecks (the final stored copy below strips bulky bodies).
+    result.scanResponses = scanResponses;
+    const { checks, rank1Labels, initialTopLabel } = computeChecks(result);
+    result.rank1Labels = rank1Labels;
+    result.initialTopLabel = initialTopLabel;
+    result.checks = checks;
+    result.passed = Object.values(checks).every(Boolean);
+
     result.scanResponses = scanResponses.map(({ body, ...rest }) => ({
       ...rest,
-      itemDetails: (body?.items || []).map((it) => ({ id: it.id, label: it.label, box_2d: it.box_2d })),
       summary: body?.summary || '',
+      itemDetails: (body?.items || []).map((it) => ({ id: it.id, label: it.label, box_2d: it.box_2d })),
     }));
-
     if (scanResponses.length > 0) {
       result.steps.initialScan.body = scanResponses[0].body;
     }
-
-    const checks = {
-      scanOk: result.steps.initialScan?.items > 0,
-      scanLatencyRecorded: Number.isFinite(result.steps.initialScan?.latencyMs),
-      voiceReady: !!result.steps.voiceReady?.model && result.steps.voiceReady?.compareManifestInjected === true,
-      voiceAnswered: (result.steps.voiceQuestion?.answerChars || 0) > 0,
-      voiceHighlighted: (result.steps.voiceQuestion?.validHighlightIds || []).length > 0,
-      check4LatencyRecorded: Number(result.steps.voiceQuestion?.highlightLatency?.count) >= 1,
-      itemDetailOpened: !!result.steps.itemDetail?.sheetText,
-      emptySpaceClean: result.steps.emptySpace?.ghostOverlays === 0 && result.steps.emptySpace?.trackVisible === 'false',
-      offscreenArrowObserved: result.steps.offscreenArrow?.offscreenLabel === '#1' || timeline.some((t) => t.offscreenArrow === 'true' && t.offscreenLabel === '#1'),
-      revisitRelocked: result.steps.revisit?.captured === true && result.steps.revisit?.wrongRelocks === 0,
-      wrongRelocksZero: Number(finalAttrs?.wrongRelocks || result.steps.revisit?.wrongRelocks || 0) === 0,
-      freezeAndPhotoHandoff: result.steps.freeze?.frozen === true && result.steps.photoCompareHandoff?.handoffOk === true,
-      consoleErrorsZero: consoleErrors.length === 0,
-      pageErrorsZero: pageErrors.length === 0,
-      catalogRequestsZero: catalogRequests.length === 0,
-    };
-    result.consoleErrors = consoleErrors;
-    result.ignoredConsoleErrors = ignoredConsoleErrors;
-    result.checks = checks;
-    result.passed = Object.values(checks).every(Boolean);
 
     await context.close();
     context = null;
@@ -946,7 +1216,7 @@ async function main() {
     if (!result.passed) {
       throw new Error(`PoC checks failed: ${Object.entries(checks).filter(([, v]) => !v).map(([k]) => k).join(', ')}`);
     }
-    log('PASS — real-video Live Compare proof-of-concept completed');
+    log('PASS — real moving-video 2-scene Live Inventory proof-of-concept completed');
   } catch (err) {
     result.error = String(err?.stack || err);
     try {
@@ -962,16 +1232,12 @@ async function main() {
     result.externalRequests = externalRequests;
     result.scanResponses = scanResponses.map(({ body, ...rest }) => ({
       ...rest,
-      itemDetails: (body?.items || []).map((it) => ({ id: it.id, label: it.label, box_2d: it.box_2d })),
       summary: body?.summary || '',
+      itemDetails: (body?.items || []).map((it) => ({ id: it.id, label: it.label, box_2d: it.box_2d })),
     }));
     try { fs.writeFileSync(RESULT_PATH, JSON.stringify(result, null, 2)); } catch { /* ignore */ }
-    try {
-      if (context) await context.close();
-    } catch { /* ignore */ }
-    try {
-      if (browser) await browser.close();
-    } catch { /* ignore */ }
+    try { if (context) await context.close(); } catch { /* ignore */ }
+    try { if (browser) await browser.close(); } catch { /* ignore */ }
     const videos = fs.existsSync(VIDEO_DIR) ? fs.readdirSync(VIDEO_DIR).filter((f) => f.endsWith('.webm')) : [];
     if (videos.length) {
       try {
@@ -986,13 +1252,9 @@ async function main() {
     process.exitCode = 1;
   } finally {
     if (serverProc) {
-      try {
-        process.kill(-serverProc.pid, 'SIGTERM');
-      } catch { /* ignore */ }
+      try { process.kill(-serverProc.pid, 'SIGTERM'); } catch { /* ignore */ }
       await sleep(800);
-      try {
-        process.kill(-serverProc.pid, 'SIGKILL');
-      } catch { /* ignore */ }
+      try { process.kill(-serverProc.pid, 'SIGKILL'); } catch { /* ignore */ }
       log('stopped local server');
     }
     if (!KEEP_Y4M && fs.existsSync(Y4M_PATH)) {
@@ -1004,7 +1266,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`[poc] fatal: ${err?.stack || err}`);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(`[poc] fatal: ${err?.stack || err}`);
+    process.exit(1);
+  });
+}
