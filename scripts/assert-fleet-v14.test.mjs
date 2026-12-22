@@ -271,7 +271,7 @@ if (chromium) {
         values.stages.find((s) => s.id === 'ready')?.pills.includes('NEXT_IN_LINE')
         && values.stages.find((s) => s.id === 'ready')?.pills.includes('STALE_SESSION'));
       check('moves come from pipeline.moves',
-        values.moves.includes('+3 merged today') && values.moves.includes('5 done in 24h'), values.moves);
+        values.moves.includes('+3 PRs merged today') && values.moves.includes('5 PRs landed in 24h'), values.moves);
       check('excluded drawer shows the not-work count',
         values.excluded.includes('+40 not work'), values.excluded);
       check('machines render one card per host',
