@@ -106,7 +106,7 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
 
   const consoleErrors: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
+    if (msg.type() === 'error') consoleErrors.push(`${msg.text()} [${msg.location().url}]`);
   });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
 
@@ -134,6 +134,7 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
 
   let voiceSetups: any[] = [];
   let toolResponses: any[] = [];
+  let debugEvents: any[] = [];
   await page.routeWebSocket('**/api/gemini/live-ws', (ws) => {
     ws.onMessage((message) => {
       let frame: any;
@@ -159,6 +160,8 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
         }));
       } else if (frame?.type === 'toolResponse') {
         toolResponses.push(frame);
+      } else if (frame?.type === 'debug') {
+        debugEvents.push(frame);
       }
     });
   });
@@ -175,18 +178,20 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     // console errors from the Live Compare interaction onward.
     consoleErrors.length = 0;
 
-    // FloatingActionSheet -> Live Compare.
+    // FloatingActionSheet -> unified Compare action (no duplicate floating button).
     const quickActionBtn = page.locator('button[title="Open quick actions"], button.w-14.h-14').first();
     await quickActionBtn.click();
-    const liveBtn = page.locator('#quick-action-live-compare');
-    await expect(liveBtn).toBeVisible({ timeout: 5000 });
-    await liveBtn.click();
+    await expect(page.locator('#quick-action-live-compare')).toHaveCount(0);
+    const compareBtn = page.locator('#quick-action-compare-meal');
+    await expect(compareBtn).toBeVisible({ timeout: 5000 });
+    await compareBtn.click();
 
     const overlay = page.locator('[data-testid="live-compare-overlay"]');
     await expect(overlay).toBeVisible({ timeout: 10000 });
     await expect(overlay).toHaveAttribute('data-camera-state', 'ready', { timeout: 15000 });
     await expect(overlay).toHaveAttribute('data-scan-state', 'ready', { timeout: 20000 });
     await expect(overlay).toHaveAttribute('data-manifest-items', '2');
+    await expect(overlay).toHaveAttribute('data-scan-long-edge', '1024');
 
     // Scan request carried a real JPEG frame to food_compare_live.
     expect(scanRequests.length).toBeGreaterThanOrEqual(1);
@@ -205,6 +210,27 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await expect.poll(() => toolResponses.length, { timeout: 10000 }).toBeGreaterThanOrEqual(1);
     expect(JSON.stringify(toolResponses[0])).toContain('highlight');
 
+    // Highlight render latency is stamped when highlight(ids) arrives and
+    // measured on the next draw; exposed as attrs and a debug event.
+    await expect.poll(
+      async () => Number(await overlay.getAttribute('data-highlight-latency-count')),
+      { timeout: 10000 },
+    ).toBeGreaterThanOrEqual(1);
+    const lastLatency = await overlay.getAttribute('data-last-highlight-latency-ms');
+    const p95Latency = await overlay.getAttribute('data-highlight-latency-p95-ms');
+    expect(lastLatency).not.toBe('');
+    expect(Number.isFinite(Number(lastLatency))).toBe(true);
+    expect(Number(lastLatency)).toBeGreaterThanOrEqual(0);
+    expect(p95Latency).not.toBe('');
+    expect(Number.isFinite(Number(p95Latency))).toBe(true);
+    await expect.poll(
+      () => debugEvents.filter((e) => e?.ev === 'highlight-render-latency').length,
+      { timeout: 10000 },
+    ).toBeGreaterThanOrEqual(1);
+    const latencyDebug = debugEvents.find((e) => e?.ev === 'highlight-render-latency');
+    expect(latencyDebug?.info?.count).toBeGreaterThanOrEqual(1);
+    expect(Number.isFinite(latencyDebug?.info?.latencyMs)).toBe(true);
+
     // Tracker attaches (static fake menu frame relocks to its own keyframe).
     await expect(overlay).toHaveAttribute('data-track-visible', 'true', { timeout: 15000 });
     await expect(page.locator('[data-testid="live-compare-item-i2"]')).toContainText('#1');
@@ -215,6 +241,35 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await expect(overlay).toHaveAttribute('data-frozen', 'true');
     await expect(page.locator('[data-testid="live-compare-frozen-hint"]')).toBeVisible();
     await expect(page.locator('#live-compare-photo-compare')).toBeVisible();
+
+    // Freeze -> Photo Compare hands off the freshly captured frame to a seeded
+    // food_compare draft job (item label absent because no box was selected).
+    await page.locator('[data-testid="live-compare-frozen-photo-compare"]').click();
+    await expect(overlay).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator('#food-chat-input')).toBeVisible({ timeout: 15000 });
+    const photoCompareJobId = await page.locator('#food-chat-container').getAttribute('data-job-id');
+    expect(photoCompareJobId).toBeTruthy();
+    const photoCompareJob = await page.evaluate((id) => (window as any).JobStore?.getJob(id), photoCompareJobId);
+    expect(photoCompareJob?.kind).toBe('food_compare');
+    expect(photoCompareJob?.inputSnapshot?.hasImage).toBe(true);
+    expect(String(photoCompareJob?.photoUrl || '')).toMatch(/^data:image\/jpeg;base64,/);
+    expect(String(photoCompareJob?.inputSnapshot?.text || '').length).toBeGreaterThan(0);
+
+    // Dismiss the handoff composer without invoking the legacy draft-delete
+    // endpoint, reopen Live Compare through the unified Compare action, and
+    // continue with drill-down -> Full analysis.
+    await page.evaluate(() => (window as any).setActiveJobId?.(null));
+    await expect(page.locator('#food-chat-input')).toHaveCount(0, { timeout: 5000 });
+    await quickActionBtn.click();
+    await expect(page.locator('#quick-action-live-compare')).toHaveCount(0);
+    await page.locator('#quick-action-compare-meal').click();
+    await expect(overlay).toBeVisible({ timeout: 10000 });
+    await expect(overlay).toHaveAttribute('data-camera-state', 'ready', { timeout: 15000 });
+    await expect(overlay).toHaveAttribute('data-scan-state', 'ready', { timeout: 20000 });
+    await expect(overlay).toHaveAttribute('data-manifest-items', '2');
+    await expect(overlay).toHaveAttribute('data-track-visible', 'true', { timeout: 15000 });
+    await page.locator('#live-compare-freeze').click();
+    await expect(overlay).toHaveAttribute('data-frozen', 'true');
     await page.locator('#live-compare-freeze').click();
     await expect(overlay).toHaveAttribute('data-frozen', 'false');
 
@@ -236,10 +291,17 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await expect(sheet).toContainText('260 kcal');
     await expect(sheet).toContainText('24 g');
 
-    // Drill-down "Full analysis" hands off to the existing photo Compare flow.
+    // Drill-down "Full analysis" hands off to the existing photo Compare flow
+    // with the selected label and freshly captured frame seeded in the draft job.
     await page.locator('#live-compare-full-analysis').click();
     await expect(overlay).toHaveCount(0, { timeout: 5000 });
     await expect(page.locator('#food-chat-input')).toBeVisible({ timeout: 15000 });
+    const fullAnalysisJobId = await page.locator('#food-chat-container').getAttribute('data-job-id');
+    const fullAnalysisJob = await page.evaluate((id) => (window as any).JobStore?.getJob(id), fullAnalysisJobId);
+    expect(fullAnalysisJob?.kind).toBe('food_compare');
+    expect(fullAnalysisJob?.inputSnapshot?.itemLabel).toContain('Soto Ayam');
+    expect(fullAnalysisJob?.inputSnapshot?.hasImage).toBe(true);
+    expect(String(fullAnalysisJob?.photoUrl || '')).toMatch(/^data:image\/jpeg;base64,/);
 
     expect(catalogRequests).toEqual([]);
     expect(consoleErrors).toEqual([]);

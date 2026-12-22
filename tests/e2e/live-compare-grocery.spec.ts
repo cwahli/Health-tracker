@@ -299,7 +299,7 @@ test('Live Compare Demo B: grocery shelf pan away/back, offscreen #1 arrow, repe
   const { browser, context } = await launchWithClip(y4mPath);
   const page = await context.newPage();
   const consoleErrors: string[] = [];
-  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(`${msg.text()} [${msg.location().url}]`); });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
   const catalogRequests: string[] = [];
   page.on('request', (req) => {
@@ -313,9 +313,11 @@ test('Live Compare Demo B: grocery shelf pan away/back, offscreen #1 arrow, repe
     await loginDemoAndOpenCompare(page);
     consoleErrors.length = 0;
 
-    // M2 cutover: the existing Compare quick action is now Live Compare.
+    // M2 cutover + polish: the existing Compare quick action is now the single
+    // Live Compare entry point; no duplicate floating Live Compare button.
     const quickActionBtn = page.locator('button[title="Open quick actions"], button.w-14.h-14').first();
     await quickActionBtn.click();
+    await expect(page.locator('#quick-action-live-compare')).toHaveCount(0);
     const compareBtn = page.locator('#quick-action-compare-meal');
     await expect(compareBtn).toBeVisible({ timeout: 5000 });
     await compareBtn.click();
@@ -371,7 +373,7 @@ test('Live Compare Demo B: throttled/offline scan retry keeps highlights and can
   const { browser, context } = await launchWithClip(y4mPath);
   const page = await context.newPage();
   const consoleErrors: string[] = [];
-  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(`${msg.text()} [${msg.location().url}]`); });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
   const catalogRequests: string[] = [];
   page.on('request', (req) => {
@@ -391,6 +393,7 @@ test('Live Compare Demo B: throttled/offline scan retry keeps highlights and can
 
     const quickActionBtn = page.locator('button[title="Open quick actions"], button.w-14.h-14').first();
     await quickActionBtn.click();
+    await expect(page.locator('#quick-action-live-compare')).toHaveCount(0);
     await page.locator('#quick-action-compare-meal').click();
 
     const overlay = page.locator('[data-testid="live-compare-overlay"]');

@@ -634,6 +634,16 @@ export class GeminiLiveAudioClient {
     this.speakerUntilMs = 0;
   }
 
+  /**
+   * Forward a browser-side timing/debug mark for the server timeline.
+   * No-op unless the live socket is connected so queued marks never leak
+   * stale metrics into a later session.
+   */
+  sendDebugEvent(ev: string, info?: Record<string, unknown>): void {
+    if (!this.isConnected) return;
+    this.sendDebug(ev, info);
+  }
+
   sendText(text: string): void {
     if (!text.trim() || this.ws?.readyState !== WebSocket.OPEN) return;
     this.touchActivity();

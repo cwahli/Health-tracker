@@ -31,6 +31,16 @@ import {
   type OffscreenEdgeArrow,
   type OverlayDisplayBox,
 } from './liveCompareCanvas';
+import {
+  DEFAULT_SCAN_LONG_EDGE,
+  captureVideoFrameDataUrl,
+  computeCaptureDimensions,
+} from './liveCompareHandoff';
+import {
+  latencyAttr,
+  summarizeHighlightLatency,
+  type HighlightLatencySummary,
+} from './liveCompareMetrics';
 
 /**
  * Contract #934 / M1 #937 — Live Spatial Compare overlay (Demo A).
@@ -57,6 +67,8 @@ export interface LiveCompareOverlayProps {
   voiceEnabled?: boolean;
   /** Skip the initial automatic scan (embedding/tests can call triggerScan). */
   autoScan?: boolean;
+  /** Long edge (px) for scan and frozen-frame JPEG captures. */
+  scanLongEdge?: number;
 }
 
 type CameraState = 'starting' | 'ready' | 'error' | 'unsupported';
@@ -211,6 +223,7 @@ export default function LiveCompareOverlay({
   scanEndpoint = '/api/gemini/food-compare-live',
   voiceEnabled = true,
   autoScan = true,
+  scanLongEdge = DEFAULT_SCAN_LONG_EDGE,
 }: LiveCompareOverlayProps) {
   const t = translations[language || 'en'] || translations.en;
 
@@ -240,6 +253,11 @@ export default function LiveCompareOverlay({
   });
   const [offscreenArrow, setOffscreenArrow] = useState<OffscreenEdgeArrow | null>(null);
   const [retryState, setRetryState] = useState<{ active: boolean; attempt: number } | null>(null);
+  const [highlightLatency, setHighlightLatency] = useState<HighlightLatencySummary>({
+    last: null,
+    p95: null,
+    count: 0,
+  });
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -270,6 +288,10 @@ export default function LiveCompareOverlay({
   const wrongRelocksRef = useRef(0);
   const arrowKeyRef = useRef('');
   const wasOfflineRef = useRef(false);
+  const frozenFrameUrlRef = useRef<string | null>(null);
+  const pendingHighlightRef = useRef<{ ids: string[]; startedAt: number } | null>(null);
+  const highlightLatencySamplesRef = useRef<number[]>([]);
+  const scanLongEdgeRef = useRef(scanLongEdge);
   const onPhotoCompareRef = useRef(onPhotoCompare);
   const onFullAnalysisRef = useRef(onFullAnalysis);
   const scanEndpointRef = useRef(scanEndpoint);
@@ -285,6 +307,7 @@ export default function LiveCompareOverlay({
   foodLogsRef.current = foodLogs;
   biomarkersRef.current = biomarkers;
   languageRef.current = language;
+  scanLongEdgeRef.current = scanLongEdge;
   frozenRef.current = frozen;
   manifestRef.current = manifest;
   highlightedRef.current = highlightedIds;
@@ -374,6 +397,32 @@ export default function LiveCompareOverlay({
       nowMs,
       offScreenArrows: arrowCanvas && arrowCanvas.show ? [arrowCanvas] : [],
     });
+
+    // Highlight latency: stamp when highlight(ids) arrives in handleToolCalls,
+    // measure on the first draw that actually renders those highlighted ids.
+    const pending = pendingHighlightRef.current;
+    if (
+      pending &&
+      pending.ids.length > 0 &&
+      pending.ids.every((id) => boxes.some((b) => b.id === id && b.highlighted))
+    ) {
+      pendingHighlightRef.current = null;
+      const elapsedMs = Math.max(0, Math.round((performance.now() - pending.startedAt) * 10) / 10);
+      const samples = highlightLatencySamplesRef.current;
+      samples.push(elapsedMs);
+      if (samples.length > 200) samples.splice(0, samples.length - 200);
+      const summary = summarizeHighlightLatency(samples);
+      setHighlightLatency(summary);
+      const client = voiceClientRef.current;
+      if (client?.isConnected) {
+        client.sendDebugEvent('highlight-render-latency', {
+          latencyMs: elapsedMs,
+          p95Ms: summary.p95,
+          count: summary.count,
+          ids: pending.ids,
+        });
+      }
+    }
   }, [buildDisplayBoxes]);
 
   const triggerScan = useCallback(async (reason: string = 'manual') => {
@@ -408,15 +457,15 @@ export default function LiveCompareOverlay({
       const pImage = pctx.getImageData(0, 0, pw, ph);
       const gray = rgbaToGray(pImage.data, pw, ph);
 
-      // Sharp-frame scan payload at ~1280px menu resolution.
+      // Sharp-frame scan payload (default long edge 1024px, prop-overridable).
       let scanCanvas = scanCanvasRef.current;
       if (!scanCanvas) {
         scanCanvas = document.createElement('canvas');
         scanCanvasRef.current = scanCanvas;
       }
-      const sScale = Math.min(1, 1280 / Math.max(vw, vh));
-      const sw = Math.max(2, Math.round(vw * sScale));
-      const sh = Math.max(2, Math.round(vh * sScale));
+      const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
+      if (!scanDims) throw new Error('frame_capture_failed');
+      const { width: sw, height: sh } = scanDims;
       scanCanvas.width = sw;
       scanCanvas.height = sh;
       const sctx = scanCanvas.getContext('2d');
@@ -527,6 +576,11 @@ export default function LiveCompareOverlay({
       voiceClientRef.current?.sendToolResult(resp.id, resp.name, resp.response);
     }
     if (outcome.highlightIds.length > 0) {
+      pendingHighlightRef.current = {
+        ids: outcome.highlightIds,
+        startedAt: performance.now(),
+      };
+      highlightedRef.current = outcome.highlightIds;
       setHighlightedIds(outcome.highlightIds);
     }
     if (outcome.rescan) {
@@ -568,7 +622,11 @@ export default function LiveCompareOverlay({
     setSelectedId(null);
     setFrozen(false);
     frozenRef.current = false;
+    frozenFrameUrlRef.current = null;
     setFrozenFrameUrl(null);
+    pendingHighlightRef.current = null;
+    highlightLatencySamplesRef.current = [];
+    setHighlightLatency({ last: null, p95: null, count: 0 });
     setSharp(false);
     setVoiceCaption('');
     setVoiceState(voiceEnabled ? 'connecting' : 'off');
@@ -849,28 +907,42 @@ export default function LiveCompareOverlay({
     onClose();
   }, [onClose]);
 
+  const captureCurrentFrame = useCallback((): string | null => {
+    try {
+      return captureVideoFrameDataUrl(
+        videoRef.current,
+        () => {
+          if (!scanCanvasRef.current) scanCanvasRef.current = document.createElement('canvas');
+          return scanCanvasRef.current as any;
+        },
+        scanLongEdgeRef.current,
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const resolveHandoffFrame = useCallback((): string | undefined => {
+    let captured = frozenRef.current ? frozenFrameUrlRef.current : null;
+    if (!captured) {
+      captured = captureCurrentFrame();
+      if (captured) {
+        frozenFrameUrlRef.current = captured;
+        setFrozenFrameUrl(captured);
+      }
+    }
+    return captured || undefined;
+  }, [captureCurrentFrame]);
+
   const toggleFreeze = useCallback(() => {
     const next = !frozenRef.current;
     if (next) {
       // Capture current frame for the photo Compare fallback / drill-down.
-      try {
-        const video = videoRef.current;
-        if (video && video.readyState >= 2 && video.videoWidth) {
-          let c = scanCanvasRef.current;
-          if (!c) {
-            c = document.createElement('canvas');
-            scanCanvasRef.current = c;
-          }
-          const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
-          c.width = Math.max(2, Math.round(video.videoWidth * scale));
-          c.height = Math.max(2, Math.round(video.videoHeight * scale));
-          const ctx = c.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(video, 0, 0, c.width, c.height);
-            setFrozenFrameUrl(c.toDataURL('image/jpeg', 0.86));
-          }
-        }
-      } catch { /* keep freeze usable without a snapshot */ }
+      const captured = captureCurrentFrame();
+      if (captured) {
+        frozenFrameUrlRef.current = captured;
+        setFrozenFrameUrl(captured);
+      }
       try { videoRef.current?.pause(); } catch { /* ignore */ }
       setFrozen(true);
       frozenRef.current = true;
@@ -878,35 +950,19 @@ export default function LiveCompareOverlay({
     } else {
       setFrozen(false);
       frozenRef.current = false;
+      frozenFrameUrlRef.current = null;
       setFrozenFrameUrl(null);
       try { void videoRef.current?.play(); } catch { /* ignore */ }
       drawNow();
     }
-  }, [drawNow]);
+  }, [captureCurrentFrame, drawNow]);
 
   const openPhotoCompare = useCallback((itemLabel?: string) => {
-    if (!frozenRef.current) {
-      try {
-        const video = videoRef.current;
-        if (video && video.readyState >= 2 && video.videoWidth) {
-          let c = scanCanvasRef.current;
-          if (!c) {
-            c = document.createElement('canvas');
-            scanCanvasRef.current = c;
-          }
-          const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
-          c.width = Math.max(2, Math.round(video.videoWidth * scale));
-          c.height = Math.max(2, Math.round(video.videoHeight * scale));
-          const ctx = c.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(video, 0, 0, c.width, c.height);
-            setFrozenFrameUrl(c.toDataURL('image/jpeg', 0.86));
-          }
-        }
-      } catch { /* fall back to no frame */ }
-    }
-    onPhotoCompareRef.current?.(frozenFrameUrl || undefined, itemLabel);
-  }, [frozenFrameUrl]);
+    // Pass the freshly captured data URL synchronously; never wait for the
+    // asynchronous frozenFrameUrl state update.
+    const captured = resolveHandoffFrame();
+    onPhotoCompareRef.current?.(captured, itemLabel);
+  }, [resolveHandoffFrame]);
 
   const handleCanvasTap = useCallback((ev: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -972,10 +1028,11 @@ export default function LiveCompareOverlay({
 
   const handleFullAnalysis = () => {
     if (!selectedItem) return;
+    const captured = resolveHandoffFrame();
     if (onFullAnalysisRef.current) {
-      onFullAnalysisRef.current({ item: selectedItem, frozenFrameDataUrl: frozenFrameUrl || undefined });
+      onFullAnalysisRef.current({ item: selectedItem, frozenFrameDataUrl: captured });
     } else {
-      openPhotoCompare(selectedItem.label);
+      onPhotoCompareRef.current?.(captured, selectedItem.label);
     }
   };
 
@@ -1001,6 +1058,10 @@ export default function LiveCompareOverlay({
       data-offscreen-arrow={offscreenArrow?.show ? 'true' : 'false'}
       data-offscreen-arrow-label={offscreenArrow?.show ? offscreenArrow.label : ''}
       data-retry-active={retryState?.active ? 'true' : 'false'}
+      data-last-highlight-latency-ms={latencyAttr(highlightLatency.last)}
+      data-highlight-latency-p95-ms={latencyAttr(highlightLatency.p95)}
+      data-highlight-latency-count={highlightLatency.count}
+      data-scan-long-edge={scanLongEdge}
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
