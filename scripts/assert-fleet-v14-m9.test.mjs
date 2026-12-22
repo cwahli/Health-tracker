@@ -91,8 +91,9 @@ check('the due pill is dark text on amber (contrast)',
   /\.due\s*\{[^}]*color:\s*#0a0e14/.test(html));
 
 check('the due pill formats ISO deadlines for people, not raw ISO',
-  html.includes('function humanDue(raw)') &&
-  html.includes("return 'Due ' + date") &&
+  html.includes('function humanDue(raw, nowMs)') &&
+  html.includes("var label = d.getTime() < now ? 'Overdue' : 'Due'") &&
+  html.includes("humanDue(p.earliest_due, Date.now())") &&
   !html.includes("String(p.earliest_due).slice(0, 10)"));
 
 // ---- browser: the rendered M9 behaviour -------------------------------------

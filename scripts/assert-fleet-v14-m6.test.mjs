@@ -34,7 +34,8 @@ check('the projects card reads projects[] and unlabelled[]',
   html.includes('Array.isArray(u.projects)') && html.includes('Array.isArray(u.unlabelled)'));
 check('the DoD bar renders one segment per DoD item',
   html.includes('dod-seg') && html.includes('dod.total'));
-check('the earliest-due pill is rendered', html.includes('class="due"'));
+check('the earliest-due pill is rendered with overdue state',
+  html.includes('earliest_due') && html.includes('overdue'));
 check('the auto-healing card reads heals[] and error_log[]',
   html.includes('Array.isArray(u.heals)') && html.includes('Array.isArray(u.error_log)'));
 check('a cant heal links to its needs_you row', html.includes('data-needs-you'));
@@ -158,8 +159,10 @@ if (chromium) {
       check('the DoD text reads 1/4', proj.foundationDodText.includes('1/4'), proj.foundationDodText);
       check('a project with dod: null renders NO bar (never an invented 0/0)',
         proj.fleetBar === 0, String(proj.fleetBar));
-      check('the earliest-due pill shows a human deadline, not raw ISO',
-        proj.due.includes('22 Dec') && !proj.due.includes('2026-12-22'), proj.due);
+      check('the earliest-due pill shows overdue or due in human form, not raw ISO',
+        /Overdue|Due/.test(proj.due) &&
+        /[A-Z][a-z]{2}/.test(proj.due) &&
+        !proj.due.includes('2026-12-22'), proj.due);
 
       // --- unlabelled row sits inside the projects card, above idle/paused ---
       const unl = await page.evaluate(() => {

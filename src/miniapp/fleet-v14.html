@@ -197,6 +197,7 @@
   .proj-name { font-weight: 700; font-size: 16px; }
   .due { background: var(--warn); color: #0a0e14; border-radius: 999px; padding: 2px 8px;
          font-size: 13px; }
+  .due.overdue { background: var(--bad); color: #0a0e14; }
   .proj-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .dod { margin-top: 6px; }
   .dod-bar { display: flex; gap: 2px; height: 10px; }
@@ -598,11 +599,13 @@
   }
   // #1555 M10: due pills use a human date/time, never the producer's raw ISO
   // string. Explicit times are preserved when they are not midnight.
-  function humanDue(raw) {
+  function humanDue(raw, nowMs) {
     var s = String(raw == null ? '' : raw).trim();
     if (!s) return '';
     var d = new Date(s);
     if (!isFinite(d.getTime())) return '';
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var label = d.getTime() < now ? 'Overdue' : 'Due';
     var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     var date = d.getUTCDate() + ' ' + months[d.getUTCMonth()];
@@ -610,9 +613,9 @@
     if (hasTime) {
       var hh = String(d.getUTCHours()).padStart(2, '0');
       var mm = String(d.getUTCMinutes()).padStart(2, '0');
-      if (hh !== '00' || mm !== '00') return 'Due ' + date + ' · ' + hh + ':' + mm;
+      if (hh !== '00' || mm !== '00') return label + ' · ' + date + ' · ' + hh + ':' + mm;
     }
-    return 'Due ' + date;
+    return label + ' · ' + date;
   }
   function ago(epoch) {
     var n = num(epoch);
@@ -905,8 +908,9 @@
       // #1555 M10: format the producer ISO deadline for people, deliberately
       // preserving both date and explicit time where meaningful.
       var due = p && p.earliest_due
-        ? '<span class="due"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
-          esc(humanDue(p.earliest_due)) + '</span>'
+        ? '<span class="due' + (new Date(p.earliest_due).getTime() < Date.now() ? ' overdue' : '') +
+          '"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
+          esc(humanDue(p.earliest_due, Date.now())) + '</span>'
         : '';
       // #1555 M9: the prototype's project row — name + DoD bar + due/status,
       // then a plain-English blocker line and the next step.
