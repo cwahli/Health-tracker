@@ -5,8 +5,10 @@ import AuthScreen from './AuthScreen';
 import ConflictResolutionModal from './ConflictResolutionModal';
 import FloatingActionSheet from './FloatingActionSheet';
 import LiveCompareOverlay from './LiveCompare/LiveCompareOverlay';
+import { buildLiveCompareCompareHandoff } from './LiveCompare/liveCompareHandoff';
 import { getDynamicStyles } from './AppDynamicStyles';
 import { JobStore } from '../jobs/JobStore';
+import { ImageStore } from '../jobs/ImageStore';
 import { Loader, AlertTriangle, X, RefreshCw } from 'lucide-react';
 import { getStorageKey, safeSaveToLocalStorage } from '../utils/storageUtils';
 import { maybeRecalibrateDemographicOverlays } from '../utils/appProfileUtils';
@@ -194,6 +196,25 @@ export default function AppShell(p: AppViewProps) {
   // Login vs signup mode of the auth screen (logged-out voice help).
   const [authMode, setAuthMode] = React.useState<'login' | 'signup'>('login');
   const [liveCompareOpen, setLiveCompareOpen] = React.useState(false);
+
+  const handoffLiveCompareToPhotoCompare = React.useCallback(
+    (frozenFrameDataUrl?: string, itemLabel?: string) => {
+      setLiveCompareOpen(false);
+      const handoff = buildLiveCompareCompareHandoff({ frozenFrameDataUrl, itemLabel });
+      const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      JobStore.createJob({ id: jobId, ...handoff.job });
+      if (frozenFrameDataUrl) {
+        try {
+          void ImageStore.putImages(jobId, [frozenFrameDataUrl]).catch(() => {});
+        } catch {
+          /* ImageStore unavailable; the draft job still carries photoUrl. */
+        }
+      }
+      setPrefillMessage(handoff.prefillMessage);
+      setActiveJobId(jobId);
+    },
+    [setActiveJobId, setPrefillMessage],
+  );
 
   if (isAuthChecking) {
     return (
@@ -419,18 +440,6 @@ export default function AppShell(p: AppViewProps) {
           setIsFrontDeskOpen(true);
         }}
       />
-      {isFloatingOpen && (
-        <button
-          id="quick-action-live-compare"
-          onClick={() => {
-            setIsFloatingOpen(false);
-            setLiveCompareOpen(true);
-          }}
-          className="fixed bottom-40 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm z-50 py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-600/20"
-        >
-          {translations[profile?.language || 'en']?.liveCompareOpen || 'Live Compare'}
-        </button>
-      )}
       <LiveCompareOverlay
         isOpen={liveCompareOpen}
         onClose={() => setLiveCompareOpen(false)}
@@ -438,17 +447,12 @@ export default function AppShell(p: AppViewProps) {
         profile={profile}
         foodLogs={foodLogs}
         biomarkers={biomarkers}
-        onPhotoCompare={() => {
-          setLiveCompareOpen(false);
-          const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          JobStore.createJob({
-            id: jobId,
-            kind: 'food_compare',
-            lockedModeFamily: 'D',
-            status: 'draft',
-          });
-          setActiveJobId(jobId);
-        }}
+        onPhotoCompare={(frozenFrameDataUrl, itemLabel) =>
+          handoffLiveCompareToPhotoCompare(frozenFrameDataUrl, itemLabel)
+        }
+        onFullAnalysis={({ item, frozenFrameDataUrl }) =>
+          handoffLiveCompareToPhotoCompare(frozenFrameDataUrl, item.label)
+        }
       />
       {/* Bottom Material Tab Bar (Icons only) */}
       <BottomNav

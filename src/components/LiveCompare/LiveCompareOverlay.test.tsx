@@ -15,6 +15,13 @@ import {
   computeOffscreenEdgeArrow,
   type OverlayDisplayBox,
 } from './liveCompareCanvas';
+import {
+  DEFAULT_SCAN_LONG_EDGE,
+  buildLiveCompareCompareHandoff,
+  captureVideoFrameDataUrl,
+  computeCaptureDimensions,
+} from './liveCompareHandoff';
+import { computePercentile, summarizeHighlightLatency } from './liveCompareMetrics';
 
 const esc = (value: string) => value.replace(/&/g, '&amp;');
 
@@ -43,6 +50,76 @@ describe('LiveCompareOverlay', () => {
     expect(html).toContain(en.liveCompareRescan);
     expect(html).toContain('data-testid="live-compare-video"');
     expect(html).toContain('data-testid="live-compare-canvas"');
+    // Polish pass: highlight latency telemetry + 1024px default scan long edge.
+    expect(html).toContain('data-last-highlight-latency-ms=""');
+    expect(html).toContain('data-highlight-latency-p95-ms=""');
+    expect(html).toContain('data-highlight-latency-count="0"');
+    expect(html).toContain('data-scan-long-edge="1024"');
+  });
+
+  it('allows overriding the scan capture long edge while defaulting to 1024px', () => {
+    expect(DEFAULT_SCAN_LONG_EDGE).toBe(1024);
+    const html = renderToStaticMarkup(
+      <LiveCompareOverlay isOpen={true} onClose={() => {}} language="en" scanLongEdge={1280} />,
+    );
+    expect(html).toContain('data-scan-long-edge="1280"');
+    expect(html).not.toContain('data-scan-long-edge="1024"');
+  });
+
+  it('computes 1024px long-edge capture dimensions and honours the prop override', () => {
+    expect(computeCaptureDimensions(1920, 1080)).toEqual({ width: 1024, height: 576, scale: 1024 / 1920 });
+    expect(computeCaptureDimensions(1080, 1920)).toEqual({ width: 576, height: 1024, scale: 1024 / 1920 });
+    expect(computeCaptureDimensions(640, 480)).toEqual({ width: 640, height: 480, scale: 1 });
+    expect(computeCaptureDimensions(1920, 1080, 1280)).toEqual({ width: 1280, height: 720, scale: 1280 / 1920 });
+    expect(computeCaptureDimensions(0, 1080)).toBeNull();
+  });
+
+  it('returns a freshly captured dataUrl synchronously rather than a stale frozen state', () => {
+    const drawCalls: any[] = [];
+    const fakeVideo = { readyState: 4, videoWidth: 1920, videoHeight: 1080 };
+    const fakeCanvas: any = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage: (...args: unknown[]) => drawCalls.push(args) }),
+      toDataURL: () => 'data:image/jpeg;base64,FRESH_FRAME',
+    };
+    const captured = captureVideoFrameDataUrl(fakeVideo, () => fakeCanvas, DEFAULT_SCAN_LONG_EDGE);
+    expect(captured).toBe('data:image/jpeg;base64,FRESH_FRAME');
+    expect(fakeCanvas.width).toBe(1024);
+    expect(fakeCanvas.height).toBe(576);
+    expect(drawCalls).toHaveLength(1);
+    expect(captureVideoFrameDataUrl({ readyState: 1, videoWidth: 1920, videoHeight: 1080 }, () => fakeCanvas)).toBeNull();
+  });
+
+  it('seeds the AppShell photo-compare handoff with the captured frame and item label', () => {
+    const handoff = buildLiveCompareCompareHandoff({
+      frozenFrameDataUrl: 'data:image/jpeg;base64,FRESH_FRAME',
+      itemLabel: 'Soto Ayam / Chicken Soup',
+    });
+    expect(handoff.prefillMessage).toContain('Soto Ayam / Chicken Soup');
+    expect(handoff.job.kind).toBe('food_compare');
+    expect(handoff.job.lockedModeFamily).toBe('D');
+    expect(handoff.job.status).toBe('draft');
+    expect(handoff.job.photoUrl).toBe('data:image/jpeg;base64,FRESH_FRAME');
+    expect(handoff.job.inputSnapshot.hasImage).toBe(true);
+    expect(handoff.job.inputSnapshot.itemLabel).toBe('Soto Ayam / Chicken Soup');
+    expect(handoff.job.inputSnapshot.text).toBe(handoff.prefillMessage);
+
+    const noFrame = buildLiveCompareCompareHandoff({});
+    expect(noFrame.job.photoUrl).toBeUndefined();
+    expect(noFrame.job.inputSnapshot.hasImage).toBe(false);
+    expect(noFrame.prefillMessage.length).toBeGreaterThan(0);
+  });
+
+  it('summarizes highlight render latency with last, p95 and count', () => {
+    expect(computePercentile([], 0.95)).toBeNull();
+    expect(computePercentile([5, 1, 3, 2, 4], 0.5)).toBe(3);
+    expect(computePercentile([10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 0.95)).toBe(100);
+    const summary = summarizeHighlightLatency([4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80]);
+    expect(summary.count).toBe(20);
+    expect(summary.last).toBe(80);
+    expect(summary.p95).toBe(76);
+    expect(summarizeHighlightLatency([])).toEqual({ last: null, p95: null, count: 0 });
   });
 
   it('renders nothing when closed', () => {
