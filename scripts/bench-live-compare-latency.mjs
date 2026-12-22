@@ -47,15 +47,25 @@ const SKIP_THINKING_PROBE = arg('thinkingProbe', '1') !== '0';
 const DRY = Boolean(arg('dry', false));
 const RESUME = arg('resume', '0') === '1';
 // Contract #934 speed addendum: opt-in OpenKodo OpenAI-compatible vision
-// harness + zero-RPD gemini-3.8-live sparse-frame WebSocket probe.
+// harness (DeepSeek + Z.ai GLM candidate D) + zero-RPD Live WebSocket probes.
 const OPENKODO_BENCH = arg('openkodo', '1') !== '0';
 const OPENKODO_RESOLUTIONS = String(arg('openkodoResolutions', arg('resolutions', '512,640,768,1024')))
   .split(',').map(Number).filter((n) => n > 0);
 const OPENKODO_MODES = String(arg('openkodoModes', 'single,full')).split(',').map((s) => s.trim()).filter(Boolean);
+const OPENKODO_MODEL_EXPLICIT = process.argv.slice(2).some((a) => a === '--openkodoModel' || a.startsWith('--openkodoModel='));
 const OPENKODO_MODEL = String(arg('openkodoModel', 'deepseek-v4.1-flash-1214'));
+// Addendum 2 (zero new key): test glm-5.3-flash (natively multimodal) as
+// candidate D in the same run as deepseek-v4.1-flash-1214.
+const OPENKODO_MODELS = String(arg('openkodoModels', OPENKODO_MODEL_EXPLICIT ? OPENKODO_MODEL : 'deepseek-v4.1-flash-1214,glm-5.3-flash'))
+  .split(',').map((s) => s.trim()).filter(Boolean);
 const OPENKODO_BASE = String(arg('openkodoBase', process.env.OPENKODO_BASE_URL || 'https://api.openkodo.dev/v1')).replace(/\/+$/, '');
 const LIVE_PROBE = arg('liveProbe', '1') !== '0';
 const LIVE_PROBE_MODEL = String(arg('liveProbeModel', 'gemini-3.8-live'));
+// Addendum 2: drop-in gemini-live-1 voice upgrade probe on BidiGenerateContent.
+const LIVE_VOICE_PROBE = arg('liveVoiceProbe', '1') !== '0';
+const LIVE_VOICE_PROBE_MODELS = String(arg('liveVoiceModels', 'gemini-live-1'))
+  .split(',').map((s) => s.trim()).filter(Boolean);
+const LIVE_VOICE_THINKING = String(arg('liveVoiceThinking', 'omit'));
 const GEMINI_BENCH = arg('gemini', '1') !== '0';
 
 const MENU_IMAGES = [
@@ -307,9 +317,16 @@ function loadOpenKodoKey() {
   return '';
 }
 
-function makeOpenKodoAdapter({ key, base, model }) {
+function makeOpenKodoAdapter({ key, base, model, thinkingModes = ['disabled', 'default', 'minimal'] }) {
   const debugLog = [];
   let usage = null;
+  let thinkingMode = thinkingModes[0];
+  const thinkingRejections = [];
+  const bodyThinking = (mode) => {
+    if (mode === 'disabled') return { type: 'disabled' };
+    if (mode === 'minimal') return { type: 'minimal' };
+    return undefined; // default / omitted
+  };
   async function callUnifiedLLM(args) {
     const started = Date.now();
     const content = [{ type: 'text', text: args.promptText || '' }];
@@ -321,82 +338,148 @@ function makeOpenKodoAdapter({ key, base, model }) {
       content.push({ type: 'image_url', image_url: { url } });
     }
     const stream = typeof args.onStream === 'function';
-    const body = {
-      model,
-      stream,
-      max_tokens: args.maxOutputTokens || 4096,
-      temperature: typeof args.temperature === 'number' ? args.temperature : 0.1,
-      // DeepSeek defaults thinking on; explicit disabled keeps TTFI low and
-      // suppresses reasoning_content streaming.
-      thinking: { type: 'disabled' },
-      messages: [
-        ...(args.systemInstruction ? [{ role: 'system', content: args.systemInstruction }] : []),
-        { role: 'user', content },
-      ],
-    };
-    if (stream) body.stream_options = { include_usage: true };
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 90000);
-    try {
-      const res = await fetch(`${base}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify(body),
-        signal: ctrl.signal,
-      });
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        const err = new Error(`OpenKodo HTTP ${res.status}: ${text.slice(0, 240)}`);
-        err.status = res.status;
-        debugLog.push({ stage: args.logStagePrefix || 'openkodo', status: res.status, ms: Date.now() - started, error: text.slice(0, 160) });
-        throw err;
-      }
-      if (!stream) {
-        const j = await res.json();
-        usage = j.usage || null;
-        const t = j.choices?.[0]?.message?.content || '';
-        debugLog.push({ stage: args.logStagePrefix || 'openkodo', ms: Date.now() - started, chars: String(t).length, usage });
-        return typeof t === 'string' ? t : JSON.stringify(t);
-      }
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = '';
-      let text = '';
-      let finish = null;
-      let firstChunkAt = null;
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let idx;
-        while ((idx = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, idx).replace(/\r$/, '');
-          buf = buf.slice(idx + 1);
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (!payload || payload === '[DONE]') continue;
-          let j;
-          try { j = JSON.parse(payload); } catch { continue; }
-          if (j.usage) usage = j.usage;
-          const ch = j.choices?.[0];
-          if (!ch) continue;
-          if (ch.finish_reason) finish = ch.finish_reason;
-          const delta = ch.delta?.content;
-          if (delta) {
-            if (firstChunkAt === null) firstChunkAt = Date.now() - started;
-            const t = typeof delta === 'string' ? delta : JSON.stringify(delta);
-            text += t;
-            if (args.onStream) args.onStream(t, false);
+    let lastErr = null;
+    for (let ti = 0; ti < thinkingModes.length; ti += 1) {
+      const mode = thinkingMode && thinkingModes.includes(thinkingMode) ? thinkingMode : thinkingModes[ti];
+      const body = {
+        model,
+        stream,
+        max_tokens: args.maxOutputTokens || 4096,
+        temperature: typeof args.temperature === 'number' ? args.temperature : 0.1,
+        messages: [
+          ...(args.systemInstruction ? [{ role: 'system', content: args.systemInstruction }] : []),
+          { role: 'user', content },
+        ],
+      };
+      const thinking = bodyThinking(mode);
+      if (thinking) body.thinking = thinking;
+      if (stream) body.stream_options = { include_usage: true };
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 90000);
+      try {
+        const res = await fetch(`${base}/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify(body),
+          signal: ctrl.signal,
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => '');
+          const err = new Error(`OpenKodo HTTP ${res.status}: ${text.slice(0, 240)}`);
+          err.status = res.status;
+          const thinkingReject = (res.status === 400 || res.status === 422)
+            && /(?:thinking|reasoning|invalid.*(?:type|param)|required)/i.test(text);
+          debugLog.push({
+            stage: args.logStagePrefix || 'openkodo',
+            status: res.status,
+            ms: Date.now() - started,
+            thinkingMode: mode,
+            thinkingRejected: thinkingReject,
+            error: text.slice(0, 160),
+          });
+          if (thinkingReject && ti + 1 < thinkingModes.length) {
+            const next = thinkingModes[ti + 1];
+            thinkingRejections.push({ from: mode, to: next, status: res.status, error: text.slice(0, 160) });
+            thinkingMode = next;
+            lastErr = err;
+            continue;
+          }
+          throw err;
+        }
+        thinkingMode = mode;
+        if (!stream) {
+          const j = await res.json();
+          usage = j.usage || null;
+          const t = j.choices?.[0]?.message?.content || '';
+          const reasoning = j.choices?.[0]?.message?.reasoning_content || '';
+          const endMs = Date.now() - started;
+          debugLog.push({
+            stage: args.logStagePrefix || 'openkodo',
+            ms: endMs,
+            endMs,
+            chars: String(t).length,
+            reasoningChars: String(reasoning).length,
+            thinkingMode: mode,
+            usage,
+          });
+          return typeof t === 'string' ? t : JSON.stringify(t);
+        }
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        let text = '';
+        let reasoning = '';
+        let finish = null;
+        let firstStreamTokenAt = null;
+        let firstContentAt = null;
+        let lastTokenAt = null;
+        let chunkCount = 0;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, idx).replace(/\r$/, '');
+            buf = buf.slice(idx + 1);
+            if (!line.startsWith('data:')) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+            let j;
+            try { j = JSON.parse(payload); } catch { continue; }
+            chunkCount += 1;
+            const now = Date.now() - started;
+            if (firstStreamTokenAt === null) firstStreamTokenAt = now;
+            if (j.usage) usage = j.usage;
+            const ch = j.choices?.[0];
+            if (!ch) continue;
+            if (ch.finish_reason) finish = ch.finish_reason;
+            const delta = ch.delta?.content;
+            if (delta) {
+              if (firstContentAt === null) firstContentAt = now;
+              lastTokenAt = now;
+              const t = typeof delta === 'string' ? delta : JSON.stringify(delta);
+              text += t;
+              if (args.onStream) args.onStream(t, false);
+            }
+            const reasoningDelta = ch.delta?.reasoning_content;
+            if (reasoningDelta) {
+              lastTokenAt = now;
+              reasoning += typeof reasoningDelta === 'string' ? reasoningDelta : JSON.stringify(reasoningDelta);
+            }
           }
         }
+        const endMs = Date.now() - started;
+        debugLog.push({
+          stage: args.logStagePrefix || 'openkodo',
+          ms: endMs,
+          endMs,
+          firstChunkAt: firstContentAt,
+          firstStreamTokenAt,
+          firstContentAt,
+          lastTokenAt,
+          streamEndMs: endMs,
+          chunkCount,
+          finish,
+          chars: text.length,
+          reasoningChars: reasoning.length,
+          thinkingMode: mode,
+          usage,
+        });
+        return text;
+      } finally {
+        clearTimeout(timer);
       }
-      debugLog.push({ stage: args.logStagePrefix || 'openkodo', ms: Date.now() - started, firstChunkAt, finish, chars: text.length, usage });
-      return text;
-    } finally {
-      clearTimeout(timer);
     }
+    throw lastErr || new Error('OpenKodo: no thinking mode succeeded');
   }
-  return { callUnifiedLLM, getUsage: () => usage, debugLog };
+  return {
+    callUnifiedLLM,
+    getUsage: () => usage,
+    debugLog,
+    getThinkingMode: () => thinkingMode,
+    thinkingRejections,
+  };
 }
 
 function boxStats(items) {
@@ -566,6 +649,191 @@ async function probeLiveSparseFrame({ apiKey, model, image, exp }) {
   return probe;
 }
 
+async function probeLiveVoiceCompare({ apiKey, model, thinkingStyle, manifest, profile, question }) {
+  const { GoogleGenAI } = await import('@google/genai');
+  const liveMod = await import('../server_gemini_live_ws.ts');
+  const cleanManifest = liveMod.sanitizeCompareManifest(manifest);
+  const systemInstruction = liveMod.buildCompareLiveSystemInstruction({
+    profile,
+    language: 'en',
+    manifest: cleanManifest,
+  });
+  const config = liveMod.buildLiveConnectConfig({
+    voice: 'Aoede',
+    languageCode: 'en-US',
+    systemInstruction,
+    mode: 'compare_live',
+  });
+  if (thinkingStyle === 'minimal') config.thinkingConfig = { thinkingLevel: 'minimal' };
+  if (thinkingStyle === 'omit') delete config.thinkingConfig;
+
+  const probe = {
+    model,
+    mode: 'compare_live',
+    transport: '/api/gemini/live-ws BidiGenerateContent (same config as relay; zero REST RPD)',
+    thinkingLevel: config.thinkingConfig ? 'minimal' : 'omitted',
+    connected: false,
+    ready: false,
+    connectMs: null,
+    readyMs: null,
+    setupComplete: false,
+    setupCompleteMs: null,
+    manifestInjected: false,
+    manifestInjectionOk: false,
+    manifestChars: 0,
+    manifestError: null,
+    question: String(question || ''),
+    questionSent: false,
+    firstResponseMs: null,
+    firstAudioMs: null,
+    firstTextMs: null,
+    turnComplete: false,
+    turnCompleteCount: 0,
+    postToolTurnComplete: false,
+    toolCalls: [],
+    highlightFired: false,
+    highlightIds: [],
+    highlightValid: false,
+    highlightMsAfterQuestion: null,
+    highlightMsTotal: null,
+    audioBytes: 0,
+    textOut: '',
+    error: null,
+    pass: false,
+  };
+  if (!apiKey) { probe.error = 'missing GEMINI_API_KEY'; return probe; }
+  let session = null;
+  let doneResolve;
+  const done = new Promise((resolve) => { doneResolve = resolve; });
+  let finished = false;
+  let followUpTimer = null;
+  const finish = () => { if (!finished) { finished = true; try { doneResolve(); } catch { /* ignore */ } } };
+  const started = Date.now();
+  let sentQuestionAt = 0;
+  const manifestIds = new Set((cleanManifest?.items || []).map((it) => it.id));
+  try {
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 30000, headers: { 'User-Agent': 'aistudio-build' } } });
+    const tConnect = Date.now();
+    session = await ai.live.connect({
+      model,
+      config,
+      callbacks: {
+        onopen: () => {
+          probe.connected = true;
+          if (probe.connectMs === null) probe.connectMs = Date.now() - tConnect;
+        },
+        onmessage: (msg) => {
+          const now = Date.now();
+          if (probe.firstResponseMs === null) probe.firstResponseMs = now - started;
+          if (msg?.setupComplete) {
+            probe.setupComplete = true;
+            probe.setupCompleteMs = now - started;
+          }
+          const calls = msg?.toolCall?.functionCalls || [];
+          for (const fc of calls) {
+            probe.toolCalls.push({ name: fc?.name, args: fc?.args });
+            if (fc?.name === 'highlight') {
+              probe.highlightFired = true;
+              probe.highlightIds = Array.isArray(fc?.args?.ids) ? fc.args.ids : [];
+              probe.highlightValid = probe.highlightIds.length > 0 && probe.highlightIds.every((id) => manifestIds.has(id));
+              probe.highlightMsAfterQuestion = sentQuestionAt ? now - sentQuestionAt : null;
+              probe.highlightMsTotal = now - started;
+              try {
+                session?.sendToolResponse({
+                  functionResponses: [{ id: fc.id, name: fc.name, response: { ok: true, highlighted: probe.highlightIds } }],
+                });
+              } catch { /* ignore */ }
+            }
+          }
+          const sc = msg?.serverContent;
+          if (sc) {
+            const parts = sc.modelTurn?.parts || [];
+            for (const part of parts) {
+              if (part?.inlineData?.data) {
+                if (probe.firstAudioMs === null) probe.firstAudioMs = now - started;
+                probe.audioBytes += String(part.inlineData.data).length;
+              }
+              if (typeof part?.text === 'string' && part.text) {
+                if (probe.firstTextMs === null) probe.firstTextMs = now - started;
+                probe.textOut += part.text.slice(0, 500);
+              }
+            }
+            if (sc.outputTranscription?.text) {
+              if (probe.firstTextMs === null) probe.firstTextMs = now - started;
+              probe.textOut += sc.outputTranscription.text;
+            }
+            if (sc.turnComplete) {
+              probe.turnComplete = true;
+              probe.turnCompleteCount = (probe.turnCompleteCount || 0) + 1;
+              // First turnComplete ends the highlight tool-call turn; if a
+              // highlight fired, sendToolResponse was already queued, so keep
+              // reading briefly for the spoken follow-up before closing.
+              if (probe.turnCompleteCount >= 2) {
+                probe.postToolTurnComplete = true;
+                if (followUpTimer) { clearTimeout(followUpTimer); followUpTimer = null; }
+                setTimeout(finish, 300);
+              } else if (!probe.highlightFired || probe.firstAudioMs !== null || probe.textOut) {
+                setTimeout(finish, 300);
+              } else if (!followUpTimer) {
+                // Highlight fired without spoken reply yet: wait briefly for
+                // the post-toolResponse follow-up turn before closing.
+                followUpTimer = setTimeout(finish, 4000);
+              }
+            }
+          }
+        },
+        onerror: (err) => {
+          probe.error = String(err?.message || err).slice(0, 400);
+          finish();
+        },
+        onclose: (ev) => {
+          if (probe.error === null && !probe.turnComplete) {
+            probe.error = `closed before turnComplete${ev?.code ? ` (code ${ev.code})` : ''}${ev?.reason ? `: ${String(ev.reason).slice(0, 120)}` : ''}`;
+          }
+          finish();
+        },
+      },
+    });
+    probe.connected = true;
+    if (probe.connectMs === null) probe.connectMs = Date.now() - tConnect;
+    // live.connect resolved = same point the relay sends `ready` (before
+    // Google's setupComplete frame arrives; recorded separately below).
+    probe.ready = true;
+    if (probe.readyMs === null) probe.readyMs = Date.now() - started;
+    // (b) exact relay injection: sendClientContent role:user turnComplete:false.
+    const injection = {
+      turns: [{
+        role: 'user',
+        parts: [{
+          text: `[COMPARE_MANIFEST_UPDATE] Latest scan manifest. Use these exact item ids for highlight(ids); call request_rescan() if the view has changed.\n${JSON.stringify(cleanManifest)}`,
+        }],
+      }],
+      turnComplete: false,
+    };
+    probe.manifestChars = injection.turns[0].parts[0].text.length;
+    try {
+      session.sendClientContent(injection);
+      probe.manifestInjected = true;
+      probe.manifestInjectionOk = true;
+    } catch (e) {
+      probe.manifestError = String(e?.message || e).slice(0, 300);
+    }
+    await new Promise((r) => setTimeout(r, 600));
+    // (c) owner's fridge question while the manifest is injected.
+    sentQuestionAt = Date.now();
+    session.sendRealtimeInput({ text: question });
+    probe.questionSent = true;
+    await Promise.race([done, new Promise((r) => setTimeout(r, 20000))]);
+  } catch (e) {
+    probe.error = String(e?.message || e).slice(0, 400);
+  } finally {
+    try { session?.close(); } catch { /* ignore */ }
+  }
+  probe.pass = probe.connected && probe.ready && probe.setupComplete && probe.manifestInjectionOk
+    && !probe.error && probe.highlightFired && probe.highlightValid && probe.turnComplete;
+  return probe;
+}
+
 function isWaterVesselLabel(label) {
   const text = String(label || '');
   if (/(?:\b(?:pitcher|carafe|kettle|jug|bouilloire|pichet)\b)/i.test(text)) return true;
@@ -604,6 +872,34 @@ function summarizeScan(exp, result, waterFlag) {
   };
 }
 
+/** Backfill TTFT / effective tok/s on older OpenKodo rows from adapter logs. */
+function deriveOpenKodoMetrics(row) {
+  if (!row || row.dry) return row;
+  const logs = Array.isArray(row.adapterLog) ? row.adapterLog : [];
+  const callLogs = logs.filter((l) => typeof l?.ms === 'number' && !l.thinkingRejected);
+  const callLog = callLogs[callLogs.length - 1] || null;
+  if (row.thinkingMode == null && callLog?.thinkingMode) row.thinkingMode = callLog.thinkingMode;
+  const firstContent = callLog?.firstContentAt ?? callLog?.firstChunkAt ?? null;
+  if (row.ttftMs == null && firstContent != null) row.ttftMs = firstContent;
+  const endMs = callLog?.streamEndMs ?? callLog?.endMs ?? callLog?.ms ?? row.elapsedMs;
+  if (row.streamEndMs == null && endMs != null) row.streamEndMs = endMs;
+  const completion = callLog?.usage?.completion_tokens ?? null;
+  if (row.completionTokens == null && completion != null) row.completionTokens = completion;
+  if (row.reasoningTokens == null) {
+    row.reasoningTokens = callLog?.usage?.completion_tokens_details?.reasoning_tokens ?? null;
+  }
+  if (row.effectiveTokPerSec == null && completion != null && row.ttftMs != null && endMs != null) {
+    const windowSec = (endMs - row.ttftMs) / 1000;
+    if (windowSec > 0.001) row.effectiveTokPerSec = round(completion / windowSec, 1);
+  }
+  if (!Array.isArray(row.thinkingRejections)) {
+    row.thinkingRejections = logs.filter((l) => l?.thinkingRejected).map((l) => ({
+      from: l.from ?? null, to: l.to ?? null, status: l.status ?? null, error: String(l.error || '').slice(0, 160),
+    }));
+  }
+  return row;
+}
+
 async function run() {
   if (!fs.existsSync(path.join(CACHE_DIR, 'manifest.json'))) {
     throw new Error('missing .cache/live-compare/manifest.json; run scripts/fetch-live-compare-clip.mjs first');
@@ -634,7 +930,7 @@ async function run() {
     try { prior = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { prior = null; }
   }
   const rows = Array.isArray(prior?.rows) ? prior.rows.filter((r) => !r.dry) : [];
-  const openkodoRows = Array.isArray(prior?.openkodoRows) ? prior.openkodoRows : [];
+  const openkodoRows = Array.isArray(prior?.openkodoRows) ? prior.openkodoRows.map(deriveOpenKodoMetrics) : [];
   for (const r of [...rows, ...openkodoRows]) {
     if (!r || r.error) continue;
     const labels = Array.isArray(r.labels) ? r.labels : [];
@@ -761,18 +1057,9 @@ async function run() {
     calls: 0,
     aborted: null,
     error: null,
+    models: [],
   };
-  if (prior?.openkodoMeta) {
-    Object.assign(openkodoMeta, prior.openkodoMeta, {
-      enabled: OPENKODO_BENCH,
-      model: `openkodo/${OPENKODO_MODEL}`,
-      apiModel: OPENKODO_MODEL,
-      base: OPENKODO_BASE,
-      modes: OPENKODO_MODES,
-      resolutions: OPENKODO_RESOLUTIONS,
-    });
-  }
-  const openkodoDone = new Set(openkodoRows.map((r) => `${r.imageId}|${r.resolution}|${r.mode}`));
+  const openkodoMetas = [];
   if (OPENKODO_BENCH && !DRY) {
     const key = loadOpenKodoKey();
     openkodoMeta.keyLoaded = Boolean(key);
@@ -780,97 +1067,156 @@ async function run() {
       openkodoMeta.error = 'OPENKODO_API_KEY absent (env + ~/.config/opencode/opencode.json)';
       console.log('OpenKodo skipped: key not found');
     } else {
-      const adapter = makeOpenKodoAdapter({ key, base: OPENKODO_BASE, model: OPENKODO_MODEL });
-      let consecutive429 = 0;
-      outerOk: for (const img of images) {
-        for (const res of OPENKODO_RESOLUTIONS) {
-          const payloadInfo = await resizedPayload(img.file, res);
-          for (const mode of OPENKODO_MODES) {
-            if (openkodoMeta.aborted) break outerOk;
-            if (RESUME && openkodoDone.has(`${img.id}|${res}|${mode}`)) continue;
-            const adapterLogStart = adapter.debugLog.length;
-            const t0 = Date.now();
-            let result = null;
-            let events = [];
-            let error = null;
-            try {
-              if (mode === 'full') {
-                result = await runLiveCompareScan({
-                  imagePayloads: [payloadInfo.dataUrl],
-                  userProfile: BENCH_PROFILE,
-                  dailyNutrientTargets: BENCH_PROFILE.dailyNutrientTargets,
-                  engine: `openkodo/${OPENKODO_MODEL}`,
-                  callUnifiedLLM: adapter.callUnifiedLLM,
-                });
-                openkodoMeta.calls += 1;
-              } else {
-                const started = Date.now();
-                let firstItemAt = null;
-                let pass1At = null;
-                let pass2At = null;
-                const out = await runLiveCompareScanStream({
-                  imagePayloads: [payloadInfo.dataUrl],
-                  userProfile: BENCH_PROFILE,
-                  dailyNutrientTargets: BENCH_PROFILE.dailyNutrientTargets,
-                  engine: `openkodo/${OPENKODO_MODEL}`,
-                  callUnifiedLLM: adapter.callUnifiedLLM,
-                  runPass2: true,
-                  pass2Vision: false,
-                  singleCall: mode === 'single',
-                  onEvent: (ev) => {
-                    events.push(ev.type);
-                    if (ev.type === 'item' && firstItemAt === null) firstItemAt = Date.now();
-                    if (ev.type === 'pass1_complete') pass1At = Date.now();
-                    if (ev.type === 'pass2_complete') pass2At = Date.now();
-                  },
-                });
-                openkodoMeta.calls += mode === 'single' ? 1 : 2;
-                result = out.pass2 || out.pass1;
-                result.meta.ttfiMs = firstItemAt === null ? null : firstItemAt - started;
-                result.meta.pass1Ms = pass1At === null ? null : pass1At - started;
-                result.meta.pass2Ms = pass2At === null ? null : pass2At - started;
+      for (const okModel of OPENKODO_MODELS) {
+        const modelTag = `openkodo/${okModel}`;
+        const meta = {
+          enabled: true,
+          model: modelTag,
+          apiModel: okModel,
+          base: OPENKODO_BASE,
+          keyLoaded: true,
+          modes: OPENKODO_MODES,
+          resolutions: OPENKODO_RESOLUTIONS,
+          calls: 0,
+          aborted: null,
+          error: null,
+          thinkingMode: null,
+          thinkingRejections: [],
+        };
+        // Candidate D (glm-5.3-flash): try thinking:disabled first; if Z.ai
+        // rejects it as thinking-required, retry omitted/default then minimal.
+        const adapter = makeOpenKodoAdapter({
+          key,
+          base: OPENKODO_BASE,
+          model: okModel,
+          thinkingModes: ['disabled', 'default', 'minimal'],
+        });
+        const doneSet = new Set(
+          openkodoRows.filter((r) => r.model === modelTag)
+            .map((r) => `${r.imageId}|${r.resolution}|${r.mode}`),
+        );
+        let consecutive429 = 0;
+        outerOk: for (const img of images) {
+          for (const res of OPENKODO_RESOLUTIONS) {
+            const payloadInfo = await resizedPayload(img.file, res);
+            for (const mode of OPENKODO_MODES) {
+              if (meta.aborted) break outerOk;
+              if (RESUME && doneSet.has(`${img.id}|${res}|${mode}`)) continue;
+              const adapterLogStart = adapter.debugLog.length;
+              const t0 = Date.now();
+              let result = null;
+              let events = [];
+              let error = null;
+              try {
+                if (mode === 'full') {
+                  result = await runLiveCompareScan({
+                    imagePayloads: [payloadInfo.dataUrl],
+                    userProfile: BENCH_PROFILE,
+                    dailyNutrientTargets: BENCH_PROFILE.dailyNutrientTargets,
+                    engine: modelTag,
+                    callUnifiedLLM: adapter.callUnifiedLLM,
+                  });
+                  meta.calls += 1;
+                } else {
+                  const started = Date.now();
+                  let firstItemAt = null;
+                  let pass1At = null;
+                  let pass2At = null;
+                  const out = await runLiveCompareScanStream({
+                    imagePayloads: [payloadInfo.dataUrl],
+                    userProfile: BENCH_PROFILE,
+                    dailyNutrientTargets: BENCH_PROFILE.dailyNutrientTargets,
+                    engine: modelTag,
+                    callUnifiedLLM: adapter.callUnifiedLLM,
+                    runPass2: true,
+                    pass2Vision: false,
+                    singleCall: mode === 'single',
+                    onEvent: (ev) => {
+                      events.push(ev.type);
+                      if (ev.type === 'item' && firstItemAt === null) firstItemAt = Date.now();
+                      if (ev.type === 'pass1_complete') pass1At = Date.now();
+                      if (ev.type === 'pass2_complete') pass2At = Date.now();
+                    },
+                  });
+                  meta.calls += 1;
+                  result = out.pass2 || out.pass1;
+                  result.meta.ttfiMs = firstItemAt === null ? null : firstItemAt - started;
+                  result.meta.pass1Ms = pass1At === null ? null : pass1At - started;
+                  result.meta.pass2Ms = pass2At === null ? null : pass2At - started;
+                }
+              } catch (e) {
+                error = String(e?.message || e).slice(0, 300);
               }
-            } catch (e) {
-              error = String(e?.message || e).slice(0, 300);
+              const summary = result ? summarizeScan(img.exp, result, waterFlag) : null;
+              const logSlice = adapter.debugLog.slice(adapterLogStart);
+              const callLogs = logSlice.filter((l) => typeof l?.ms === 'number' && !l.thinkingRejected);
+              const callLog = callLogs[callLogs.length - 1] || null;
+              const row = {
+                imageId: img.id,
+                kind: img.kind,
+                resolution: res,
+                bytes: payloadInfo.bytes,
+                mode,
+                provider: 'openkodo',
+                model: modelTag,
+                elapsedMs: Date.now() - t0,
+                ttftMs: callLog?.firstContentAt ?? callLog?.firstChunkAt ?? null,
+                streamEndMs: callLog?.streamEndMs ?? callLog?.endMs ?? callLog?.ms ?? null,
+                completionTokens: callLog?.usage?.completion_tokens ?? null,
+                reasoningTokens: callLog?.usage?.completion_tokens_details?.reasoning_tokens ?? null,
+                reasoningChars: callLog?.reasoningChars ?? null,
+                thinkingMode: callLog?.thinkingMode ?? adapter.getThinkingMode(),
+                thinkingRejections: logSlice.filter((l) => l.thinkingRejected).map((l) => ({
+                  from: l.from ?? null, to: l.to ?? null, status: l.status ?? null, error: String(l.error || '').slice(0, 160),
+                })),
+                ttfiMs: mode !== 'full' ? (result?.meta?.ttfiMs ?? null) : null,
+                pass1Ms: mode !== 'full' ? (result?.meta?.pass1Ms ?? null) : null,
+                pass2Ms: mode !== 'full' ? (result?.meta?.pass2Ms ?? null) : null,
+                totalMs: mode !== 'full' ? (result?.meta?.pass2Ms ?? result?.meta?.pass1Ms ?? null) : null,
+                resultMs: result?.meta?.latencyMs ?? null,
+                events: mode !== 'full' ? events.slice(0, 4).join(',') + (events.length > 4 ? ',…' : '') : undefined,
+                adapterLog: logSlice,
+                error,
+                ...(summary || {}),
+              };
+              deriveOpenKodoMetrics(row);
+              openkodoRows.push(row);
+              console.log(
+                `openkodo ${okModel} ${img.id}@${res} ${mode}: ${error ? `ERR ${error}` : `items=${summary.items} recall=${summary.recallFound}/${summary.recallTotal} ttft=${row.ttftMs ?? '-'}ms ttfi=${row.ttfiMs ?? '-'}ms tok/s=${row.effectiveTokPerSec ?? '-'} total=${row.elapsedMs}ms think=${row.thinkingMode} top="${summary.topLabel}"`}`,
+              );
+              try {
+                fs.writeFileSync(OUT, JSON.stringify({ partial: true, model: MODEL, updatedAt: new Date().toISOString(), rows, openkodoRows, openkodoMeta, openkodoMetas }, null, 2));
+              } catch { /* ignore */ }
+              if (error && /five_hour_credit_limit|credit limit|insufficient.*credit/i.test(error)) {
+                meta.aborted = error.slice(0, 200);
+              } else if (error && /HTTP 429/.test(error)) {
+                consecutive429 += 1;
+                if (consecutive429 >= 2) meta.aborted = error.slice(0, 200);
+              } else {
+                consecutive429 = 0;
+              }
+              await sleep(1500);
             }
-            const summary = result ? summarizeScan(img.exp, result, waterFlag) : null;
-            const row = {
-              imageId: img.id,
-              kind: img.kind,
-              resolution: res,
-              bytes: payloadInfo.bytes,
-              mode,
-              provider: 'openkodo',
-              model: `openkodo/${OPENKODO_MODEL}`,
-              elapsedMs: Date.now() - t0,
-              ttfiMs: mode !== 'full' ? (result?.meta?.ttfiMs ?? null) : null,
-              pass1Ms: mode !== 'full' ? (result?.meta?.pass1Ms ?? null) : null,
-              pass2Ms: mode !== 'full' ? (result?.meta?.pass2Ms ?? null) : null,
-              totalMs: mode !== 'full' ? (result?.meta?.pass2Ms ?? result?.meta?.pass1Ms ?? null) : null,
-              resultMs: result?.meta?.latencyMs ?? null,
-              events: mode !== 'full' ? events.slice(0, 4).join(',') + (events.length > 4 ? ',…' : '') : undefined,
-              adapterLog: adapter.debugLog.slice(adapterLogStart),
-              error,
-              ...(summary || {}),
-            };
-            openkodoRows.push(row);
-            console.log(
-              `openkodo ${img.id}@${res} ${mode}: ${error ? `ERR ${error}` : `items=${summary.items} recall=${summary.recallFound}/${summary.recallTotal} ttfi=${row.ttfiMs ?? '-'}ms total=${row.elapsedMs}ms top="${summary.topLabel}"`}`,
-            );
-            try {
-              fs.writeFileSync(OUT, JSON.stringify({ partial: true, model: MODEL, updatedAt: new Date().toISOString(), rows, openkodoRows, openkodoMeta }, null, 2));
-            } catch { /* ignore */ }
-            if (error && /five_hour_credit_limit|credit limit|insufficient.*credit/i.test(error)) {
-              openkodoMeta.aborted = error.slice(0, 200);
-            } else if (error && /HTTP 429/.test(error)) {
-              consecutive429 += 1;
-              if (consecutive429 >= 2) openkodoMeta.aborted = error.slice(0, 200);
-            } else {
-              consecutive429 = 0;
-            }
-            await sleep(1500);
           }
         }
+        meta.calls = openkodoRows.filter((r) => r.model === modelTag).length;
+        meta.thinkingMode = adapter.getThinkingMode();
+        meta.thinkingRejections = adapter.thinkingRejections.slice();
+        if (meta.thinkingRejections.length && meta.thinkingMode !== 'disabled') {
+          meta.thinkingFallbackNote = `thinking disabled rejected; using ${meta.thinkingMode}`;
+        }
+        openkodoMetas.push(meta);
+      }
+      openkodoMeta.models = openkodoMetas;
+      if (openkodoMetas[0]) {
+        Object.assign(openkodoMeta, {
+          model: openkodoMetas[0].model,
+          apiModel: openkodoMetas[0].apiModel,
+          modes: OPENKODO_MODES,
+          resolutions: OPENKODO_RESOLUTIONS,
+          thinkingMode: openkodoMetas[0].thinkingMode,
+          thinkingRejections: openkodoMetas[0].thinkingRejections,
+        });
       }
     }
   }
@@ -892,6 +1238,65 @@ async function run() {
     } catch (e) {
       liveProbe = { model: LIVE_PROBE_MODEL, connected: false, error: String(e?.message || e).slice(0, 300) };
       console.log(`live sparse-frame probe error: ${liveProbe.error}`);
+    }
+  }
+
+  // ── gemini-live-1 drop-in voice probe on BidiGenerateContent ────────────
+  // Verifies handshake ready, sendClientContent(role:user,turnComplete:false)
+  // manifest injection, and highlight(ids) on the fridge question. Zero REST
+  // GenerateContent RPD; same config as /api/gemini/live-ws compare_live.
+  const liveVoiceProbes = Array.isArray(prior?.liveVoiceProbes) ? [...prior.liveVoiceProbes] : [];
+  if (LIVE_VOICE_PROBE && !DRY) {
+    const force = arg('forceLiveVoiceProbe', '0') === '1';
+    const probeItems = (Array.isArray(liveProbe?.items) && liveProbe.items.length
+      ? liveProbe.items
+      : [
+          { label: 'mustard jar', box_2d: [277, 0, 526, 298] },
+          { label: 'jam jar', box_2d: [309, 301, 508, 554] },
+          { label: 'sauce jar', box_2d: [301, 551, 528, 786] },
+          { label: 'honey jar', box_2d: [394, 328, 552, 583] },
+          { label: 'sauce bottle', box_2d: [71, 754, 514, 1000] },
+          { label: 'sausage', box_2d: [484, 611, 831, 824] },
+          { label: 'sliced fruit', box_2d: [549, 0, 800, 300] },
+          { label: 'tub', box_2d: [620, 700, 880, 980] },
+        ]).slice(0, 8).map((it, idx) => ({
+          id: `kf_2_i${idx + 1}`,
+          label: String(it.label || `Item ${idx + 1}`),
+          box_2d: Array.isArray(it.box_2d) ? it.box_2d : [0, 0, 100, 100],
+        }));
+    const fridgeManifest = {
+      version: 2,
+      updatedAt: Date.now(),
+      activeKeyframeId: 'kf_2',
+      items: probeItems,
+      ranked: [
+        { id: probeItems[5]?.id || probeItems[0]?.id, rank: 1, level: 'good', short_reason: 'High protein, low added sugar.' },
+        { id: probeItems[0]?.id, rank: 2, level: 'neutral', short_reason: 'Low calorie but high sodium.' },
+        { id: probeItems[3]?.id, rank: 3, level: 'neutral', short_reason: 'Natural sugar; use sparingly.' },
+      ].filter((r) => r.id),
+      summary: 'Fridge door shelf: mustard, jam, sauce jars, honey, sausage, sliced fruit.',
+      recommendedId: probeItems[5]?.id || probeItems[0]?.id,
+    };
+    const question = 'Which food in my fridge is the healthiest #1 choice for me? Call highlight(ids=[...]) with the exact manifest item id(s) you recommend, then tell me briefly.';
+    for (const model of LIVE_VOICE_PROBE_MODELS) {
+      const existingIdx = liveVoiceProbes.findIndex((p) => p?.model === model);
+      if (!force && existingIdx >= 0) continue;
+      try {
+        const probe = await probeLiveVoiceCompare({
+          apiKey: loadGeminiKey(),
+          model,
+          thinkingStyle: LIVE_VOICE_THINKING,
+          manifest: fridgeManifest,
+          profile: BENCH_PROFILE,
+          question,
+        });
+        if (existingIdx >= 0) liveVoiceProbes[existingIdx] = probe; else liveVoiceProbes.push(probe);
+        console.log(`live voice probe ${model}: ready=${probe.ready} connect=${probe.connectMs ?? '-'}ms manifestOk=${probe.manifestInjectionOk} highlight=${probe.highlightFired} ids=${JSON.stringify(probe.highlightIds)} afterQ=${probe.highlightMsAfterQuestion ?? '-'}ms pass=${probe.pass} error=${probe.error || 'none'}`);
+      } catch (e) {
+        const failed = { model, mode: 'compare_live', connected: false, ready: false, manifestInjectionOk: false, highlightFired: false, pass: false, error: String(e?.message || e).slice(0, 400) };
+        if (existingIdx >= 0) liveVoiceProbes[existingIdx] = failed; else liveVoiceProbes.push(failed);
+        console.log(`live voice probe ${model}: ERR ${failed.error}`);
+      }
     }
   }
 
@@ -932,13 +1337,16 @@ async function run() {
     const groups = new Map();
     for (const r of sourceRows) {
       if (r.dry) continue;
-      const key = `${r.resolution}:${r.mode}`;
-      if (!groups.has(key)) groups.set(key, { resolution: r.resolution, mode: r.mode, rows: [] });
+      const key = `${r.model || ''}|${r.resolution}:${r.mode}`;
+      if (!groups.has(key)) groups.set(key, { model: r.model || null, resolution: r.resolution, mode: r.mode, rows: [] });
       groups.get(key).rows.push(r);
     }
-    return [...groups.values()].map(({ resolution, mode, rows: rs }) => {
+    return [...groups.values()].map(({ model, resolution, mode, rows: rs }) => {
       const ok = rs.filter((r) => !r.error);
       const ttfi = ok.map((r) => r.ttfiMs).filter((n) => typeof n === 'number');
+      const ttft = ok.map((r) => r.ttftMs).filter((n) => typeof n === 'number');
+      const tps = ok.map((r) => r.effectiveTokPerSec).filter((n) => typeof n === 'number');
+      const compTokens = ok.map((r) => r.completionTokens).filter((n) => typeof n === 'number');
       const p1 = ok.map((r) => r.pass1Ms).filter((n) => typeof n === 'number');
       const p2 = ok.map((r) => r.pass2Ms).filter((n) => typeof n === 'number');
       const tot = ok.map((r) => r.elapsedMs).filter((n) => typeof n === 'number');
@@ -951,13 +1359,19 @@ async function run() {
       const boxValid = ok.reduce((a, r) => a + (r.boxValid || 0), 0);
       const boxTight = ok.reduce((a, r) => a + (r.boxTightCount || 0), 0);
       const areaVals = ok.map((r) => r.boxAreaPctAvg).filter((n) => typeof n === 'number');
+      const thinkingModes = [...new Set(ok.map((r) => r.thinkingMode).filter(Boolean))];
       return {
+        model,
         resolution,
         mode,
         samples: rs.length,
         errors: rs.length - ok.length,
+        ttftAvgMs: avg(ttft),
+        ttftP95Ms: p95(ttft),
         ttfiAvgMs: avg(ttfi),
         ttfiP95Ms: p95(ttfi),
+        effectiveTokPerSecAvg: avg(tps),
+        completionTokensAvg: avg(compTokens),
         pass1AvgMs: avg(p1),
         pass2AvgMs: avg(p2),
         totalAvgMs: avg(tot),
@@ -970,6 +1384,7 @@ async function run() {
         boxValidRate: boxCount ? round(boxValid / boxCount, 3) : null,
         boxTightRate: boxCount ? round(boxTight / boxCount, 3) : null,
         boxAreaPctAvg: avg(areaVals),
+        thinkingMode: thinkingModes.length ? thinkingModes.join('/') : null,
         meetsRecall: total ? found / total >= 0.70 : false,
         clean: ghosts === 0 && water === 0 && waterRank1 === 0,
       };
@@ -1012,10 +1427,12 @@ async function run() {
     rows,
     summary,
     openkodoMeta,
+    openkodoMetas,
     openkodoRows,
     openkodoSummary,
     bestOpenKodo,
     liveProbe,
+    liveVoiceProbes: Array.isArray(liveVoiceProbes) ? liveVoiceProbes : [],
     thinkingProbe,
     picked,
     constraints: { recallMin: 0.7, emptyGhostsMax: 0, waterPitcherTopMax: 0, callPreference: 'single-call progressive first' },
@@ -1027,7 +1444,10 @@ async function run() {
   md.push('# Live Compare latency bench — full vs two-pass vs one-call progressive');
   md.push('');
   md.push(`- Generated: ${output.generatedAt}`);
-  md.push(`- Gemini model: \`${MODEL}\` (vision REST; zero barcode/OFF/catalog calls)`);
+  md.push(`- Gemini model config: \`${MODEL}\` (vision REST; zero barcode/OFF/catalog calls); recorded row models: ${[...new Set(rows.map((r) => r.model).filter(Boolean))].map((m) => `\`${m}\``).join(', ') || '—'}`);
+  if (rows.some((r) => r.model && r.model !== MODEL)) {
+    md.push(`- Note: configured \`${MODEL}\` free-tier RPD was exhausted; rows were measured with the substitute above (identical prompts/schemas). Prod defaults unchanged.`);
+  }
   md.push(`- Images: keyframes ${KEYFRAMES.join(', ')} + golden menus ${MENU_IMAGES.map((m) => path.basename(m.file)).join(', ')}`);
   md.push(`- Long edges: ${RESOLUTIONS.join(', ')}px; modes: ${MODES.join(', ')} (full = legacy single-pass, progressive = 2-call, single = 1-call ordered stream); recorded cells: ${rows.length} Gemini + ${openkodoRows.length} OpenKodo + ${thinkingProbe.length} thinking probes`);
   if (geminiAborted) md.push(`- Gemini matrix aborted early on quota exhaustion: ${geminiAborted}`);
@@ -1039,22 +1459,34 @@ async function run() {
   }
   md.push('');
   if (openkodoMeta.enabled) {
-    md.push('## OpenKodo OpenAI-compatible vision probe (head-to-head)');
+    md.push('## OpenKodo OpenAI-compatible vision probes (head-to-head)');
     md.push('');
-    md.push(`- Model: \`${openkodoMeta.model}\` (API model \`${openkodoMeta.apiModel}\`); base: ${openkodoMeta.base}; key loaded: ${openkodoMeta.keyLoaded ? 'yes (runtime, never logged)' : 'no'}; recorded calls: ${openkodoRows.length}; modes: ${openkodoMeta.modes.join(', ')}; resolutions: ${openkodoMeta.resolutions.join(', ')}`);
+    md.push(`- Base: ${openkodoMeta.base}; key loaded: ${openkodoMeta.keyLoaded ? 'yes (runtime, never logged)' : 'no'}; recorded calls: ${openkodoRows.length}; modes: ${openkodoMeta.modes.join(', ')}; resolutions: ${openkodoMeta.resolutions.join(', ')}`);
     if (openkodoMeta.error) md.push(`- Error: ${openkodoMeta.error}`);
     if (openkodoMeta.aborted) md.push(`- Aborted early: ${openkodoMeta.aborted}`);
     md.push('');
-    if (openkodoSummary.length) {
-      md.push('| Long edge | Mode | Samples | Err | TTFI avg | TTFI p95 | Total avg | Recall | Empty ghosts | Water #1 | Box valid | Box tight |');
-      md.push('|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
-      for (const s of openkodoSummary) {
-        md.push(`| ${s.resolution} | ${s.mode} | ${s.samples} | ${s.errors} | ${s.ttfiAvgMs ?? '—'}ms | ${s.ttfiP95Ms ?? '—'}ms | ${s.totalAvgMs ?? '—'}ms | ${s.recall != null ? `${(s.recall * 100).toFixed(0)}% (${s.recallFound}/${s.recallTotal})` : '—'} | ${s.emptyGhosts} | ${s.waterPitcherTop} | ${s.boxValidRate != null ? `${(s.boxValidRate * 100).toFixed(0)}%` : '—'} | ${s.boxTightRate != null ? `${(s.boxTightRate * 100).toFixed(0)}%` : '—'} |`);
+    const openkodoMetaList = Array.isArray(openkodoMeta.models) && openkodoMeta.models.length
+      ? openkodoMeta.models
+      : [{ model: openkodoMeta.model, apiModel: openkodoMeta.apiModel, calls: 0, thinkingMode: null, thinkingRejections: [], error: openkodoMeta.error, aborted: openkodoMeta.aborted }];
+    for (const meta of openkodoMetaList) {
+      const rowsForModel = openkodoSummary.filter((s) => !meta.model || s.model === meta.model);
+      md.push(`### \`${meta.model}\` (API model \`${meta.apiModel}\`)`);
+      md.push('');
+      md.push(`- Calls: ${meta.calls ?? rowsForModel.reduce((a, s) => a + s.samples, 0)}; thinking mode: \`${meta.thinkingMode || '—'}\`${meta.thinkingRejections?.length ? `; disabled rejected -> fallback: ${meta.thinkingRejections.map((r) => `${r.from ?? '?'}→${r.to ?? '?'} (HTTP ${r.status ?? '?'})`).join(', ')}` : '; thinking disabled accepted first try'}`);
+      if (meta.error) md.push(`- Error: ${meta.error}`);
+      if (meta.aborted) md.push(`- Aborted early: ${meta.aborted}`);
+      md.push('');
+      if (rowsForModel.length) {
+        md.push('| Long edge | Mode | Samples | Err | TTFT avg | TTFI avg | TTFI p95 | Eff tok/s | Full completion | Recall | Empty ghosts | Water #1 | Box valid | Box tight |');
+        md.push('|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+        for (const s of rowsForModel) {
+          md.push(`| ${s.resolution} | ${s.mode} | ${s.samples} | ${s.errors} | ${s.ttftAvgMs ?? '—'}ms | ${s.ttfiAvgMs ?? '—'}ms | ${s.ttfiP95Ms ?? '—'}ms | ${s.effectiveTokPerSecAvg ?? '—'} | ${s.totalAvgMs ?? '—'}ms | ${s.recall != null ? `${(s.recall * 100).toFixed(0)}% (${s.recallFound}/${s.recallTotal})` : '—'} | ${s.emptyGhosts} | ${s.waterPitcherTop} | ${s.boxValidRate != null ? `${(s.boxValidRate * 100).toFixed(0)}%` : '—'} | ${s.boxTightRate != null ? `${(s.boxTightRate * 100).toFixed(0)}%` : '—'} |`);
+        }
+      } else {
+        md.push('_No OpenKodo rows completed._');
       }
-    } else {
-      md.push('_No OpenKodo rows completed._');
+      md.push('');
     }
-    md.push('');
   }
   if (liveProbe) {
     md.push('## Sparse-frame gemini-3.8-live zero-RPD WebSocket probe');
@@ -1066,6 +1498,17 @@ async function run() {
     md.push(`| ${liveProbe.connected} | ${liveProbe.connectMs ?? '—'} | ${liveProbe.toolCallMs ?? '—'} | ${Array.isArray(liveProbe.items) ? liveProbe.items.length : 0} | ${liveProbe.recallFound ?? 0}/${liveProbe.recallTotal ?? 0} | ${liveProbe.boxStats?.boxValidRate != null ? `${(liveProbe.boxStats.boxValidRate * 100).toFixed(0)}%` : '—'} | ${liveProbe.boxStats?.boxCount ? `${Math.round((liveProbe.boxStats.boxTightCount / liveProbe.boxStats.boxCount) * 100)}%` : '—'} | ${liveProbe.audioChars ?? 0} | ${liveProbe.error || '—'} |`);
     if (liveProbe.labels?.length) md.push(`- Labels: ${liveProbe.labels.join('; ')}`);
     if (liveProbe.textOut) md.push(`- Model reply: \`${String(liveProbe.textOut).replace(/\s+/g, ' ').slice(0, 220)}\``);
+    md.push('');
+  }
+  for (const vp of (Array.isArray(liveVoiceProbes) ? liveVoiceProbes : [])) {
+    md.push(`## Live voice drop-in probe: \`${vp.model}\` (BidiGenerateContent / /api/gemini/live-ws)`);
+    md.push('');
+    md.push(`- Transport: ${vp.transport || '/api/gemini/live-ws BidiGenerateContent'}; thinking_level: ${vp.thinkingLevel || 'omitted'}; question: \`${String(vp.question || '').replace(/\s+/g, ' ').slice(0, 180)}\``);
+    md.push('');
+    md.push('| Ready | Connect ms | Setup complete ms | Manifest inject ok (role=user, turnComplete=false) | Highlight fired | Highlight ids | Highlight ms after question | Highlight ms total | First audio ms | Turn complete | Pass | Error |');
+    md.push('|---|---:|---:|---|---|---|---:|---:|---:|---|---|---|');
+    md.push(`| ${vp.ready} | ${vp.connectMs ?? '—'} | ${vp.setupCompleteMs ?? '—'} | ${vp.manifestInjectionOk}${vp.manifestChars ? ` (${vp.manifestChars} chars)` : ''} | ${vp.highlightFired} | ${JSON.stringify(vp.highlightIds || [])} | ${vp.highlightMsAfterQuestion ?? '—'} | ${vp.highlightMsTotal ?? '—'} | ${vp.firstAudioMs ?? '—'} | ${vp.turnComplete} | ${vp.pass} | ${vp.error || '—'} |`);
+    if (vp.textOut) md.push(`- Reply text: \`${String(vp.textOut).replace(/\s+/g, ' ').slice(0, 220)}\``);
     md.push('');
   }
   if (thinkingProbe.length) {
@@ -1089,9 +1532,12 @@ async function run() {
       && s.boxValidRate === 1 && (s.boxTightRate ?? 0) >= 0.9)
     .sort((a, b) => a.resolution - b.resolution);
   if (qualifiedOpenKodo.length) {
-    md.push(`OpenKodo single-call qualified configs (0 errors, 100% box validity): ${qualifiedOpenKodo.map((s) => `${s.resolution}px TTFI avg ${s.ttfiAvgMs}ms, recall ${s.recall != null ? `${(s.recall * 100).toFixed(0)}%` : '—'}, total avg ${s.totalAvgMs}ms`).join('; ')}.`);
+    for (const model of [...new Set(qualifiedOpenKodo.map((s) => s.model))]) {
+      const list = qualifiedOpenKodo.filter((s) => s.model === model);
+      md.push(`OpenKodo \`${model}\` single-call qualified configs (0 errors, 100% box validity): ${list.map((s) => `${s.resolution}px TTFI avg ${s.ttfiAvgMs}ms, TTFT avg ${s.ttftAvgMs ?? '—'}ms, eff ${s.effectiveTokPerSecAvg ?? '—'} tok/s, recall ${s.recall != null ? `${(s.recall * 100).toFixed(0)}%` : '—'}, full completion avg ${s.totalAvgMs}ms`).join('; ')}.`);
+    }
     md.push('');
-    md.push('OpenKodo is opt-in wiring only: 640/768px single-call box validity collapses (56%/25%), legacy full mode failed JSON parsing on 11/24 attempts, and 1024px total latency balloons (~11s avg). The selected opt-in config is 512px single-call.');
+    md.push('OpenKodo models stay opt-in wiring only: compare per-model rows above for resolution box collapse, full-mode JSON failures and completion latency. The selected opt-in config remains 512px single-call unless the report recommendation says otherwise.');
     md.push('');
   }
   fs.mkdirSync(path.dirname(MD_OUT), { recursive: true });

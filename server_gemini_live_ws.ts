@@ -52,10 +52,12 @@ function loadWsServerCtor(): any {
 }
 
 export const LIVE_WS_PATH = '/api/gemini/live-ws';
-// Primary engine (best clinical reasoning + natural voice); safety failover
-// carries a 1M TPM cushion if a session ever runs long.
-export const PRIMARY_LIVE_MODEL = 'gemini-3.8-live';
-export const FALLBACK_LIVE_MODEL = 'gemini-3.1-flash-live-preview';
+// Primary engine: gemini-live-1 GA (dropped in as the gemini-3.8-live
+// replacement after the 2026-12-22 BidiGenerateContent probe passed ready /
+// manifest injection / highlight(ids) on /api/gemini/live-ws). Keep
+// gemini-3.8-live as the safety failover.
+export const PRIMARY_LIVE_MODEL = 'gemini-live-1';
+export const FALLBACK_LIVE_MODEL = 'gemini-3.8-live';
 export const LIVE_INPUT_SAMPLE_RATE = 16000;
 export const LIVE_OUTPUT_SAMPLE_RATE = 24000;
 
