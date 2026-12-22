@@ -447,6 +447,7 @@ export default function AppShell(p: AppViewProps) {
         profile={profile}
         foodLogs={foodLogs}
         biomarkers={biomarkers}
+        biomarkerHistory={biomarkerHistory}
         onPhotoCompare={(frozenFrameDataUrl, itemLabel) =>
           handoffLiveCompareToPhotoCompare(frozenFrameDataUrl, itemLabel)
         }

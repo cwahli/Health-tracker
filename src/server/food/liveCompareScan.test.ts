@@ -159,6 +159,31 @@ describe('runLiveCompareScan (M0a #935)', () => {
     expect(out.recommendedId).toBe('');
   });
 
+  it('ignores a non-array biomarkersNeedingImprovement payload instead of crashing', async () => {
+    // Regression: AppShell passes the raw biomarker value map; the API must
+    // not throw `.map is not a function` and fail the whole live scan.
+    const calls: any[] = [];
+    const out = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en', topNutrientsToMonitor: ['sodium'] },
+      biomarkersNeedingImprovement: { ldl: 132, vitamin_d: 17 } as any,
+      callUnifiedLLM: fakeLLM(VALID_LLM_JSON, calls),
+    });
+    expect(out.items.length).toBeGreaterThan(0);
+    expect(String(calls[0].systemInstruction || '')).not.toContain('PATIENT CONTEXT');
+  });
+
+  it('injects at-risk biomarkers when supplied as an array of strings', async () => {
+    const calls: any[] = [];
+    await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      biomarkersNeedingImprovement: ['LDL-C is high (4.5 mmol/L)'],
+      callUnifiedLLM: fakeLLM(VALID_LLM_JSON, calls),
+    });
+    expect(String(calls[0].systemInstruction || '')).toContain('LDL-C (high)');
+  });
+
   it('makes zero barcode / Open Food Facts / external catalog calls', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((() => {
       throw new Error('network access is forbidden in the live compare scan');
