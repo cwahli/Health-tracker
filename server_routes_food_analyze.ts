@@ -422,7 +422,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
     if (!imagePayloads.length) {
       return res.status(400).json({ error: 'Missing image payload' });
     }
-    const result = await runLiveCompareScan({
+    const result = await withGeminiRetry(() => runLiveCompareScan({
       imagePayloads,
       userProfile: body.profile || body.userProfile || null,
       foodLogs: body.foodLogs || null,
@@ -437,7 +437,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       engine: body.engine,
       maxOutputTokens: body.maxOutputTokens,
       callUnifiedLLM: (args: any) => callUnifiedLLM(args),
-    });
+    }), { label: 'compare-live' });
     return res.json(result);
   } catch (err: any) {
     console.error('[FoodCompareLive] scan failed:', err?.message || err);

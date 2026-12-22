@@ -74,8 +74,12 @@ const BASELINE_TOTAL_KEYS = 4075;
  * Re-recorded for Live Spatial Compare M2 (#938): one key
  * (`liveCompareNewAreaPrompt`) added to all four packs for the never-scanned
  * shelf rescan prompt. Growth only — no existing copy value edited.
+ *
+ * Re-recorded for Live Spatial Compare moving-video inventory/navigation
+ * (2026-12-22): mapping/inventory/directional-finder keys added to all four
+ * packs. Growth only — no existing copy value edited.
  */
-const FROZEN_DIGESTS = { en: '03bf7a33185e932f', id: '02f491b1b06e8c8d', fr: 'a3d8a25e06c15c70', zh: '6a2d3aa08b8a0312' } as const;
+const FROZEN_DIGESTS = { en: 'b01cb351982bee00', id: 'c4c849b599faaf44', fr: '8d2b40a11313de29', zh: 'd3bf2b563bcbdee5' } as const;
 
 const stablePairs = (pack: Record<string, unknown>) =>
   JSON.stringify(Object.keys(pack).sort().map((key) => [key, pack[key]]));

@@ -253,6 +253,8 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await page.locator('[data-testid="live-compare-frozen-photo-compare"]').click();
     await expect(overlay).toHaveCount(0, { timeout: 5000 });
     await expect(page.locator('#food-chat-input')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#food-chat-input')).toHaveValue(/Compare this meal photo\./);
+    await expect(page.locator('#food-chat-container img[alt="Preview thumbnail"]')).toHaveCount(1);
     const photoCompareJobId = await page.locator('#food-chat-container').getAttribute('data-job-id');
     expect(photoCompareJobId).toBeTruthy();
     const photoCompareJob = await page.evaluate((id) => (window as any).JobStore?.getJob(id), photoCompareJobId);
@@ -314,6 +316,8 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await page.locator('#live-compare-full-analysis').click();
     await expect(overlay).toHaveCount(0, { timeout: 5000 });
     await expect(page.locator('#food-chat-input')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#food-chat-input')).toHaveValue(/Compare this item in the photo: Soto Ayam/);
+    await expect(page.locator('#food-chat-container img[alt="Preview thumbnail"]')).toHaveCount(1);
     const fullAnalysisJobId = await page.locator('#food-chat-container').getAttribute('data-job-id');
     const fullAnalysisJob = await page.evaluate((id) => (window as any).JobStore?.getJob(id), fullAnalysisJobId);
     expect(fullAnalysisJob?.kind).toBe('food_compare');

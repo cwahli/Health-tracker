@@ -148,6 +148,16 @@ describe('runLiveCompareScan (M0a #935)', () => {
     expect(foodCompareLiveSystemInstruction).toMatch(/return items: \[\]/i);
   });
 
+  it('excludes kettles, water pitchers/carafes, empty jugs and plain tap water unless the user asks about water/drinks', () => {
+    const instruction = foodCompareLiveSystemInstruction;
+    expect(instruction).toMatch(/electric kettles/i);
+    expect(instruction).toMatch(/water pitchers\/carafes/i);
+    expect(instruction).toMatch(/empty jugs/i);
+    expect(instruction).toMatch(/plain tap water/i);
+    expect(instruction).toMatch(/exclude[\s\S]*from candidates and ranking/i);
+    expect(instruction).toMatch(/unless the user explicitly asks about water\/drinks/i);
+  });
+
   it('normalizes an empty-scene scan to zero items and an empty recommendation', async () => {
     const out = await runLiveCompareScan({
       imagePayloads: IMG,

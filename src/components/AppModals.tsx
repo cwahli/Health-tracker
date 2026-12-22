@@ -11,6 +11,7 @@ import { pushPendingObservation, maybeRecalibrateDemographicOverlays } from '../
 import { formatOptimalTargetValue } from '../utils/agentCalibration';
 import { isCoreNutrient, isAdditionalNutrient } from '../utils/nutrients';
 import { translations } from '../utils/translations';
+import { useLiveCompareDraftHandoff } from '../hooks/useLiveCompareDraftHandoff';
 import type { HealthAction } from '../types';
 import type { AppViewProps } from './AppViewProps';
 
@@ -185,6 +186,7 @@ export default function AppModals(p: AppViewProps) {
     val,
     values
   } = p;
+  const liveCompareDraftHandoff = useLiveCompareDraftHandoff(isFoodChatOpen ? activeJobId : null);
   return (
     <>
       {/* Slide-over interactive dialogs */}
@@ -1333,6 +1335,7 @@ export default function AppModals(p: AppViewProps) {
         profile={profile}
         isOpen={isFoodChatOpen}
         jobId={activeJobId}
+        draftHandoff={liveCompareDraftHandoff}
         selectedModelId={selectedModelId}
         onChangeModelId={setSelectedModelId}
         onJobEnqueued={(id, kind) => {

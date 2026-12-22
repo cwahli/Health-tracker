@@ -271,6 +271,22 @@ describe('MultiKeyframeRelockManager', () => {
     expect(accepted.status).toBe('relocked');
   });
 
+  it('retains more than 16 scanned keyframes so an early section can relock after a long tour', () => {
+    const scene = makeScene(270, 480, 11);
+    const manager = new MultiKeyframeRelockManager({ trackerOptions: TRACKER_OPTS });
+    for (let i = 1; i <= 20; i++) {
+      manager.registerKeyframe({
+        id: `kf_${i}`,
+        section: `shelf_${i}`,
+        gray: scene.data,
+        width: scene.width,
+        height: scene.height,
+      });
+    }
+    expect(manager.keyframeCount).toBe(20);
+    expect(manager.keyframes[0].id).toBe('kf_1');
+  });
+
   it('rejects duplicate keyframe ids and resets cleanly', () => {
     const scene = makeScene(270, 480, 5);
     const manager = new MultiKeyframeRelockManager({ trackerOptions: TRACKER_OPTS });

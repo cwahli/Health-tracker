@@ -107,6 +107,57 @@ describe('compare_live mode (M1 #937)', () => {
     expect(mod.injectCompareManifest(null, manifest)).toBe(false);
   });
 
+  it('preserves cumulative session inventory and active keyframe fields in sanitizeCompareManifest', async () => {
+    const mod: any = await import('./server_gemini_live_ws.js');
+    const clean = mod.sanitizeCompareManifest({
+      version: 2,
+      updatedAt: 999,
+      activeKeyframeId: 'kf_2',
+      visibleItemIds: ['i1', 'i2', 'i1'],
+      items: [{ id: 'i1', label: 'Freezer peas', box_2d: [10, 20, 300, 400] }],
+      ranked: [{ id: 'i1', rank: 1, level: 'good', short_reason: 'High protein', approxNutrients: { protein: 12 } }],
+      recommendedId: 'i1',
+      inventory: [
+        {
+          itemId: 'kf_1_i2', localId: 'i2', keyframeId: 'kf_1', label: 'TopShelf Yogurt / Yogurt',
+          section: 'top-shelf', box_2d: [500, 500, 900, 900], rank: 1, level: 'good',
+          approxNutrients: { calories: 120, protein: 10 }, short_reason: 'High protein, low sugar.',
+          pose: { camX: 0.7, camY: 0.7 }, camX: 0.7, camY: 0.7,
+        },
+        { itemId: 'kf_2_i1', localId: 'i1', keyframeId: 'kf_2', label: 'Freezer peas', section: 'freezer', box_2d: [10, 20, 300, 400], rank: 1, level: 'good', approxNutrients: { protein: 12 }, short_reason: '', pose: { camX: 2, camY: 1 }, camX: 2, camY: 1 },
+        { itemId: 'bad' }, // filtered out for missing keyframe/label
+      ],
+    });
+    expect(clean.version).toBe(2);
+    expect(clean.activeKeyframeId).toBe('kf_2');
+    expect(clean.visibleItemIds).toEqual(['i1', 'i2']);
+    expect(clean.items.map((it: any) => it.label)).toEqual(['Freezer peas']);
+    expect(clean.inventory).toHaveLength(2);
+    expect(clean.inventory[0]).toMatchObject({
+      itemId: 'kf_1_i2', keyframeId: 'kf_1', label: 'TopShelf Yogurt / Yogurt', section: 'top-shelf',
+      rank: 1, level: 'good', camX: 0.7, camY: 0.7, pose: { camX: 0.7, camY: 0.7 },
+    });
+    expect(clean.inventory[0].approxNutrients).toEqual({ calories: 120, protein: 10 });
+    expect(clean.inventoryCount).toBe(2);
+  });
+
+  it('compare system instruction explains cumulative inventory and off-screen highlight guidance', async () => {
+    const mod: any = await import('./server_gemini_live_ws.js');
+    const text = mod.buildCompareLiveSystemInstruction({
+      language: 'en',
+      manifest: {
+        version: 2,
+        items: [{ id: 'i1', label: 'Freezer peas' }],
+        ranked: [],
+        inventory: [{ itemId: 'kf_1_i2', keyframeId: 'kf_1', label: 'Yogurt', section: 'top-shelf' }],
+      },
+    });
+    expect(text).toMatch(/cumulative.*inventory/i);
+    expect(text).toMatch(/off-screen/i);
+    expect(text).toMatch(/inventory itemId/i);
+    expect(text).toContain('kf_1_i2');
+  });
+
   it('re-injects the latest manifest into every new/resumed session after reconnect', async () => {
     const mod: any = await import('./server_gemini_live_ws.js');
     const relay = new mod.CompareManifestRelay();

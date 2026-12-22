@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Mic, MicOff, RefreshCw, Snowflake, Sun, X } from 'lucide-react';
+import { Camera, List, Mic, MicOff, RefreshCw, Snowflake, Sun, X } from 'lucide-react';
 import { translations } from '../../utils/translations';
 import {
   GeminiLiveAudioClient,
@@ -21,7 +21,6 @@ import {
   buildOverlayDisplayBoxes,
   computeOffscreenEdgeArrow,
   drawLiveCompareOverlay,
-  handleCompareLiveToolCall,
   hitTestOverlayBoxes,
   levelColor,
   levelLabelKey,
@@ -42,6 +41,25 @@ import {
   type HighlightLatencySummary,
 } from './liveCompareMetrics';
 import { buildBiomarkersNeedingImprovementPayload } from '../../liveCompare/biomarkerContext';
+import {
+  RollingSharpFrameBuffer,
+  evaluateBackgroundScanPolicy,
+  shouldActivateScanResult,
+  type RollingFrameEntry,
+} from '../../liveCompare/movingScan';
+import {
+  SessionInventory,
+  buildCumulativeCompareManifest,
+  resolveInventoryHighlightTargets,
+  type KeyframeInventoryRecord,
+  type SessionInventoryItem,
+} from '../../liveCompare/sessionInventory';
+import {
+  SpatialPoseTracker,
+  computeTargetGuidance,
+  formatDirectionLabel,
+  type DirectionGuidance,
+} from '../../liveCompare/spatialNav';
 
 /**
  * Contract #934 / M1 #937 — Live Spatial Compare overlay (Demo A).
@@ -180,15 +198,9 @@ function formatScanErrorMessage(t: any, err: any): string {
   return msg && msg.length < 140 ? `${fallback} (${msg})` : fallback;
 }
 
-function voiceManifestPayload(manifest: LiveCompareManifestData) {
-  return {
-    version: 1,
-    updatedAt: Date.now(),
-    items: manifest.items,
-    ranked: manifest.ranked,
-    summary: manifest.summary,
-    recommendedId: manifest.recommendedId,
-  };
+/** Rolling moving-video frame keeps its sharp JPEG capture alongside gray. */
+interface MovingFrameEntry extends RollingFrameEntry {
+  dataUrl?: string;
 }
 
 /**
@@ -262,6 +274,11 @@ export default function LiveCompareOverlay({
     p95: null,
     count: 0,
   });
+  const [inventoryItems, setInventoryItems] = useState<SessionInventoryItem[]>([]);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null);
+  const [targetItemId, setTargetItemId] = useState<string | null>(null);
+  const [poseSnapshot, setPoseSnapshot] = useState<{ camX: number; camY: number }>({ camX: 0, camY: 0 });
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -304,6 +321,20 @@ export default function LiveCompareOverlay({
   const biomarkersRef = useRef(biomarkers);
   const biomarkerHistoryRef = useRef(biomarkerHistory);
   const languageRef = useRef(language);
+  const inventoryRef = useRef<SessionInventory | null>(null);
+  if (!inventoryRef.current) inventoryRef.current = new SessionInventory();
+  const rollingRef = useRef<RollingSharpFrameBuffer<MovingFrameEntry> | null>(null);
+  if (!rollingRef.current) rollingRef.current = new RollingSharpFrameBuffer<MovingFrameEntry>(4, 400);
+  const activeKeyframeIdRef = useRef<string | null>(null);
+  const trackedKeyframeIdRef = useRef<string | null>(null);
+  const targetItemIdRef = useRef<string | null>(null);
+  const poseTrackerRef = useRef<SpatialPoseTracker | null>(null);
+  if (!poseTrackerRef.current) poseTrackerRef.current = new SpatialPoseTracker();
+  const inFlightScansRef = useRef(0);
+  const lastScanStartedAtRef = useRef<number | null>(null);
+  const needsNewScanRef = useRef(false);
+  const needsNewScanSinceRef = useRef<number | null>(null);
+  const voiceManifestSignatureRef = useRef('');
 
   onPhotoCompareRef.current = onPhotoCompare;
   onFullAnalysisRef.current = onFullAnalysis;
@@ -318,6 +349,8 @@ export default function LiveCompareOverlay({
   manifestRef.current = manifest;
   highlightedRef.current = highlightedIds;
   projectedRef.current = projected;
+  activeKeyframeIdRef.current = activeKeyframeId;
+  targetItemIdRef.current = targetItemId;
 
   const buildDisplayBoxes = useCallback((containerW: number, containerH: number): OverlayDisplayBox[] => {
     const current = manifestRef.current;
@@ -349,6 +382,84 @@ export default function LiveCompareOverlay({
   }, []);
 
   const displayBoxesRef = useRef<OverlayDisplayBox[]>([]);
+
+  const syncInventoryState = useCallback(() => {
+    const inv = inventoryRef.current;
+    if (inv) setInventoryItems(inv.list());
+  }, []);
+
+  const visibleIdsForManifest = useCallback((active: LiveCompareManifestData | null, activeKf: string | null): string[] => {
+    if (!active) return [];
+    const activeIds = new Set(active.items.map((it) => it.id));
+    const projectedNow = projectedRef.current;
+    if (projectedNow !== null && activeKf === activeKeyframeIdRef.current) {
+      const visible = projectedNow
+        .filter((b) => activeIds.has(b.id) && b.visible && b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0)
+        .map((b) => b.id);
+      return visible;
+    }
+    return projectedNow === null ? active.items.map((it) => it.id) : [];
+  }, []);
+
+  const sendCompareManifest = useCallback((active: LiveCompareManifestData | null, activeKf: string | null) => {
+    const inv = inventoryRef.current;
+    if (!inv) return;
+    const payload = buildCumulativeCompareManifest({
+      activeManifest: active || null,
+      activeKeyframeId: activeKf,
+      inventory: inv,
+      visibleItemIds: visibleIdsForManifest(active, activeKf),
+    });
+    const sig = JSON.stringify([
+      payload.activeKeyframeId,
+      payload.visibleItemIds,
+      payload.inventory.map((row) => `${row.itemId}:${row.rank ?? ''}:${row.label}`),
+    ]);
+    if (sig === voiceManifestSignatureRef.current) return;
+    voiceManifestSignatureRef.current = sig;
+    voiceClientRef.current?.sendCompareManifest(payload);
+  }, [visibleIdsForManifest]);
+
+  const activateKeyframeManifest = useCallback((kfId: string): KeyframeInventoryRecord | null => {
+    const inv = inventoryRef.current;
+    if (!inv) return null;
+    const record = inv.getRecord(kfId);
+    if (!record) return null;
+    activeKeyframeIdRef.current = kfId;
+    setActiveKeyframeId(kfId);
+    manifestRef.current = record.manifest;
+    setManifest(record.manifest);
+    // Never keep a stale keyframe's projections/selection; a tracker result
+    // arriving in the same tick repopulates projections for this keyframe.
+    projectedRef.current = null;
+    setProjected(null);
+    setSelectedId(null);
+    const explicitTarget = targetItemIdRef.current ? inv.getItem(targetItemIdRef.current) : null;
+    const target = explicitTarget || inv.getGlobalTopItem();
+    const nextHighlights = target && target.keyframeId === kfId
+      && record.manifest.items.some((it) => it.id === target.localId)
+      ? [target.localId]
+      : [];
+    highlightedRef.current = nextHighlights;
+    setHighlightedIds(nextHighlights);
+    return record;
+  }, []);
+
+  const applyTrackerPose = useCallback((result: RelockFrameResult) => {
+    const tracker = poseTrackerRef.current;
+    if (!tracker) return;
+    const dims = lastProcDimsRef.current;
+    const usable = !!(result.tracked && result.keyframeId && result.homography);
+    const pose = tracker.update({
+      keyframeId: usable ? result.keyframeId : null,
+      tracked: usable,
+      relocked: !!(result.relocked || result.acceptedRelock),
+      homography: result.homography,
+      refWidth: dims.width || 480,
+      refHeight: dims.height || 270,
+    });
+    setPoseSnapshot(pose);
+  }, []);
 
   const drawNow = useCallback((nowMs = performance.now()) => {
     const canvas = canvasRef.current;
@@ -431,54 +542,137 @@ export default function LiveCompareOverlay({
     }
   }, [buildDisplayBoxes]);
 
+  // Push a compact grayscale + JPEG frame into the rolling moving-video window
+  // so background scans snapshot the sharpest recent frame (no stillness veto).
+  const pushRollingFrame = useCallback((
+    video: HTMLVideoElement,
+    gray: Uint8Array,
+    pw: number,
+    ph: number,
+    nowMs: number,
+    qualitySharp: boolean,
+    vw: number,
+    vh: number,
+  ) => {
+    const rolling = rollingRef.current;
+    if (!rolling) return;
+    let dataUrl: string | undefined;
+    if (qualitySharp) {
+      try {
+        let scanCanvas = scanCanvasRef.current;
+        if (!scanCanvas) {
+          scanCanvas = document.createElement('canvas');
+          scanCanvasRef.current = scanCanvas;
+        }
+        const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
+        if (scanDims) {
+          scanCanvas.width = scanDims.width;
+          scanCanvas.height = scanDims.height;
+          const sctx = scanCanvas.getContext('2d');
+          if (sctx) {
+            sctx.drawImage(video, 0, 0, scanDims.width, scanDims.height);
+            dataUrl = scanCanvas.toDataURL('image/jpeg', 0.86);
+          }
+        }
+      } catch {
+        dataUrl = undefined;
+      }
+    }
+    const entry: MovingFrameEntry = {
+      width: pw,
+      height: ph,
+      data: gray.slice(),
+      timestampMs: nowMs,
+      ...(dataUrl ? { dataUrl } : {}),
+    };
+    rolling.push(entry);
+  }, []);
+
   const triggerScan = useCallback(async (reason: string = 'manual') => {
-    if (scanningRef.current || frozenRef.current) return;
+    if (frozenRef.current) return;
+    // Allow at most 2 concurrent background scans (initial/manual/retry also
+    // count) so moving-video mapping never stalls the camera loop.
+    if (inFlightScansRef.current >= 2) return;
+    if (reason === 'initial' && inFlightScansRef.current >= 1) return;
     const video = videoRef.current;
     if (!video || video.readyState < 2 || !video.videoWidth) return;
-    if (retryTimerRef.current !== null) {
-      window.clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = null;
+    if (reason !== 'displaced' && reason !== 'needs-new-scan') {
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
     }
     if (reason !== 'retry' && retryAttemptRef.current > 0) retryAttemptRef.current = 0;
+    const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    lastScanStartedAtRef.current = startMs;
+    inFlightScansRef.current += 1;
     scanningRef.current = true;
     setScanState('scanning');
     setScanError('');
+    let kfId = '';
     try {
-      // Processing-resolution gray frame (used as the tracker keyframe).
+      // Snapshot the sharpest recent moving-video frame (3-5 frame rolling
+      // window, sharpness + exposure only — no stillness veto). Falls back to
+      // the current frame for a cold/manual scan with an empty ring.
+      const rolling = rollingRef.current;
+      const sharpest = rolling
+        ? rolling.selectSharpest({ minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 }, startMs)
+        : null;
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      let proc = procCanvasRef.current;
-      if (!proc) {
-        proc = document.createElement('canvas');
-        procCanvasRef.current = proc;
-      }
-      const pScale = Math.min(1, 480 / Math.max(vw, vh));
-      const pw = Math.max(2, Math.round(vw * pScale));
-      const ph = Math.max(2, Math.round(vh * pScale));
-      proc.width = pw;
-      proc.height = ph;
-      const pctx = proc.getContext('2d', { willReadFrequently: true });
-      if (!pctx) throw new Error('canvas_unavailable');
-      pctx.drawImage(video, 0, 0, pw, ph);
-      const pImage = pctx.getImageData(0, 0, pw, ph);
-      const gray = rgbaToGray(pImage.data, pw, ph);
+      let pw = 0;
+      let ph = 0;
+      let gray: Uint8Array | null = null;
+      let dataUrl: string | null = null;
+      if (sharpest && sharpest.dataUrl && sharpest.dataUrl.length >= 64 && sharpest.width > 0 && sharpest.height > 0) {
+        pw = sharpest.width;
+        ph = sharpest.height;
+        gray = sharpest.data.slice();
+        dataUrl = sharpest.dataUrl;
+      } else {
+        // Processing-resolution gray frame (used as the tracker keyframe).
+        let proc = procCanvasRef.current;
+        if (!proc) {
+          proc = document.createElement('canvas');
+          procCanvasRef.current = proc;
+        }
+        const pScale = Math.min(1, 480 / Math.max(vw, vh));
+        pw = Math.max(2, Math.round(vw * pScale));
+        ph = Math.max(2, Math.round(vh * pScale));
+        proc.width = pw;
+        proc.height = ph;
+        const pctx = proc.getContext('2d', { willReadFrequently: true });
+        if (!pctx) throw new Error('canvas_unavailable');
+        pctx.drawImage(video, 0, 0, pw, ph);
+        const pImage = pctx.getImageData(0, 0, pw, ph);
+        gray = rgbaToGray(pImage.data, pw, ph);
 
-      // Sharp-frame scan payload (default long edge 1024px, prop-overridable).
-      let scanCanvas = scanCanvasRef.current;
-      if (!scanCanvas) {
-        scanCanvas = document.createElement('canvas');
-        scanCanvasRef.current = scanCanvas;
+        // Sharp-frame scan payload (default long edge 1024px, prop-overridable).
+        let scanCanvas = scanCanvasRef.current;
+        if (!scanCanvas) {
+          scanCanvas = document.createElement('canvas');
+          scanCanvasRef.current = scanCanvas;
+        }
+        const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
+        if (!scanDims) throw new Error('frame_capture_failed');
+        const { width: sw, height: sh } = scanDims;
+        scanCanvas.width = sw;
+        scanCanvas.height = sh;
+        const sctx = scanCanvas.getContext('2d');
+        if (!sctx) throw new Error('canvas_unavailable');
+        sctx.drawImage(video, 0, 0, sw, sh);
+        dataUrl = scanCanvas.toDataURL('image/jpeg', 0.86);
       }
-      const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
-      if (!scanDims) throw new Error('frame_capture_failed');
-      const { width: sw, height: sh } = scanDims;
-      scanCanvas.width = sw;
-      scanCanvas.height = sh;
-      const sctx = scanCanvas.getContext('2d');
-      if (!sctx) throw new Error('canvas_unavailable');
-      sctx.drawImage(video, 0, 0, sw, sh);
-      const dataUrl = scanCanvas.toDataURL('image/jpeg', 0.86);
-      if (!dataUrl || dataUrl.length < 64) throw new Error('frame_capture_failed');
+      if (!dataUrl || dataUrl.length < 64 || !gray) throw new Error('frame_capture_failed');
+
+      scanCountRef.current += 1;
+      kfId = `kf_${scanCountRef.current}`;
+      const capturePose = poseTrackerRef.current
+        ? poseTrackerRef.current.getPose()
+        : { camX: 0, camY: 0 };
+      // Anchor the new keyframe's capture pose immediately so displacement is
+      // measured from the frame that produced this scan.
+      poseTrackerRef.current?.anchorKeyframe(kfId, capturePose);
 
       const payload: Record<string, any> = {
         images: [dataUrl],
@@ -492,6 +686,7 @@ export default function LiveCompareOverlay({
       };
       if (reason === 'voice') payload.userMessage = 'Refresh the comparison for the current camera view.';
 
+      // Non-blocking background POST: the camera loop + tracker keep running.
       const res = await fetch(scanEndpointRef.current, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -504,28 +699,25 @@ export default function LiveCompareOverlay({
       }
       const json = await res.json();
       const next = normalizeLiveCompareManifest(json);
-      manifestRef.current = next;
-      setManifest(next);
-      // A successful retry keeps any still-valid highlight/selection instead
-      // of wiping the canvas. Initial scans have no highlights yet.
-      const nextIds = new Set(next.items.map((it) => it.id));
-      const keptHighlights = highlightedRef.current.filter((id) => nextIds.has(id));
-      highlightedRef.current = keptHighlights;
-      setHighlightedIds(keptHighlights);
-      setSelectedId((prev) => (prev && nextIds.has(prev) ? prev : null));
-      retryAttemptRef.current = 0;
-      setRetryState(null);
-      setScanState('ready');
-      setScanError('');
+      const section = shelfSectionKey(next);
+      const inv = inventoryRef.current;
+      if (inv) {
+        inv.addScan({
+          keyframeId: kfId,
+          section,
+          manifest: next,
+          pose: capturePose,
+          createdAtMs: Date.now(),
+        });
+        syncInventoryState();
+      }
 
       // Register this scan frame as a multi-keyframe tracker reference (with
       // One-Euro smoothing). Stable manifest labels group rescans of the same
       // shelf into one section while a different shelf becomes a new section.
-      scanCountRef.current += 1;
-      const kfId = `kf_${scanCountRef.current}`;
       trackerRef.current?.addKeyframe({
         id: kfId,
-        section: shelfSectionKey(next),
+        section,
         label: next.summary ? next.summary.slice(0, 60) : `live-scan-${scanCountRef.current}`,
         gray: gray.slice(),
         width: pw,
@@ -533,9 +725,28 @@ export default function LiveCompareOverlay({
         boxes: next.items.map(box2dToTrackedBox),
       });
 
-      // Push the latest manifest to the voice guide (server injects it via
-      // sendClientContent turnComplete:false and re-injects on reconnect).
-      voiceClientRef.current?.sendCompareManifest(voiceManifestPayload(next));
+      retryAttemptRef.current = 0;
+      needsNewScanRef.current = false;
+      needsNewScanSinceRef.current = null;
+      setRetryState(null);
+      setScanError('');
+
+      // Scans finishing after panning away still enter the session inventory
+      // above, but must never paint cross-section labels on the live view.
+      // Only the active/initial keyframe activates here; other keyframes switch
+      // when the tracker actually relocks them (or when no manifest exists).
+      const shouldActivate = shouldActivateScanResult({
+        scanKeyframeId: kfId,
+        activeKeyframeId: trackedKeyframeIdRef.current || activeKeyframeIdRef.current,
+        scanPose: capturePose,
+        currentPose: poseTrackerRef.current?.getPose() || capturePose,
+        hasActiveManifest: !!manifestRef.current,
+      });
+      if (shouldActivate) {
+        activateKeyframeManifest(kfId);
+      }
+      // Sync cumulative inventory + active visible items to the real Live guide.
+      sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
     } catch (err: any) {
       // Throttled / offline / flaky mobile network: keep the existing manifest,
       // highlights, tracked boxes and canvas; show a non-blocking retry pill
@@ -572,28 +783,82 @@ export default function LiveCompareOverlay({
         setScanError(formatScanErrorMessage(t, err));
       }
     } finally {
-      scanningRef.current = false;
+      inFlightScansRef.current = Math.max(0, inFlightScansRef.current - 1);
+      scanningRef.current = inFlightScansRef.current > 0;
+      if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
+        setScanState((prev) => (prev === 'scanning' ? 'ready' : prev));
+      }
     }
-  }, [t]);
+  }, [t, activateKeyframeManifest, sendCompareManifest, syncInventoryState]);
 
   const triggerScanRef = useRef(triggerScan);
   triggerScanRef.current = triggerScan;
 
   const handleToolCalls = useCallback((calls: LiveToolCall[]) => {
-    const items = manifestRef.current?.items || [];
-    const outcome = handleCompareLiveToolCall(calls, items);
-    for (const resp of outcome.responses) {
+    const inv = inventoryRef.current;
+    const activeManifest = manifestRef.current;
+    const activeKf = activeKeyframeIdRef.current;
+    const responses: Array<{ id?: string; name: string; response: any }> = [];
+    const collected: string[] = [];
+    let rescan = false;
+    for (const call of Array.isArray(calls) ? calls : []) {
+      const name = String(call?.name || '');
+      if (name === 'highlight') {
+        const raw = (call?.args as any)?.ids ?? (call?.args as any)?.itemIds;
+        const resolved = inv && activeManifest
+          ? resolveInventoryHighlightTargets(Array.isArray(raw) ? raw : [], {
+              activeManifest,
+              activeKeyframeId: activeKf,
+              inventory: inv,
+            })
+          : { ids: [] as string[], activeLocalIds: [] as string[], offscreenItemId: null as string | null };
+        for (const id of resolved.ids) if (!collected.includes(id)) collected.push(id);
+        responses.push({
+          id: call?.id,
+          name,
+          response: resolved.ids.length > 0
+            ? { ok: true, highlighted: resolved.ids }
+            : { ok: false, error: 'unknown_item_ids' },
+        });
+      } else if (name === 'request_rescan') {
+        rescan = true;
+        responses.push({ id: call?.id, name, response: { ok: true, status: 'rescan_requested' } });
+      } else {
+        responses.push({ id: call?.id, name: name || 'unknown', response: { ok: false, error: 'unknown_tool' } });
+      }
+    }
+    for (const resp of responses) {
       voiceClientRef.current?.sendToolResult(resp.id, resp.name, resp.response);
     }
-    if (outcome.highlightIds.length > 0) {
-      pendingHighlightRef.current = {
-        ids: outcome.highlightIds,
-        startedAt: performance.now(),
-      };
-      highlightedRef.current = outcome.highlightIds;
-      setHighlightedIds(outcome.highlightIds);
+    if (collected.length > 0 && inv && activeManifest) {
+      const resolved = resolveInventoryHighlightTargets(collected, {
+        activeManifest,
+        activeKeyframeId: activeKf,
+        inventory: inv,
+      });
+      highlightedRef.current = resolved.activeLocalIds;
+      setHighlightedIds(resolved.activeLocalIds);
+      if (resolved.offscreenItemId) {
+        targetItemIdRef.current = resolved.offscreenItemId;
+        setTargetItemId(resolved.offscreenItemId);
+        setSelectedId(null);
+      } else if (resolved.activeLocalIds.length > 0) {
+        const target = inv.findItem(activeKf, resolved.activeLocalIds[0]);
+        if (target) {
+          targetItemIdRef.current = target.itemId;
+          setTargetItemId(target.itemId);
+        }
+      }
+      if (resolved.activeLocalIds.length > 0) {
+        pendingHighlightRef.current = {
+          ids: resolved.activeLocalIds,
+          startedAt: performance.now(),
+        };
+      } else {
+        pendingHighlightRef.current = null;
+      }
     }
-    if (outcome.rescan) {
+    if (rescan) {
       void triggerScanRef.current('voice');
     }
   }, []);
@@ -664,6 +929,23 @@ export default function LiveCompareOverlay({
       rejectedRelocks: 0,
       wrongRelocks: 0,
     });
+    // Session-wide state resets for a fresh overlay session.
+    inventoryRef.current = new SessionInventory();
+    setInventoryItems([]);
+    setInventoryOpen(false);
+    setActiveKeyframeId(null);
+    activeKeyframeIdRef.current = null;
+    trackedKeyframeIdRef.current = null;
+    setTargetItemId(null);
+    targetItemIdRef.current = null;
+    poseTrackerRef.current?.reset();
+    setPoseSnapshot({ camX: 0, camY: 0 });
+    rollingRef.current?.clear();
+    inFlightScansRef.current = 0;
+    lastScanStartedAtRef.current = null;
+    needsNewScanRef.current = false;
+    needsNewScanSinceRef.current = null;
+    voiceManifestSignatureRef.current = '';
 
     trackerRef.current = createTrackerBridge((result: RelockFrameResult) => {
       busyRef.current = false;
@@ -691,6 +973,26 @@ export default function LiveCompareOverlay({
       ) {
         wrongRelocksRef.current += 1;
       }
+      // Update the 2D pose from the keyframe->frame homography and re-anchor
+      // drift on every accepted relock/keyframe switch.
+      applyTrackerPose(result);
+      if (result.tracked && result.keyframeId) {
+        trackedKeyframeIdRef.current = result.keyframeId;
+        const record = inventoryRef.current?.getRecord(result.keyframeId);
+        if (record && activeKeyframeIdRef.current !== result.keyframeId) {
+          // Relocked/switched section: render this keyframe's exact manifest
+          // immediately (never cross-section labels from the previous view).
+          activateKeyframeManifest(result.keyframeId);
+        }
+      } else {
+        trackedKeyframeIdRef.current = null;
+      }
+      if (result.needsNewScan) {
+        needsNewScanRef.current = true;
+        if (needsNewScanSinceRef.current === null && typeof performance !== 'undefined') {
+          needsNewScanSinceRef.current = performance.now();
+        }
+      }
       setProjected(next);
       projectedRef.current = next;
       setTrackDebug({
@@ -704,6 +1006,9 @@ export default function LiveCompareOverlay({
         rejectedRelocks: result.stats.rejectedLowConfidence + result.stats.rejectedAmbiguous,
         wrongRelocks: wrongRelocksRef.current,
       });
+      if (result.tracked && result.keyframeId) {
+        sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
+      }
     });
 
     const startCamera = async () => {
@@ -791,6 +1096,14 @@ export default function LiveCompareOverlay({
         onOutputTranscription: (text) => { if (!cancelled) setVoiceCaption(text.slice(-180)); },
         onToolCall: (calls) => { if (!cancelled) handleToolCallsRef.current(calls); },
       };
+      const initialInventory = inventoryRef.current;
+      const initialCompareManifest = manifestRef.current && initialInventory
+        ? buildCumulativeCompareManifest({
+            activeManifest: manifestRef.current,
+            activeKeyframeId: activeKeyframeIdRef.current,
+            inventory: initialInventory,
+          })
+        : undefined;
       const client = new GeminiLiveAudioClient(events);
       voiceClientRef.current = client;
       client.connect({
@@ -800,7 +1113,7 @@ export default function LiveCompareOverlay({
         page: 'food',
         authState: profileRef.current ? 'logged-in' : 'logged-out',
         mode: 'compare_live',
-        compareManifest: manifestRef.current ? voiceManifestPayload(manifestRef.current) : undefined,
+        compareManifest: initialCompareManifest,
       }).catch(() => {
         if (!cancelled) setVoiceState('off');
       });
@@ -855,6 +1168,7 @@ export default function LiveCompareOverlay({
           prevGrayRef.current,
         );
         prevGrayRef.current = { width: pw, height: ph, data: gray.slice() };
+        pushRollingFrame(video, gray, pw, ph, now, quality.sharp, vw, vh);
         if (now - lastSharpAtRef.current > 350) {
           lastSharpAtRef.current = now;
           setSharp(quality.sharp);
@@ -874,6 +1188,35 @@ export default function LiveCompareOverlay({
         if (!busyRef.current && manifestRef.current !== null) {
           busyRef.current = true;
           trackerRef.current?.sendFrame(gray, pw, ph, now);
+        }
+
+        // Moving-video background auto-scan: needsNewScan OR significant
+        // cumulative displacement from every anchored keyframe, throttled by
+        // cooldown + in-flight concurrency and paused when frozen/offline.
+        const trackerPose = poseTrackerRef.current;
+        const currentPose = trackerPose ? trackerPose.getPose() : { camX: 0, camY: 0 };
+        const displacement = trackerPose ? trackerPose.distanceFromKeyframes(currentPose) : 0;
+        const bgDecision = evaluateBackgroundScanPolicy({
+          nowMs: now,
+          lastScanAtMs: lastScanStartedAtRef.current,
+          inFlight: inFlightScansRef.current,
+          maxInFlight: 2,
+          // Free-tier live scans allow 15 requests/min including transient
+          // 503 retries; 7s spacing keeps continuous moving-video mapping
+          // safely below that while still scanning every shelf transition.
+          minSpacingMs: 7000,
+          frozen: frozenRef.current,
+          online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
+          enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
+          needsNewScan: needsNewScanRef.current,
+          displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
+          minDisplacement: 0.22,
+          hasSharpFrame: !!(rollingRef.current && rollingRef.current.length > 0),
+          hasManifest: manifestRef.current !== null,
+        });
+        if (bgDecision.shouldScan) {
+          const reason = bgDecision.reason === 'needs_new_scan' ? 'needs-new-scan' : 'displaced';
+          void triggerScanRef.current(reason);
         }
       } catch {
         // Frame extraction can transiently fail during camera startup.
@@ -986,6 +1329,35 @@ export default function LiveCompareOverlay({
       setSelectedId(hit.id);
       setHighlightedIds([hit.id]);
       highlightedRef.current = [hit.id];
+      const target = inventoryRef.current?.findItem(activeKeyframeIdRef.current, hit.id);
+      if (target) {
+        targetItemIdRef.current = target.itemId;
+        setTargetItemId(target.itemId);
+      }
+    }
+  }, []);
+
+  const handleInventoryItemTap = useCallback((item: SessionInventoryItem) => {
+    targetItemIdRef.current = item.itemId;
+    setTargetItemId(item.itemId);
+    setInventoryOpen(false);
+    const activeManifest = manifestRef.current;
+    const activeKf = activeKeyframeIdRef.current;
+    if (activeManifest && item.keyframeId === activeKf
+      && activeManifest.items.some((it) => it.id === item.localId)) {
+      highlightedRef.current = [item.localId];
+      setHighlightedIds([item.localId]);
+      const box = displayBoxesRef.current.find((b) => b.id === item.localId);
+      const onScreen = !!box && box.visible && box.x < 1 && box.y < 1 && box.x + box.w > 0 && box.y + box.h > 0;
+      setSelectedId(onScreen ? item.localId : null);
+      pendingHighlightRef.current = { ids: [item.localId], startedAt: performance.now() };
+    } else {
+      // Another section's item: clear active-only highlights and let the
+      // directional guidance point the camera back toward its world pose.
+      highlightedRef.current = [];
+      setHighlightedIds([]);
+      setSelectedId(null);
+      pendingHighlightRef.current = null;
     }
   }, []);
 
@@ -1016,6 +1388,35 @@ export default function LiveCompareOverlay({
 
   const itemLabel = (id: string) => manifest?.items.find((it) => it.id === id)?.label || id;
 
+  const directionGuidance = useMemo(() => {
+    const inv = inventoryRef.current;
+    if (!inv) return null;
+    const explicit = targetItemId ? inv.getItem(targetItemId) : null;
+    const target = explicit || inv.getGlobalTopItem();
+    if (!target) return null;
+    const targetBox = displayBoxes.find((b) => (
+      b.id === target.localId
+      && target.keyframeId === activeKeyframeId
+      && b.visible
+      && b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0
+    ));
+    const guidance = computeTargetGuidance({
+      currentPose: poseSnapshot,
+      targetPose: target.pose,
+      targetKeyframeId: target.keyframeId,
+      activeKeyframeId,
+      targetVisible: !!targetBox,
+      targetLocalId: target.localId,
+      targetRank: target.rank,
+      targetLabel: target.label,
+    });
+    if (!guidance) return null;
+    return {
+      ...guidance,
+      label: formatDirectionLabel(guidance, t),
+    };
+  }, [inventoryItems, targetItemId, poseSnapshot, activeKeyframeId, displayBoxes, t]);
+
   if (!isOpen) return null;
 
   const freezeButtonText = frozen ? (t.liveCompareBackToLive || 'Back to live') : (t.liveCompareFreeze || 'Freeze & Compare');
@@ -1035,6 +1436,10 @@ export default function LiveCompareOverlay({
       : scanState === 'error'
         ? scanError || t.liveCompareScanFailed || 'Scan failed. Showing the last highlights.'
         : (t.liveCompareLive || 'Live');
+  const mappingText = (t.liveCompareMappingShelf || 'Mapping shelf… ({count} items)')
+    .replace('{count}', String(inventoryItems.length));
+  const inventoryToggleText = (t.liveCompareItemsMapped || '{count} items mapped')
+    .replace('{count}', String(inventoryItems.length));
 
   const handleFullAnalysis = () => {
     if (!selectedItem) return;
@@ -1072,6 +1477,13 @@ export default function LiveCompareOverlay({
       data-highlight-latency-p95-ms={latencyAttr(highlightLatency.p95)}
       data-highlight-latency-count={highlightLatency.count}
       data-scan-long-edge={scanLongEdge}
+      data-inventory-count={inventoryItems.length}
+      data-active-keyframe={activeKeyframeId || ''}
+      data-camera-pose={`${poseSnapshot.camX.toFixed(3)},${poseSnapshot.camY.toFixed(3)}`}
+      data-direction-guidance={directionGuidance ? 'true' : 'false'}
+      data-direction={directionGuidance?.direction || ''}
+      data-direction-label={directionGuidance?.label || ''}
+      data-target-item-id={targetItemId || ''}
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
@@ -1148,6 +1560,92 @@ export default function LiveCompareOverlay({
           onPointerDown={handleCanvasTap}
           className="absolute inset-0 w-full h-full touch-none"
         />
+
+        {scanState === 'scanning' && (
+          <div
+            data-testid="live-compare-mapping-pill"
+            role="status"
+            className="absolute left-1/2 top-3 -translate-x-1/2 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[10px] font-medium text-slate-200 backdrop-blur"
+          >
+            <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+            {mappingText}
+          </div>
+        )}
+
+        {directionGuidance && (
+          <div
+            data-testid="live-compare-direction-guidance"
+            data-direction={directionGuidance.direction}
+            data-target-item-id={targetItemId || ''}
+            data-target-keyframe-id={directionGuidance.targetKeyframeId || ''}
+            role="status"
+            aria-live="polite"
+            className="absolute left-1/2 top-11 -translate-x-1/2 z-30 pointer-events-none max-w-[88%] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 border border-emerald-300/50 text-[11px] font-bold text-emerald-100 shadow-lg"
+          >
+            <span className="text-sm leading-none">{directionGuidance.arrow}</span>
+            <span className="truncate">{directionGuidance.label}</span>
+          </div>
+        )}
+
+        {inventoryItems.length > 0 && (
+          <button
+            type="button"
+            id="live-compare-inventory-toggle"
+            data-testid="live-compare-inventory-toggle"
+            aria-expanded={inventoryOpen}
+            onClick={() => setInventoryOpen((v) => !v)}
+            className="absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-white/20 text-[10px] font-bold text-slate-100 hover:bg-slate-900"
+          >
+            <List className="w-3 h-3" />
+            {inventoryToggleText}
+          </button>
+        )}
+
+        {inventoryOpen && (
+          <div
+            data-testid="live-compare-inventory-drawer"
+            className="absolute right-2 top-12 bottom-2 z-30 w-64 max-w-[84%] rounded-2xl bg-slate-900/96 border border-white/15 shadow-2xl flex flex-col overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
+              <span className="text-[11px] font-bold">
+                {t.liveCompareInventoryTitle || 'Session inventory'}
+              </span>
+              <button
+                type="button"
+                aria-label={t.liveCompareInventoryClose || 'Close inventory'}
+                onClick={() => setInventoryOpen(false)}
+                className="p-1 rounded-full bg-white/10 hover:bg-white/20"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+              {inventoryItems.map((item) => (
+                <button
+                  key={item.itemId}
+                  type="button"
+                  data-testid={`live-compare-inventory-item-${item.itemId}`}
+                  data-item-id={item.itemId}
+                  data-keyframe-id={item.keyframeId}
+                  data-target-active={item.keyframeId === activeKeyframeId ? 'true' : 'false'}
+                  onClick={() => handleInventoryItemTap(item)}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-[10px] transition-colors ${
+                    targetItemId === item.itemId ? 'bg-emerald-500/20 ring-1 ring-emerald-300/60' : 'bg-white/5 hover:bg-white/10'
+                  }`}
+                >
+                  <span
+                    className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full text-[9px] font-bold text-slate-950 shrink-0"
+                    style={{ background: levelColor(item.level) }}
+                  >
+                    {item.rank ? `#${item.rank}` : '•'}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{item.label}</span>
+                  <span className="text-[8px] text-slate-400 shrink-0">{item.keyframeId}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {offscreenArrow?.show && (
           <div
@@ -1422,6 +1920,11 @@ export default function LiveCompareOverlay({
                   setSelectedId(b.id);
                   setHighlightedIds([b.id]);
                   highlightedRef.current = [b.id];
+                  const target = inventoryRef.current?.findItem(activeKeyframeIdRef.current, b.id);
+                  if (target) {
+                    targetItemIdRef.current = target.itemId;
+                    setTargetItemId(target.itemId);
+                  }
                 }}
                 className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold border ${
                   b.highlighted ? 'ring-2 ring-white/70' : ''

@@ -299,7 +299,15 @@ test('Live Compare Demo B: grocery shelf pan away/back, offscreen #1 arrow, repe
   const { browser, context } = await launchWithClip(y4mPath);
   const page = await context.newPage();
   const consoleErrors: string[] = [];
-  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(`${msg.text()} [${msg.location().url}]`); });
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    const entry = `${msg.text()} [${msg.location().url}]`;
+    // Known pre-existing demo-auth noise: the fallback job-sync poll requests
+    // /api/jobs/status?userId=anonymous without a signed-in session (src/jobs
+    // is locked L1, unrelated to Live Compare).
+    if (entry.includes('status of 401 (Unauthorized)') && /\/api\/jobs\/status\?userId=anonymous(?:&full=true)?/.test(entry)) return;
+    consoleErrors.push(entry);
+  });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
   const catalogRequests: string[] = [];
   page.on('request', (req) => {
