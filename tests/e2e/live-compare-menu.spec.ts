@@ -66,7 +66,7 @@ const MANIFEST_RESPONSE = {
       rank: 1,
       level: 'good',
       approxNutrients: { calories: 260, protein: 24, sodium: 680, carbohydrates: 12, saturatedFat: 3, addedSugar: 1, totalFibre: 3, potassium: 410 },
-      short_reason: 'High protein and lower sodium for your targets.',
+      short_reason: 'High protein and lower sodium for your targets. Grilled preparation with no added sugars makes this the better balanced meal choice today.',
     },
     {
       id: 'i1',
@@ -106,7 +106,13 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
 
   const consoleErrors: string[] = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(`${msg.text()} [${msg.location().url}]`);
+    if (msg.type() !== 'error') return;
+    const entry = `${msg.text()} [${msg.location().url}]`;
+    // Known pre-existing demo-auth noise: the fallback job-sync poll requests
+    // /api/jobs/status?userId=anonymous without a signed-in session (src/jobs
+    // is locked L1, unrelated to Live Compare).
+    if (entry.includes('status of 401 (Unauthorized)') && /\/api\/jobs\/status\?userId=anonymous(?:&full=true)?/.test(entry)) return;
+    consoleErrors.push(entry);
   });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
 
@@ -290,6 +296,18 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await expect(sheet).toContainText('Soto Ayam');
     await expect(sheet).toContainText('260 kcal');
     await expect(sheet).toContainText('24 g');
+    // Detail-sheet actions stay pinned and fully visible at 412x915 (no clip
+    // behind the footer when the nutrient grid overflows the sheet).
+    const actions = page.locator('[data-testid="live-compare-item-actions"]');
+    await expect(actions).toBeVisible();
+    const sheetBox = await sheet.boundingBox();
+    const actionsBox = await actions.boundingBox();
+    expect(sheetBox).toBeTruthy();
+    expect(actionsBox).toBeTruthy();
+    if (sheetBox && actionsBox) {
+      expect(actionsBox.y).toBeGreaterThanOrEqual(sheetBox.y);
+      expect(actionsBox.y + actionsBox.height).toBeLessThanOrEqual(sheetBox.y + sheetBox.height + 1);
+    }
 
     // Drill-down "Full analysis" hands off to the existing photo Compare flow
     // with the selected label and freshly captured frame seeded in the draft job.

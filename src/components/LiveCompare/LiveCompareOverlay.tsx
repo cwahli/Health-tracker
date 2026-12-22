@@ -1305,7 +1305,10 @@ export default function LiveCompareOverlay({
               </div>
             )}
 
-            <div className="flex items-center gap-2">
+            <div
+              data-testid="live-compare-item-actions"
+              className="sticky bottom-0 -mx-4 -mb-4 flex items-center gap-2 border-t border-white/10 bg-slate-900 px-4 py-3"
+            >
               <button
                 type="button"
                 id="live-compare-full-analysis"
