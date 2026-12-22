@@ -9,8 +9,10 @@ import {
   logSessionStorage,
   sessionDebugLogs,
   globalDebugLogs,
+  callUnifiedLLM,
 } from './server.js';
 import { runFoodAnalyze } from './server_food_analyze_run.js';
+import { runLiveCompareScan } from './src/server/food/liveCompareScan.js';
 
 export const foodAnalyzeRouter = Router();
 
@@ -405,6 +407,41 @@ foodAnalyzeRouter.post("/api/gemini/voice-transcribe", async (req, res) => {
   } catch (err: any) {
     console.error("[VoiceTranscribe] Error:", err);
     return res.status(500).json({ error: err.message || "Failed to transcribe audio" });
+  }
+});
+
+// Contract #934 / M1 #937 — capped live Compare scan for LiveCompareOverlay.
+// Evaluation only: never logs meals, never persists raw camera frames, and
+// makes zero barcode / Open Food Facts / external catalog calls.
+foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const imagePayloads = Array.isArray(body.images)
+      ? body.images.filter(Boolean)
+      : (body.image ? [body.image] : []);
+    if (!imagePayloads.length) {
+      return res.status(400).json({ error: 'Missing image payload' });
+    }
+    const result = await runLiveCompareScan({
+      imagePayloads,
+      userProfile: body.profile || body.userProfile || null,
+      foodLogs: body.foodLogs || null,
+      dailyNutrientTargets: body.dailyNutrientTargets || null,
+      biomarkersNeedingImprovement: body.biomarkersNeedingImprovement || null,
+      userMessage: typeof body.userMessage === 'string'
+        ? body.userMessage
+        : (typeof body.message === 'string' ? body.message : undefined),
+      todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
+      topN: body.topN,
+      worstCallouts: body.worstCallouts,
+      engine: body.engine,
+      maxOutputTokens: body.maxOutputTokens,
+      callUnifiedLLM: (args: any) => callUnifiedLLM(args),
+    });
+    return res.json(result);
+  } catch (err: any) {
+    console.error('[FoodCompareLive] scan failed:', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'Live compare scan failed' });
   }
 });
 

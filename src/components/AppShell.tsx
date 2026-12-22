@@ -394,6 +394,9 @@ export default function AppShell(p: AppViewProps) {
       <FloatingActionSheet
         isOpen={isFloatingOpen}
         language={profile.language}
+        profile={profile}
+        foodLogs={foodLogs}
+        biomarkers={biomarkers}
         onClose={() => setIsFloatingOpen(false)}
         onLogMeal={() => {
           const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;

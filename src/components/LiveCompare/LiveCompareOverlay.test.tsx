@@ -1,0 +1,160 @@
+import { describe, it, expect } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import LiveCompareOverlay from './LiveCompareOverlay';
+import { en } from '../../utils/translations/en';
+import { id } from '../../utils/translations/id';
+import {
+  normalizeLiveCompareManifest,
+  handleCompareLiveToolCall,
+  buildOverlayDisplayBoxes,
+  resolveHighlightIds,
+  levelColor,
+  formatCompactNutrition,
+  drawLiveCompareOverlay,
+  type OverlayDisplayBox,
+} from './liveCompareCanvas';
+
+const esc = (value: string) => value.replace(/&/g, '&amp;');
+
+const MANIFEST = normalizeLiveCompareManifest({
+  items: [
+    { id: 'i1', label: 'Nasi Uduk / Coconut Rice', box_2d: [100, 50, 500, 450] },
+    { id: 'i2', label: 'Soto Ayam / Chicken Soup', box_2d: [520, 520, 900, 950] },
+  ],
+  ranked: [
+    { id: 'i2', rank: 1, level: 'good', approxNutrients: { calories: 260, protein: 24, sodium: 680 }, short_reason: 'High protein, lower sodium.' },
+    { id: 'i1', rank: 2, level: 'warning', approxNutrients: { calories: 420, carbohydrates: 58, sodium: 840 }, short_reason: 'Higher refined carbs and sodium.' },
+  ],
+  summary: 'Soto Ayam is the better choice.',
+  recommendedId: 'i2',
+});
+
+describe('LiveCompareOverlay', () => {
+  it('renders the live overlay shell with Freeze & Compare and Photo Compare fallback', () => {
+    const html = renderToStaticMarkup(
+      <LiveCompareOverlay isOpen={true} onClose={() => {}} language="en" />,
+    );
+    expect(html).toContain('data-testid="live-compare-overlay"');
+    expect(html).toContain(en.liveCompareTitle);
+    expect(html).toContain(esc(en.liveCompareFreeze));
+    expect(html).toContain(en.liveComparePhotoCompare);
+    expect(html).toContain(en.liveCompareRescan);
+    expect(html).toContain('data-testid="live-compare-video"');
+    expect(html).toContain('data-testid="live-compare-canvas"');
+  });
+
+  it('renders nothing when closed', () => {
+    const html = renderToStaticMarkup(
+      <LiveCompareOverlay isOpen={false} onClose={() => {}} language="en" />,
+    );
+    expect(html).toBe('');
+  });
+
+  it('uses translated Indonesian chrome rather than hardcoded English', () => {
+    const html = renderToStaticMarkup(
+      <LiveCompareOverlay isOpen={true} onClose={() => {}} language="id" />,
+    );
+    expect(html).toContain(id.liveCompareTitle);
+    expect(html).toContain(esc(id.liveCompareFreeze));
+    expect(html).not.toContain(esc(en.liveCompareFreeze));
+  });
+
+  it('syncs canvas highlights by manifest item id only — raw coordinates are rejected', () => {
+    const outcome = handleCompareLiveToolCall(
+      [
+        { id: 'call_1', name: 'highlight', args: { ids: ['i2', 'does_not_exist'] } },
+      ],
+      MANIFEST.items,
+    );
+    expect(outcome.highlightIds).toEqual(['i2']);
+    expect(outcome.rescan).toBe(false);
+    expect(outcome.responses[0].response).toEqual({ ok: true, highlighted: ['i2'] });
+
+    // Raw coordinates are never a highlight selector.
+    const raw = handleCompareLiveToolCall(
+      [{ id: 'call_2', name: 'highlight', args: { box_2d: [100, 50, 500, 450], x: 10, y: 20 } }],
+      MANIFEST.items,
+    );
+    expect(raw.highlightIds).toEqual([]);
+    expect(raw.responses[0].response.ok).toBe(false);
+    expect(resolveHighlightIds({ x: 10, y: 20, w: 30, h: 40 }, MANIFEST.items)).toEqual([]);
+  });
+
+  it('builds display boxes from tracked projections and resolves highlight by id', () => {
+    const projected = [
+      { id: 'i1', x: 0.05, y: 0.1, w: 0.4, h: 0.4, visible: true },
+      { id: 'i2', x: 0.52, y: 0.52, w: 0.43, h: 0.38, visible: true },
+    ];
+    const boxes = buildOverlayDisplayBoxes({
+      manifest: MANIFEST,
+      projected,
+      highlightedIds: ['i2'],
+    });
+    expect(boxes).toHaveLength(2);
+    const byId = Object.fromEntries(boxes.map((b) => [b.id, b]));
+    expect(byId.i2.highlighted).toBe(true);
+    expect(byId.i2.recommended).toBe(true);
+    expect(byId.i2.rank).toBe(1);
+    expect(byId.i2.level).toBe('good');
+    expect(byId.i1.highlighted).toBe(false);
+    expect(byId.i1.level).toBe('warning');
+    expect(byId.i1.label).toBe('Nasi Uduk / Coconut Rice');
+    expect(byId.i2.label).toBe('Soto Ayam / Chicken Soup');
+
+    // request_rescan sets rescan without touching highlight ids.
+    const rescan = handleCompareLiveToolCall(
+      [{ id: 'call_3', name: 'request_rescan', args: { reason: 'new shelf' } }],
+      MANIFEST.items,
+    );
+    expect(rescan.rescan).toBe(true);
+    expect(rescan.highlightIds).toEqual([]);
+    expect(rescan.responses[0].response).toEqual({ ok: true, status: 'rescan_requested' });
+  });
+
+  it('draws pulsing highlight using manifest id metadata and traffic-light colors', () => {
+    const calls: string[] = [];
+    const ctx: any = {
+      clearRect: () => calls.push('clear'),
+      save: () => calls.push('save'),
+      restore: () => calls.push('restore'),
+      beginPath: () => calls.push('begin'),
+      moveTo: () => {},
+      arcTo: () => {},
+      closePath: () => {},
+      stroke: () => calls.push('stroke'),
+      fill: () => calls.push('fill'),
+      fillRect: () => calls.push('fillRect'),
+      ellipse: () => calls.push('ellipse'),
+      fillText: (text: string) => calls.push(`text:${text}`),
+      measureText: (text: string) => ({ width: text.length * 7 }),
+    };
+    const boxes = buildOverlayDisplayBoxes({
+      manifest: MANIFEST,
+      projected: [
+        { id: 'i1', x: 0.05, y: 0.1, w: 0.4, h: 0.4, visible: true },
+        { id: 'i2', x: 0.52, y: 0.52, w: 0.43, h: 0.38, visible: true },
+      ],
+      highlightedIds: ['i2'],
+    });
+    drawLiveCompareOverlay(ctx, { width: 400, height: 800, boxes, nowMs: 1000 });
+    expect(calls).toContain('clear');
+    expect(calls).toContain('ellipse');
+    expect(calls.some((c) => c.includes('Soto Ayam'))).toBe(true);
+    expect(calls.some((c) => c.includes('260 kcal'))).toBe(true);
+    expect(levelColor('good')).toBe('#10b981');
+    expect(levelColor('warning')).toBe('#f59e0b');
+    expect(levelColor('alert')).toBe('#ef4444');
+    expect(formatCompactNutrition({ calories: 260, protein: 24 })).toContain('260 kcal');
+    expect(formatCompactNutrition({ calories: 260, protein: 24 })).toContain('24g protein');
+  });
+
+  it('marks off-panel boxes invisible so they are skipped by hit-testing and drawing', () => {
+    const boxes: OverlayDisplayBox[] = buildOverlayDisplayBoxes({
+      manifest: MANIFEST,
+      projected: [{ id: 'i1', x: 1.2, y: 0.1, w: 0.4, h: 0.4, visible: false }],
+      highlightedIds: [],
+    });
+    expect(boxes[0].visible).toBe(false);
+  });
+});

@@ -1,0 +1,1109 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Mic, MicOff, RefreshCw, Snowflake, Sun, X } from 'lucide-react';
+import { translations } from '../../utils/translations';
+import {
+  GeminiLiveAudioClient,
+  isLiveVoiceSupported,
+  type LiveAudioClientEvents,
+  type LiveToolCall,
+} from '../../services/geminiLiveAudioClient';
+import { evaluateSharpFrame } from '../../liveCompare/sharpFrameGate';
+import {
+  createTrackerWorkerHandler,
+  type KeyframeInput,
+  type ProcessFrameResult,
+  type ProjectedBox,
+  type TrackerWorkerRequest,
+  type TrackerWorkerResponse,
+} from '../../liveCompare/trackerWorker';
+import {
+  box2dToTrackedBox,
+  buildOverlayDisplayBoxes,
+  drawLiveCompareOverlay,
+  handleCompareLiveToolCall,
+  hitTestOverlayBoxes,
+  levelColor,
+  levelLabelKey,
+  normalizeLiveCompareManifest,
+  videoBoxesToCanvasBoxes,
+  type LiveCompareManifestData,
+  type OverlayDisplayBox,
+} from './liveCompareCanvas';
+
+/**
+ * Contract #934 / M1 #937 — Live Spatial Compare overlay (Demo A).
+ *
+ * Isolated from job lifecycle files: it never touches LogChat submit,
+ * loadJobMessages, or src/jobs/*. Evaluation-only: scanning posts one sharp
+ * frame to /api/gemini/food-compare-live, persists nothing server-side, and
+ * never calls barcode / Open Food Facts / external catalogs.
+ */
+
+export interface LiveCompareOverlayProps {
+  isOpen: boolean;
+  onClose: () => void;
+  language?: string;
+  profile?: any;
+  foodLogs?: any[];
+  biomarkers?: any;
+  /** Opens the existing photo Compare flow (Freeze & Compare / drill-down). */
+  onPhotoCompare?: (frozenFrameDataUrl?: string, itemLabel?: string) => void;
+  /** Optional callback when a specific item's full analysis is requested. */
+  onFullAnalysis?: (args: { item: OverlayDisplayBox; frozenFrameDataUrl?: string }) => void;
+  scanEndpoint?: string;
+  /** Voice guide is best-effort; tests may disable it. */
+  voiceEnabled?: boolean;
+  /** Skip the initial automatic scan (embedding/tests can call triggerScan). */
+  autoScan?: boolean;
+}
+
+type CameraState = 'starting' | 'ready' | 'error' | 'unsupported';
+type ScanState = 'idle' | 'scanning' | 'ready' | 'error';
+type VoiceState = 'off' | 'connecting' | 'listening' | 'reconnecting' | 'unsupported';
+
+interface ProjectedNorm {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visible: boolean;
+}
+
+interface TrackerBridge {
+  addKeyframe(kf: KeyframeInput): void;
+  sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number): void;
+  dispose(): void;
+}
+
+function createTrackerBridge(onResult: (result: ProcessFrameResult) => void): TrackerBridge {
+  const refs: KeyframeInput[] = [];
+  let worker: Worker | null = null;
+  let direct: ((msg: TrackerWorkerRequest) => TrackerWorkerResponse) | null = null;
+  let disposed = false;
+
+  const getDirect = () => {
+    if (!direct) direct = createTrackerWorkerHandler();
+    return direct;
+  };
+
+  const fallbackToDirect = () => {
+    if (disposed) return;
+    try { worker?.terminate(); } catch { /* ignore */ }
+    worker = null;
+    const handler = getDirect();
+    for (const kf of refs) {
+      try { handler({ type: 'addKeyframe', keyframe: kf }); } catch { /* ignore */ }
+    }
+  };
+
+  if (typeof Worker !== 'undefined') {
+    try {
+      worker = new Worker(new URL('../../liveCompare/trackerWorker.ts', import.meta.url), {
+        type: 'module',
+      });
+      worker.onmessage = (ev: MessageEvent) => {
+        const msg = ev.data as TrackerWorkerResponse;
+        if (msg?.type === 'result') onResult(msg.result);
+        else if (msg?.type === 'error') fallbackToDirect();
+      };
+      worker.onerror = () => fallbackToDirect();
+    } catch {
+      worker = null;
+    }
+  }
+
+  return {
+    addKeyframe(kf: KeyframeInput) {
+      if (disposed) return;
+      refs.push(kf);
+      try {
+        if (worker) worker.postMessage({ type: 'addKeyframe', keyframe: kf } satisfies TrackerWorkerRequest);
+        else getDirect()({ type: 'addKeyframe', keyframe: kf });
+      } catch {
+        fallbackToDirect();
+      }
+    },
+    sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number) {
+      if (disposed) return;
+      try {
+        if (worker) {
+          worker.postMessage(
+            { type: 'frame', gray, width, height, timestampMs } satisfies TrackerWorkerRequest,
+            [gray.buffer],
+          );
+        } else {
+          const res = getDirect()({ type: 'frame', gray, width, height, timestampMs });
+          if (res.type === 'result') onResult(res.result);
+        }
+      } catch {
+        fallbackToDirect();
+      }
+    },
+    dispose() {
+      disposed = true;
+      try { worker?.terminate(); } catch { /* ignore */ }
+      worker = null;
+      direct = null;
+    },
+  };
+}
+
+function rgbaToGray(data: Uint8ClampedArray, width: number, height: number): Uint8Array {
+  const out = new Uint8Array(width * height);
+  for (let i = 0, p = 0; p < out.length; i += 4, p++) {
+    out[p] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+  }
+  return out;
+}
+
+function formatScanErrorMessage(t: any, err: any): string {
+  const fallback = t.liveCompareScanFailed || 'Scan failed. Showing the last highlights.';
+  const msg = typeof err?.message === 'string' ? err.message : '';
+  return msg && msg.length < 140 ? `${fallback} (${msg})` : fallback;
+}
+
+function voiceManifestPayload(manifest: LiveCompareManifestData) {
+  return {
+    version: 1,
+    updatedAt: Date.now(),
+    items: manifest.items,
+    ranked: manifest.ranked,
+    summary: manifest.summary,
+    recommendedId: manifest.recommendedId,
+  };
+}
+
+function nutrientLabels(t: any): Array<[string, string]> {
+  return [
+    ['calories', t.calories || 'Calories'],
+    ['protein', t.protein || 'Protein'],
+    ['carbohydrates', t.carbohydrates || 'Carbohydrates'],
+    ['sodium', t.sodium || 'Sodium'],
+    ['addedSugar', t.addedSugar || 'Added sugar'],
+    ['saturatedFat', t.saturatedFat || 'Saturated fat'],
+    ['totalFibre', t.totalFibre || 'Total fibre'],
+    ['potassium', t.potassium || 'Potassium'],
+  ];
+}
+
+export default function LiveCompareOverlay({
+  isOpen,
+  onClose,
+  language,
+  profile,
+  foodLogs,
+  biomarkers,
+  onPhotoCompare,
+  onFullAnalysis,
+  scanEndpoint = '/api/gemini/food-compare-live',
+  voiceEnabled = true,
+  autoScan = true,
+}: LiveCompareOverlayProps) {
+  const t = translations[language || 'en'] || translations.en;
+
+  const [cameraState, setCameraState] = useState<CameraState>('starting');
+  const [cameraError, setCameraError] = useState('');
+  const [scanState, setScanState] = useState<ScanState>('idle');
+  const [scanError, setScanError] = useState('');
+  const [manifest, setManifest] = useState<LiveCompareManifestData | null>(null);
+  const [projected, setProjected] = useState<ProjectedNorm[] | null>(null);
+  const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [frozen, setFrozen] = useState(false);
+  const [frozenFrameUrl, setFrozenFrameUrl] = useState<string | null>(null);
+  const [voiceState, setVoiceState] = useState<VoiceState>(voiceEnabled ? 'connecting' : 'off');
+  const [voiceCaption, setVoiceCaption] = useState('');
+  const [sharp, setSharp] = useState(false);
+  const [trackDebug, setTrackDebug] = useState({ visible: false, confidence: 0, keyframeId: null as string | null });
+
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const trackerRef = useRef<TrackerBridge | null>(null);
+  const voiceClientRef = useRef<GeminiLiveAudioClient | null>(null);
+  const procCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scanCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const initialScanTimerRef = useRef<number | null>(null);
+  const lastProcessAtRef = useRef(0);
+  const lastProcDimsRef = useRef({ width: 0, height: 0 });
+  const prevGrayRef = useRef<{ width: number; height: number; data: Uint8Array } | null>(null);
+  const busyRef = useRef(false);
+  const scanningRef = useRef(false);
+  const frozenRef = useRef(false);
+  const manifestRef = useRef<LiveCompareManifestData | null>(null);
+  const highlightedRef = useRef<string[]>([]);
+  const projectedRef = useRef<ProjectedNorm[] | null>(null);
+  const scanCountRef = useRef(0);
+  const cameraReadyRef = useRef(false);
+  const initialScanDoneRef = useRef(false);
+  const lastSharpAtRef = useRef(0);
+  const onPhotoCompareRef = useRef(onPhotoCompare);
+  const onFullAnalysisRef = useRef(onFullAnalysis);
+  const scanEndpointRef = useRef(scanEndpoint);
+  const profileRef = useRef(profile);
+  const foodLogsRef = useRef(foodLogs);
+  const biomarkersRef = useRef(biomarkers);
+  const languageRef = useRef(language);
+
+  onPhotoCompareRef.current = onPhotoCompare;
+  onFullAnalysisRef.current = onFullAnalysis;
+  scanEndpointRef.current = scanEndpoint;
+  profileRef.current = profile;
+  foodLogsRef.current = foodLogs;
+  biomarkersRef.current = biomarkers;
+  languageRef.current = language;
+  frozenRef.current = frozen;
+  manifestRef.current = manifest;
+  highlightedRef.current = highlightedIds;
+  projectedRef.current = projected;
+
+  const buildDisplayBoxes = useCallback((containerW: number, containerH: number): OverlayDisplayBox[] => {
+    const current = manifestRef.current;
+    if (!current) return [];
+    const video = videoRef.current;
+    const videoW = video?.videoWidth || 16;
+    const videoH = video?.videoHeight || 9;
+    let normProjected = projectedRef.current;
+    if (normProjected === null) {
+      // Before the tracker produces its first result after a scan, show the
+      // scan's normalized boxes (same frame coordinate space).
+      normProjected = current.items.map((it) => {
+        const b = box2dToTrackedBox(it);
+        return { id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, visible: true };
+      });
+    }
+    const canvasBoxes = videoBoxesToCanvasBoxes(
+      normProjected,
+      containerW > 0 ? containerW : videoW,
+      containerH > 0 ? containerH : videoH,
+      videoW,
+      videoH,
+    );
+    return buildOverlayDisplayBoxes({
+      manifest: current,
+      projected: canvasBoxes,
+      highlightedIds: highlightedRef.current,
+    });
+  }, []);
+
+  const displayBoxesRef = useRef<OverlayDisplayBox[]>([]);
+
+  const drawNow = useCallback((nowMs = performance.now()) => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    const rect = container.getBoundingClientRect();
+    const cssW = Math.max(1, Math.round(rect.width));
+    const cssH = Math.max(1, Math.round(rect.height));
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const pw = Math.round(cssW * dpr);
+    const ph = Math.round(cssH * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const boxes = buildDisplayBoxes(cssW, cssH);
+    displayBoxesRef.current = boxes;
+    drawLiveCompareOverlay(ctx, { width: pw, height: ph, boxes, nowMs });
+  }, [buildDisplayBoxes]);
+
+  const triggerScan = useCallback(async (reason: string = 'manual') => {
+    if (scanningRef.current || frozenRef.current) return;
+    const video = videoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    scanningRef.current = true;
+    setScanState('scanning');
+    setScanError('');
+    try {
+      // Processing-resolution gray frame (used as the tracker keyframe).
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      let proc = procCanvasRef.current;
+      if (!proc) {
+        proc = document.createElement('canvas');
+        procCanvasRef.current = proc;
+      }
+      const pScale = Math.min(1, 480 / Math.max(vw, vh));
+      const pw = Math.max(2, Math.round(vw * pScale));
+      const ph = Math.max(2, Math.round(vh * pScale));
+      proc.width = pw;
+      proc.height = ph;
+      const pctx = proc.getContext('2d', { willReadFrequently: true });
+      if (!pctx) throw new Error('canvas_unavailable');
+      pctx.drawImage(video, 0, 0, pw, ph);
+      const pImage = pctx.getImageData(0, 0, pw, ph);
+      const gray = rgbaToGray(pImage.data, pw, ph);
+
+      // Sharp-frame scan payload at ~1280px menu resolution.
+      let scanCanvas = scanCanvasRef.current;
+      if (!scanCanvas) {
+        scanCanvas = document.createElement('canvas');
+        scanCanvasRef.current = scanCanvas;
+      }
+      const sScale = Math.min(1, 1280 / Math.max(vw, vh));
+      const sw = Math.max(2, Math.round(vw * sScale));
+      const sh = Math.max(2, Math.round(vh * sScale));
+      scanCanvas.width = sw;
+      scanCanvas.height = sh;
+      const sctx = scanCanvas.getContext('2d');
+      if (!sctx) throw new Error('canvas_unavailable');
+      sctx.drawImage(video, 0, 0, sw, sh);
+      const dataUrl = scanCanvas.toDataURL('image/jpeg', 0.86);
+      if (!dataUrl || dataUrl.length < 64) throw new Error('frame_capture_failed');
+
+      const payload: Record<string, any> = {
+        images: [dataUrl],
+        profile: profileRef.current || null,
+        foodLogs: foodLogsRef.current || null,
+        biomarkersNeedingImprovement: biomarkersRef.current || profileRef.current?.topNutrientsToMonitor || null,
+      };
+      if (reason === 'voice') payload.userMessage = 'Refresh the comparison for the current camera view.';
+
+      const res = await fetch(scanEndpointRef.current, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const next = normalizeLiveCompareManifest(json);
+      manifestRef.current = next;
+      setManifest(next);
+      setHighlightedIds([]);
+      setSelectedId(null);
+      setProjected(null);
+      setTrackDebug({ visible: false, confidence: 0, keyframeId: null });
+      setScanState('ready');
+      setScanError('');
+
+      // Register this scan frame as a tracker keyframe (with One-Euro smoothing).
+      scanCountRef.current += 1;
+      const kfId = `kf_${scanCountRef.current}`;
+      trackerRef.current?.addKeyframe({
+        id: kfId,
+        section: 'live',
+        label: 'live-scan',
+        gray: gray.slice(),
+        width: pw,
+        height: ph,
+        boxes: next.items.map(box2dToTrackedBox),
+      });
+
+      // Push the latest manifest to the voice guide (server injects it via
+      // sendClientContent turnComplete:false and re-injects on reconnect).
+      voiceClientRef.current?.sendCompareManifest(voiceManifestPayload(next));
+    } catch (err: any) {
+      setScanState('error');
+      setScanError(formatScanErrorMessage(t, err));
+      // Never wipe existing highlights on a failed/throttled scan.
+    } finally {
+      scanningRef.current = false;
+    }
+  }, [t]);
+
+  const triggerScanRef = useRef(triggerScan);
+  triggerScanRef.current = triggerScan;
+
+  const handleToolCalls = useCallback((calls: LiveToolCall[]) => {
+    const items = manifestRef.current?.items || [];
+    const outcome = handleCompareLiveToolCall(calls, items);
+    for (const resp of outcome.responses) {
+      voiceClientRef.current?.sendToolResult(resp.id, resp.name, resp.response);
+    }
+    if (outcome.highlightIds.length > 0) {
+      setHighlightedIds(outcome.highlightIds);
+    }
+    if (outcome.rescan) {
+      void triggerScanRef.current('voice');
+    }
+  }, []);
+
+  const handleToolCallsRef = useRef(handleToolCalls);
+  handleToolCallsRef.current = handleToolCalls;
+
+  // Expose an internal event so voice/mock adapters (and E2E) can deliver
+  // tool calls without bypassing the id-only highlight contract.
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const onEvent = (ev: Event) => {
+      const calls = (ev as CustomEvent)?.detail?.calls;
+      if (Array.isArray(calls)) handleToolCallsRef.current(calls);
+    };
+    window.addEventListener('live-compare:toolcall', onEvent as EventListener);
+    return () => window.removeEventListener('live-compare:toolcall', onEvent as EventListener);
+  }, [isOpen]);
+
+  // Bind the overlay lifetime: camera + tracker + voice + draw loop.
+  useEffect(() => {
+    if (!isOpen) return;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    let cancelled = false;
+    setCameraState('starting');
+    setCameraError('');
+    setScanState('idle');
+    setScanError('');
+    setManifest(null);
+    manifestRef.current = null;
+    setProjected(null);
+    projectedRef.current = null;
+    setHighlightedIds([]);
+    highlightedRef.current = [];
+    setSelectedId(null);
+    setFrozen(false);
+    frozenRef.current = false;
+    setFrozenFrameUrl(null);
+    setSharp(false);
+    setVoiceCaption('');
+    setVoiceState(voiceEnabled ? 'connecting' : 'off');
+    scanCountRef.current = 0;
+    cameraReadyRef.current = false;
+    initialScanDoneRef.current = false;
+    busyRef.current = false;
+    scanningRef.current = false;
+    prevGrayRef.current = null;
+    lastProcessAtRef.current = 0;
+
+    trackerRef.current = createTrackerBridge((result) => {
+      busyRef.current = false;
+      if (cancelled) return;
+      const { width, height } = lastProcDimsRef.current;
+      if (!width || !height) return;
+      let next: ProjectedNorm[] = [];
+      if (result.tracked && result.boxes.length > 0) {
+        next = result.boxes.map((b: ProjectedBox) => ({
+          id: b.id,
+          x: b.bbox.x / width,
+          y: b.bbox.y / height,
+          w: b.bbox.w / width,
+          h: b.bbox.h / height,
+          visible: b.visible !== false,
+        }));
+      }
+      setProjected(next);
+      projectedRef.current = next;
+      setTrackDebug({
+        visible: !!result.visible,
+        confidence: Number.isFinite(result.confidence) ? result.confidence : 0,
+        keyframeId: result.keyframeId,
+      });
+    });
+
+    const startCamera = async () => {
+      const video = videoRef.current;
+      if (!video) return;
+      const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+      if (!md || typeof md.getUserMedia !== 'function') {
+        setCameraState('unsupported');
+        return;
+      }
+      try {
+        const stream = await md.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30 },
+          },
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        video.srcObject = stream;
+        try { await video.play(); } catch { /* autoplay may still resolve */ }
+        if (cancelled) return;
+        cameraReadyRef.current = true;
+        setCameraState('ready');
+        if (autoScan && !initialScanDoneRef.current) {
+          initialScanTimerRef.current = window.setTimeout(() => {
+            if (cancelled || initialScanDoneRef.current || frozenRef.current) return;
+            initialScanDoneRef.current = true;
+            void triggerScanRef.current('initial');
+          }, 450);
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        const name = String(err?.name || '');
+        if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+          setCameraState('error');
+          setCameraError(t.liveCompareCameraDenied || 'Camera permission was denied.');
+        } else {
+          setCameraState('error');
+          setCameraError(t.liveCompareCameraUnsupported || 'Camera is not available.');
+        }
+      }
+    };
+
+    void startCamera();
+
+    // Voice guide (best-effort; never blocks camera or scanning).
+    if (voiceEnabled && isLiveVoiceSupported()) {
+      const events: LiveAudioClientEvents = {
+        onReady: () => { if (!cancelled) setVoiceState('listening'); },
+        onReconnecting: () => { if (!cancelled) setVoiceState('reconnecting'); },
+        onClosed: () => { if (!cancelled) setVoiceState('off'); },
+        onError: () => { if (!cancelled) setVoiceState('off'); },
+        onStatus: (message) => { if (!cancelled && message) setVoiceCaption(message); },
+        onOutputTranscription: (text) => { if (!cancelled) setVoiceCaption(text.slice(-180)); },
+        onToolCall: (calls) => { if (!cancelled) handleToolCallsRef.current(calls); },
+      };
+      const client = new GeminiLiveAudioClient(events);
+      voiceClientRef.current = client;
+      client.connect({
+        profile: profileRef.current || null,
+        language: languageRef.current || profileRef.current?.language || 'en',
+        voice: 'Aoede',
+        page: 'food',
+        authState: profileRef.current ? 'logged-in' : 'logged-out',
+        mode: 'compare_live',
+        compareManifest: manifestRef.current ? voiceManifestPayload(manifestRef.current) : undefined,
+      }).catch(() => {
+        if (!cancelled) setVoiceState('off');
+      });
+    } else if (voiceEnabled) {
+      setVoiceState('unsupported');
+    } else {
+      setVoiceState('off');
+    }
+
+    let raf = 0;
+    const tick = (now: number) => {
+      if (cancelled) return;
+      raf = window.requestAnimationFrame(tick);
+      rafRef.current = raf;
+
+      // Draw overlay every animation frame (pulsing highlight ~60fps).
+      drawNow(now);
+
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+      if (frozenRef.current) return;
+
+      if (now - lastProcessAtRef.current < 100) return; // ~10 processing fps
+      lastProcessAtRef.current = now;
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      let proc = procCanvasRef.current;
+      if (!proc) {
+        proc = document.createElement('canvas');
+        procCanvasRef.current = proc;
+      }
+      const scale = Math.min(1, 480 / Math.max(vw, vh));
+      const pw = Math.max(2, Math.round(vw * scale));
+      const ph = Math.max(2, Math.round(vh * scale));
+      if (proc.width !== pw || proc.height !== ph) {
+        proc.width = pw;
+        proc.height = ph;
+      }
+      const pctx = proc.getContext('2d', { willReadFrequently: true });
+      if (!pctx) return;
+      try {
+        pctx.drawImage(video, 0, 0, pw, ph);
+        const image = pctx.getImageData(0, 0, pw, ph);
+        const gray = rgbaToGray(image.data, pw, ph);
+        lastProcDimsRef.current = { width: pw, height: ph };
+
+        // Sharp-frame gate drives the first scan + rescan affordance.
+        const quality = evaluateSharpFrame(
+          { width: pw, height: ph, data: gray, timestampMs: now },
+          { minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 },
+          prevGrayRef.current,
+        );
+        prevGrayRef.current = { width: pw, height: ph, data: gray.slice() };
+        if (now - lastSharpAtRef.current > 350) {
+          lastSharpAtRef.current = now;
+          setSharp(quality.sharp);
+        }
+        if (
+          autoScan &&
+          quality.sharp &&
+          !initialScanDoneRef.current &&
+          cameraReadyRef.current &&
+          !scanningRef.current &&
+          manifestRef.current === null
+        ) {
+          initialScanDoneRef.current = true;
+          void triggerScanRef.current('initial-sharp');
+        }
+
+        if (!busyRef.current && manifestRef.current !== null) {
+          busyRef.current = true;
+          trackerRef.current?.sendFrame(gray, pw, ph, now);
+        }
+      } catch {
+        // Frame extraction can transiently fail during camera startup.
+      }
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+
+    return () => {
+      cancelled = true;
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (initialScanTimerRef.current !== null) {
+        window.clearTimeout(initialScanTimerRef.current);
+        initialScanTimerRef.current = null;
+      }
+      try { voiceClientRef.current?.disconnect('live-compare-close'); } catch { /* ignore */ }
+      voiceClientRef.current = null;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      const video = videoRef.current;
+      if (video) {
+        try { video.pause(); } catch { /* ignore */ }
+        video.srcObject = null;
+      }
+      trackerRef.current?.dispose();
+      trackerRef.current = null;
+      cameraReadyRef.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const handleClose = useCallback(() => {
+    onClose();
+  }, [onClose]);
+
+  const toggleFreeze = useCallback(() => {
+    const next = !frozenRef.current;
+    if (next) {
+      // Capture current frame for the photo Compare fallback / drill-down.
+      try {
+        const video = videoRef.current;
+        if (video && video.readyState >= 2 && video.videoWidth) {
+          let c = scanCanvasRef.current;
+          if (!c) {
+            c = document.createElement('canvas');
+            scanCanvasRef.current = c;
+          }
+          const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+          c.width = Math.max(2, Math.round(video.videoWidth * scale));
+          c.height = Math.max(2, Math.round(video.videoHeight * scale));
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, c.width, c.height);
+            setFrozenFrameUrl(c.toDataURL('image/jpeg', 0.86));
+          }
+        }
+      } catch { /* keep freeze usable without a snapshot */ }
+      try { videoRef.current?.pause(); } catch { /* ignore */ }
+      setFrozen(true);
+      frozenRef.current = true;
+      drawNow();
+    } else {
+      setFrozen(false);
+      frozenRef.current = false;
+      setFrozenFrameUrl(null);
+      try { void videoRef.current?.play(); } catch { /* ignore */ }
+      drawNow();
+    }
+  }, [drawNow]);
+
+  const openPhotoCompare = useCallback((itemLabel?: string) => {
+    if (!frozenRef.current) {
+      try {
+        const video = videoRef.current;
+        if (video && video.readyState >= 2 && video.videoWidth) {
+          let c = scanCanvasRef.current;
+          if (!c) {
+            c = document.createElement('canvas');
+            scanCanvasRef.current = c;
+          }
+          const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+          c.width = Math.max(2, Math.round(video.videoWidth * scale));
+          c.height = Math.max(2, Math.round(video.videoHeight * scale));
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, c.width, c.height);
+            setFrozenFrameUrl(c.toDataURL('image/jpeg', 0.86));
+          }
+        }
+      } catch { /* fall back to no frame */ }
+    }
+    onPhotoCompareRef.current?.(frozenFrameUrl || undefined, itemLabel);
+  }, [frozenFrameUrl]);
+
+  const handleCanvasTap = useCallback((ev: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const xNorm = (ev.clientX - rect.left) / rect.width;
+    const yNorm = (ev.clientY - rect.top) / rect.height;
+    const hit = hitTestOverlayBoxes(displayBoxesRef.current, xNorm, yNorm);
+    if (hit) {
+      setSelectedId(hit.id);
+      setHighlightedIds([hit.id]);
+      highlightedRef.current = [hit.id];
+    }
+  }, []);
+
+  const displayBoxes = useMemo(() => {
+    if (!manifest) return [];
+    // Used for the accessible item list and detail sheet; canvas hit-testing
+    // uses the latest layout boxes from displayBoxesRef.
+    const video = videoRef.current;
+    const vw = video?.videoWidth || 16;
+    const vh = video?.videoHeight || 9;
+    const normProjected = projected === null
+      ? manifest.items.map((it) => {
+          const b = box2dToTrackedBox(it);
+          return { id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, visible: true };
+        })
+      : projected;
+    return buildOverlayDisplayBoxes({
+      manifest,
+      projected: normProjected,
+      highlightedIds,
+    });
+  }, [manifest, projected, highlightedIds]);
+
+  const selectedItem = useMemo(
+    () => displayBoxes.find((b) => b.id === selectedId) || null,
+    [displayBoxes, selectedId],
+  );
+
+  const itemLabel = (id: string) => manifest?.items.find((it) => it.id === id)?.label || id;
+
+  if (!isOpen) return null;
+
+  const freezeButtonText = frozen ? (t.liveCompareBackToLive || 'Back to live') : (t.liveCompareFreeze || 'Freeze & Compare');
+  const voiceText = voiceState === 'listening'
+    ? (t.liveCompareListening || 'Listening…')
+    : voiceState === 'connecting'
+      ? (t.liveCompareVoiceConnecting || 'Connecting voice…')
+      : voiceState === 'reconnecting'
+        ? (t.liveCompareReconnecting || 'Reconnecting…')
+        : voiceState === 'unsupported'
+          ? (t.liveCompareVoiceUnsupported || 'Voice guide unavailable in this browser.')
+          : (t.liveCompareVoiceOff || 'Voice off');
+  const scanText = scanState === 'scanning'
+    ? (t.liveCompareScanning || 'Scanning…')
+    : scanState === 'ready'
+      ? (t.liveCompareManifestReady || 'Overlay ready')
+      : scanState === 'error'
+        ? scanError || t.liveCompareScanFailed || 'Scan failed. Showing the last highlights.'
+        : (t.liveCompareLive || 'Live');
+
+  const handleFullAnalysis = () => {
+    if (!selectedItem) return;
+    if (onFullAnalysisRef.current) {
+      onFullAnalysisRef.current({ item: selectedItem, frozenFrameDataUrl: frozenFrameUrl || undefined });
+    } else {
+      openPhotoCompare(selectedItem.label);
+    }
+  };
+
+  return (
+    <div
+      ref={overlayRef}
+      data-testid="live-compare-overlay"
+      data-camera-state={cameraState}
+      data-scan-state={scanState}
+      data-voice-state={voiceState}
+      data-frozen={frozen ? 'true' : 'false'}
+      data-sharp={sharp ? 'true' : 'false'}
+      data-highlighted-ids={highlightedIds.join(',')}
+      data-manifest-items={manifest?.items.length ?? 0}
+      data-track-visible={trackDebug.visible ? 'true' : 'false'}
+      className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
+    >
+      <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap">
+            <Camera className="w-4 h-4 text-emerald-400" />
+            {t.liveCompareTitle || 'Live Compare'}
+          </span>
+          <span
+            data-testid="live-compare-mode-badge"
+            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              frozen ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'
+            }`}
+          >
+            {frozen ? (t.liveCompareFrozen || 'Frozen') : (t.liveCompareLive || 'Live')}
+          </span>
+          {scanState === 'scanning' && (
+            <span data-testid="live-compare-scanning" className="text-[11px] text-amber-300 inline-flex items-center gap-1">
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              {t.liveCompareScanning || 'Scanning…'}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            data-testid="live-compare-voice-status"
+            className={`text-[10px] px-2 py-0.5 rounded-full ${
+              voiceState === 'listening'
+                ? 'bg-indigo-500/20 text-indigo-200'
+                : voiceState === 'reconnecting' || voiceState === 'connecting'
+                  ? 'bg-amber-500/20 text-amber-200'
+                  : 'bg-white/10 text-slate-300'
+            }`}
+          >
+            {voiceState === 'off' || voiceState === 'unsupported' ? (
+              <MicOff className="inline w-3 h-3 mr-1" />
+            ) : (
+              <Mic className="inline w-3 h-3 mr-1" />
+            )}
+            {voiceText}
+          </span>
+          <button
+            type="button"
+            id="live-compare-close"
+            onClick={handleClose}
+            aria-label={t.liveCompareClose || 'Close'}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      <div ref={containerRef} className="relative flex-1 min-h-0 bg-black overflow-hidden">
+        <video
+          ref={videoRef}
+          data-testid="live-compare-video"
+          autoPlay
+          playsInline
+          muted
+          className={`absolute inset-0 w-full h-full object-contain ${frozen ? 'opacity-95' : ''}`}
+        />
+        {frozen && frozenFrameUrl && (
+          <img
+            data-testid="live-compare-frozen-frame"
+            src={frozenFrameUrl}
+            alt={t.liveCompareFrozen || 'Frozen'}
+            className="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-0"
+          />
+        )}
+        <canvas
+          ref={canvasRef}
+          data-testid="live-compare-canvas"
+          onPointerDown={handleCanvasTap}
+          className="absolute inset-0 w-full h-full touch-none"
+        />
+
+        {cameraState === 'starting' && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="bg-slate-900/85 px-4 py-2 rounded-xl text-xs font-semibold">
+              {t.liveCompareCameraStarting || 'Starting camera…'}
+            </div>
+          </div>
+        )}
+        {cameraState === 'unsupported' && (
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
+            <div className="max-w-xs space-y-2">
+              <p className="text-sm font-semibold">{t.liveCompareCameraUnsupported || 'Camera is not available in this browser.'}</p>
+              <p className="text-xs text-slate-300">{t.liveCompareTapHint || 'Tap a box for full analysis'}</p>
+            </div>
+          </div>
+        )}
+        {cameraState === 'error' && (
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
+            <div className="max-w-xs space-y-3">
+              <p className="text-sm font-semibold" data-testid="live-compare-camera-error">
+                {cameraError || t.liveCompareCameraDenied || 'Camera permission was denied.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => openPhotoCompare()}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold"
+              >
+                {t.liveComparePhotoCompare || 'Photo Compare'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {manifest && manifest.items.length === 0 && scanState === 'ready' && (
+          <div className="absolute left-1/2 bottom-4 -translate-x-1/2 bg-slate-900/85 px-4 py-2 rounded-xl text-xs font-medium pointer-events-none">
+            {t.liveCompareNoItems || 'No food items found yet. Point at a menu or shelf.'}
+          </div>
+        )}
+
+        {selectedItem && (
+          <div
+            data-testid="live-compare-item-sheet"
+            className="absolute left-0 right-0 bottom-0 bg-slate-900/96 border-t border-white/10 rounded-t-2xl p-4 space-y-3 max-h-[62%] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full text-[11px] font-bold text-slate-950"
+                    style={{ background: levelColor(selectedItem.level) }}
+                  >
+                    {selectedItem.rank ? `#${selectedItem.rank}` : '#'}
+                  </span>
+                  <h3 className="text-sm font-bold truncate">{selectedItem.label}</h3>
+                  {selectedItem.recommended && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                      {t.liveCompareRecommended || 'Recommended'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] mt-1" style={{ color: levelColor(selectedItem.level) }}>
+                  {t[levelLabelKey(selectedItem.level)] || selectedItem.level}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t.liveCompareCloseItem || 'Close item details'}
+                onClick={() => setSelectedId(null)}
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {selectedItem.short_reason && (
+              <p className="text-xs text-slate-200 leading-relaxed">{selectedItem.short_reason}</p>
+            )}
+
+            {selectedItem.approxNutrients && (
+              <div className="grid grid-cols-2 gap-1.5" data-testid="live-compare-nutrients">
+                {nutrientLabels(t)
+                  .filter(([key]) => Number.isFinite(selectedItem.approxNutrients?.[key]))
+                  .map(([key, label]) => (
+                    <div key={key} className="flex items-center justify-between bg-white/5 rounded-lg px-2 py-1 text-[11px]">
+                      <span className="text-slate-300">{label}</span>
+                      <span className="font-semibold">
+                        {Math.round(selectedItem.approxNutrients?.[key] ?? 0)}
+                        {key === 'calories' ? ' kcal' : key === 'sodium' || key === 'potassium' ? ' mg' : ' g'}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                id="live-compare-full-analysis"
+                data-testid="live-compare-full-analysis"
+                onClick={handleFullAnalysis}
+                className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold"
+              >
+                {t.liveCompareFullAnalysis || 'Full analysis'}
+              </button>
+              <button
+                type="button"
+                onClick={() => openPhotoCompare(selectedItem.label)}
+                className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold"
+              >
+                {t.liveComparePhotoCompare || 'Photo Compare'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <footer className="shrink-0 bg-slate-900/95 border-t border-white/10 px-3 py-2.5 space-y-1.5">
+        {voiceCaption && (
+          <div className="text-[11px] text-indigo-200 truncate" data-testid="live-compare-caption">
+            {voiceCaption}
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-2">
+          <span
+            data-testid="live-compare-scan-status"
+            className={`text-[11px] min-w-0 truncate ${scanState === 'error' ? 'text-rose-300' : 'text-slate-300'}`}
+            title={scanText}
+          >
+            {scanText}
+          </span>
+          <span className="flex-1" />
+          <span
+            data-testid="live-compare-track-status"
+            className="hidden"
+            aria-hidden="true"
+          >
+            {trackDebug.visible ? 'tracked' : 'untracked'} {trackDebug.confidence.toFixed(2)}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            id="live-compare-rescan"
+            onClick={() => {
+              initialScanDoneRef.current = true;
+              void triggerScan('manual');
+            }}
+            disabled={scanState === 'scanning' || cameraState !== 'ready'}
+            className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${scanState === 'scanning' ? 'animate-spin' : ''}`} />
+            {t.liveCompareRescan || 'Rescan'}
+          </button>
+          <button
+            type="button"
+            id="live-compare-freeze"
+            onClick={toggleFreeze}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
+              frozen ? 'bg-sky-600 hover:bg-sky-500' : 'bg-emerald-600 hover:bg-emerald-500'
+            }`}
+          >
+            {frozen ? <Sun className="w-3.5 h-3.5" /> : <Snowflake className="w-3.5 h-3.5" />}
+            {freezeButtonText}
+          </button>
+          <button
+            type="button"
+            id="live-compare-photo-compare"
+            onClick={() => openPhotoCompare()}
+            className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold"
+          >
+            {t.liveComparePhotoCompare || 'Photo Compare'}
+          </button>
+        </div>
+        {frozen && (
+          <p className="text-[10px] text-sky-200" data-testid="live-compare-frozen-hint">
+            {t.liveCompareFrozenHint || 'Frame frozen. Use Photo Compare for fallback analysis.'}
+          </p>
+        )}
+        {sharp && scanState !== 'scanning' && !frozen && (
+          <p className="text-[10px] text-emerald-300/90">{t.liveCompareCameraLive || 'Camera live'}</p>
+        )}
+
+        {manifest && manifest.items.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto pt-1" data-testid="live-compare-item-list">
+            {displayBoxes.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                data-testid={`live-compare-item-${b.id}`}
+                data-highlighted={b.highlighted ? 'true' : 'false'}
+                onClick={() => {
+                  setSelectedId(b.id);
+                  setHighlightedIds([b.id]);
+                  highlightedRef.current = [b.id];
+                }}
+                className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold border ${
+                  b.highlighted ? 'ring-2 ring-white/70' : ''
+                } ${b.recommended ? 'border-emerald-400/70' : 'border-white/15'} bg-white/5`}
+              >
+                <span
+                  className="inline-block w-2 h-2 rounded-full"
+                  style={{ background: levelColor(b.level) }}
+                />
+                {b.rank ? `#${b.rank} ` : ''}
+                {b.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </footer>
+    </div>
+  );
+}
