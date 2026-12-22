@@ -35,7 +35,13 @@ CLINICAL INVARIANTS:
    - Estimate approxNutrients from your own clinical/culinary knowledge of the item. Track strictly the 10 allowance keys: calories, saturatedFat, sodium, protein, carbohydrates, totalFibre, potassium, solubleFibre, addedSugar, transFat.
    - ZERO external lookups: never call a barcode scanner, Open Food Facts, or any external food catalog, and make no tool calls. If a value is unknown, estimate conservatively from the category.
 
-6. recommendedId must reference one of the emitted items[] ids.`;
+6. recommendedId must reference one of the emitted items[] ids.
+
+7. EMPTY / NON-FOOD SCENES:
+   - Emit items[] entries ONLY for edible food or beverage products a person could choose.
+   - Shelves, fridge walls, doors, drawers, bins, panels, shelves with no food, appliances, labels without a product, and hands are NOT items.
+   - If a frame shows an empty fridge/drawer/panel or no edible product, return items: [], ranked: [], recommendedId: "".
+   - Never invent an item or box the whole shelf/drawer/appliance to force a recommendation.`;
 
 export interface LiveComparePromptArgs {
   imageCount: number;

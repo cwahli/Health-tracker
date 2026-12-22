@@ -1992,5 +1992,15 @@ export const fr = {
   "bugCardHumanToDo": "à faire par un humain",
   "bugCardAgentToDo": "à faire par l'agent",
   "bugCardUnactioned": "non traité",
-  "bugFilterDeclined": "Refusé / non pertinent"
+  "bugFilterDeclined": "Refusé / non pertinent",
+  "liveCaptureTitle": "Capture de clip en direct",
+  "liveCaptureDesc": "Enregistre un clip cam\u00e9ra arri\u00e8re non stabilis\u00e9 pour tester le suivi de comparaison en direct.",
+  "liveCaptureStart": "D\u00e9marrer l\u2019enregistrement",
+  "liveCaptureStop": "Arr\u00eater l\u2019enregistrement",
+  "liveCaptureRecording": "Enregistrement\u2026",
+  "liveCaptureDownload": "T\u00e9l\u00e9charger le clip",
+  "liveCaptureRetake": "Refaire",
+  "liveCaptureHint": "Tenez le t\u00e9l\u00e9phone en portrait, balayez lentement l\u2019\u00e9tag\u00e8re ou le menu, puis \u00e9loignez-vous et revenez.",
+  "liveCaptureUnsupported": "L\u2019enregistrement cam\u00e9ra n\u2019est pas pris en charge par ce navigateur.",
+  "liveCapturePermissionDenied": "L\u2019autorisation cam\u00e9ra a \u00e9t\u00e9 refus\u00e9e. Autorisez l\u2019acc\u00e8s \u00e0 la cam\u00e9ra pour enregistrer.",
 } as const;

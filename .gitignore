@@ -3,6 +3,7 @@ build/
 dist/
 coverage/
 .cache/
+.cache/live-compare/
 .DS_Store
 *.log
 .env*

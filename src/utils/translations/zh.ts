@@ -1992,5 +1992,15 @@ export const zh = {
   "bugCardHumanToDo": "待人工处理",
   "bugCardAgentToDo": "待智能体处理",
   "bugCardUnactioned": "未处理",
-  "bugFilterDeclined": "已拒绝/无效"
+  "bugFilterDeclined": "已拒绝/无效",
+  "liveCaptureTitle": "\u5b9e\u65f6\u7247\u6bb5\u5f55\u5236",
+  "liveCaptureDesc": "\u5f55\u5236\u672a\u9632\u6296\u7684\u540e\u7f6e\u6444\u50cf\u5934\u7247\u6bb5\uff0c\u7528\u4e8e\u6d4b\u8bd5\u5b9e\u65f6\u5bf9\u6bd4\u8ffd\u8e2a\u3002",
+  "liveCaptureStart": "\u5f00\u59cb\u5f55\u5236",
+  "liveCaptureStop": "\u505c\u6b62\u5f55\u5236",
+  "liveCaptureRecording": "\u6b63\u5728\u5f55\u5236\u2026",
+  "liveCaptureDownload": "\u4e0b\u8f7d\u7247\u6bb5",
+  "liveCaptureRetake": "\u91cd\u65b0\u5f55\u5236",
+  "liveCaptureHint": "\u7ad6\u6301\u624b\u673a\uff0c\u7f13\u6162\u5e73\u79fb\u626b\u8fc7\u8d27\u67b6\u6216\u83dc\u5355\uff0c\u7136\u540e\u79fb\u5f00\u518d\u79fb\u56de\u3002",
+  "liveCaptureUnsupported": "\u6b64\u6d4f\u89c8\u5668\u4e0d\u652f\u6301\u6444\u50cf\u5934\u5f55\u5236\u3002",
+  "liveCapturePermissionDenied": "\u6444\u50cf\u5934\u6743\u9650\u88ab\u62d2\u7edd\u3002\u8bf7\u5141\u8bb8\u6444\u50cf\u5934\u8bbf\u95ee\u4ee5\u8fdb\u884c\u5f55\u5236\u3002",
 } as const;

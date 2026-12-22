@@ -2004,5 +2004,15 @@ export const id = {
   "bugCardHumanToDo": "perlu manusia",
   "bugCardAgentToDo": "perlu agent",
   "bugCardUnactioned": "belum acted",
-  "bugFilterDeclined": "Ditolak / bukan pekerjaan"
+  "bugFilterDeclined": "Ditolak / bukan pekerjaan",
+  "liveCaptureTitle": "Rekam Klip Langsung",
+  "liveCaptureDesc": "Merekam klip kamera belakang tanpa stabilisasi untuk menguji pelacakan perbandingan langsung.",
+  "liveCaptureStart": "Mulai merekam",
+  "liveCaptureStop": "Hentikan rekaman",
+  "liveCaptureRecording": "Merekam\u2026",
+  "liveCaptureDownload": "Unduh klip",
+  "liveCaptureRetake": "Rekam ulang",
+  "liveCaptureHint": "Pegang ponsel dalam posisi potret, geser perlahan melintasi rak atau menu, lalu geser menjauh dan kembali.",
+  "liveCaptureUnsupported": "Perekaman kamera tidak didukung di browser ini.",
+  "liveCapturePermissionDenied": "Izin kamera ditolak. Izinkan akses kamera untuk merekam.",
 } as const;

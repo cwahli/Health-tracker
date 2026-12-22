@@ -142,6 +142,23 @@ describe('runLiveCompareScan (M0a #935)', () => {
     expect(foodCompareLiveSystemInstruction).not.toMatch(/log the meal|sum the meal totals/i);
   });
 
+  it('tells the model to reject empty / non-food scenes without inventing items', () => {
+    expect(foodCompareLiveSystemInstruction).toMatch(/EMPTY \/ NON-FOOD SCENES/);
+    expect(foodCompareLiveSystemInstruction).toMatch(/drawers?|panels?/i);
+    expect(foodCompareLiveSystemInstruction).toMatch(/return items: \[\]/i);
+  });
+
+  it('normalizes an empty-scene scan to zero items and an empty recommendation', async () => {
+    const out = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      callUnifiedLLM: fakeLLM({ summary: 'No edible food visible.', recommendedId: '', items: [], ranked: [] }),
+    });
+    expect(out.items).toEqual([]);
+    expect(out.ranked).toEqual([]);
+    expect(out.recommendedId).toBe('');
+  });
+
   it('makes zero barcode / Open Food Facts / external catalog calls', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((() => {
       throw new Error('network access is forbidden in the live compare scan');
