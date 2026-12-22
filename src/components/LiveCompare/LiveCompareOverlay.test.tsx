@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import LiveCompareOverlay from './LiveCompareOverlay';
 import { en } from '../../utils/translations/en';
 import { id } from '../../utils/translations/id';
+import { fr } from '../../utils/translations/fr';
+import { zh } from '../../utils/translations/zh';
 import {
   normalizeLiveCompareManifest,
   handleCompareLiveToolCall,
@@ -55,6 +57,21 @@ describe('LiveCompareOverlay', () => {
     expect(html).toContain('data-highlight-latency-p95-ms=""');
     expect(html).toContain('data-highlight-latency-count="0"');
     expect(html).toContain('data-scan-long-edge="1024"');
+    // Desktop / Playwright fallback: no sensor inventing an aim on first paint.
+    expect(html).toContain('data-gyro-sensor="false"');
+    expect(html).toContain('data-gyro-aim=""');
+  });
+
+  it('ships localized Scanning / Coarse / Confirmed confidence labels in every pack', () => {
+    for (const pack of [en, id, fr, zh] as Record<string, string>[]) {
+      expect(pack.liveCompareConfidenceScanning).toBeTruthy();
+      expect(pack.liveCompareConfidenceCoarse).toBeTruthy();
+      expect(pack.liveCompareConfidenceConfirmed).toBeTruthy();
+    }
+    const html = renderToStaticMarkup(
+      <LiveCompareOverlay isOpen={true} onClose={() => {}} language="fr" />,
+    );
+    expect(html).toContain('data-testid="live-compare-overlay"');
   });
 
   it('allows overriding the scan capture long edge while defaulting to 1024px', () => {

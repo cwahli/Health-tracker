@@ -1,5 +1,18 @@
-import { describe, it, expect, vi } from 'vitest';
-import { runLiveCompareScan, runLiveCompareScanStream, isGenericContainerLabel } from './liveCompareScan.js';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  runLiveCompareScan,
+  runLiveCompareScanStream,
+  isGenericContainerLabel,
+  callScanWithQuotaFailover,
+  isQuotaExhaustedError,
+  isDailyQuotaExhausted,
+  isModelInQuotaCooldown,
+  resetQuotaCooldownState,
+  liveCompareFailoverChain,
+  LIVE_COMPARE_QUOTA_COOLDOWN_MS,
+  OPENKODO_LIVE_COMPARE_FALLBACK,
+  noteQuotaExhausted,
+} from './liveCompareScan.js';
 import {
   foodCompareLiveResponseSchema,
   foodCompareLivePass1ResponseSchema,
@@ -544,5 +557,132 @@ describe('runLiveCompareScanStream (two-pass progressive, Contract #934 follow-u
       callUnifiedLLM: async () => { throw new Error('503 high demand'); },
     })).rejects.toThrow('503');
     expect(events).toEqual([]);
+  });
+});
+
+
+describe('live compare 429 quota failover (Contract #934 option 2)', () => {
+  const dailyQuotaError = () => Object.assign(
+    new Error('429 RESOURCE_EXHAUSTED: You exceeded your current quota for the day.'),
+    { status: 429 },
+  );
+  const rpmError = () => Object.assign(
+    new Error('429 RESOURCE_EXHAUSTED: GenerateRequestsPerMinute limit reached (RPM).'),
+    { status: 429 },
+  );
+
+  beforeEach(() => {
+    resetQuotaCooldownState();
+  });
+
+  it('classifies quota errors and keeps per-minute 429s out of the daily cooldown', () => {
+    expect(isQuotaExhaustedError(dailyQuotaError())).toBe(true);
+    expect(isQuotaExhaustedError(new Error('schema validation failed'))).toBe(false);
+    expect(isDailyQuotaExhausted(dailyQuotaError())).toBe(true);
+    expect(isDailyQuotaExhausted(rpmError())).toBe(false);
+    expect(isDailyQuotaExhausted(new Error('network down'))).toBe(false);
+  });
+
+  it('builds the failover chain in bucket order and skips cooled/exhausted models', () => {
+    expect(liveCompareFailoverChain('gemini-3.5-flash-lite', { openKodoConfigured: false, nowMs: 1000 }))
+      .toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+    expect(liveCompareFailoverChain('gemini-3.1-flash-lite', { openKodoConfigured: false, nowMs: 1000 }))
+      .toEqual(['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']);
+    expect(liveCompareFailoverChain('gemini-3.5-flash-lite', { openKodoConfigured: true, nowMs: 1000 }))
+      .toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', OPENKODO_LIVE_COMPARE_FALLBACK]);
+
+    noteQuotaExhausted('gemini-3.5-flash-lite', { nowMs: 1000 });
+    expect(isModelInQuotaCooldown('gemini-3.5-flash-lite', 1000 + LIVE_COMPARE_QUOTA_COOLDOWN_MS - 1)).toBe(true);
+    expect(isModelInQuotaCooldown('gemini-3.5-flash-lite', 1000 + LIVE_COMPARE_QUOTA_COOLDOWN_MS)).toBe(false);
+    expect(liveCompareFailoverChain('gemini-3.5-flash-lite', { openKodoConfigured: false, nowMs: 2000 }))
+      .toEqual(['gemini-3.1-flash-lite']);
+  });
+
+  it('fails a scan over to the next model on a daily 429, reports the model that answered, and remembers the dead bucket', async () => {
+    const calls: any[] = [];
+    const callUnifiedLLM = vi.fn(async (args: any) => {
+      calls.push(args);
+      if (args.modelId === 'gemini-3.5-flash-lite') throw dailyQuotaError();
+      return VALID_LLM_JSON;
+    });
+
+    const out = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      callUnifiedLLM,
+    });
+    expect(out.items).toHaveLength(2);
+    expect(calls.map((c) => c.modelId)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+    expect(out.meta.model).toBe('gemini-3.1-flash-lite');
+    expect(isModelInQuotaCooldown('gemini-3.5-flash-lite')).toBe(true);
+
+    // Next pan skips the exhausted bucket entirely instead of burning a call.
+    calls.length = 0;
+    const second = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      callUnifiedLLM,
+    });
+    expect(calls.map((c) => c.modelId)).toEqual(['gemini-3.1-flash-lite']);
+    expect(second.meta.model).toBe('gemini-3.1-flash-lite');
+  });
+
+  it('only advances the chain for quota errors and respects canRetry once streaming began', async () => {
+    const nonQuota = new Error('invalid JSON response');
+    const calls: string[] = [];
+    await expect(callScanWithQuotaFailover({
+      primaryModel: 'gemini-3.5-flash-lite',
+      openKodoConfigured: false,
+      call: async (model) => {
+        calls.push(model);
+        throw nonQuota;
+      },
+    })).rejects.toBe(nonQuota);
+    expect(calls).toEqual(['gemini-3.5-flash-lite']);
+
+    const retryCalls: string[] = [];
+    const quotaErr = dailyQuotaError();
+    await expect(callScanWithQuotaFailover({
+      primaryModel: 'gemini-3.5-flash-lite',
+      openKodoConfigured: false,
+      canRetry: () => false,
+      call: async (model) => {
+        retryCalls.push(model);
+        throw quotaErr;
+      },
+    })).rejects.toBe(quotaErr);
+    expect(retryCalls).toEqual(['gemini-3.5-flash-lite']);
+    // A daily quota failure on the last attempted model still records cooldown.
+    expect(isModelInQuotaCooldown('gemini-3.5-flash-lite')).toBe(true);
+  });
+
+  it('fails the progressive Pass 1 stream over to the next model before any item streams', async () => {
+    resetQuotaCooldownState();
+    const PASS1 = '{"items":[{"id":"i1","label":"Oats / Oat","box_2d":[10,20,300,400],"rank":1,"level":"good"}]}';
+    const calls: string[] = [];
+    const events: Array<{ type: string; meta?: any }> = [];
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      onEvent: (ev: any) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        calls.push(`${args.logStagePrefix}:${args.modelId}`);
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          if (args.modelId === 'gemini-3.5-flash-lite') throw dailyQuotaError();
+          return PASS1;
+        }
+        return JSON.stringify({ summary: 'ok', recommendedId: 'i1', ranked: [{ id: 'i1', rank: 1, level: 'good', approxNutrients: {}, short_reason: '' }] });
+      },
+    });
+    expect(calls).toEqual([
+      'compare_live_pass1:gemini-3.5-flash-lite',
+      'compare_live_pass1:gemini-3.1-flash-lite',
+      'compare_live_pass2:gemini-3.1-flash-lite',
+    ]);
+    // The failed primary model emitted nothing, so the retry lands cleanly with
+    // a single pass1_complete -> pass2_complete sequence (no duplicate items).
+    expect(events.map((e) => e.type)).toEqual(['pass1_complete', 'pass2_complete']);
+    expect(out.pass1.meta.model).toBe('gemini-3.1-flash-lite');
+    expect(out.pass2?.summary).toBe('ok');
   });
 });

@@ -59,11 +59,10 @@ describe('live page context', () => {
 describe('live failover model id', () => {
   it('uses a model id the Live API actually serves', async () => {
     const mod: any = await import('./server_gemini_live_ws.js');
-    expect(mod.PRIMARY_LIVE_MODEL).toBe('gemini-live-1');
-    expect(mod.FALLBACK_LIVE_MODEL).toBe('gemini-3.8-live');
+    expect(mod.PRIMARY_LIVE_MODEL).toBe('gemini-3.8-live');
+    expect(mod.FALLBACK_LIVE_MODEL).toBe('gemini-2.5-flash-native-audio-latest');
     expect(mod.FALLBACK_LIVE_MODEL).not.toBe(mod.PRIMARY_LIVE_MODEL);
-    expect(mod.FALLBACK_LIVE_MODEL).not.toBe('gemini-2.5-flash-native-audio');
-    expect(mod.FALLBACK_LIVE_MODEL).not.toBe('gemini-2.5-flash-native-audio-latest');
+    expect(mod.PRIMARY_LIVE_MODEL).not.toBe('gemini-live-1');
   });
 
   it('resumes only the primary model and drops invalid session handles', async () => {

@@ -19,8 +19,8 @@ import { fr } from './translations/fr';
 import { zh } from './translations/zh';
 import { localePacks, translations } from './translations';
 
-/** Baseline recorded when the packs were split out (both packs held 1,980 keys). Lowered once for the L-5 follow-up orphan prune (16 provably-unused keys removed from all four packs; en+id now 1,977 each) — deliberate, sensor-visible, not silent. Raised by one for the ICU pilot sibling key (biomarkersExtractedStatusOne); en+id now 1,978 each. */
-const BASELINE_TOTAL_KEYS = 4075;
+/** Baseline recorded when the packs were split out (both packs held 1,980 keys). Lowered once for the L-5 follow-up orphan prune (16 provably-unused keys removed from all four packs; en+id now 1,977 each) — deliberate, sensor-visible, not silent. Raised by one for the ICU pilot sibling key (biomarkersExtractedStatusOne); en+id now 1,978 each. Raised again for the Contract #934 Option #2 confidence-pill keys added to all four packs; en+id now 2,056 each (total 4,112). */
+const BASELINE_TOTAL_KEYS = 4112;
 /**
  * sha256 of the sorted `[key, value]` pairs, first 16 hex chars.
  *
@@ -82,8 +82,13 @@ const BASELINE_TOTAL_KEYS = 4075;
  * Re-recorded for progressive streaming status copy (#934 speed follow-up):
  * `liveCompareRefining` added to all four packs. Growth only — no existing
  * copy value edited.
+ *
+ * Re-recorded for Contract #934 Option #2: three confidence-pill keys
+ * (`liveCompareConfidenceScanning`, `liveCompareConfidenceCoarse`,
+ * `liveCompareConfidenceConfirmed`) added to all four packs for the gradual
+ * inventory drawer. Growth only — no existing copy value edited.
  */
-const FROZEN_DIGESTS = { en: '1fc116e11198ddce', id: '94966ad264988050', fr: '1393a82264a4ea4d', zh: 'f65211a49f9e3e4a' } as const;
+const FROZEN_DIGESTS = { en: '760260db29b9de71', id: 'd43d6da768a13e87', fr: '1350d5fe38f2afbb', zh: '56ca8daccc529bc0' } as const;
 
 const stablePairs = (pack: Record<string, unknown>) =>
   JSON.stringify(Object.keys(pack).sort().map((key) => [key, pack[key]]));

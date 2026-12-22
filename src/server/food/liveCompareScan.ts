@@ -34,6 +34,160 @@ import {
  * barcode / Open Food Facts / external catalog path.
  */
 
+// ── 429 daily-quota failover (Contract #934 Option #2) ─────────────────────
+//
+// The free-tier buckets are per model, and a day's 500 RPD can be gone by
+// mid-morning — which turns every shelf pan into a retry against a dead
+// bucket. Failover moves the scan to the next bucket, and the exhausted model
+// is remembered so the *next* pan does not spend its first attempt on it.
+//
+// Bucket facts this list encodes (owner's AI Studio table, 2026-12-22):
+//   gemini-3.5-flash-lite  15 RPM / 500 RPD
+//   gemini-3.1-flash-lite  15 RPM / 500 RPD
+//   gemini-2.5-flash-lite  **20 RPD** — deliberately absent: it cannot carry a
+//                          hot path, one busy minute would exhaust the day.
+//   openkodo/*             only when OPENKODO_API_KEY is configured.
+export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/glm-5.3-flash';
+/** How long a model that reported a daily 429 is skipped before retrying it. */
+export const LIVE_COMPARE_QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
+
+const GEMINI_SCAN_BUCKETS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+
+const quotaCooldownUntil = new Map<string, number>();
+
+/** Test seam: forget every recorded cooldown. */
+export function resetQuotaCooldownState(): void {
+  quotaCooldownUntil.clear();
+}
+
+function errorText(err: any): string {
+  const parts: string[] = [];
+  const push = (v: unknown) => {
+    if (typeof v === 'string' && v) parts.push(v);
+  };
+  push(err?.message);
+  push(err?.error?.message);
+  push(err?.response?.statusText);
+  push(err?.body);
+  push(err?.details);
+  try { push(JSON.stringify(err?.error)); } catch { /* circular */ }
+  return parts.join(' ');
+}
+
+/**
+ * A 429 / RESOURCE_EXHAUSTED (or a client-side quota message). Deliberately
+ * broad: a bucket we cannot use and a bucket that is momentarily busy both
+ * deserve the next one, and the caller decides the cooldown separately.
+ */
+export function isQuotaExhaustedError(err: any): boolean {
+  const status = Number(err?.status ?? err?.statusCode ?? err?.code ?? err?.error?.code);
+  if (status === 429) return true;
+  return /RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded|daily limit|out of quota/i
+    .test(errorText(err));
+}
+
+/**
+ * True only when the quota is spent for the *day*, so the model is worth
+ * skipping for a while. A per-minute (RPM) 429 is transient: failover still
+ * helps, but the model must not be put in a ten-minute sin-bin for it.
+ */
+export function isDailyQuotaExhausted(err: any): boolean {
+  if (!isQuotaExhaustedError(err)) return false;
+  return !/per minute|per-minute|\bRPM\b|rate limit/i.test(errorText(err));
+}
+
+function cooldownRemainingMs(model: string, nowMs: number): number {
+  const until = quotaCooldownUntil.get(model);
+  if (!until || !Number.isFinite(until)) return 0;
+  return Math.max(0, until - nowMs);
+}
+
+/** True while a model is known to have spent its daily quota. */
+export function isModelInQuotaCooldown(model: string, nowMs: number = Date.now()): boolean {
+  return cooldownRemainingMs(model, nowMs) > 0;
+}
+
+export function noteQuotaExhausted(
+  model: string,
+  options: { cooldownMs?: number; nowMs?: number } = {},
+): void {
+  if (!model) return;
+  const now = Number.isFinite(options.nowMs) ? Number(options.nowMs) : Date.now();
+  const cooldown = Number.isFinite(Number(options.cooldownMs))
+    ? Math.max(0, Number(options.cooldownMs))
+    : LIVE_COMPARE_QUOTA_COOLDOWN_MS;
+  quotaCooldownUntil.set(model, now + cooldown);
+}
+
+/**
+ * Ordered models to try for one scan: the requested model first, then the
+ * other Gemini buckets, then OpenKodo when a key is configured. Models inside
+ * a daily-quota cooldown are dropped, so a pan after an exhausted day costs
+ * one call on a live bucket rather than one dead attempt per shelf.
+ */
+export function liveCompareFailoverChain(
+  primary: string,
+  options: { openKodoConfigured?: boolean; nowMs?: number } = {},
+): string[] {
+  const now = Number.isFinite(options.nowMs) ? Number(options.nowMs) : Date.now();
+  const openKodo = options.openKodoConfigured ?? Boolean(process.env.OPENKODO_API_KEY);
+  const chain: string[] = [];
+  const push = (model: string) => {
+    const id = String(model || '').trim();
+    if (!id || chain.includes(id)) return;
+    if (cooldownRemainingMs(id, now) > 0) return;
+    chain.push(id);
+  };
+  push(primary);
+  for (const model of GEMINI_SCAN_BUCKETS) push(model);
+  if (openKodo) push(OPENKODO_LIVE_COMPARE_FALLBACK);
+  return chain;
+}
+
+/**
+ * Run one scan call against the failover chain. Only quota errors advance the
+ * chain — a schema error, a timeout or a network failure is still the scan's
+ * failure and is rethrown unchanged, so a real bug never masquerades as a
+ * quota problem. `canRetry` lets a streaming call refuse a fresh attempt once
+ * it has already emitted items (a second stream would duplicate them).
+ */
+export async function callScanWithQuotaFailover<T>(args: {
+  primaryModel: string;
+  call: (modelId: string) => Promise<T>;
+  canRetry?: () => boolean;
+  cooldownMs?: number;
+  nowMs?: number;
+  openKodoConfigured?: boolean;
+  onFailover?: (from: string, to: string, error: any) => void;
+  onModelUsed?: (modelId: string) => void;
+}): Promise<T> {
+  const chain = liveCompareFailoverChain(args.primaryModel, {
+    openKodoConfigured: args.openKodoConfigured,
+    nowMs: args.nowMs,
+  });
+  const models = chain.length > 0 ? chain : [args.primaryModel];
+  let lastError: any = null;
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i];
+    if (i > 0) {
+      if (args.canRetry && !args.canRetry()) throw lastError;
+      try { args.onFailover?.(models[i - 1], model, lastError); } catch { /* tracing */ }
+    }
+    try {
+      const value = await args.call(model);
+      try { args.onModelUsed?.(model); } catch { /* tracing */ }
+      return value;
+    } catch (err) {
+      lastError = err;
+      if (!isQuotaExhaustedError(err)) throw err;
+      if (isDailyQuotaExhausted(err)) {
+        noteQuotaExhausted(model, { cooldownMs: args.cooldownMs, nowMs: args.nowMs });
+      }
+    }
+  }
+  throw lastError ?? new Error('scan_quota_failover_exhausted');
+}
+
 /** The 10 patient allowance keys. Detail vectors never carry trace minerals. */
 export const LIVE_COMPARE_ALLOWANCE_KEYS = [
   'calories', 'saturatedFat', 'sodium', 'protein', 'carbohydrates',
@@ -279,23 +433,29 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
   const topN = clampInt(args.topN, 1, 20, 5);
   const worstCallouts = clampInt(args.worstCallouts, 0, 5, 2);
   const systemInstruction = buildLiveCompareContext(args, foodCompareLiveSystemInstruction);
+  const requestedModel = modelIdOf(args);
+  let usedModel = requestedModel;
 
-  const raw = await args.callUnifiedLLM({
-    modelId: (typeof args.engine === 'object' ? args.engine?.name || args.engine?.model : args.engine) || 'gemini-3.5-flash-lite',
-    systemInstruction,
-    promptText: buildLiveComparePrompt({
-      imageCount: imagePayloads.length,
-      topN,
-      worstCallouts,
-      userMessage: args.userMessage,
+  const raw = await callScanWithQuotaFailover({
+    primaryModel: requestedModel,
+    onModelUsed: (model) => { usedModel = model; },
+    call: (modelId) => args.callUnifiedLLM({
+      modelId,
+      systemInstruction,
+      promptText: buildLiveComparePrompt({
+        imageCount: imagePayloads.length,
+        topN,
+        worstCallouts,
+        userMessage: args.userMessage,
+      }),
+      imagePayloads,
+      responseMimeType: 'application/json',
+      responseSchema: foodCompareLiveResponseSchema,
+      maxOutputTokens: args.maxOutputTokens ?? 8192,
+      temperature: 0.1,
+      skipThinking: true,
+      logStagePrefix: 'compare_live',
     }),
-    imagePayloads,
-    responseMimeType: 'application/json',
-    responseSchema: foodCompareLiveResponseSchema,
-    maxOutputTokens: args.maxOutputTokens ?? 8192,
-    temperature: 0.1,
-    skipThinking: true,
-    logStagePrefix: 'compare_live',
   });
 
   const parsed = parseModelJson(raw);
@@ -351,6 +511,9 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
       topN,
       worstCallouts,
       droppedRanked,
+      // Honest label: the bucket that actually answered, which is not the
+      // requested one when 429 failover moved the call.
+      model: usedModel,
     },
   };
 }
@@ -522,7 +685,7 @@ async function runLiveCompareScanSingleCallStream(
   const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
   if (imagePayloads.length === 0) throw new Error('runLiveCompareScanStream: at least one image payload is required');
   if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScanStream: callUnifiedLLM is required');
-  const modelId = modelIdOf(args);
+  let modelId = modelIdOf(args);
   const systemInstruction = buildLiveCompareContext(args, foodCompareLiveSinglePassSystemInstruction);
   const parser = new LiveCompareItemStreamParser();
   const streamed: Pass1StreamItem[] = [];
@@ -573,8 +736,14 @@ async function runLiveCompareScanSingleCallStream(
     30000,
   );
   try {
-    const callPromise = Promise.resolve().then(() => args.callUnifiedLLM({
-      modelId,
+    const callPromise = Promise.resolve().then(() => callScanWithQuotaFailover({
+      primaryModel: modelId,
+      // Once an item has streamed a second stream would duplicate it, so a
+      // quota failover is only allowed before the first item lands.
+      canRetry: () => streamed.length === 0,
+      onModelUsed: (model) => { modelId = model; },
+      call: (failoverModel) => args.callUnifiedLLM({
+      modelId: failoverModel,
       systemInstruction,
       promptText: buildLiveCompareSinglePassPrompt({
         imageCount: imagePayloads.length,
@@ -607,6 +776,7 @@ async function runLiveCompareScanSingleCallStream(
           emitPass1(null);
         }
       },
+      }),
     }));
     callPromise.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
     raw = await withTimeout(callPromise, singleTimeoutMs, 'single_call_timeout');
@@ -708,7 +878,7 @@ export async function runLiveCompareScanStream(
   if (args.singleCall) {
     return runLiveCompareScanSingleCallStream(args);
   }
-  const modelId = modelIdOf(args);
+  let modelId = modelIdOf(args);
   const pass1SystemInstruction = buildLiveCompareContext(args, foodCompareLivePass1SystemInstruction);
 
   const parser = new LiveCompareItemStreamParser();
@@ -720,8 +890,12 @@ export async function runLiveCompareScanStream(
     25000,
   );
   try {
-    const callPromise = Promise.resolve().then(() => args.callUnifiedLLM({
-      modelId,
+    const callPromise = Promise.resolve().then(() => callScanWithQuotaFailover({
+      primaryModel: modelId,
+      canRetry: () => streamed.length === 0,
+      onModelUsed: (model) => { modelId = model; },
+      call: (failoverModel) => args.callUnifiedLLM({
+      modelId: failoverModel,
       systemInstruction: pass1SystemInstruction,
       promptText: buildLiveComparePass1Prompt({ imageCount: imagePayloads.length, userMessage: args.userMessage }),
       imagePayloads,
@@ -746,6 +920,7 @@ export async function runLiveCompareScanStream(
           } catch { /* event delivery must never break the scan */ }
         }
       },
+      }),
     }));
     callPromise.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
     raw = await withTimeout(callPromise, pass1TimeoutMs, 'pass1_timeout');
@@ -798,8 +973,11 @@ export async function runLiveCompareScanStream(
     12000,
   );
   try {
-    const pass2Call = Promise.resolve().then(() => args.callUnifiedLLM({
-      modelId,
+    const pass2Call = Promise.resolve().then(() => callScanWithQuotaFailover({
+      primaryModel: modelId,
+      onModelUsed: (model) => { modelId = model; },
+      call: (failoverModel) => args.callUnifiedLLM({
+      modelId: failoverModel,
       systemInstruction: pass2SystemInstruction,
       promptText: buildLiveComparePass2Prompt({
         items: pass1.items.map((it) => ({ id: it.id, label: it.label })),
@@ -813,6 +991,7 @@ export async function runLiveCompareScanStream(
       temperature: 0.1,
       skipThinking: true,
       logStagePrefix: 'compare_live_pass2',
+      }),
     }));
     pass2Call.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
     const pass2Raw = await withTimeout(pass2Call, pass2TimeoutMs, 'pass2_timeout');

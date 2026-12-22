@@ -2,8 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   SessionInventory,
   buildCumulativeCompareManifest,
+  classifyItemConfidence,
   inventoryItemId,
+  isGenericConfidenceLabel,
+  normalisedFrameSharpness,
   resolveInventoryHighlightTargets,
+  SCANNING_PLACEHOLDER_LOCAL_ID,
 } from './sessionInventory.js';
 import { normalizeLiveCompareManifest } from '../components/LiveCompare/liveCompareCanvas.js';
 
@@ -203,5 +207,191 @@ describe('SessionInventory', () => {
     inv.addScan({ keyframeId: 'kf_1', section: 'top-shelf', manifest: manifestFor('TopShelf'), pose: { camX: 0, camY: 0 } });
     inv.addScan({ keyframeId: 'kf_2', section: 'freezer', manifest: manifestFor('Freezer'), pose: { camX: 1, camY: 0 } });
     expect(inv.getGlobalTopItem()?.itemId).toBe('kf_1_i2');
+  });
+});
+
+function singleItemManifest(label: string, box: [number, number, number, number], nutrients: Record<string, number> = {}, reason = '') {
+  return normalizeLiveCompareManifest({
+    items: [{ id: 'i1', label, box_2d: box }],
+    ranked: [{ id: 'i1', rank: 1, level: 'good', approxNutrients: nutrients, short_reason: reason }],
+    summary: `${label} summary`,
+    recommendedId: 'i1',
+  });
+}
+
+describe('SessionInventory gradual confidence lifecycle (#934 option 2)', () => {
+  it('classifies distant/small boxes, generic labels and ungraded frames as coarse, sharp close named food as confirmed', () => {
+    const named = 'Greek Yogurt / Yogurt';
+    const closeBox: [number, number, number, number] = [200, 200, 600, 600];
+
+    // No frame grade -> stays coarse until a sharp frame arrives.
+    expect(classifyItemConfidence({ label: named, box_2d: closeBox })).toBe('coarse');
+    // Blurred frame -> coarse even with a close named item.
+    expect(classifyItemConfidence({ label: named, box_2d: closeBox, frameQuality: 0.35 })).toBe('coarse');
+    // Distant/small box -> coarse even on a sharp frame.
+    expect(classifyItemConfidence({ label: named, box_2d: [0, 0, 120, 120], frameQuality: 0.95 })).toBe('coarse');
+    // Generic container/package labels never confirm without a real food name.
+    expect(isGenericConfidenceLabel('Ramekin / Small Cup')).toBe(true);
+    expect(isGenericConfidenceLabel('Packaged Food / Packaged Food')).toBe(true);
+    expect(isGenericConfidenceLabel('Greek Yogurt / Yogurt')).toBe(false);
+    expect(classifyItemConfidence({ label: 'Ramekin / Small Cup', box_2d: closeBox, frameQuality: 0.95 })).toBe('coarse');
+    expect(classifyItemConfidence({ label: 'Packaged Food', box_2d: closeBox, frameQuality: 0.95 })).toBe('coarse');
+    // Sharp, close, clearly named -> confirmed.
+    expect(classifyItemConfidence({ label: named, box_2d: closeBox, frameQuality: 0.8 })).toBe('confirmed');
+    // Laplacian variance mapping: gate floor stays low, crisp frames score high.
+    expect(normalisedFrameSharpness(20)).toBeLessThan(0.4);
+    expect(normalisedFrameSharpness(400)).toBe(1);
+  });
+
+  it('inserts an immediate scanning placeholder and replaces it when the scan completes', () => {
+    const inv = new SessionInventory();
+    const placeholder = inv.addScanningPlaceholder({
+      keyframeId: 'kf_scan',
+      section: 'door',
+      pose: { camX: 0.25, camY: 0.1 },
+      label: 'Memindai…',
+      box_2d: [100, 100, 500, 500],
+    });
+    expect(placeholder.itemId).toBe(inventoryItemId('kf_scan', SCANNING_PLACEHOLDER_LOCAL_ID));
+    expect(placeholder.confidence).toBe('scanning');
+    expect(placeholder.viewCount).toBe(0);
+    expect(placeholder.bestQualityScore).toBe(0);
+    expect(placeholder.label).toBe('Memindai…');
+    expect(placeholder.section).toBe('door');
+    expect(placeholder.camX).toBeCloseTo(0.25 + 0.3, 5);
+    expect(placeholder.camY).toBeCloseTo(0.1 + 0.3, 5);
+    expect(inv.list().map((it) => it.confidence)).toEqual(['scanning']);
+
+    // Re-inserting the same pending keyframe updates in place (no duplicate row).
+    inv.addScanningPlaceholder({ keyframeId: 'kf_scan', section: 'door', pose: { camX: 0.25, camY: 0.1 } });
+    expect(inv.list()).toHaveLength(1);
+
+    inv.addScan({
+      keyframeId: 'kf_scan',
+      section: 'door',
+      manifest: singleItemManifest('Greek Yogurt / Yogurt', [200, 200, 600, 600], { protein: 10 }, 'High protein.'),
+      pose: { camX: 0.25, camY: 0.1 },
+      frameQuality: 0.9,
+    });
+    const rows = inv.list();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].confidence).toBe('confirmed');
+    expect(rows[0].localId).toBe('i1');
+
+    // Failed capture: placeholder can be removed without leaving a ghost row.
+    inv.addScanningPlaceholder({ keyframeId: 'kf_failed', pose: { camX: 1, camY: 0 } });
+    expect(inv.removeScanningPlaceholder('kf_failed')).toBe(true);
+    expect(inv.list().find((it) => it.keyframeId === 'kf_failed')).toBeUndefined();
+    expect(inv.removeScanningPlaceholder('kf_failed')).toBe(false);
+  });
+
+  it('auto-upgrades coarse -> confirmed on a sharper closer frame, then locks the confirmed item from redundant rescans', () => {
+    const inv = new SessionInventory();
+    const label = 'Greek Yogurt / Yogurt';
+    inv.addScan({
+      keyframeId: 'kf_1',
+      section: 'door',
+      manifest: singleItemManifest(label, [200, 200, 600, 600]),
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.4,
+    });
+    let item = inv.list()[0];
+    expect(item.confidence).toBe('coarse');
+    expect(item.viewCount).toBe(1);
+    const coarseScore = item.bestQualityScore;
+    expect(coarseScore).toBeGreaterThan(0);
+    expect(coarseScore).toBeLessThan(0.72);
+
+    // Closer + sharper overlapping frame upgrades the same row to confirmed.
+    inv.addScan({
+      keyframeId: 'kf_2',
+      section: 'door',
+      manifest: singleItemManifest(label, [100, 100, 700, 700]),
+      pose: { camX: 0.1, camY: 0 },
+      frameQuality: 0.85,
+    });
+    expect(inv.list()).toHaveLength(1);
+    item = inv.list()[0];
+    expect(item.confidence).toBe('confirmed');
+    expect(item.keyframeId).toBe('kf_2');
+    expect(item.itemId).toBe('kf_2_i1');
+    expect(item.box_2d).toEqual([100, 100, 700, 700]);
+    expect(item.bestQualityScore).toBeGreaterThan(coarseScore);
+    expect(item.viewCount).toBe(2);
+
+    // Two more distinct keyframes count views, capped at 3.
+    inv.addScan({
+      keyframeId: 'kf_3', section: 'door',
+      manifest: singleItemManifest(label, [100, 100, 700, 700]),
+      pose: { camX: 0.2, camY: 0 }, frameQuality: 0.9,
+    });
+    inv.addScan({
+      keyframeId: 'kf_4', section: 'door',
+      manifest: singleItemManifest(label, [100, 100, 700, 700]),
+      pose: { camX: 0.3, camY: 0 }, frameQuality: 0.9,
+    });
+    expect(inv.list()).toHaveLength(1);
+    item = inv.list()[0];
+    expect(item.keyframeId).toBe('kf_2');
+    expect(item.viewCount).toBe(3);
+
+    // Redundant coarse rescan of the locked item: no downgrade, no box swap,
+    // no duplicate row, view count stays capped.
+    const confirmedScore = item.bestQualityScore;
+    inv.addScan({
+      keyframeId: 'kf_5', section: 'door',
+      manifest: singleItemManifest(label, [400, 400, 450, 450]),
+      pose: { camX: 0.15, camY: 0 }, frameQuality: 0.2,
+    });
+    expect(inv.list()).toHaveLength(1);
+    item = inv.list()[0];
+    expect(item.confidence).toBe('confirmed');
+    expect(item.keyframeId).toBe('kf_2');
+    expect(item.box_2d).toEqual([100, 100, 700, 700]);
+    expect(item.bestQualityScore).toBe(confirmedScore);
+    expect(item.viewCount).toBe(3);
+
+    // Rescanning the same locked keyframe with blurred/unranked data still
+    // enriches nutrient detail without downgrading confidence.
+    inv.addScan({
+      keyframeId: 'kf_2', section: 'door',
+      manifest: singleItemManifest(label, [100, 100, 700, 700], { protein: 12, calories: 90 }, 'High protein.'),
+      pose: { camX: 0.1, camY: 0 }, frameQuality: 0.2,
+    });
+    expect(inv.list()).toHaveLength(1);
+    item = inv.list()[0];
+    expect(item.confidence).toBe('confirmed');
+    expect(item.box_2d).toEqual([100, 100, 700, 700]);
+    expect(item.approxNutrients).toEqual({ protein: 12, calories: 90 });
+    expect(item.short_reason).toBe('High protein.');
+    expect(item.viewCount).toBe(3);
+  });
+
+  it('preserves confirmed item status and serialises confidence metadata', () => {
+    const inv = new SessionInventory();
+    inv.addScan({
+      keyframeId: 'kf_1', section: 'door',
+      manifest: singleItemManifest('Greek Yogurt / Yogurt', [200, 200, 600, 600], { protein: 10 }, 'High protein.'),
+      pose: { camX: 0, camY: 0 }, frameQuality: 0.9,
+    });
+    // Progressive Patch (Pass 2 enrichment) without a frame grade keeps confirmed.
+    inv.updateManifest(
+      'kf_1',
+      singleItemManifest('Greek Yogurt / Yogurt', [200, 200, 600, 600], { protein: 10, calories: 90 }, 'Rich detailed reason.'),
+      'door',
+    );
+    const payload = buildCumulativeCompareManifest({
+      activeManifest: inv.getManifest('kf_1'),
+      activeKeyframeId: 'kf_1',
+      inventory: inv,
+    });
+    expect(payload.inventory).toHaveLength(1);
+    const row = payload.inventory[0];
+    expect(row.confidence).toBe('confirmed');
+    expect(typeof row.bestQualityScore).toBe('number');
+    expect(row.bestQualityScore).toBeGreaterThan(0.72);
+    expect(row.viewCount).toBe(1);
+    expect(row.short_reason).toBe('Rich detailed reason.');
+    expect(row.approxNutrients).toEqual({ protein: 10, calories: 90 });
   });
 });

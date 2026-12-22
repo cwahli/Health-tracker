@@ -19,6 +19,9 @@ export interface Pose2D {
   camY: number;
 }
 
+/** Gradual scan lifecycle per item: placeholder -> coarse -> confirmed. */
+export type ItemConfidence = 'scanning' | 'coarse' | 'confirmed';
+
 export interface SessionInventoryItem {
   /** Session-unique id: `${keyframeId}_${localId}`. */
   itemId: string;
@@ -36,6 +39,12 @@ export interface SessionInventoryItem {
   pose: Pose2D;
   camX: number;
   camY: number;
+  /** Confidence tier; confirmed items are locked from redundant re-scans. */
+  confidence: ItemConfidence;
+  /** Best combined sharpness + closeness score seen for this item (0..1). */
+  bestQualityScore: number;
+  /** Distinct keyframe angles/crops seen for this item, capped at 3. */
+  viewCount: number;
 }
 
 export interface KeyframeInventoryRecord {
@@ -55,6 +64,22 @@ export interface AddScanArgs {
   createdAtMs?: number;
   /** Per-scan override for the spatial overlap merge radius. */
   overlapRadius?: number;
+  /**
+   * Normalised sharpness of the captured frame (0..1). Omitted means the
+   * frame was not graded, so items stay `coarse` until a sharp frame arrives.
+   */
+  frameQuality?: number;
+}
+
+export interface AddScanningPlaceholderArgs {
+  keyframeId: string;
+  section?: string;
+  pose: Pose2D;
+  createdAtMs?: number;
+  /** Localised placeholder label (e.g. "Scanning…"). */
+  label?: string;
+  /** Optional region being scanned; defaults to the full frame. */
+  box_2d?: [number, number, number, number];
 }
 
 export interface SessionInventoryOptions {
@@ -68,6 +93,16 @@ export interface SessionInventoryOptions {
 export const DEFAULT_INVENTORY_OVERLAP_RADIUS = 0.85;
 /** Default fuzzy label token-Jaccard threshold. */
 export const DEFAULT_LABEL_JACCARD_THRESHOLD = 0.55;
+/** Cap on distinct keyframe views retained per item. */
+export const MAX_ITEM_VIEWS = 3;
+/** Minimum normalised box area (fraction of the frame) for a confirmed item. */
+export const MIN_CONFIRMED_BOX_AREA = 0.05;
+/** Normalised frame sharpness floor for a confirmed item. */
+export const MIN_CONFIRMED_FRAME_QUALITY = 0.55;
+/** Combined sharpness + closeness floor for a confirmed item. */
+export const MIN_CONFIRMED_QUALITY_SCORE = 0.72;
+/** Local id used for an in-flight scanning placeholder row. */
+export const SCANNING_PLACEHOLDER_LOCAL_ID = 'scanning';
 
 // Generic packaging/state words stripped only when comparing labels, so panning
 // a few inches does not mint a new inventory row for the same jar/pack.
@@ -78,6 +113,30 @@ const GENERIC_LABEL_PHRASES = [
 const GENERIC_LABEL_WORDS = new Set([
   'jar', 'jars', 'bagged', 'bag', 'bags', 'bottle', 'bottles', 'pack', 'packs',
   'packet', 'packets', 'package', 'packages', 'packaging', 'frozen', 'of',
+]);
+
+// Container/utensil + generic filler words. A label made only of these does
+// not identify a food, so it stays `coarse` even on a sharp close frame.
+const GENERIC_CONFIDENCE_TOKENS = new Set([
+  ...GENERIC_LABEL_WORDS,
+  'ramekin', 'ramekins', 'cup', 'cups', 'tasse', 'tasses', 'bowl', 'bowls', 'bol',
+  'plate', 'plates', 'assiette', 'assiettes', 'bouteille', 'bouteilles',
+  'bocal', 'bocaux', 'container', 'containers', 'contenant', 'contenants',
+  'recipient', 'recipients', 'packaged', 'emballage', 'emballages', 'paquet',
+  'paquets', 'sachet', 'sachets', 'tupperware', 'box', 'boxes', 'boite',
+  'boites', 'tin', 'tins', 'sac', 'sacs', 'can', 'cans', 'carton', 'cartons',
+  'pouch', 'pouches', 'pot', 'pots', 'dish', 'dishes', 'utensil', 'utensils',
+  'glass', 'glasses', 'verre', 'verres', 'pitcher', 'pitchers', 'carafe',
+  'carafes', 'tub', 'tubs', 'food', 'foods', 'meal', 'meals', 'item', 'items',
+  'product', 'products', 'leftover', 'leftovers', 'content', 'contents',
+  'snack', 'snacks', 'unknown',
+]);
+const GENERIC_CONFIDENCE_FILLER = new Set([
+  'a', 'an', 'the', 'of', 'with', 'and', 'or', 'in', 'on', 'for', 'small',
+  'medium', 'large', 'mini', 'tiny', 'big', 'empty', 'full', 'half', 'open',
+  'closed', 'lidded', 'lid', 'plastic', 'plastique', 'metal', 'metallique',
+  'chilled', 'fresh', 'white', 'black', 'clear', 'transparent', 'red', 'blue',
+  'green', 'yellow', 'brown',
 ]);
 
 function stripDiacritics(text: string): string {
@@ -138,6 +197,84 @@ function boxArea(box: [number, number, number, number]): number {
   return Math.max(0, Number(box[2]) - Number(box[0])) * Math.max(0, Number(box[3]) - Number(box[1]));
 }
 
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+/** Box area as a 0..1 fraction of the full frame. */
+export function normalisedBoxArea(box: [number, number, number, number]): number {
+  return clamp01(boxArea(box) / 1_000_000);
+}
+
+function closenessScore(box: [number, number, number, number]): number {
+  // A box covering ~9% of the frame (300x300 of 1000x1000) counts as close;
+  // smaller distant boxes scale down with the square root of their area
+  // (linear size), so a 100x100 box scores ~0.33 and never confirms alone.
+  return clamp01(Math.sqrt(normalisedBoxArea(box) / 0.09));
+}
+
+/**
+ * Map raw Laplacian variance from the sharp-frame gate to a 0..1 sharpness
+ * score used by item confidence. 250+ is fully sharp; the gate floor (~24)
+ * still scores low enough that a barely-sharp frame stays `coarse`.
+ */
+export function normalisedFrameSharpness(laplacianVar: number): number {
+  const value = Number(laplacianVar);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return clamp01(Math.sqrt(value / 250));
+}
+
+/** Combined sharpness + closeness score in 0..1. */
+export function computeItemQualityScore(
+  box: [number, number, number, number],
+  frameQuality?: number,
+): number {
+  const sharpness = Number.isFinite(Number(frameQuality))
+    ? clamp01(Number(frameQuality))
+    : 0;
+  return clamp01(0.6 * sharpness + 0.4 * closenessScore(box));
+}
+
+function normalisedFrameQuality(frameQuality?: number): number | null {
+  const value = Number(frameQuality);
+  if (!Number.isFinite(value)) return null;
+  return clamp01(value);
+}
+
+/** True when the label names only a generic container/packaging/filler. */
+export function isGenericConfidenceLabel(label: string): boolean {
+  const tokens = labelTokens(label);
+  if (tokens.length === 0) return true;
+  for (const token of tokens) {
+    if (GENERIC_CONFIDENCE_TOKENS.has(token)) continue;
+    if (GENERIC_CONFIDENCE_FILLER.has(token)) continue;
+    return false;
+  }
+  return true;
+}
+
+export interface ItemConfidenceInput {
+  label: string;
+  box_2d: [number, number, number, number];
+  /** Normalised captured-frame sharpness (0..1); omitted => coarse. */
+  frameQuality?: number;
+}
+
+/**
+ * Classify a completed scan detection. Distant/small boxes, generic labels
+ * and ungraded/blurred frames stay `coarse`; sharp, close, clearly-named food
+ * starts `confirmed`.
+ */
+export function classifyItemConfidence(input: ItemConfidenceInput): ItemConfidence {
+  const quality = normalisedFrameQuality(input.frameQuality);
+  if (quality === null || quality < MIN_CONFIRMED_FRAME_QUALITY) return 'coarse';
+  if (normalisedBoxArea(input.box_2d) < MIN_CONFIRMED_BOX_AREA) return 'coarse';
+  if (computeItemQualityScore(input.box_2d, quality) < MIN_CONFIRMED_QUALITY_SCORE) return 'coarse';
+  if (isGenericConfidenceLabel(input.label)) return 'coarse';
+  return 'confirmed';
+}
+
 export function inventoryItemId(keyframeId: string, localId: string): string {
   return `${keyframeId}_${localId}`;
 }
@@ -155,6 +292,7 @@ function buildItem(
   record: KeyframeInventoryRecord,
   item: LiveCompareBox2d,
   rankedById: Map<string, LiveCompareRanked>,
+  frameQuality?: number,
 ): SessionInventoryItem {
   const ranked = rankedById.get(item.id) || null;
   const center = box2dCenter(item.box_2d);
@@ -174,6 +312,44 @@ function buildItem(
     pose: { camX, camY },
     camX,
     camY,
+    confidence: classifyItemConfidence({
+      label: item.label,
+      box_2d: item.box_2d,
+      frameQuality,
+    }),
+    bestQualityScore: computeItemQualityScore(item.box_2d, frameQuality),
+    viewCount: 1,
+  };
+}
+
+function buildScanningPlaceholder(args: AddScanningPlaceholderArgs): SessionInventoryItem {
+  const pose = {
+    camX: Number(args.pose?.camX) || 0,
+    camY: Number(args.pose?.camY) || 0,
+  };
+  const box_2d: [number, number, number, number] = args.box_2d
+    ? [...args.box_2d] as [number, number, number, number]
+    : [0, 0, 1000, 1000];
+  const center = box2dCenter(box_2d);
+  const camX = pose.camX + center.x;
+  const camY = pose.camY + center.y;
+  return {
+    itemId: inventoryItemId(args.keyframeId, SCANNING_PLACEHOLDER_LOCAL_ID),
+    localId: SCANNING_PLACEHOLDER_LOCAL_ID,
+    keyframeId: args.keyframeId,
+    label: String(args.label || 'Scanning…'),
+    section: String(args.section || ''),
+    box_2d,
+    rank: null,
+    level: 'neutral',
+    approxNutrients: {},
+    short_reason: '',
+    pose: { camX, camY },
+    camX,
+    camY,
+    confidence: 'scanning',
+    bestQualityScore: 0,
+    viewCount: 0,
   };
 }
 
@@ -186,6 +362,8 @@ function nutrientScore(nutrients: Record<string, number> | undefined): number {
 export class SessionInventory {
   private records = new Map<string, KeyframeInventoryRecord>();
   private items = new Map<string, SessionInventoryItem>();
+  /** Distinct keyframe views counted per inventory item (internal, capped on read). */
+  private itemViews = new Map<string, Set<string>>();
   private order: string[] = [];
   private overlapRadius: number;
   private labelJaccardThreshold: number;
@@ -220,23 +398,65 @@ export class SessionInventory {
       ? Math.max(0, Number(args.overlapRadius))
       : this.overlapRadius;
 
-    // Re-scan of the same keyframe replaces its own rows; every other item is
-    // merged across overlapping keyframes by world pose + fuzzy label match.
+    // Re-scan of the same keyframe replaces its own rows, but a confirmed row
+    // is locked: if the same local item is still present, keep its confidence,
+    // best quality score and view count instead of downgrading on a coarse frame.
+    const previousSameKeyframe = new Map<string, { item: SessionInventoryItem; views: Set<string> }>();
     for (const id of [...this.order]) {
       const existing = this.items.get(id);
-      if (existing?.keyframeId === keyframeId) this.removeItem(id);
+      if (existing?.keyframeId === keyframeId) {
+        previousSameKeyframe.set(existing.localId, {
+          item: existing,
+          views: new Set(this.itemViews.get(id) || [existing.keyframeId]),
+        });
+        this.removeItem(id);
+      }
     }
     for (const item of args.manifest.items) {
-      const next = buildItem(record, item, rankedById);
+      const next = buildItem(record, item, rankedById, args.frameQuality);
+      const previous = previousSameKeyframe.get(item.id);
+      if (previous && previous.item.confidence !== 'scanning') {
+        this.itemViews.set(previous.item.itemId, previous.views);
+        const merged = this.mergeSameKeyframeItem(previous.item, next);
+        this.items.set(merged.itemId, merged);
+        if (!this.order.includes(merged.itemId)) this.order.push(merged.itemId);
+        continue;
+      }
       const candidate = this.findMergeCandidate(next, keyframeId, radius);
       if (candidate) {
         this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
       } else {
         this.items.set(next.itemId, next);
+        this.registerViews(next);
         if (!this.order.includes(next.itemId)) this.order.push(next.itemId);
       }
     }
     return record;
+  }
+
+  /**
+   * Insert an immediate `scanning` placeholder when a gyro/sharpness capture
+   * starts. The completed scan for the same keyframe replaces it with the real
+   * rows, so the drawer can show the progressive Scanning -> Coarse -> Confirmed
+   * lifecycle before the network round-trip finishes.
+   */
+  addScanningPlaceholder(args: AddScanningPlaceholderArgs): SessionInventoryItem {
+    if (!args?.keyframeId) throw new Error('keyframeId required');
+    const placeholder = buildScanningPlaceholder(args);
+    const existed = this.items.has(placeholder.itemId);
+    this.items.set(placeholder.itemId, placeholder);
+    this.itemViews.set(placeholder.itemId, new Set());
+    if (!existed && !this.order.includes(placeholder.itemId)) this.order.push(placeholder.itemId);
+    return placeholder;
+  }
+
+  /** Remove a still-pending scanning placeholder (e.g. capture failed). */
+  removeScanningPlaceholder(keyframeId: string | null | undefined): boolean {
+    if (!keyframeId) return false;
+    const itemId = inventoryItemId(keyframeId, SCANNING_PLACEHOLDER_LOCAL_ID);
+    if (!this.items.has(itemId)) return false;
+    this.removeItem(itemId);
+    return true;
   }
 
   /**
@@ -249,6 +469,7 @@ export class SessionInventory {
     keyframeId: string,
     manifest: LiveCompareManifestData,
     section?: string,
+    frameQuality?: number,
   ): KeyframeInventoryRecord | null {
     const existing = this.records.get(keyframeId);
     if (!existing) return null;
@@ -268,10 +489,12 @@ export class SessionInventory {
       if (!nextLocalIds.has(item.localId)) this.removeItem(id);
     }
     for (const item of manifest.items) {
-      const next = buildItem(record, item, rankedById);
+      const next = buildItem(record, item, rankedById, frameQuality);
       const current = this.items.get(next.itemId);
       if (current && current.keyframeId === keyframeId) {
-        this.items.set(next.itemId, next);
+        // Progressive Pass 1/Pass 2 patches keep the existing row's confidence
+        // (a confirmed item is never downgraded by an ungraded patch).
+        this.items.set(next.itemId, this.mergeSameKeyframeItem(current, next));
         continue;
       }
       const candidate = this.findMergeCandidate(next, keyframeId, this.overlapRadius);
@@ -280,6 +503,7 @@ export class SessionInventory {
       } else {
         const existed = this.items.has(next.itemId);
         this.items.set(next.itemId, next);
+        this.registerViews(next);
         if (!existed && !this.order.includes(next.itemId)) this.order.push(next.itemId);
       }
     }
@@ -291,10 +515,12 @@ export class SessionInventory {
     excludeKeyframeId: string,
     radius: number,
   ): SessionInventoryItem | null {
+    if (!incoming || incoming.confidence === 'scanning') return null;
     let best: SessionInventoryItem | null = null;
     let bestDistance = Infinity;
     for (const candidate of this.items.values()) {
       if (!candidate || candidate.keyframeId === excludeKeyframeId) continue;
+      if (candidate.confidence === 'scanning') continue;
       const distance = poseDistance(incoming, candidate);
       if (distance > radius) continue;
       if (!labelsMatch(incoming.label, candidate.label, this.labelJaccardThreshold)) continue;
@@ -310,10 +536,18 @@ export class SessionInventory {
    * Merge an overlapping detection into one inventory row: keep the richer
    * clinical detail (nutrients/reason), and adopt the latest tighter box +
    * keyframe reference so highlight targets point at the best current box.
+   *
+   * Confidence lifecycle:
+   *  - a `coarse` row auto-upgrades to `confirmed` when a sharper/closer frame
+   *    classifies the same item as confirmed;
+   *  - a `confirmed` row is locked: redundant re-scans cannot downgrade it or
+   *    replace its anchor box/keyframe, though its best score and distinct
+   *    view count (capped at MAX_ITEM_VIEWS) still track the evidence.
    */
   private mergeItem(
     existing: SessionInventoryItem,
     incoming: SessionInventoryItem,
+    options: { countNewView?: boolean } = {},
   ): SessionInventoryItem {
     const existingScore = nutrientScore(existing.approxNutrients);
     const incomingScore = nutrientScore(incoming.approxNutrients);
@@ -323,9 +557,34 @@ export class SessionInventory {
       : { ...existing.approxNutrients };
     const shorter = (incoming.short_reason || '').length > (existing.short_reason || '').length;
     const shortReason = shorter ? incoming.short_reason : existing.short_reason;
-    const label = (incoming.label || '').length > (existing.label || '').length
-      ? incoming.label
-      : existing.label;
+
+    const lockedConfirmed = existing.confidence === 'confirmed';
+    const confidence: ItemConfidence = lockedConfirmed
+      ? 'confirmed'
+      : incoming.confidence === 'confirmed'
+        ? 'confirmed'
+        : existing.confidence === 'coarse' || incoming.confidence === 'coarse'
+          ? 'coarse'
+          : existing.confidence;
+    const existingBest = Number.isFinite(existing.bestQualityScore) ? existing.bestQualityScore : 0;
+    const incomingBest = Number.isFinite(incoming.bestQualityScore) ? incoming.bestQualityScore : 0;
+    const bestQualityScore = Math.max(existingBest, incomingBest);
+    const baseViews = Math.max(1, Number.isFinite(existing.viewCount) ? existing.viewCount : 1);
+    const countNewView = options.countNewView !== false;
+    const seenViews = this.itemViews.get(existing.itemId) || new Set<string>([existing.keyframeId]);
+    if (countNewView && incoming.keyframeId) seenViews.add(incoming.keyframeId);
+    this.itemViews.set(existing.itemId, seenViews);
+    const viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(baseViews, seenViews.size));
+
+    const existingGeneric = isGenericConfidenceLabel(existing.label);
+    const incomingGeneric = isGenericConfidenceLabel(incoming.label);
+    const label = lockedConfirmed
+      ? existing.label
+      : existingGeneric && !incomingGeneric
+        ? incoming.label
+        : (incoming.label || '').length > (existing.label || '').length
+          ? incoming.label
+          : existing.label;
 
     let rank = existing.rank;
     let level = existing.level;
@@ -341,7 +600,14 @@ export class SessionInventory {
 
     const existingArea = boxArea(existing.box_2d);
     const incomingArea = boxArea(incoming.box_2d);
-    const takeIncomingRef = incomingArea > 0 && (existingArea <= 0 || incomingArea <= existingArea);
+    const incomingConfirms = !lockedConfirmed && incoming.confidence === 'confirmed';
+    const incomingBetterQuality = !lockedConfirmed && incomingBest > existingBest + 1e-9;
+    const takeIncomingRef = !lockedConfirmed && incomingArea > 0 && (
+      incomingConfirms
+      || incomingBetterQuality
+      || existingArea <= 0
+      || incomingArea <= existingArea
+    );
     const ref = takeIncomingRef ? incoming : existing;
     return {
       ...existing,
@@ -358,18 +624,47 @@ export class SessionInventory {
       pose: { camX: ref.camX, camY: ref.camY },
       camX: ref.camX,
       camY: ref.camY,
+      confidence,
+      bestQualityScore,
+      viewCount,
     };
   }
 
+  /**
+   * Re-scan/progressive patch of the same keyframe: same angle/crop, so the
+   * view count does not grow; confidence follows the same coarse -> confirmed
+   * upgrade / confirmed lock rules as a cross-keyframe merge.
+   */
+  private mergeSameKeyframeItem(
+    previous: SessionInventoryItem,
+    next: SessionInventoryItem,
+  ): SessionInventoryItem {
+    return this.mergeItem(previous, next, { countNewView: false });
+  }
+
+  private registerViews(item: SessionInventoryItem, views?: Set<string>): void {
+    if (item.confidence === 'scanning') {
+      this.itemViews.set(item.itemId, new Set());
+      return;
+    }
+    const set = views ? new Set(views) : new Set<string>();
+    if (item.keyframeId) set.add(item.keyframeId);
+    this.itemViews.set(item.itemId, set);
+  }
+
   private storeMerged(existingId: string, merged: SessionInventoryItem): void {
+    const views = this.itemViews.get(existingId) || new Set<string>();
+    this.itemViews.delete(existingId);
     if (existingId === merged.itemId) {
       this.items.set(existingId, merged);
+      this.itemViews.set(merged.itemId, views);
       return;
     }
     let idx = this.order.indexOf(existingId);
     this.items.delete(existingId);
     if (this.items.has(merged.itemId)) {
       this.items.delete(merged.itemId);
+      this.itemViews.delete(merged.itemId);
       const otherIdx = this.order.indexOf(merged.itemId);
       if (otherIdx >= 0) {
         this.order.splice(otherIdx, 1);
@@ -377,12 +672,14 @@ export class SessionInventory {
       }
     }
     this.items.set(merged.itemId, merged);
+    this.itemViews.set(merged.itemId, views);
     if (idx >= 0) this.order[idx] = merged.itemId;
     else if (!this.order.includes(merged.itemId)) this.order.push(merged.itemId);
   }
 
   private removeItem(itemId: string): void {
     this.items.delete(itemId);
+    this.itemViews.delete(itemId);
     const idx = this.order.indexOf(itemId);
     if (idx >= 0) this.order.splice(idx, 1);
   }
@@ -450,6 +747,7 @@ export class SessionInventory {
   clear(): void {
     this.records.clear();
     this.items.clear();
+    this.itemViews.clear();
     this.order = [];
   }
 }
@@ -470,6 +768,9 @@ export function serialiseInventory(inventory: SessionInventory): Array<Record<st
     pose: it.pose,
     camX: it.camX,
     camY: it.camY,
+    confidence: it.confidence,
+    bestQualityScore: it.bestQualityScore,
+    viewCount: it.viewCount,
   }));
 }
 
