@@ -36,6 +36,12 @@ import {
   computeCaptureDimensions,
 } from './liveCompareHandoff';
 import {
+  buildCoarseManifestFromPass1Items,
+  parseStreamEventLine,
+  type LiveCompareStreamEvent,
+  type Pass1StreamItem,
+} from '../../liveCompare/progressiveStream';
+import {
   latencyAttr,
   summarizeHighlightLatency,
   type HighlightLatencySummary,
@@ -69,6 +75,13 @@ import {
  * frame to /api/gemini/food-compare-live, persists nothing server-side, and
  * never calls barcode / Open Food Facts / external catalogs.
  */
+
+// Blur gate for tracked projections: on motion-blurred transitions (e.g. a
+// fast pan across an empty door/drawer panel) the async tracker result can lag
+// one frame and stale boxes would ghost over the new view. Hide projections on
+// frames below this Laplacian variance (the same 10fps processing frame the
+// tracker consumes) and restore them on the next sharp frame.
+const MIN_TRACK_OVERLAY_LAPLACIAN_VAR = 50;
 
 export interface LiveCompareOverlayProps {
   isOpen: boolean;
@@ -256,6 +269,7 @@ export default function LiveCompareOverlay({
   const [voiceState, setVoiceState] = useState<VoiceState>(voiceEnabled ? 'connecting' : 'off');
   const [voiceCaption, setVoiceCaption] = useState('');
   const [sharp, setSharp] = useState(false);
+  const [overlayBlurred, setOverlayBlurred] = useState(false);
   const [trackDebug, setTrackDebug] = useState({
     visible: false,
     confidence: 0,
@@ -279,6 +293,8 @@ export default function LiveCompareOverlay({
   const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null);
   const [targetItemId, setTargetItemId] = useState<string | null>(null);
   const [poseSnapshot, setPoseSnapshot] = useState<{ camX: number; camY: number }>({ camX: 0, camY: 0 });
+  const [refining, setRefining] = useState(false);
+  const [scanPhase, setScanPhase] = useState<'idle' | 'coarse' | 'refining' | 'complete'>('idle');
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -299,6 +315,7 @@ export default function LiveCompareOverlay({
   const frozenRef = useRef(false);
   const manifestRef = useRef<LiveCompareManifestData | null>(null);
   const highlightedRef = useRef<string[]>([]);
+  const overlayBlurredRef = useRef(false);
   const projectedRef = useRef<ProjectedNorm[] | null>(null);
   const scanCountRef = useRef(0);
   const cameraReadyRef = useRef(false);
@@ -334,6 +351,7 @@ export default function LiveCompareOverlay({
   const lastScanStartedAtRef = useRef<number | null>(null);
   const needsNewScanRef = useRef(false);
   const needsNewScanSinceRef = useRef<number | null>(null);
+  const trackerKeyframeCountRef = useRef(0);
   const voiceManifestSignatureRef = useRef('');
 
   onPhotoCompareRef.current = onPhotoCompare;
@@ -413,7 +431,7 @@ export default function LiveCompareOverlay({
     const sig = JSON.stringify([
       payload.activeKeyframeId,
       payload.visibleItemIds,
-      payload.inventory.map((row) => `${row.itemId}:${row.rank ?? ''}:${row.label}`),
+      payload.inventory.map((row) => `${row.itemId}:${row.rank ?? ''}:${row.level || ''}:${row.label}:${row.short_reason ? 1 : 0}`),
     ]);
     if (sig === voiceManifestSignatureRef.current) return;
     voiceManifestSignatureRef.current = sig;
@@ -477,7 +495,7 @@ export default function LiveCompareOverlay({
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const boxes = buildDisplayBoxes(cssW, cssH);
+    const boxes = overlayBlurredRef.current ? [] : buildDisplayBoxes(cssW, cssH);
     displayBoxesRef.current = boxes;
     // Off-screen directional arrow for rank #1 when the tracked box leaves
     // the viewport (pan away from the shelf item).
@@ -609,14 +627,16 @@ export default function LiveCompareOverlay({
     scanningRef.current = true;
     setScanState('scanning');
     setScanError('');
+    let heldSlot = true;
     let kfId = '';
     try {
-      // Snapshot the sharpest recent moving-video frame (3-5 frame rolling
-      // window, sharpness + exposure only — no stillness veto). Falls back to
-      // the current frame for a cold/manual scan with an empty ring.
+      // Snapshot the freshest sharp moving-video frame (3-5 frame rolling
+      // window, sharpness + exposure only — no stillness veto). Recency keeps
+      // the reference aligned with the pose anchored below on motion. Falls
+      // back to the current frame for a cold/manual scan with an empty ring.
       const rolling = rollingRef.current;
       const sharpest = rolling
-        ? rolling.selectSharpest({ minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 }, startMs)
+        ? rolling.selectMostRecentSharp({ minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 }, startMs)
         : null;
       const vw = video.videoWidth;
       const vh = video.videoHeight;
@@ -686,21 +706,187 @@ export default function LiveCompareOverlay({
       };
       if (reason === 'voice') payload.userMessage = 'Refresh the comparison for the current camera view.';
 
+      const inv = inventoryRef.current;
+      const finishCommon = () => {
+        retryAttemptRef.current = 0;
+        needsNewScanRef.current = false;
+        needsNewScanSinceRef.current = null;
+        setRetryState(null);
+        setScanError('');
+      };
+
       // Non-blocking background POST: the camera loop + tracker keep running.
+      // Request NDJSON progressive streaming (Pass 1 items -> pass1_complete ->
+      // background Pass 2 enrichment); JSON fallback stays byte-compatible.
       const res = await fetch(scanEndpointRef.current, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/x-ndjson, application/json',
+        },
+        body: JSON.stringify({ ...payload, stream: true }),
       });
       if (!res.ok) {
         const httpErr: any = new Error(`HTTP ${res.status}`);
         httpErr.status = res.status;
         throw httpErr;
       }
+      const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+      if ((contentType.includes('ndjson') || contentType.includes('event-stream')) && res.body) {
+        const releaseSlot = () => {
+          if (!heldSlot) return;
+          heldSlot = false;
+          inFlightScansRef.current = Math.max(0, inFlightScansRef.current - 1);
+          scanningRef.current = inFlightScansRef.current > 0;
+          if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
+            setScanState((prev) => (prev === 'scanning' ? 'ready' : prev));
+          }
+        };
+        let sessionStarted = false;
+        let trackerRegistered = false;
+        let activated = false;
+        const applyProgressiveManifest = (nextManifest: LiveCompareManifestData) => {
+          const section = shelfSectionKey(nextManifest);
+          if (!sessionStarted) {
+            inv?.addScan({
+              keyframeId: kfId,
+              section,
+              manifest: nextManifest,
+              pose: capturePose,
+              createdAtMs: Date.now(),
+            });
+            sessionStarted = true;
+          } else {
+            inv?.updateManifest(kfId, nextManifest, section);
+          }
+          syncInventoryState();
+          const shouldActivate = shouldActivateScanResult({
+            scanKeyframeId: kfId,
+            activeKeyframeId: trackedKeyframeIdRef.current || activeKeyframeIdRef.current,
+            scanPose: capturePose,
+            currentPose: poseTrackerRef.current?.getPose() || capturePose,
+            hasActiveManifest: !!manifestRef.current,
+          });
+          if (shouldActivate && !activated) {
+            activateKeyframeManifest(kfId);
+            activated = true;
+          } else if (shouldActivate || activeKeyframeIdRef.current === kfId) {
+            // Silent in-place patch: never reset projected boxes, tracker lock
+            // or selection while Pass 1 items / Pass 2 details arrive.
+            const active = inv?.getRecord(kfId)?.manifest || nextManifest;
+            manifestRef.current = active;
+            setManifest(active);
+          }
+          sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
+        };
+        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData) => {
+          if (trackerRegistered) return;
+          trackerRegistered = true;
+          trackerRef.current?.addKeyframe({
+            id: kfId,
+            section: shelfSectionKey(nextManifest),
+            label: nextManifest.summary
+              ? nextManifest.summary.slice(0, 60)
+              : `live-scan-${scanCountRef.current}`,
+            gray: gray.slice(),
+            width: pw,
+            height: ph,
+            boxes: nextManifest.items.map(box2dToTrackedBox),
+          });
+          trackerKeyframeCountRef.current += 1;
+          needsNewScanRef.current = false;
+          needsNewScanSinceRef.current = null;
+        };
+        const streamedItems: Pass1StreamItem[] = [];
+        let pass1Seen = false;
+        let pass1Manifest: LiveCompareManifestData | null = null;
+        let pass2Seen = false;
+        let streamError = '';
+        const handleStreamEvent = (ev: LiveCompareStreamEvent) => {
+          if (ev.type === 'item' && ev.item) {
+            streamedItems.push(ev.item);
+            if (!pass1Manifest) {
+              const partial = buildCoarseManifestFromPass1Items(streamedItems);
+              if (partial.items.length > 0) {
+                applyProgressiveManifest(partial);
+                setRefining(true);
+                setScanPhase('coarse');
+              }
+            }
+          } else if (ev.type === 'pass1_complete' && ev.manifest) {
+            const coarse = normalizeLiveCompareManifest(
+              ev.manifest.items?.length || streamedItems.length === 0
+                ? ev.manifest
+                : { ...ev.manifest, items: streamedItems },
+            );
+            pass1Manifest = coarse;
+            pass1Seen = true;
+            applyProgressiveManifest(coarse);
+            registerTrackerKeyframe(coarse);
+            finishCommon();
+            releaseSlot();
+            setScanState('ready');
+            setRefining(true);
+            setScanPhase('refining');
+          } else if (ev.type === 'pass2_complete' && ev.manifest) {
+            const enriched = normalizeLiveCompareManifest(ev.manifest);
+            if (!pass1Manifest) {
+              pass1Manifest = enriched;
+              registerTrackerKeyframe(enriched);
+              finishCommon();
+              releaseSlot();
+            }
+            pass2Seen = true;
+            applyProgressiveManifest(enriched);
+            setRefining(false);
+            setScanPhase('complete');
+          } else if (ev.type === 'error') {
+            streamError = ev.error || 'stream_error';
+          }
+        };
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          let nl = buffer.indexOf('\n');
+          while (nl >= 0) {
+            const line = buffer.slice(0, nl);
+            buffer = buffer.slice(nl + 1);
+            const ev = parseStreamEventLine(line);
+            if (ev) handleStreamEvent(ev);
+            nl = buffer.indexOf('\n');
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          const tail = parseStreamEventLine(buffer);
+          if (tail) handleStreamEvent(tail);
+        }
+        if (!pass1Seen) {
+          if (streamedItems.length > 0) {
+            const coarse = buildCoarseManifestFromPass1Items(streamedItems);
+            pass1Manifest = coarse;
+            applyProgressiveManifest(coarse);
+            registerTrackerKeyframe(coarse);
+            finishCommon();
+            releaseSlot();
+            setScanState('ready');
+          } else {
+            throw new Error(streamError || 'stream_incomplete');
+          }
+        } else if (!pass2Seen) {
+          // Pass 2 degraded/aborted after Pass 1: keep the coarse manifest.
+          setRefining(false);
+          setScanPhase('complete');
+        }
+        return;
+      }
       const json = await res.json();
       const next = normalizeLiveCompareManifest(json);
       const section = shelfSectionKey(next);
-      const inv = inventoryRef.current;
       if (inv) {
         inv.addScan({
           keyframeId: kfId,
@@ -724,12 +910,13 @@ export default function LiveCompareOverlay({
         height: ph,
         boxes: next.items.map(box2dToTrackedBox),
       });
-
-      retryAttemptRef.current = 0;
+      trackerKeyframeCountRef.current += 1;
       needsNewScanRef.current = false;
       needsNewScanSinceRef.current = null;
-      setRetryState(null);
-      setScanError('');
+
+      finishCommon();
+      setRefining(false);
+      setScanPhase('complete');
 
       // Scans finishing after panning away still enter the session inventory
       // above, but must never paint cross-section labels on the live view.
@@ -779,14 +966,18 @@ export default function LiveCompareOverlay({
       } else {
         retryAttemptRef.current = 0;
         setRetryState(null);
+        setRefining(false);
+        setScanPhase('idle');
         setScanState('error');
         setScanError(formatScanErrorMessage(t, err));
       }
     } finally {
-      inFlightScansRef.current = Math.max(0, inFlightScansRef.current - 1);
-      scanningRef.current = inFlightScansRef.current > 0;
-      if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
-        setScanState((prev) => (prev === 'scanning' ? 'ready' : prev));
+      if (heldSlot) {
+        inFlightScansRef.current = Math.max(0, inFlightScansRef.current - 1);
+        scanningRef.current = inFlightScansRef.current > 0;
+        if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
+          setScanState((prev) => (prev === 'scanning' ? 'ready' : prev));
+        }
       }
     }
   }, [t, activateKeyframeManifest, sendCompareManifest, syncInventoryState]);
@@ -888,6 +1079,8 @@ export default function LiveCompareOverlay({
     setCameraError('');
     setScanState('idle');
     setScanError('');
+    setRefining(false);
+    setScanPhase('idle');
     setManifest(null);
     manifestRef.current = null;
     setProjected(null);
@@ -903,9 +1096,12 @@ export default function LiveCompareOverlay({
     highlightLatencySamplesRef.current = [];
     setHighlightLatency({ last: null, p95: null, count: 0 });
     setSharp(false);
+    setOverlayBlurred(false);
+    overlayBlurredRef.current = false;
     setVoiceCaption('');
     setVoiceState(voiceEnabled ? 'connecting' : 'off');
     scanCountRef.current = 0;
+    trackerKeyframeCountRef.current = 0;
     cameraReadyRef.current = false;
     initialScanDoneRef.current = false;
     busyRef.current = false;
@@ -987,7 +1183,14 @@ export default function LiveCompareOverlay({
       } else {
         trackedKeyframeIdRef.current = null;
       }
-      if (result.needsNewScan) {
+      // Before the first scanned keyframe is registered there is nothing the
+      // tracker can match yet: never latch a spurious needsNewScan prompt (it
+      // would trigger a duplicate scan of the same held frame).
+      if (
+        result.needsNewScan
+        && trackerKeyframeCountRef.current > 0
+        && manifestRef.current !== null
+      ) {
         needsNewScanRef.current = true;
         if (needsNewScanSinceRef.current === null && typeof performance !== 'undefined') {
           needsNewScanSinceRef.current = performance.now();
@@ -1167,6 +1370,11 @@ export default function LiveCompareOverlay({
           { minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 },
           prevGrayRef.current,
         );
+        const blurredForOverlay = quality.laplacianVar < MIN_TRACK_OVERLAY_LAPLACIAN_VAR;
+        if (blurredForOverlay !== overlayBlurredRef.current) {
+          overlayBlurredRef.current = blurredForOverlay;
+          setOverlayBlurred(blurredForOverlay);
+        }
         prevGrayRef.current = { width: pw, height: ph, data: gray.slice() };
         pushRollingFrame(video, gray, pw, ph, now, quality.sharp, vw, vh);
         if (now - lastSharpAtRef.current > 350) {
@@ -1185,7 +1393,7 @@ export default function LiveCompareOverlay({
           void triggerScanRef.current('initial-sharp');
         }
 
-        if (!busyRef.current && manifestRef.current !== null) {
+        if (!busyRef.current && manifestRef.current !== null && trackerKeyframeCountRef.current > 0) {
           busyRef.current = true;
           trackerRef.current?.sendFrame(gray, pw, ph, now);
         }
@@ -1202,17 +1410,21 @@ export default function LiveCompareOverlay({
           inFlight: inFlightScansRef.current,
           maxInFlight: 2,
           // Free-tier live scans allow 15 requests/min including transient
-          // 503 retries; 7s spacing keeps continuous moving-video mapping
-          // safely below that while still scanning every shelf transition.
-          minSpacingMs: 7000,
+          // 503 retries and every scan makes two calls (Pass 1 + Pass 2).
+          // 9s spacing keeps moving-video mapping safely below that while
+          // still scanning every shelf transition in a 33s tour.
+          minSpacingMs: 9000,
           frozen: frozenRef.current,
           online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
           enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
           needsNewScan: needsNewScanRef.current,
           displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
           minDisplacement: 0.22,
-          hasSharpFrame: !!(rollingRef.current && rollingRef.current.length > 0),
-          hasManifest: manifestRef.current !== null,
+          // Only trigger a background scan when the CURRENT frame is sharp:
+          // capturing a stale/blurred ring frame makes a keyframe reference
+          // that a later revisit cannot relock.
+          hasSharpFrame: quality.sharp && !!(rollingRef.current && rollingRef.current.length > 0),
+          hasManifest: manifestRef.current !== null && trackerKeyframeCountRef.current > 0,
         });
         if (bgDecision.shouldScan) {
           const reason = bgDecision.reason === 'needs_new_scan' ? 'needs-new-scan' : 'displaced';
@@ -1462,7 +1674,7 @@ export default function LiveCompareOverlay({
       data-sharp={sharp ? 'true' : 'false'}
       data-highlighted-ids={highlightedIds.join(',')}
       data-manifest-items={manifest?.items.length ?? 0}
-      data-track-visible={trackDebug.visible ? 'true' : 'false'}
+      data-track-visible={trackDebug.visible && !overlayBlurred ? 'true' : 'false'}
       data-track-keyframe={trackDebug.keyframeId || ''}
       data-track-status={trackDebug.status}
       data-track-section={trackDebug.section || ''}
@@ -1477,6 +1689,8 @@ export default function LiveCompareOverlay({
       data-highlight-latency-p95-ms={latencyAttr(highlightLatency.p95)}
       data-highlight-latency-count={highlightLatency.count}
       data-scan-long-edge={scanLongEdge}
+      data-refining={refining ? 'true' : 'false'}
+      data-scan-phase={scanPhase}
       data-inventory-count={inventoryItems.length}
       data-active-keyframe={activeKeyframeId || ''}
       data-camera-pose={`${poseSnapshot.camX.toFixed(3)},${poseSnapshot.camY.toFixed(3)}`}
@@ -1500,12 +1714,6 @@ export default function LiveCompareOverlay({
           >
             {frozen ? (t.liveCompareFrozen || 'Frozen') : (t.liveCompareLive || 'Live')}
           </span>
-          {scanState === 'scanning' && (
-            <span data-testid="live-compare-scanning" className="text-[11px] text-amber-300 inline-flex items-center gap-1">
-              <RefreshCw className="w-3 h-3 animate-spin" />
-              {t.liveCompareScanning || 'Scanning…'}
-            </span>
-          )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span
@@ -1565,10 +1773,23 @@ export default function LiveCompareOverlay({
           <div
             data-testid="live-compare-mapping-pill"
             role="status"
-            className="absolute left-1/2 top-3 -translate-x-1/2 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[10px] font-medium text-slate-200 backdrop-blur"
+            className="absolute left-3 top-3 z-20 pointer-events-none max-w-[58%] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[10px] font-medium text-slate-200 backdrop-blur"
           >
-            <RefreshCw className="w-2.5 h-2.5 animate-spin" />
-            {mappingText}
+            <RefreshCw className="w-2.5 h-2.5 animate-spin shrink-0" />
+            <span className="truncate">{mappingText}</span>
+            <span data-testid="live-compare-scanning" className="sr-only">
+              {t.liveCompareScanning || 'Scanning…'}
+            </span>
+          </div>
+        )}
+        {refining && scanState !== 'scanning' && (
+          <div
+            data-testid="live-compare-refining"
+            role="status"
+            className="absolute left-3 top-3 z-20 pointer-events-none max-w-[58%] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-sky-300/30 text-[10px] font-medium text-sky-200 backdrop-blur"
+          >
+            <RefreshCw className="w-2.5 h-2.5 animate-spin shrink-0" />
+            {t.liveCompareRefining || 'Refining details…'}
           </div>
         )}
 
@@ -1580,9 +1801,8 @@ export default function LiveCompareOverlay({
             data-target-keyframe-id={directionGuidance.targetKeyframeId || ''}
             role="status"
             aria-live="polite"
-            className="absolute left-1/2 top-11 -translate-x-1/2 z-30 pointer-events-none max-w-[88%] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 border border-emerald-300/50 text-[11px] font-bold text-emerald-100 shadow-lg"
+            className="absolute left-1/2 top-12 -translate-x-1/2 z-30 pointer-events-none max-w-[88%] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 border border-emerald-300/50 text-[11px] font-bold text-emerald-100 shadow-lg"
           >
-            <span className="text-sm leading-none">{directionGuidance.arrow}</span>
             <span className="truncate">{directionGuidance.label}</span>
           </div>
         )}
@@ -1690,7 +1910,7 @@ export default function LiveCompareOverlay({
           </div>
         )}
 
-        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && scanState !== 'scanning' && (
+        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && !inventoryOpen && scanState !== 'scanning' && (
           <div
             data-testid="live-compare-new-scan-prompt"
             className="absolute left-1/2 bottom-4 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-900/92 border border-amber-300/40 px-3 py-2 rounded-xl text-[11px] font-medium shadow-lg"

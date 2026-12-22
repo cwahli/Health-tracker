@@ -158,6 +158,43 @@ export class SessionInventory {
     return record;
   }
 
+  /**
+   * Contract #934 follow-up — progressive stream patch for an existing
+   * keyframe (coarse Pass 1 item-by-item growth, or silent Pass 2 nutrient /
+   * reason enrichment). Keeps the record's tracker/section ordering and never
+   * resets other keyframes; boxes/ids are authoritative from Pass 1.
+   */
+  updateManifest(
+    keyframeId: string,
+    manifest: LiveCompareManifestData,
+    section?: string,
+  ): KeyframeInventoryRecord | null {
+    const existing = this.records.get(keyframeId);
+    if (!existing) return null;
+    const record: KeyframeInventoryRecord = {
+      ...existing,
+      section: section ?? existing.section,
+      manifest,
+    };
+    this.records.set(keyframeId, record);
+    const rankedById = new Map<string, LiveCompareRanked>();
+    for (const r of manifest.ranked) rankedById.set(r.id, r);
+    const nextLocalIds = new Set(manifest.items.map((it) => it.id));
+    // Drop items of this keyframe that disappeared, update/add the rest in place.
+    for (const id of [...this.order]) {
+      const item = this.items.get(id);
+      if (!item || item.keyframeId !== keyframeId) continue;
+      if (!nextLocalIds.has(item.localId)) this.removeItem(id);
+    }
+    for (const item of manifest.items) {
+      const next = buildItem(record, item, rankedById);
+      const existed = this.items.has(next.itemId);
+      this.items.set(next.itemId, next);
+      if (!existed && !this.order.includes(next.itemId)) this.order.push(next.itemId);
+    }
+    return record;
+  }
+
   private removeItem(itemId: string): void {
     this.items.delete(itemId);
     const idx = this.order.indexOf(itemId);

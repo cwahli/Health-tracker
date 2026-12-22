@@ -70,6 +70,13 @@ export const initializeFetchInterceptor = () => {
     
     if (url.includes('/api/gemini/')) {
       try {
+        // Never buffer streaming responses (NDJSON / SSE) to inspect them:
+        // response.clone().text() waits for the whole stream to end and would
+        // hold back every progressive item until Pass 2 finishes. Only JSON
+        // responses are inspected for apiCalls metadata.
+        const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
+        const isStreaming = contentType.includes('ndjson') || contentType.includes('event-stream');
+        if (isStreaming || !contentType.includes('json')) return response;
         const cloned = response.clone();
         const text = await cloned.text().catch(() => "");
         let data: any = null;

@@ -7,6 +7,7 @@
  * moving across shelves.
  */
 import {
+  evaluateSharpFrame,
   selectSharpestFrame,
   type SharpCandidate,
   type SharpFrameOptions,
@@ -58,6 +59,22 @@ export class RollingSharpFrameBuffer<T extends RollingFrameEntry = RollingFrameE
     const movingOpts: SharpFrameOptions = { ...opts };
     delete (movingOpts as any).maxMeanAbsDiff;
     return selectSharpestFrame(pool, movingOpts);
+  }
+
+  /**
+   * Newest sharp frame in the recent window. Scan keyframes are pose-anchored
+   * to the CURRENT frame at trigger time, so preferring the freshest usable
+   * frame keeps the reference aligned with that pose (the sharpest frame could
+   * be several 100ms older during a pan, landing in a transient transition that
+   * a revisit never reproduces).
+   */
+  selectMostRecentSharp(opts: SharpFrameOptions = {}, nowMs?: number): T | null {
+    const pool = this.recent(nowMs);
+    for (let i = pool.length - 1; i >= 0; i--) {
+      const q = evaluateSharpFrame(pool[i], opts);
+      if (q.sharp) return pool[i];
+    }
+    return null;
   }
 
   clear(): void {

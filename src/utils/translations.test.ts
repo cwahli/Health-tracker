@@ -78,8 +78,12 @@ const BASELINE_TOTAL_KEYS = 4075;
  * Re-recorded for Live Spatial Compare moving-video inventory/navigation
  * (2026-12-22): mapping/inventory/directional-finder keys added to all four
  * packs. Growth only — no existing copy value edited.
+ *
+ * Re-recorded for progressive streaming status copy (#934 speed follow-up):
+ * `liveCompareRefining` added to all four packs. Growth only — no existing
+ * copy value edited.
  */
-const FROZEN_DIGESTS = { en: 'b01cb351982bee00', id: 'c4c849b599faaf44', fr: '8d2b40a11313de29', zh: 'd3bf2b563bcbdee5' } as const;
+const FROZEN_DIGESTS = { en: '1fc116e11198ddce', id: '94966ad264988050', fr: '1393a82264a4ea4d', zh: 'f65211a49f9e3e4a' } as const;
 
 const stablePairs = (pack: Record<string, unknown>) =>
   JSON.stringify(Object.keys(pack).sort().map((key) => [key, pack[key]]));

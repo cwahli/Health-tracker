@@ -2054,6 +2054,7 @@ export const id = {
   "liveCompareCameraLive": "Kamera langsung",
   "liveCompareNewAreaPrompt": "Area baru \u2014 ketuk Pindai ulang untuk membandingkan rak ini",
   "liveCompareMappingShelf": "Memetakan rak\u2026 ({count} item)",
+  "liveCompareRefining": "Menyempurnakan detail…",
   "liveCompareItemsMapped": "{count} item dipetakan",
   "liveCompareInventoryTitle": "Inventaris sesi",
   "liveCompareInventoryClose": "Tutup inventaris",

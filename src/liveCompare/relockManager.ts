@@ -91,7 +91,11 @@ const DEFAULT_STRICT = {
   strictMinConfidence: 0.55,
   strictMinInliers: 18,
   promptNewScanFrames: 4,
-  promptNewScanMs: 600,
+  // Let the camera settle on the new shelf for ~2s before prompting a scan.
+  // Prompting during a fast transition captures a transient keyframe reference
+  // that a later revisit cannot relock; a short settle captures the shelf
+  // itself while staying well inside the moving-video scan cooldown.
+  promptNewScanMs: 2000,
   ambiguityMargin: 1.35,
   // Keep enough scanned sections that long moving-video tours can still
   // relock an early target after visiting many fridge/freezer aisles.

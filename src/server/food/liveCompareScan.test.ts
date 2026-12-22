@@ -1,7 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { runLiveCompareScan } from './liveCompareScan.js';
-import { foodCompareLiveResponseSchema } from './liveCompareSchema.js';
+import { runLiveCompareScan, runLiveCompareScanStream } from './liveCompareScan.js';
+import {
+  foodCompareLiveResponseSchema,
+  foodCompareLivePass1ResponseSchema,
+  foodCompareLivePass2ResponseSchema,
+} from './liveCompareSchema.js';
 import { foodCompareLiveSystemInstruction } from './liveCompareInstructions.js';
+import type { LiveCompareStreamEvent } from '../../liveCompare/progressiveStream.js';
 
 /**
  * Contract #934 / M0a #935 red proof.
@@ -208,5 +213,250 @@ describe('runLiveCompareScan (M0a #935)', () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+});
+
+
+describe('runLiveCompareScanStream (two-pass progressive, Contract #934 follow-up)', () => {
+  const PASS1_CHUNKS = [
+    '{"items":[{"id":"i1","label":"Oats / Oat","box_2d":[10,20,300,400],"rank":2,"level":"warning"},',
+    '{"id":"i2","label":"Chips / Keripik","box_2d":[500,100,900,600],"rank":1,"level":"good"}]}',
+  ];
+  const PASS2_JSON = JSON.stringify({
+    summary: 'Chips / Keripik is the better pick today (evaluation only).',
+    recommendedId: 'i2',
+    ranked: [
+      {
+        id: 'i2', rank: 1, level: 'good', short_reason: 'Lower sodium.',
+        approxNutrients: { calories: 160, protein: 6, sodium: 120, traceZinc: 999 },
+      },
+      {
+        id: 'i1', rank: 2, level: 'alert', short_reason: 'Higher added sugar.',
+        approxNutrients: { calories: 320, addedSugar: 14, sodium: 480 },
+      },
+    ],
+  });
+
+  it('emits item events, pass1_complete with coarse manifest, then text-only Pass 2 enrichment', async () => {
+    const calls: any[] = [];
+    const events: LiveCompareStreamEvent[] = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((() => {
+      throw new Error('network access is forbidden in the live compare scan');
+    }) as any);
+    try {
+      const out = await runLiveCompareScanStream({
+        imagePayloads: IMG,
+        userProfile: { language: 'en' },
+        foodLogs: [{ date: '2026-12-21', nutrients: { calories: 900, sodium: 1800 } }],
+        dailyNutrientTargets: { calories: 1800, sodium: 2300 },
+        todayStr: '2026-12-21',
+        onEvent: (ev) => { events.push(ev); },
+        callUnifiedLLM: async (args: any) => {
+          calls.push(args);
+          if (args.logStagePrefix === 'compare_live_pass1') {
+            args.onStream?.('{"items":[{"id":"thought-only"', true);
+            for (const c of PASS1_CHUNKS) {
+              args.onStream?.(c, false);
+            }
+            return PASS1_CHUNKS.join('');
+          }
+          // Pass 2 must start only after pass1_complete was delivered.
+          expect(events.map((e) => e.type)).toEqual(['item', 'item', 'pass1_complete']);
+          return PASS2_JSON;
+        },
+      });
+
+      expect(calls).toHaveLength(2);
+      expect(calls[0].responseSchema).toBe(foodCompareLivePass1ResponseSchema);
+      expect(calls[0].skipThinking).toBe(true);
+      expect(calls[0].onStream).toBeTypeOf('function');
+      expect(calls[1].responseSchema).toBe(foodCompareLivePass2ResponseSchema);
+      expect(calls[1].skipThinking).toBe(true);
+      // Pass 2 is text-only by default (fastest viable) but reuses the target status.
+      expect(calls[1].imagePayloads).toEqual([]);
+      expect(String(calls[1].systemInstruction)).toContain('NUTRITIONAL TARGET STATUS');
+      expect(String(calls[1].promptText)).toContain('Oats / Oat');
+      expect(String(calls[1].promptText)).toContain('Chips / Keripik');
+
+      expect(events.map((e) => e.type)).toEqual([
+        'item', 'item', 'pass1_complete', 'pass2_complete',
+      ]);
+      const items = events.filter((e) => e.type === 'item') as Extract<LiveCompareStreamEvent, { type: 'item' }>[];
+      expect(items.map((e) => e.item.id)).toEqual(['i1', 'i2']);
+      expect(items[0].item).toMatchObject({
+        id: 'i1', label: 'Oats / Oat', box_2d: [10, 20, 300, 400], rank: 2, level: 'warning',
+      });
+
+      const p1 = events[2] as Extract<LiveCompareStreamEvent, { type: 'pass1_complete' }>;
+      expect(p1.manifest.items.map((it) => it.id)).toEqual(['i1', 'i2']);
+      expect(p1.manifest.recommendedId).toBe('i2');
+      // Coarse manifest carries no nutrition/reason yet.
+      expect(p1.manifest.ranked.every((r) => Object.keys(r.approxNutrients).length === 0)).toBe(true);
+      expect(p1.meta?.itemCount).toBe(2);
+      expect(typeof p1.meta?.ttfiMs).toBe('number');
+      expect(typeof p1.meta?.pass1Ms).toBe('number');
+
+      const p2 = events[3] as Extract<LiveCompareStreamEvent, { type: 'pass2_complete' }>;
+      expect(p2.manifest.ranked).toHaveLength(2);
+      const top = p2.manifest.ranked.find((r) => r.rank === 1)!;
+      expect(top.id).toBe('i2');
+      expect(top.short_reason).toBe('Lower sodium.');
+      expect(Object.keys(top.approxNutrients).sort()).toEqual([
+        'addedSugar', 'calories', 'carbohydrates', 'potassium', 'protein',
+        'saturatedFat', 'sodium', 'solubleFibre', 'totalFibre', 'transFat',
+      ]);
+      expect(top.approxNutrients.calories).toBe(160);
+      expect((top.approxNutrients as any).traceZinc).toBeUndefined();
+      expect(p2.manifest.summary).toContain('evaluation only');
+      expect(p2.meta?.mode).toBe('text');
+      expect(out.pass1.items).toHaveLength(2);
+      expect(out.pass2?.ranked.find((r) => r.id === 'i1')?.short_reason).toBe('Higher added sugar.');
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('pass2Vision:true sends the frame in Pass 2 and reports mode=vision', async () => {
+    const calls: any[] = [];
+    const events: LiveCompareStreamEvent[] = [];
+    await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      pass2Vision: true,
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        calls.push(args);
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          for (const c of PASS1_CHUNKS) args.onStream?.(c, false);
+          return PASS1_CHUNKS.join('');
+        }
+        return PASS2_JSON;
+      },
+    });
+    expect(calls[1].imagePayloads).toEqual(IMG);
+    const p2 = events[events.length - 1] as Extract<LiveCompareStreamEvent, { type: 'pass2_complete' }>;
+    expect(p2.meta?.mode).toBe('vision');
+  });
+
+  it('keeps the coarse manifest when Pass 2 fails (honest degraded pass2_complete)', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          for (const c of PASS1_CHUNKS) args.onStream?.(c, false);
+          return PASS1_CHUNKS.join('');
+        }
+        throw new Error('pass2 timeout');
+      },
+    });
+    expect(events.map((e) => e.type)).toEqual(['item', 'item', 'pass1_complete', 'pass2_complete']);
+    const p2 = events[3] as Extract<LiveCompareStreamEvent, { type: 'pass2_complete' }>;
+    expect((p2.meta as any)?.degraded).toBe(true);
+    expect(p2.manifest.items.map((it) => it.id)).toEqual(['i1', 'i2']);
+    expect(p2.manifest.ranked.find((r) => r.rank === 1)?.id).toBe('i2');
+  });
+
+  it('salvages items from a truncated stream that throws after delivering chunks', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    const calls: any[] = [];
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        calls.push(args);
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          args.onStream?.(PASS1_CHUNKS[0], false);
+          args.onStream?.(PASS1_CHUNKS[1], false);
+          throw new Error('Incomplete JSON segment at the end');
+        }
+        return PASS2_JSON;
+      },
+    });
+    expect(calls).toHaveLength(2);
+    expect(events.map((e) => e.type)).toEqual(['item', 'item', 'pass1_complete', 'pass2_complete']);
+    const p1 = events[2] as Extract<LiveCompareStreamEvent, { type: 'pass1_complete' }>;
+    expect(p1.manifest.items.map((it) => it.id)).toEqual(['i1', 'i2']);
+    expect(out.pass1.items).toHaveLength(2);
+  });
+
+  it('skips Pass 2 for an empty scene and emits only pass1_complete with zero items', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    let calls = 0;
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        calls += 1;
+        args.onStream?.('{"items":[]}', false);
+        return '{"items":[]}';
+      },
+    });
+    expect(calls).toBe(1);
+    expect(events.map((e) => e.type)).toEqual(['pass1_complete']);
+    const p1 = events[0] as Extract<LiveCompareStreamEvent, { type: 'pass1_complete' }>;
+    expect(p1.manifest.items).toEqual([]);
+    expect(p1.manifest.ranked).toEqual([]);
+    expect(out.pass2).toBeUndefined();
+  });
+
+  it('bounds a hung Pass 2: emits degraded pass2_complete and resolves so the NDJSON stream closes', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    const startedAt = Date.now();
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      pass2TimeoutMs: 40,
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          for (const c of PASS1_CHUNKS) args.onStream?.(c, false);
+          return PASS1_CHUNKS.join('');
+        }
+        return new Promise(() => { /* hung Pass 2 */ });
+      },
+    });
+    expect(Date.now() - startedAt).toBeLessThan(2000);
+    expect(events.map((e) => e.type)).toEqual(['item', 'item', 'pass1_complete', 'pass2_complete']);
+    const p2 = events[3] as Extract<LiveCompareStreamEvent, { type: 'pass2_complete' }>;
+    expect((p2.meta as any)?.degraded).toBe(true);
+    expect(String((p2.meta as any)?.error || '')).toContain('pass2_timeout');
+    expect(p2.manifest.items.map((it) => it.id)).toEqual(['i1', 'i2']);
+    expect(out.pass2?.meta.degraded).toBe(true);
+  });
+
+  it('bounds a hung single-call stream that emitted items: keeps coarse manifest and emits pass2_complete', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      singleCall: true,
+      singleCallTimeoutMs: 40,
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        args.onStream?.('{"items":[{"id":"i1","label":"Oats / Oat","box_2d":[10,20,300,400],"rank":1,"level":"good"}]}', false);
+        return new Promise(() => { /* hung single-call */ });
+      },
+    });
+    expect(events.some((e) => e.type === 'item')).toBe(true);
+    expect(events.some((e) => e.type === 'pass1_complete')).toBe(true);
+    expect(events.some((e) => e.type === 'pass2_complete')).toBe(true);
+    expect(out.pass1.items).toHaveLength(1);
+  });
+
+  it('rethrows when Pass 1 fails before any complete item streamed', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    await expect(runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async () => { throw new Error('503 high demand'); },
+    })).rejects.toThrow('503');
+    expect(events).toEqual([]);
   });
 });
