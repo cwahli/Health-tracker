@@ -1,7 +1,6 @@
 import React from 'react';
 import { translations } from '../utils/translations';
 import { AnimatePresence, motion } from 'motion/react';
-import LiveCompareOverlay from './LiveCompare/LiveCompareOverlay';
 
 interface FloatingActionSheetProps {
   isOpen: boolean;
@@ -10,9 +9,6 @@ interface FloatingActionSheetProps {
   onCompareMeal: () => void;
   onHealthInfo: () => void;
   language?: string;
-  profile?: any;
-  foodLogs?: any[];
-  biomarkers?: any;
 }
 
 export default function FloatingActionSheet({
@@ -22,12 +18,8 @@ export default function FloatingActionSheet({
   onCompareMeal,
   onHealthInfo,
   language,
-  profile,
-  foodLogs,
-  biomarkers,
 }: FloatingActionSheetProps) {
   const t = translations[language || 'en'] || translations.en;
-  const [liveCompareOpen, setLiveCompareOpen] = React.useState(false);
 
   // Preload LogChat the instant the sheet opens so clicking any button opens the modal with 0ms delay
   React.useEffect(() => {
@@ -36,7 +28,6 @@ export default function FloatingActionSheet({
     }
   }, [isOpen]);
   return (
-    <>
     <AnimatePresence>
       {isOpen && (
         <>
@@ -57,16 +48,6 @@ export default function FloatingActionSheet({
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
             className="fixed bottom-24 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm z-50 p-1"
           >
-            <button
-              id="quick-action-live-compare"
-              onClick={() => {
-                setLiveCompareOpen(true);
-                onClose();
-              }}
-              className="w-full mb-3 py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-600/20 hover:scale-[1.02] active:scale-[0.98]"
-            >
-              {t.liveCompareOpen || "Live Compare"}
-            </button>
             <div className="grid grid-cols-3 gap-3">
               {/* Log Meal */}
               <button
@@ -107,18 +88,5 @@ export default function FloatingActionSheet({
         </>
       )}
     </AnimatePresence>
-    <LiveCompareOverlay
-      isOpen={liveCompareOpen}
-      onClose={() => setLiveCompareOpen(false)}
-      language={language}
-      profile={profile}
-      foodLogs={foodLogs}
-      biomarkers={biomarkers}
-      onPhotoCompare={() => {
-        setLiveCompareOpen(false);
-        onCompareMeal();
-      }}
-    />
-    </>
   );
 }

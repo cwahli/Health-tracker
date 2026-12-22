@@ -4,6 +4,7 @@ import BottomNav from './BottomNav';
 import AuthScreen from './AuthScreen';
 import ConflictResolutionModal from './ConflictResolutionModal';
 import FloatingActionSheet from './FloatingActionSheet';
+import LiveCompareOverlay from './LiveCompare/LiveCompareOverlay';
 import { getDynamicStyles } from './AppDynamicStyles';
 import { JobStore } from '../jobs/JobStore';
 import { Loader, AlertTriangle, X, RefreshCw } from 'lucide-react';
@@ -192,6 +193,7 @@ export default function AppShell(p: AppViewProps) {
   } = p;
   // Login vs signup mode of the auth screen (logged-out voice help).
   const [authMode, setAuthMode] = React.useState<'login' | 'signup'>('login');
+  const [liveCompareOpen, setLiveCompareOpen] = React.useState(false);
 
   if (isAuthChecking) {
     return (
@@ -394,9 +396,6 @@ export default function AppShell(p: AppViewProps) {
       <FloatingActionSheet
         isOpen={isFloatingOpen}
         language={profile.language}
-        profile={profile}
-        foodLogs={foodLogs}
-        biomarkers={biomarkers}
         onClose={() => setIsFloatingOpen(false)}
         onLogMeal={() => {
           const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -420,6 +419,37 @@ export default function AppShell(p: AppViewProps) {
         }}
         onHealthInfo={() => {
           setIsFrontDeskOpen(true);
+        }}
+      />
+      {isFloatingOpen && (
+        <button
+          id="quick-action-live-compare"
+          onClick={() => {
+            setIsFloatingOpen(false);
+            setLiveCompareOpen(true);
+          }}
+          className="fixed bottom-40 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm z-50 py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-600/20"
+        >
+          {translations[profile?.language || 'en']?.liveCompareOpen || 'Live Compare'}
+        </button>
+      )}
+      <LiveCompareOverlay
+        isOpen={liveCompareOpen}
+        onClose={() => setLiveCompareOpen(false)}
+        language={profile?.language || 'en'}
+        profile={profile}
+        foodLogs={foodLogs}
+        biomarkers={biomarkers}
+        onPhotoCompare={() => {
+          setLiveCompareOpen(false);
+          const jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+          JobStore.createJob({
+            id: jobId,
+            kind: 'food_compare',
+            lockedModeFamily: 'D',
+            status: 'draft',
+          });
+          setActiveJobId(jobId);
         }}
       />
       {/* Bottom Material Tab Bar (Icons only) */}

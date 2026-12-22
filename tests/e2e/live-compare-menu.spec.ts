@@ -145,6 +145,12 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
       if (frame?.type === 'setup') {
         voiceSetups.push(frame);
         ws.send(JSON.stringify({ type: 'ready', model: 'fake-live', voice: frame.voice || 'Aoede' }));
+        if (frame.compareManifest) {
+          ws.send(JSON.stringify({
+            type: 'toolCall',
+            functionCalls: [{ id: 'hl_1', name: 'highlight', args: { ids: ['i2', 'unknown_id'] } }],
+          }));
+        }
       } else if (frame?.type === 'compare_manifest') {
         // Simulate the model calling highlight(ids) after manifest injection.
         ws.send(JSON.stringify({

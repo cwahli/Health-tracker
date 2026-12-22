@@ -309,19 +309,29 @@ export class GeminiLiveAudioClient {
       ws.onopen = () => {
         if (gen !== this.socketGen) return;
         this.mark('ws-open');
+        // Use the latest stored setup: a compare manifest can arrive while
+        // the socket is still connecting (first sharp scan) and must ride
+        // the setup frame / reconnect payload instead of being dropped.
+        const latest = this.setup || setup;
+        const hadManifestAtConnect = !!setup.compareManifest;
         ws.send(JSON.stringify({
           type: 'setup',
-          profile: setup.profile || null,
-          language: setup.language || setup.profile?.language || 'en',
-          voice: setup.voice || 'Aoede',
-          recentMeals: setup.recentMeals || [],
-          page: setup.page || 'unknown',
-          authState: setup.authState || (setup.profile ? 'logged-in' : 'logged-out'),
-          mode: setup.mode || 'receptionist',
-          ...(setup.authMode ? { authMode: setup.authMode } : {}),
-          ...(setup.compareManifest ? { compareManifest: setup.compareManifest } : {}),
+          profile: latest.profile || null,
+          language: latest.language || latest.profile?.language || 'en',
+          voice: latest.voice || 'Aoede',
+          recentMeals: latest.recentMeals || [],
+          page: latest.page || 'unknown',
+          authState: latest.authState || (latest.profile ? 'logged-in' : 'logged-out'),
+          mode: latest.mode || 'receptionist',
+          ...(latest.authMode ? { authMode: latest.authMode } : {}),
+          ...(latest.compareManifest ? { compareManifest: latest.compareManifest } : {}),
           ...(this.resumeHandle ? { resumeHandle: this.resumeHandle } : {}),
         }));
+        if (latest.compareManifest && !hadManifestAtConnect) {
+          try {
+            ws.send(JSON.stringify({ type: 'compare_manifest', manifest: latest.compareManifest }));
+          } catch { /* ignore */ }
+        }
         for (const m of this.pendingMarks.splice(0)) {
           try { ws.send(JSON.stringify(m)); } catch { /* ignore */ }
         }
