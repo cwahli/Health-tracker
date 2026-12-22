@@ -157,6 +157,31 @@ function groupFoundInLabels(labels, keywords) {
   )));
 }
 
+// A media-time span can legitimately show two shelves (the manifest marks
+// both in `allowed`): e.g. the 12.2-13s bail-back span covers the bun
+// containers AND the cans the camera just left. Capture latency means a scan
+// requested in that span may actually be of the neighbouring shelf, so pick
+// the allowed keyframe whose expected groups best match the labels we got.
+// Ties keep the span's primary keyframe.
+function scanKeyframeForSpan(span, labels) {
+  const base = span?.keyframe || 'unknown';
+  const allowed = Array.isArray(span?.allowed) ? span.allowed.filter(Boolean) : [];
+  if (allowed.length < 2 || !Array.isArray(labels) || labels.length === 0) return base;
+  const score = (kf) => {
+    const exp = KEYFRAME_EXPECTATIONS[kf];
+    if (!exp || !Array.isArray(exp.groups) || exp.groups.length === 0) return 0;
+    const found = exp.groups.filter((g) => groupFoundInLabels(labels, g)).length;
+    return found / exp.groups.length;
+  };
+  let best = base;
+  let bestScore = score(base);
+  for (const kf of new Set([base, ...allowed])) {
+    const s = score(kf);
+    if (s > bestScore + 1e-9) { bestScore = s; best = kf; }
+  }
+  return best;
+}
+
 function median(values) {
   const xs = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
   if (xs.length === 0) return null;
@@ -251,7 +276,7 @@ function summarizeStreamScenes(streamScans, timeline) {
   for (const scan of scene1) {
     const span = timelineSpanAt(scan.mediaSecAtRequest, { preferPrevious: scan.itemCount > 0 });
     const section = span?.section || 'unknown';
-    const kf = span?.keyframe || 'unknown';
+    const kf = scanKeyframeForSpan(span, scan.labels);
     perSectionScanCount[section] = (perSectionScanCount[section] || 0) + 1;
     if (scan.pass1EventPresent) perSectionPass1Count[section] = (perSectionPass1Count[section] || 0) + 1;
     scansByKeyframe[kf] = (scansByKeyframe[kf] || 0) + 1;

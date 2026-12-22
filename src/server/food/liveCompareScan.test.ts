@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { runLiveCompareScan, runLiveCompareScanStream } from './liveCompareScan.js';
+import { runLiveCompareScan, runLiveCompareScanStream, isGenericContainerLabel } from './liveCompareScan.js';
 import {
   foodCompareLiveResponseSchema,
   foodCompareLivePass1ResponseSchema,
@@ -207,6 +207,13 @@ describe('runLiveCompareScan (M0a #935)', () => {
     expect(out.ranked[0].rank).toBe(1);
     expect(out.ranked.slice(2).map((r) => r.id).sort()).toEqual(['i1', 'i2']);
     expect(out.ranked.find((r) => r.id === 'i1')!.rank).toBeGreaterThan(1);
+  });
+
+  it('treats an unnamed "Packaged Food" label as a generic container', () => {
+    expect(isGenericContainerLabel('Packaged Food / Packaged Food')).toBe(true);
+    expect(isGenericContainerLabel('Packaged cheese / Fromage emballé')).toBe(false);
+    expect(isGenericContainerLabel('Frozen food in plastic bag / Frozen food')).toBe(true);
+    expect(isGenericContainerLabel('Frozen fish fillets in bag')).toBe(false);
   });
 
   it('normalizes an empty-scene scan to zero items and an empty recommendation', async () => {

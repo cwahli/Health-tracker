@@ -111,16 +111,18 @@ const GENERIC_CONTAINER_TOKENS = new Set([
   'plate', 'plates', 'assiette', 'assiettes', 'bottle', 'bottles', 'bouteille',
   'bouteilles', 'jar', 'jars', 'bocal', 'bocaux', 'container', 'containers',
   'contenant', 'contenants', 'recipient', 'recipients', 'package', 'packages',
-  'packaging', 'emballage', 'emballages', 'paquet', 'paquets', 'packet', 'packets',
+  'packaged', 'packaging', 'emballage', 'emballages', 'paquet', 'paquets', 'packet', 'packets',
   'sachet', 'sachets', 'tupperware', 'box', 'boxes', 'boite', 'boites', 'tin', 'tins',
+  'bag', 'bags', 'sac', 'sacs',
   'can', 'cans', 'carton', 'cartons', 'pouch', 'pouches', 'pot', 'pots', 'dish',
   'dishes', 'utensil', 'utensils', 'glass', 'glasses', 'verre', 'verres', 'pitcher',
   'pitchers', 'carafe', 'carafes',
 ]);
 
 const GENERIC_LABEL_FILLER = new Set([
-  'a', 'an', 'the', 'of', 'with', 'and', 'or', 'small', 'medium', 'large', 'mini',
+  'a', 'an', 'the', 'of', 'with', 'and', 'or', 'in', 'on', 'for', 'small', 'medium', 'large', 'mini',
   'tiny', 'big', 'empty', 'full', 'half', 'open', 'closed', 'lidded', 'lid', 'plastic',
+  'frozen', 'chilled', 'fresh',
   'plastique', 'metal', 'metallique', 'white', 'black', 'clear', 'transparent', 'red',
   'blue', 'green', 'yellow', 'brown', 'food', 'foods', 'meal', 'meals', 'item', 'items',
   'product', 'products', 'leftover', 'leftovers', 'content', 'contents',
