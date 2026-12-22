@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-12-22T01:46:25.850Z",
+  "out": [
+    {
+      "keyframeId": "kf09",
+      "resolution": 1024,
+      "wallMs": 13373,
+      "itemCount": 4,
+      "items": [
+        {
+          "label": "Viande congelée / Frozen meat",
+          "box_2d": [
+            144,
+            461,
+            654,
+            1000
+          ]
+        },
+        {
+          "label": "Champignons de Paris émincés / Sliced button mushrooms",
+          "box_2d": [
+            178,
+            196,
+            692,
+            915
+          ]
+        },
+        {
+          "label": "Légumes verts / Green vegetables",
+          "box_2d": [
+            415,
+            0,
+            703,
+            335
+          ]
+        },
+        {
+          "label": "Cèpes entiers / Whole porcini mushrooms",
+          "box_2d": [
+            629,
+            362,
+            888,
+            953
+          ]
+        }
+      ],
+      "rankedTop": [
+        {
+          "rank": 1,
+          "level": "good"
+        },
+        {
+          "rank": 2,
+          "level": "good"
+        },
+        {
+          "rank": 3,
+          "level": "good"
+        }
+      ]
+    },
+    {
+      "keyframeId": "kf10",
+      "resolution": 1024,
+      "wallMs": 4014,
+      "itemCount": 0,
+      "items": [],
+      "rankedTop": []
+    }
+  ]
+}

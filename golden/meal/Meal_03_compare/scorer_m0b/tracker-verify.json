@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-22T01:41:12.824Z",
+  "independent": true,
+  "clips": [
+    {
+      "clip": "compressed",
+      "frames": 1994,
+      "procFps": 30.5,
+      "avgMs": 32.83,
+      "p95Ms": 86.66,
+      "trackedPct": 41.5,
+      "scannedFrames": 1107,
+      "scannedTrackedPct": 60.4,
+      "scannedCorrectPct": 60.4,
+      "overlayAttachPct": 56.2,
+      "emptyFrames": 45,
+      "emptyTracked": 0,
+      "emptyGhost": 0,
+      "wrongVisible": 0,
+      "wrongRelock": 0,
+      "relockEvents": 25,
+      "revisit": [
+        {
+          "section": "fridge_bun_containers",
+          "spanStart": 12.2,
+          "keyframeId": "kf04",
+          "latencySec": 0
+        },
+        {
+          "section": "fridge_top_shelf",
+          "spanStart": 13.2,
+          "keyframeId": "kf12",
+          "latencySec": 0
+        },
+        {
+          "section": "freezer_red_bag",
+          "spanStart": 34,
+          "keyframeId": "kf06",
+          "latencySec": 1.9
+        },
+        {
+          "section": "fridge_door_packs",
+          "spanStart": 60.8,
+          "keyframeId": "kf01",
+          "latencySec": 2.73
+        },
+        {
+          "section": "fridge_top_shelf",
+          "spanStart": 64.1,
+          "keyframeId": "kf02",
+          "latencySec": 0
+        }
+      ],
+      "jitterReductionPct": 51.2,
+      "jitterPairs": 802,
+      "overlayRuns": 14,
+      "medianOverlayRunSec": 1.4
+    },
+    {
+      "clip": "shake",
+      "frames": 1994,
+      "procFps": 34.8,
+      "avgMs": 28.75,
+      "p95Ms": 69.1,
+      "trackedPct": 37.5,
+      "scannedFrames": 1107,
+      "scannedTrackedPct": 54,
+      "scannedCorrectPct": 54,
+      "overlayAttachPct": 50.9,
+      "emptyFrames": 45,
+      "emptyTracked": 0,
+      "emptyGhost": 0,
+      "wrongVisible": 0,
+      "wrongRelock": 0,
+      "relockEvents": 20,
+      "revisit": [
+        {
+          "section": "fridge_bun_containers",
+          "spanStart": 12.2,
+          "keyframeId": "kf04",
+          "latencySec": 0
+        },
+        {
+          "section": "fridge_top_shelf",
+          "spanStart": 13.2,
+          "keyframeId": "kf12",
+          "latencySec": 0
+        },
+        {
+          "section": "fridge_door_packs",
+          "spanStart": 60.8,
+          "keyframeId": "kf01",
+          "latencySec": 2.9
+        },
+        {
+          "section": "fridge_top_shelf",
+          "spanStart": 64.1,
+          "keyframeId": "kf02",
+          "latencySec": 0
+        }
+      ],
+      "jitterReductionPct": 51.9,
+      "jitterPairs": 728,
+      "overlayRuns": 15,
+      "medianOverlayRunSec": 1.23
+    }
+  ],
+  "crossScene": {
+    "pairs": 45,
+    "falseMatches": 0,
+    "events": [],
+    "allowedPairOk": true
+  }
+}
