@@ -1,0 +1,2478 @@
+{
+  "generatedAt": "2026-12-22T01:00:12.637Z",
+  "contract": "#934",
+  "card": "#936",
+  "clipSource": {
+    "driveFolderId": "1bKYPkLNrbMop3eIB8-HWu0LNf9G8yGAy",
+    "fileId": "1Nf_0HOll6zhWouBO2AY61ddrMITft144",
+    "name": "live_food.mp4",
+    "sizeBytes": 166426830,
+    "sha256": "5f8b10b1ba7c0cf96b254c3e5070953f3a624696fc4f9c223f1552f3f07b7a7e"
+  },
+  "tracker": {
+    "clips": [
+      {
+        "clip": "compressed",
+        "file": ".cache/live-compare/live_food_720p.mp4",
+        "processWidth": 270,
+        "processHeight": 480,
+        "fps": 30,
+        "frames": 1994,
+        "registeredKeyframes": [
+          "kf01",
+          "kf02",
+          "kf03",
+          "kf04",
+          "kf05",
+          "kf06",
+          "kf07",
+          "kf08",
+          "kf09",
+          "kf12"
+        ],
+        "processingFps": 47.4,
+        "avgFrameMs": 21.08,
+        "p95FrameMs": 37.26,
+        "trackedPct": 41.5,
+        "relockCount": 25,
+        "scannedSpanFrames": 1107,
+        "scannedTrackedPct": 60.4,
+        "scannedCorrectPct": 60.4,
+        "overlayAttachmentPct": 56.2,
+        "overlayAttachmentCount": 622,
+        "emptySpanFrames": 45,
+        "emptyTrackedFrames": 0,
+        "emptyGhostOverlayFrames": 0,
+        "wrongItemRelocks": 0,
+        "wrongVisibleFrames": 0,
+        "revisitLatency": [
+          {
+            "spanStart": 12.2,
+            "section": "fridge_bun_containers",
+            "keyframeId": "kf04",
+            "latencySec": 0
+          },
+          {
+            "spanStart": 13.2,
+            "section": "fridge_top_shelf",
+            "keyframeId": "kf12",
+            "latencySec": 0
+          },
+          {
+            "spanStart": 34,
+            "section": "freezer_red_bag",
+            "keyframeId": "kf06",
+            "latencySec": 1.9
+          },
+          {
+            "spanStart": 60.8,
+            "section": "fridge_door_packs",
+            "keyframeId": "kf01",
+            "latencySec": 2.73
+          },
+          {
+            "spanStart": 64.1,
+            "section": "fridge_top_shelf",
+            "keyframeId": "kf02",
+            "latencySec": 0
+          }
+        ],
+        "jitterReductionPct": 51.2,
+        "jitterPairs": 802,
+        "rawJitterEnergy": 942.818,
+        "smoothedJitterEnergy": 460.046,
+        "crossScenePairs": 45,
+        "crossSceneFalseMatches": 0,
+        "relockEvents": [
+          {
+            "t": 2.3,
+            "keyframeId": "kf01",
+            "section": "fridge_door_packs",
+            "confidence": 0.87,
+            "inliers": 33,
+            "matches": 37,
+            "reason": "ok"
+          },
+          {
+            "t": 4.87,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.69,
+            "inliers": 21,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 5.1,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.84,
+            "inliers": 31,
+            "matches": 33,
+            "reason": "ok"
+          },
+          {
+            "t": 6.03,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.94,
+            "inliers": 172,
+            "matches": 173,
+            "reason": "ok"
+          },
+          {
+            "t": 7.87,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.48,
+            "inliers": 16,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 9.2,
+            "keyframeId": "kf03",
+            "section": "fridge_bun_containers",
+            "confidence": 0.61,
+            "inliers": 18,
+            "matches": 28,
+            "reason": "ok"
+          },
+          {
+            "t": 10.7,
+            "keyframeId": "kf04",
+            "section": "fridge_cans",
+            "confidence": 0.76,
+            "inliers": 23,
+            "matches": 35,
+            "reason": "ok"
+          },
+          {
+            "t": 13.1,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.6,
+            "inliers": 21,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 14.1,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.68,
+            "inliers": 20,
+            "matches": 20,
+            "reason": "ok"
+          },
+          {
+            "t": 14.13,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.77,
+            "inliers": 29,
+            "matches": 36,
+            "reason": "ok"
+          },
+          {
+            "t": 14.3,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.56,
+            "inliers": 18,
+            "matches": 19,
+            "reason": "ok"
+          },
+          {
+            "t": 22.33,
+            "keyframeId": "kf05",
+            "section": "freezer_fish",
+            "confidence": 0.69,
+            "inliers": 27,
+            "matches": 29,
+            "reason": "ok"
+          },
+          {
+            "t": 29.17,
+            "keyframeId": "kf06",
+            "section": "freezer_red_bag",
+            "confidence": 0.64,
+            "inliers": 21,
+            "matches": 23,
+            "reason": "ok"
+          },
+          {
+            "t": 35.9,
+            "keyframeId": "kf06",
+            "section": "freezer_red_bag",
+            "confidence": 0.56,
+            "inliers": 18,
+            "matches": 28,
+            "reason": "ok"
+          },
+          {
+            "t": 36.97,
+            "keyframeId": "kf07",
+            "section": "freezer_white_lid",
+            "confidence": 0.81,
+            "inliers": 29,
+            "matches": 32,
+            "reason": "ok"
+          },
+          {
+            "t": 39.27,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.52,
+            "inliers": 17,
+            "matches": 20,
+            "reason": "ok"
+          },
+          {
+            "t": 41.2,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.49,
+            "inliers": 22,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 41.97,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.72,
+            "inliers": 24,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 46.13,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.81,
+            "inliers": 30,
+            "matches": 37,
+            "reason": "ok"
+          },
+          {
+            "t": 48.47,
+            "keyframeId": "kf07",
+            "section": "freezer_white_lid",
+            "confidence": 0.89,
+            "inliers": 28,
+            "matches": 32,
+            "reason": "ok"
+          },
+          {
+            "t": 50.13,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.52,
+            "inliers": 16,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 54.83,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.66,
+            "inliers": 20,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 63.53,
+            "keyframeId": "kf01",
+            "section": "fridge_door_packs",
+            "confidence": 0.49,
+            "inliers": 16,
+            "matches": 23,
+            "reason": "ok"
+          },
+          {
+            "t": 63.97,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.62,
+            "inliers": 20,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 65.27,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.82,
+            "inliers": 43,
+            "matches": 55,
+            "reason": "ok"
+          }
+        ],
+        "wrongEvents": []
+      },
+      {
+        "clip": "shake",
+        "file": ".cache/live-compare/live_food_shake_720p.mp4",
+        "processWidth": 270,
+        "processHeight": 480,
+        "fps": 30,
+        "frames": 1994,
+        "registeredKeyframes": [
+          "kf01",
+          "kf02",
+          "kf03",
+          "kf04",
+          "kf05",
+          "kf06",
+          "kf07",
+          "kf08",
+          "kf09",
+          "kf12"
+        ],
+        "processingFps": 47.1,
+        "avgFrameMs": 21.22,
+        "p95FrameMs": 39.38,
+        "trackedPct": 37.5,
+        "relockCount": 20,
+        "scannedSpanFrames": 1107,
+        "scannedTrackedPct": 54,
+        "scannedCorrectPct": 54,
+        "overlayAttachmentPct": 50.9,
+        "overlayAttachmentCount": 563,
+        "emptySpanFrames": 45,
+        "emptyTrackedFrames": 0,
+        "emptyGhostOverlayFrames": 0,
+        "wrongItemRelocks": 0,
+        "wrongVisibleFrames": 0,
+        "revisitLatency": [
+          {
+            "spanStart": 12.2,
+            "section": "fridge_bun_containers",
+            "keyframeId": "kf04",
+            "latencySec": 0
+          },
+          {
+            "spanStart": 13.2,
+            "section": "fridge_top_shelf",
+            "keyframeId": "kf12",
+            "latencySec": 0
+          },
+          {
+            "spanStart": 60.8,
+            "section": "fridge_door_packs",
+            "keyframeId": "kf01",
+            "latencySec": 2.9
+          },
+          {
+            "spanStart": 64.1,
+            "section": "fridge_top_shelf",
+            "keyframeId": "kf02",
+            "latencySec": 0
+          }
+        ],
+        "jitterReductionPct": 51.9,
+        "jitterPairs": 728,
+        "rawJitterEnergy": 842.388,
+        "smoothedJitterEnergy": 405.279,
+        "crossScenePairs": 45,
+        "crossSceneFalseMatches": 0,
+        "relockEvents": [
+          {
+            "t": 2.17,
+            "keyframeId": "kf01",
+            "section": "fridge_door_packs",
+            "confidence": 0.46,
+            "inliers": 15,
+            "matches": 18,
+            "reason": "ok"
+          },
+          {
+            "t": 5,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.64,
+            "inliers": 21,
+            "matches": 26,
+            "reason": "ok"
+          },
+          {
+            "t": 9.3,
+            "keyframeId": "kf03",
+            "section": "fridge_bun_containers",
+            "confidence": 0.52,
+            "inliers": 17,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 10.77,
+            "keyframeId": "kf04",
+            "section": "fridge_cans",
+            "confidence": 0.46,
+            "inliers": 15,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 13.17,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.49,
+            "inliers": 17,
+            "matches": 24,
+            "reason": "ok"
+          },
+          {
+            "t": 14,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.79,
+            "inliers": 38,
+            "matches": 41,
+            "reason": "ok"
+          },
+          {
+            "t": 22.37,
+            "keyframeId": "kf05",
+            "section": "freezer_fish",
+            "confidence": 0.49,
+            "inliers": 16,
+            "matches": 17,
+            "reason": "ok"
+          },
+          {
+            "t": 29.27,
+            "keyframeId": "kf06",
+            "section": "freezer_red_bag",
+            "confidence": 0.81,
+            "inliers": 33,
+            "matches": 39,
+            "reason": "ok"
+          },
+          {
+            "t": 36,
+            "keyframeId": "kf06",
+            "section": "freezer_red_bag",
+            "confidence": 0.59,
+            "inliers": 21,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 36.93,
+            "keyframeId": "kf07",
+            "section": "freezer_white_lid",
+            "confidence": 0.54,
+            "inliers": 18,
+            "matches": 25,
+            "reason": "ok"
+          },
+          {
+            "t": 39.6,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.49,
+            "inliers": 20,
+            "matches": 23,
+            "reason": "ok"
+          },
+          {
+            "t": 46.17,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.5,
+            "inliers": 18,
+            "matches": 19,
+            "reason": "ok"
+          },
+          {
+            "t": 48.33,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.5,
+            "inliers": 16,
+            "matches": 18,
+            "reason": "ok"
+          },
+          {
+            "t": 48.6,
+            "keyframeId": "kf07",
+            "section": "freezer_white_lid",
+            "confidence": 0.82,
+            "inliers": 26,
+            "matches": 27,
+            "reason": "ok"
+          },
+          {
+            "t": 50.9,
+            "keyframeId": "kf09",
+            "section": "freezer_shrimp_meat",
+            "confidence": 0.55,
+            "inliers": 19,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 51.87,
+            "keyframeId": "kf08",
+            "section": "freezer_green",
+            "confidence": 0.46,
+            "inliers": 14,
+            "matches": 20,
+            "reason": "ok"
+          },
+          {
+            "t": 54.8,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.48,
+            "inliers": 15,
+            "matches": 18,
+            "reason": "ok"
+          },
+          {
+            "t": 63.7,
+            "keyframeId": "kf01",
+            "section": "fridge_door_packs",
+            "confidence": 0.5,
+            "inliers": 17,
+            "matches": 25,
+            "reason": "ok"
+          },
+          {
+            "t": 64.03,
+            "keyframeId": "kf02",
+            "section": "fridge_top_shelf",
+            "confidence": 0.48,
+            "inliers": 16,
+            "matches": 21,
+            "reason": "ok"
+          },
+          {
+            "t": 65.93,
+            "keyframeId": "kf12",
+            "section": "fridge_top_shelf",
+            "confidence": 0.63,
+            "inliers": 21,
+            "matches": 24,
+            "reason": "ok"
+          }
+        ],
+        "wrongEvents": []
+      }
+    ]
+  },
+  "scan": {
+    "model": "gemini-3.5-flash-lite",
+    "topN": 5,
+    "worstCallouts": 2,
+    "resolutions": [
+      1024,
+      1280
+    ],
+    "dry": false,
+    "rows": [
+      {
+        "keyframeId": "kf01",
+        "slug": "fridge_door_packs",
+        "resolution": 1024,
+        "bytes": 65021,
+        "latencyMs": 5800,
+        "items": 2,
+        "ranked": 2,
+        "groupRecall": 0.25,
+        "expectedGroups": 4,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.263,
+          0.163
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Oliven Manzanilla / Manzanilla Olives",
+          "Olives Hojiblanca / Black Olives Hojiblanca"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "neutral",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i1"
+          }
+        ],
+        "tokens": 2565,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Oliven Manzanilla / Manzanilla Olives",
+            "box_2d": [
+              366,
+              0,
+              788,
+              623
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Olives Hojiblanca / Black Olives Hojiblanca",
+            "box_2d": [
+              330,
+              563,
+              703,
+              1000
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf01",
+        "slug": "fridge_door_packs",
+        "resolution": 1280,
+        "bytes": 85880,
+        "latencyMs": 9182,
+        "items": 3,
+        "ranked": 3,
+        "groupRecall": 0.25,
+        "expectedGroups": 4,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.259,
+          0.154,
+          0.034
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Migros Manzanilla Oliven / Migros Manzanilla Olives",
+          "Migros Hojiblanca Oliven / Migros Hojiblanca Olives",
+          "Migros Oliven / Migros Olives (Right pack)"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "neutral",
+            "id": "i1"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i2"
+          },
+          {
+            "rank": 3,
+            "level": "alert",
+            "id": "i3"
+          }
+        ],
+        "tokens": 2806,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Migros Manzanilla Oliven / Migros Manzanilla Olives",
+            "box_2d": [
+              368,
+              6,
+              788,
+              623
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Migros Hojiblanca Oliven / Migros Hojiblanca Olives",
+            "box_2d": [
+              339,
+              545,
+              678,
+              1000
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "Migros Oliven / Migros Olives (Right pack)",
+            "box_2d": [
+              308,
+              850,
+              532,
+              1000
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf02",
+        "slug": "fridge_top_shelf_jars",
+        "resolution": 1024,
+        "bytes": 88226,
+        "latencyMs": 17071,
+        "items": 6,
+        "ranked": 6,
+        "groupRecall": 0.75,
+        "expectedGroups": 4,
+        "foundGroups": 3,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.074,
+          0.044,
+          0.078,
+          0.117,
+          0.054,
+          0.055
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "P\u00e2te \u00e0 tartiner / Spread jar",
+          "Miel / Honey",
+          "Saucisson S\u00e8che / Dry Sausage",
+          "Sauce Soja / Soy Sauce Bottle",
+          "Piment / Chili Paste Jar",
+          "P\u00e2te de Prune / Plum Paste Jar"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "neutral",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i5"
+          },
+          {
+            "rank": 3,
+            "level": "warning",
+            "id": "i1"
+          }
+        ],
+        "tokens": 3519,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "P\u00e2te \u00e0 tartiner / Spread jar",
+            "box_2d": [
+              278,
+              3,
+              526,
+              301
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Miel / Honey",
+            "box_2d": [
+              396,
+              335,
+              574,
+              584
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "Saucisson S\u00e8che / Dry Sausage",
+            "box_2d": [
+              483,
+              613,
+              831,
+              836
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "Sauce Soja / Soy Sauce Bottle",
+            "box_2d": [
+              48,
+              755,
+              526,
+              1000
+            ]
+          },
+          {
+            "id": "i5",
+            "label": "Piment / Chili Paste Jar",
+            "box_2d": [
+              309,
+              302,
+              520,
+              558
+            ]
+          },
+          {
+            "id": "i6",
+            "label": "P\u00e2te de Prune / Plum Paste Jar",
+            "box_2d": [
+              302,
+              550,
+              528,
+              792
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf02",
+        "slug": "fridge_top_shelf_jars",
+        "resolution": 1280,
+        "bytes": 130841,
+        "latencyMs": 3944,
+        "items": 6,
+        "ranked": 6,
+        "groupRecall": 0.5,
+        "expectedGroups": 4,
+        "foundGroups": 2,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.074,
+          0.045,
+          0.113,
+          0.083,
+          0.053,
+          0.054
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "P\u00e2te \u00e0 tartiner aux cacahu\u00e8tes / Peanut Butter",
+          "Miel / Honey",
+          "Sauce Hu\u00eetre / Oyster Sauce",
+          "Saucisson Sec / Dry Cured Sausage",
+          "Piment / Chili Paste",
+          "P\u00e2te de Haricots / Bean Paste"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "neutral",
+            "id": "i3"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i2"
+          },
+          {
+            "rank": 3,
+            "level": "warning",
+            "id": "i1"
+          }
+        ],
+        "tokens": 3425,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "P\u00e2te \u00e0 tartiner aux cacahu\u00e8tes / Peanut Butter",
+            "box_2d": [
+              278,
+              4,
+              526,
+              301
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Miel / Honey",
+            "box_2d": [
+              395,
+              335,
+              574,
+              584
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "Sauce Hu\u00eetre / Oyster Sauce",
+            "box_2d": [
+              71,
+              747,
+              517,
+              1000
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "Saucisson Sec / Dry Cured Sausage",
+            "box_2d": [
+              478,
+              608,
+              831,
+              843
+            ]
+          },
+          {
+            "id": "i5",
+            "label": "Piment / Chili Paste",
+            "box_2d": [
+              308,
+              301,
+              516,
+              558
+            ]
+          },
+          {
+            "id": "i6",
+            "label": "P\u00e2te de Haricots / Bean Paste",
+            "box_2d": [
+              303,
+              553,
+              528,
+              792
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf03",
+        "slug": "fridge_bun_containers",
+        "resolution": 1024,
+        "bytes": 81107,
+        "latencyMs": 7830,
+        "items": 2,
+        "ranked": 2,
+        "groupRecall": 0.67,
+        "expectedGroups": 3,
+        "foundGroups": 2,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.074,
+          0.261
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Basque burnt cheesecake / Basque burnt cheesecake slice",
+          "SUNQUEEN Green Produce Pouch / SUNQUEEN Green Produce Pouch"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "alert",
+            "id": "i1"
+          }
+        ],
+        "tokens": 2564,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Basque burnt cheesecake / Basque burnt cheesecake slice",
+            "box_2d": [
+              576,
+              0,
+              756,
+              409
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "SUNQUEEN Green Produce Pouch / SUNQUEEN Green Produce Pouch",
+            "box_2d": [
+              275,
+              452,
+              752,
+              1000
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf03",
+        "slug": "fridge_bun_containers",
+        "resolution": 1280,
+        "bytes": 117101,
+        "latencyMs": 9420,
+        "items": 2,
+        "ranked": 2,
+        "groupRecall": 0.67,
+        "expectedGroups": 3,
+        "foundGroups": 2,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.075,
+          0.215
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Basque Burnt Cheesecake / Basque Burnt Cheesecake",
+          "SUNQUEEN / Sunqueen Vegetable and Fruit Pack"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "alert",
+            "id": "i1"
+          }
+        ],
+        "tokens": 2558,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Basque Burnt Cheesecake / Basque Burnt Cheesecake",
+            "box_2d": [
+              576,
+              0,
+              759,
+              412
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "SUNQUEEN / Sunqueen Vegetable and Fruit Pack",
+            "box_2d": [
+              276,
+              458,
+              755,
+              907
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf04",
+        "slug": "fridge_cans_top",
+        "resolution": 1024,
+        "bytes": 70511,
+        "latencyMs": 3952,
+        "items": 3,
+        "ranked": 3,
+        "groupRecall": 1,
+        "expectedGroups": 1,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.122,
+          0.046,
+          0.104
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Coca-Cola Go\u00fbt Original / Original Taste Coca-Cola Can",
+          "Orangina Can",
+          "G\u00e2teau au chocolat / Chocolate Cake"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "warning",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "alert",
+            "id": "i1"
+          },
+          {
+            "rank": 3,
+            "level": "alert",
+            "id": "i3"
+          }
+        ],
+        "tokens": 2819,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Coca-Cola Go\u00fbt Original / Original Taste Coca-Cola Can",
+            "box_2d": [
+              41,
+              48,
+              442,
+              351
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Orangina Can",
+            "box_2d": [
+              117,
+              343,
+              441,
+              485
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "G\u00e2teau au chocolat / Chocolate Cake",
+            "box_2d": [
+              818,
+              287,
+              1000,
+              859
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf04",
+        "slug": "fridge_cans_top",
+        "resolution": 1280,
+        "bytes": 100925,
+        "latencyMs": 2693,
+        "items": 3,
+        "ranked": 3,
+        "groupRecall": 1,
+        "expectedGroups": 1,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.122,
+          0.047,
+          0.105
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Coca-Cola Go\u00fbt Original / Coca-Cola Original Taste",
+          "Orangina Can / Orangina Citrus Soda",
+          "G\u00e2teau au chocolat / Chocolate cake"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "neutral",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i1"
+          },
+          {
+            "rank": 3,
+            "level": "alert",
+            "id": "i3"
+          }
+        ],
+        "tokens": 2762,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Coca-Cola Go\u00fbt Original / Coca-Cola Original Taste",
+            "box_2d": [
+              39,
+              49,
+              442,
+              351
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Orangina Can / Orangina Citrus Soda",
+            "box_2d": [
+              116,
+              339,
+              439,
+              485
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "G\u00e2teau au chocolat / Chocolate cake",
+            "box_2d": [
+              818,
+              287,
+              1000,
+              866
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf05",
+        "slug": "freezer_fish_packs",
+        "resolution": 1024,
+        "bytes": 66374,
+        "latencyMs": 10158,
+        "items": 3,
+        "ranked": 3,
+        "groupRecall": 1,
+        "expectedGroups": 2,
+        "foundGroups": 2,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.059,
+          0.324,
+          0.051
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "\u51b7\u51cd\u9d8f\u8089 / Frozen Chicken Pieces",
+          "\u767d\u8eab\u9b5a\u306e\u5207\u308a\u8eab / White Fish Fillet",
+          "\u9aa8\u4ed8\u304d\u9d8f\u8089 / Bone-in Chicken Parts"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i1"
+          },
+          {
+            "rank": 3,
+            "level": "alert",
+            "id": "i3"
+          }
+        ],
+        "tokens": 2765,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "\u51b7\u51cd\u9d8f\u8089 / Frozen Chicken Pieces",
+            "box_2d": [
+              133,
+              381,
+              290,
+              755
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "\u767d\u8eab\u9b5a\u306e\u5207\u308a\u8eab / White Fish Fillet",
+            "box_2d": [
+              198,
+              319,
+              674,
+              1000
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "\u9aa8\u4ed8\u304d\u9d8f\u8089 / Bone-in Chicken Parts",
+            "box_2d": [
+              245,
+              178,
+              421,
+              467
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf05",
+        "slug": "freezer_fish_packs",
+        "resolution": 1280,
+        "bytes": 90929,
+        "latencyMs": 4239,
+        "items": 2,
+        "ranked": 2,
+        "groupRecall": 1,
+        "expectedGroups": 2,
+        "foundGroups": 2,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.188,
+          0.238
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Frozen Fish Fillet / Fichas de Pescado Congelado",
+          "Chicken Portions / Presas de Pollo"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i1"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i2"
+          }
+        ],
+        "tokens": 2560,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Frozen Fish Fillet / Fichas de Pescado Congelado",
+            "box_2d": [
+              189,
+              318,
+              465,
+              998
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Chicken Portions / Presas de Pollo",
+            "box_2d": [
+              556,
+              0,
+              988,
+              552
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf06",
+        "slug": "freezer_red_bag",
+        "resolution": 1024,
+        "bytes": 65000,
+        "latencyMs": 8007,
+        "items": 2,
+        "ranked": 2,
+        "groupRecall": 1,
+        "expectedGroups": 1,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.168,
+          0.083
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Frozen Meat / Viande congel\u00e9e",
+          "Frozen Potato Product / Produit de pommes de terre congel\u00e9"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "warning",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "alert",
+            "id": "i1"
+          }
+        ],
+        "tokens": 2580,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Frozen Meat / Viande congel\u00e9e",
+            "box_2d": [
+              200,
+              0,
+              467,
+              630
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Frozen Potato Product / Produit de pommes de terre congel\u00e9",
+            "box_2d": [
+              151,
+              608,
+              363,
+              1000
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf06",
+        "slug": "freezer_red_bag",
+        "resolution": 1280,
+        "bytes": 92084,
+        "latencyMs": 2686,
+        "items": 2,
+        "ranked": 2,
+        "groupRecall": 1,
+        "expectedGroups": 1,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.164,
+          0.079
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Frozen Meat / Frozen Meat",
+          "Frozen Mixed Vegetables / Frozen Mixed Vegetables"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "warning",
+            "id": "i1"
+          }
+        ],
+        "tokens": 2527,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Frozen Meat / Frozen Meat",
+            "box_2d": [
+              202,
+              0,
+              463,
+              629
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Frozen Mixed Vegetables / Frozen Mixed Vegetables",
+            "box_2d": [
+              133,
+              608,
+              335,
+              1000
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf07",
+        "slug": "freezer_white_lid",
+        "resolution": 1024,
+        "bytes": 56129,
+        "latencyMs": 1312,
+        "items": 0,
+        "ranked": 0,
+        "groupRecall": null,
+        "expectedGroups": 0,
+        "foundGroups": 0,
+        "boxValidity": 1,
+        "boxAreas": [],
+        "emptyPass": null,
+        "nearEmptyPass": true,
+        "emptyError": true,
+        "labels": [],
+        "rankedTop": [],
+        "tokens": 2063,
+        "itemsDetail": []
+      },
+      {
+        "keyframeId": "kf07",
+        "slug": "freezer_white_lid",
+        "resolution": 1280,
+        "bytes": 71693,
+        "latencyMs": 4174,
+        "items": 0,
+        "ranked": 0,
+        "groupRecall": null,
+        "expectedGroups": 0,
+        "foundGroups": 0,
+        "boxValidity": 1,
+        "boxAreas": [],
+        "emptyPass": null,
+        "nearEmptyPass": true,
+        "emptyError": true,
+        "labels": [],
+        "rankedTop": [],
+        "tokens": 2062,
+        "itemsDetail": []
+      },
+      {
+        "keyframeId": "kf08",
+        "slug": "freezer_green_packs",
+        "resolution": 1024,
+        "bytes": 103196,
+        "latencyMs": 9898,
+        "items": 4,
+        "ranked": 4,
+        "groupRecall": 1,
+        "expectedGroups": 1,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.203,
+          0.174,
+          0.178,
+          0.106
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Sliced Mushrooms / Champignons \u00e9minc\u00e9s",
+          "Chopped Green Vegetables / L\u00e9gumes verts coup\u00e9s",
+          "Frozen Meat Pieces / Morceaux de viande congel\u00e9s",
+          "Chestnuts / Ch\u00e2taignes"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "good",
+            "id": "i1"
+          },
+          {
+            "rank": 3,
+            "level": "neutral",
+            "id": "i4"
+          }
+        ],
+        "tokens": 2996,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Sliced Mushrooms / Champignons \u00e9minc\u00e9s",
+            "box_2d": [
+              232,
+              597,
+              735,
+              1000
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Chopped Green Vegetables / L\u00e9gumes verts coup\u00e9s",
+            "box_2d": [
+              426,
+              97,
+              725,
+              680
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "Frozen Meat Pieces / Morceaux de viande congel\u00e9s",
+            "box_2d": [
+              680,
+              27,
+              1000,
+              582
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "Chestnuts / Ch\u00e2taignes",
+            "box_2d": [
+              712,
+              608,
+              982,
+              1000
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf08",
+        "slug": "freezer_green_packs",
+        "resolution": 1280,
+        "bytes": 155420,
+        "latencyMs": 12478,
+        "items": 6,
+        "ranked": 6,
+        "groupRecall": 1,
+        "expectedGroups": 1,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.172,
+          0.199,
+          0.096,
+          0.167,
+          0.113,
+          0.081
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Frozen Scallions / Leeks (bagged) / Bagged chopped green onions",
+          "Champignons \u00e9minc\u00e9s / Sliced Mushrooms",
+          "L\u00e9gumes surgel\u00e9s / Mixed Frozen Vegetables",
+          "Viande congel\u00e9e emball\u00e9e / Wrapped Frozen Meat",
+          "Bolets / Morilles / Wild Mushrooms",
+          "L\u00e9gumes hach\u00e9s surgel\u00e9s / Chopped Green Vegetables"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "good",
+            "id": "i3"
+          },
+          {
+            "rank": 3,
+            "level": "neutral",
+            "id": "i1"
+          }
+        ],
+        "tokens": 3579,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Frozen Scallions / Leeks (bagged) / Bagged chopped green onions",
+            "box_2d": [
+              424,
+              114,
+              725,
+              686
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Champignons \u00e9minc\u00e9s / Sliced Mushrooms",
+            "box_2d": [
+              233,
+              603,
+              735,
+              1000
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "L\u00e9gumes surgel\u00e9s / Mixed Frozen Vegetables",
+            "box_2d": [
+              561,
+              0,
+              1000,
+              219
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "Viande congel\u00e9e emball\u00e9e / Wrapped Frozen Meat",
+            "box_2d": [
+              693,
+              29,
+              1000,
+              574
+            ]
+          },
+          {
+            "id": "i5",
+            "label": "Bolets / Morilles / Wild Mushrooms",
+            "box_2d": [
+              712,
+              609,
+              1000,
+              1000
+            ]
+          },
+          {
+            "id": "i6",
+            "label": "L\u00e9gumes hach\u00e9s surgel\u00e9s / Chopped Green Vegetables",
+            "box_2d": [
+              718,
+              385,
+              1000,
+              674
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf09",
+        "slug": "freezer_shrimp_meat",
+        "resolution": 1024,
+        "bytes": 93080,
+        "latencyMs": 4006,
+        "items": 4,
+        "ranked": 4,
+        "groupRecall": 0.5,
+        "expectedGroups": 2,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.278,
+          0.369,
+          0.095,
+          0.145
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Viande congel\u00e9e / Frozen meat",
+          "Champignons de Paris \u00e9minc\u00e9s / Sliced mushrooms",
+          "L\u00e9gumes verts / Green vegetables",
+          "C\u00e8pes entiers / Whole porcini mushrooms"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "good",
+            "id": "i3"
+          },
+          {
+            "rank": 3,
+            "level": "neutral",
+            "id": "i4"
+          }
+        ],
+        "tokens": 3020,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Viande congel\u00e9e / Frozen meat",
+            "box_2d": [
+              140,
+              461,
+              655,
+              1000
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Champignons de Paris \u00e9minc\u00e9s / Sliced mushrooms",
+            "box_2d": [
+              180,
+              198,
+              694,
+              915
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "L\u00e9gumes verts / Green vegetables",
+            "box_2d": [
+              418,
+              0,
+              703,
+              335
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "C\u00e8pes entiers / Whole porcini mushrooms",
+            "box_2d": [
+              638,
+              362,
+              891,
+              936
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf09",
+        "slug": "freezer_shrimp_meat",
+        "resolution": 1280,
+        "bytes": 135506,
+        "latencyMs": 10642,
+        "items": 4,
+        "ranked": 4,
+        "groupRecall": 0.5,
+        "expectedGroups": 2,
+        "foundGroups": 1,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.282,
+          0.166,
+          0.085,
+          0.15
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Viande congel\u00e9e envelopp\u00e9e / Wrapped Frozen Meat",
+          "Champignons de Paris \u00e9minc\u00e9s surgel\u00e9s / Frozen Sliced Mushrooms",
+          "L\u00e9gumes verts surgel\u00e9s / Frozen Green Vegetables",
+          "C\u00e8pes entiers surgel\u00e9s / Frozen Whole Porcini Mushrooms"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i2"
+          },
+          {
+            "rank": 2,
+            "level": "good",
+            "id": "i3"
+          },
+          {
+            "rank": 3,
+            "level": "neutral",
+            "id": "i4"
+          }
+        ],
+        "tokens": 3025,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Viande congel\u00e9e envelopp\u00e9e / Wrapped Frozen Meat",
+            "box_2d": [
+              140,
+              452,
+              655,
+              1000
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Champignons de Paris \u00e9minc\u00e9s surgel\u00e9s / Frozen Sliced Mushrooms",
+            "box_2d": [
+              330,
+              203,
+              696,
+              657
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "L\u00e9gumes verts surgel\u00e9s / Frozen Green Vegetables",
+            "box_2d": [
+              418,
+              0,
+              698,
+              303
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "C\u00e8pes entiers surgel\u00e9s / Frozen Whole Porcini Mushrooms",
+            "box_2d": [
+              638,
+              362,
+              891,
+              955
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf10",
+        "slug": "empty_fridge_panel",
+        "resolution": 1024,
+        "bytes": 39104,
+        "latencyMs": 1780,
+        "items": 0,
+        "ranked": 0,
+        "groupRecall": null,
+        "expectedGroups": 0,
+        "foundGroups": 0,
+        "boxValidity": 1,
+        "boxAreas": [],
+        "emptyPass": true,
+        "nearEmptyPass": null,
+        "emptyError": true,
+        "labels": [],
+        "rankedTop": [],
+        "tokens": 2067,
+        "itemsDetail": []
+      },
+      {
+        "keyframeId": "kf10",
+        "slug": "empty_fridge_panel",
+        "resolution": 1280,
+        "bytes": 49301,
+        "latencyMs": 7176,
+        "items": 0,
+        "ranked": 0,
+        "groupRecall": null,
+        "expectedGroups": 0,
+        "foundGroups": 0,
+        "boxValidity": 1,
+        "boxAreas": [],
+        "emptyPass": true,
+        "nearEmptyPass": null,
+        "emptyError": true,
+        "labels": [],
+        "rankedTop": [],
+        "tokens": 2066,
+        "itemsDetail": []
+      },
+      {
+        "keyframeId": "kf11",
+        "slug": "empty_fresh_zone_drawer",
+        "resolution": 1024,
+        "bytes": 55433,
+        "latencyMs": 3213,
+        "items": 0,
+        "ranked": 0,
+        "groupRecall": null,
+        "expectedGroups": 0,
+        "foundGroups": 0,
+        "boxValidity": 1,
+        "boxAreas": [],
+        "emptyPass": true,
+        "nearEmptyPass": null,
+        "emptyError": true,
+        "labels": [],
+        "rankedTop": [],
+        "tokens": 2062,
+        "itemsDetail": []
+      },
+      {
+        "keyframeId": "kf11",
+        "slug": "empty_fresh_zone_drawer",
+        "resolution": 1280,
+        "bytes": 68603,
+        "latencyMs": 3031,
+        "items": 0,
+        "ranked": 0,
+        "groupRecall": null,
+        "expectedGroups": 0,
+        "foundGroups": 0,
+        "boxValidity": 1,
+        "boxAreas": [],
+        "emptyPass": true,
+        "nearEmptyPass": null,
+        "emptyError": true,
+        "labels": [],
+        "rankedTop": [],
+        "tokens": 2061,
+        "itemsDetail": []
+      },
+      {
+        "keyframeId": "kf12",
+        "slug": "fridge_top_shelf_revisit",
+        "resolution": 1024,
+        "bytes": 90332,
+        "latencyMs": 15920,
+        "items": 8,
+        "ranked": 3,
+        "groupRecall": 0.75,
+        "expectedGroups": 4,
+        "foundGroups": 3,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.03,
+          0.037,
+          0.037,
+          0.056,
+          0.027,
+          0.052,
+          0.166,
+          0.04
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Miel / Honey",
+          "Sauce / Chili Paste Jar",
+          "Confiture / Jam",
+          "Bouteille de Sauce / Sauce Bottle",
+          "Moutarde / Mustard",
+          "Saucisson Sec / Dry Sausage",
+          "Carafe d'eau / Water Pitcher",
+          "Fromage / Cheese (Top Shelf)"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i7"
+          },
+          {
+            "rank": 2,
+            "level": "neutral",
+            "id": "i5"
+          },
+          {
+            "rank": 3,
+            "level": "alert",
+            "id": "i6"
+          }
+        ],
+        "tokens": 3098,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Miel / Honey",
+            "box_2d": [
+              530,
+              24,
+              663,
+              247
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Sauce / Chili Paste Jar",
+            "box_2d": [
+              460,
+              0,
+              638,
+              209
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "Confiture / Jam",
+            "box_2d": [
+              438,
+              209,
+              627,
+              403
+            ]
+          },
+          {
+            "id": "id4",
+            "label": "Bouteille de Sauce / Sauce Bottle",
+            "box_2d": [
+              242,
+              396,
+              597,
+              553
+            ]
+          },
+          {
+            "id": "i5",
+            "label": "Moutarde / Mustard",
+            "box_2d": [
+              422,
+              545,
+              577,
+              722
+            ]
+          },
+          {
+            "id": "i6",
+            "label": "Saucisson Sec / Dry Sausage",
+            "box_2d": [
+              588,
+              271,
+              878,
+              452
+            ]
+          },
+          {
+            "id": "i7",
+            "label": "Carafe d'eau / Water Pitcher",
+            "box_2d": [
+              353,
+              625,
+              796,
+              1000
+            ]
+          },
+          {
+            "id": "i8",
+            "label": "Fromage / Cheese (Top Shelf)",
+            "box_2d": [
+              0,
+              211,
+              70,
+              781
+            ]
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf12",
+        "slug": "fridge_top_shelf_revisit",
+        "resolution": 1280,
+        "bytes": 136097,
+        "latencyMs": 4318,
+        "items": 7,
+        "ranked": 5,
+        "groupRecall": 0.75,
+        "expectedGroups": 4,
+        "foundGroups": 3,
+        "boxValidity": 1,
+        "boxAreas": [
+          0.029,
+          0.037,
+          0.037,
+          0.057,
+          0.03,
+          0.052,
+          0.164
+        ],
+        "emptyPass": null,
+        "nearEmptyPass": null,
+        "emptyError": false,
+        "labels": [
+          "Miel de Fleurs / Flower Honey Jar",
+          "Lao Gan Ma Chili Crisp",
+          "P\u00e2te de Haricots / Bean Paste",
+          "Sauce Hu\u00eetre / Oyster Sauce Bottle",
+          "Moutarde / Mustard Jar",
+          "Saucisson Sec / Cured Sausage",
+          "Pichet d'eau / Water Pitcher"
+        ],
+        "rankedTop": [
+          {
+            "rank": 1,
+            "level": "good",
+            "id": "i7"
+          },
+          {
+            "rank": 2,
+            "level": "neutral",
+            "id": "i5"
+          },
+          {
+            "rank": 3,
+            "level": "warning",
+            "id": "i4"
+          }
+        ],
+        "tokens": 3355,
+        "itemsDetail": [
+          {
+            "id": "i1",
+            "label": "Miel de Fleurs / Flower Honey Jar",
+            "box_2d": [
+              533,
+              27,
+              664,
+              250
+            ]
+          },
+          {
+            "id": "i2",
+            "label": "Lao Gan Ma Chili Crisp",
+            "box_2d": [
+              461,
+              3,
+              638,
+              214
+            ]
+          },
+          {
+            "id": "i3",
+            "label": "P\u00e2te de Haricots / Bean Paste",
+            "box_2d": [
+              440,
+              214,
+              629,
+              410
+            ]
+          },
+          {
+            "id": "i4",
+            "label": "Sauce Hu\u00eetre / Oyster Sauce Bottle",
+            "box_2d": [
+              243,
+              396,
+              597,
+              558
+            ]
+          },
+          {
+            "id": "i5",
+            "label": "Moutarde / Mustard Jar",
+            "box_2d": [
+              400,
+              550,
+              574,
+              723
+            ]
+          },
+          {
+            "id": "i6",
+            "label": "Saucisson Sec / Cured Sausage",
+            "box_2d": [
+              587,
+              271,
+              874,
+              452
+            ]
+          },
+          {
+            "id": "i7",
+            "label": "Pichet d'eau / Water Pitcher",
+            "box_2d": [
+              353,
+              626,
+              794,
+              998
+            ]
+          }
+        ]
+      }
+    ],
+    "crossRes": [
+      {
+        "keyframeId": "kf01",
+        "matchedPairs": 2,
+        "meanIou": 0.94,
+        "pairs": [
+          {
+            "label": "Oliven Manzanilla / Manzanilla Olives",
+            "iou": 0.99
+          },
+          {
+            "label": "Olives Hojiblanca / Black Olives Hojiblanca",
+            "iou": 0.88
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf02",
+        "matchedPairs": 6,
+        "meanIou": 0.96,
+        "pairs": [
+          {
+            "label": "P\u00e2te \u00e0 tartiner / Spread jar",
+            "iou": 1
+          },
+          {
+            "label": "Miel / Honey",
+            "iou": 0.99
+          },
+          {
+            "label": "Saucisson S\u00e8che / Dry Sausage",
+            "iou": 0.94
+          },
+          {
+            "label": "Sauce Soja / Soy Sauce Bottle",
+            "iou": 0.91
+          },
+          {
+            "label": "Piment / Chili Paste Jar",
+            "iou": 0.97
+          },
+          {
+            "label": "P\u00e2te de Prune / Plum Paste Jar",
+            "iou": 0.98
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf03",
+        "matchedPairs": 2,
+        "meanIou": 0.9,
+        "pairs": [
+          {
+            "label": "Basque burnt cheesecake / Basque burnt cheesecake slice",
+            "iou": 0.98
+          },
+          {
+            "label": "SUNQUEEN Green Produce Pouch / SUNQUEEN Green Produce Pouch",
+            "iou": 0.81
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf04",
+        "matchedPairs": 3,
+        "meanIou": 0.98,
+        "pairs": [
+          {
+            "label": "Coca-Cola Go\u00fbt Original / Original Taste Coca-Cola Can",
+            "iou": 0.99
+          },
+          {
+            "label": "Orangina Can",
+            "iou": 0.96
+          },
+          {
+            "label": "G\u00e2teau au chocolat / Chocolate Cake",
+            "iou": 0.99
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf05",
+        "matchedPairs": 1,
+        "meanIou": 0.55,
+        "pairs": [
+          {
+            "label": "\u767d\u8eab\u9b5a\u306e\u5207\u308a\u8eab / White Fish Fillet",
+            "iou": 0.55
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf06",
+        "matchedPairs": 2,
+        "meanIou": 0.5,
+        "pairs": [
+          {
+            "label": "Frozen Meat / Viande congel\u00e9e",
+            "iou": 0.98
+          },
+          {
+            "label": "Frozen Potato Product / Produit de pommes de terre congel\u00e9",
+            "iou": 0.01
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf07",
+        "matchedPairs": 0,
+        "meanIou": null,
+        "pairs": []
+      },
+      {
+        "keyframeId": "kf08",
+        "matchedPairs": 3,
+        "meanIou": 0.64,
+        "pairs": [
+          {
+            "label": "Sliced Mushrooms / Champignons \u00e9minc\u00e9s",
+            "iou": 0.98
+          },
+          {
+            "label": "Chopped Green Vegetables / L\u00e9gumes verts coup\u00e9s",
+            "iou": 0.01
+          },
+          {
+            "label": "Frozen Meat Pieces / Morceaux de viande congel\u00e9s",
+            "iou": 0.94
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf09",
+        "matchedPairs": 4,
+        "meanIou": 0.82,
+        "pairs": [
+          {
+            "label": "Viande congel\u00e9e / Frozen meat",
+            "iou": 0.98
+          },
+          {
+            "label": "Champignons de Paris \u00e9minc\u00e9s / Sliced mushrooms",
+            "iou": 0.45
+          },
+          {
+            "label": "L\u00e9gumes verts / Green vegetables",
+            "iou": 0.89
+          },
+          {
+            "label": "C\u00e8pes entiers / Whole porcini mushrooms",
+            "iou": 0.97
+          }
+        ]
+      },
+      {
+        "keyframeId": "kf10",
+        "matchedPairs": 0,
+        "meanIou": null,
+        "pairs": []
+      },
+      {
+        "keyframeId": "kf11",
+        "matchedPairs": 0,
+        "meanIou": null,
+        "pairs": []
+      },
+      {
+        "keyframeId": "kf12",
+        "matchedPairs": 6,
+        "meanIou": 0.79,
+        "pairs": [
+          {
+            "label": "Miel / Honey",
+            "iou": 0.94
+          },
+          {
+            "label": "Sauce / Chili Paste Jar",
+            "iou": 0
+          },
+          {
+            "label": "Bouteille de Sauce / Sauce Bottle",
+            "iou": 0.97
+          },
+          {
+            "label": "Moutarde / Mustard",
+            "iou": 0.83
+          },
+          {
+            "label": "Saucisson Sec / Dry Sausage",
+            "iou": 0.98
+          },
+          {
+            "label": "Carafe d'eau / Water Pitcher",
+            "iou": 0.99
+          }
+        ]
+      }
+    ],
+    "summaryByRes": {
+      "1024": {
+        "calls": 12,
+        "meanLatencyMs": 7412.25,
+        "meanItemsPerKeyframe": 3.78,
+        "meanGroupRecall": 0.77,
+        "meanBoxValidity": 1,
+        "emptySceneCalls": 2,
+        "emptySceneRejected": 2,
+        "emptySceneItemCounts": [
+          {
+            "keyframeId": "kf10",
+            "items": 0
+          },
+          {
+            "keyframeId": "kf11",
+            "items": 0
+          }
+        ],
+        "nearEmptyPass": true,
+        "nearEmptyItemCounts": [
+          {
+            "keyframeId": "kf07",
+            "items": 0
+          }
+        ],
+        "totalTokens": 32118
+      },
+      "1280": {
+        "calls": 12,
+        "meanLatencyMs": 6165.25,
+        "meanItemsPerKeyframe": 3.89,
+        "meanGroupRecall": 0.74,
+        "meanBoxValidity": 1,
+        "emptySceneCalls": 2,
+        "emptySceneRejected": 2,
+        "emptySceneItemCounts": [
+          {
+            "keyframeId": "kf10",
+            "items": 0
+          },
+          {
+            "keyframeId": "kf11",
+            "items": 0
+          }
+        ],
+        "nearEmptyPass": true,
+        "nearEmptyItemCounts": [
+          {
+            "keyframeId": "kf07",
+            "items": 0
+          }
+        ],
+        "totalTokens": 32786
+      }
+    }
+  }
+}

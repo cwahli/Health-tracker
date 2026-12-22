@@ -2004,5 +2004,15 @@ export const en = {
   "bugCardHumanToDo": "human to do",
   "bugCardAgentToDo": "agent to do",
   "bugCardUnactioned": "un-actioned",
-  "bugFilterDeclined": "Declined / not work"
+  "bugFilterDeclined": "Declined / not work",
+  "liveCaptureTitle": "Live Clip Capture",
+  "liveCaptureDesc": "Records an unstabilised rear-camera clip for testing live comparison tracking.",
+  "liveCaptureStart": "Start recording",
+  "liveCaptureStop": "Stop recording",
+  "liveCaptureRecording": "Recording\u2026",
+  "liveCaptureDownload": "Download clip",
+  "liveCaptureRetake": "Retake",
+  "liveCaptureHint": "Hold the phone in portrait, pan slowly across the shelf or menu, then pan away and back.",
+  "liveCaptureUnsupported": "Camera recording is not supported in this browser.",
+  "liveCapturePermissionDenied": "Camera permission was denied. Allow camera access to record.",
 } as const;
