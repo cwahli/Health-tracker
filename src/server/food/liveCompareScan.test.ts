@@ -5,7 +5,11 @@ import {
   foodCompareLivePass1ResponseSchema,
   foodCompareLivePass2ResponseSchema,
 } from './liveCompareSchema.js';
-import { foodCompareLiveSystemInstruction } from './liveCompareInstructions.js';
+import {
+  foodCompareLiveSystemInstruction,
+  foodCompareLivePass1SystemInstruction,
+  foodCompareLiveSinglePassSystemInstruction,
+} from './liveCompareInstructions.js';
 import type { LiveCompareStreamEvent } from '../../liveCompare/progressiveStream.js';
 
 /**
@@ -161,6 +165,48 @@ describe('runLiveCompareScan (M0a #935)', () => {
     expect(instruction).toMatch(/plain tap water/i);
     expect(instruction).toMatch(/exclude[\s\S]*from candidates and ranking/i);
     expect(instruction).toMatch(/unless the user explicitly asks about water\/drinks/i);
+  });
+
+  it('invariant 7 forbids generic container-only candidates unless the food is named', () => {
+    for (const instruction of [
+      foodCompareLiveSystemInstruction,
+      foodCompareLivePass1SystemInstruction,
+      foodCompareLiveSinglePassSystemInstruction,
+    ]) {
+      expect(instruction).toMatch(/GENERIC CONTAINERS \/ UTENSILS/);
+      expect(instruction).toMatch(/ramekin/i);
+      expect(instruction).toMatch(/tupperware/i);
+      expect(instruction).toMatch(/Mustard Jar/);
+      expect(instruction).toMatch(/Bouteille \/ Bottle/);
+    }
+  });
+
+  it('demotes a generic container #1 recommendation when a real food is ranked', async () => {
+    const out = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      callUnifiedLLM: fakeLLM({
+        summary: 'Shelf.',
+        recommendedId: 'i1',
+        items: [
+          { id: 'i1', label: 'Ramekin / Small Cup', box_2d: [0, 0, 100, 100], sourceImageIndex: 0 },
+          { id: 'i2', label: 'Bouteille / Bottle', box_2d: [100, 0, 200, 100], sourceImageIndex: 0 },
+          { id: 'i3', label: 'Greek Yogurt / Yogurt', box_2d: [200, 0, 300, 100], sourceImageIndex: 0 },
+          { id: 'i4', label: 'Mustard Jar / Moutarde', box_2d: [300, 0, 400, 100], sourceImageIndex: 0 },
+        ],
+        ranked: [
+          { id: 'i1', rank: 1, level: 'good', approxNutrients: { protein: 1 }, short_reason: 'Generic cup.' },
+          { id: 'i2', rank: 2, level: 'good', approxNutrients: {}, short_reason: 'Bottle.' },
+          { id: 'i3', rank: 3, level: 'good', approxNutrients: { protein: 10 }, short_reason: 'High protein.' },
+          { id: 'i4', rank: 4, level: 'warning', approxNutrients: { sodium: 300 }, short_reason: 'High sodium.' },
+        ],
+      }),
+    });
+    expect(out.recommendedId).toBe('i3');
+    expect(out.ranked.map((r) => r.id).slice(0, 1)).toEqual(['i3']);
+    expect(out.ranked[0].rank).toBe(1);
+    expect(out.ranked.slice(2).map((r) => r.id).sort()).toEqual(['i1', 'i2']);
+    expect(out.ranked.find((r) => r.id === 'i1')!.rank).toBeGreaterThan(1);
   });
 
   it('normalizes an empty-scene scan to zero items and an empty recommendation', async () => {
@@ -447,6 +493,39 @@ describe('runLiveCompareScanStream (two-pass progressive, Contract #934 follow-u
     expect(events.some((e) => e.type === 'pass1_complete')).toBe(true);
     expect(events.some((e) => e.type === 'pass2_complete')).toBe(true);
     expect(out.pass1.items).toHaveLength(1);
+  });
+
+  it('demotes a generic container #1 in single-call stream manifests', async () => {
+    const events: LiveCompareStreamEvent[] = [];
+    const chunks = [
+      '{"items":[{"id":"i1","label":"Ramekin / Small Cup","box_2d":[0,0,100,100],"rank":1,"level":"good"},',
+      '{"id":"i2","label":"Greek Yogurt / Yogurt","box_2d":[200,0,300,100],"rank":2,"level":"good"}]}',
+    ];
+    await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      singleCall: true,
+      onEvent: (ev) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        for (const c of chunks) args.onStream?.(c, false);
+        return JSON.stringify({
+          items: [
+            { id: 'i1', label: 'Ramekin / Small Cup', box_2d: [0, 0, 100, 100], sourceImageIndex: 0 },
+            { id: 'i2', label: 'Greek Yogurt / Yogurt', box_2d: [200, 0, 300, 100], sourceImageIndex: 0 },
+          ],
+          ranked: [
+            { id: 'i1', rank: 1, level: 'good', approxNutrients: {}, short_reason: 'Cup.' },
+            { id: 'i2', rank: 2, level: 'good', approxNutrients: { protein: 10 }, short_reason: 'High protein.' },
+          ],
+          summary: 'Shelf.',
+          recommendedId: 'i1',
+        });
+      },
+    });
+    const p2 = events.find((e) => e.type === 'pass2_complete') as Extract<LiveCompareStreamEvent, { type: 'pass2_complete' }>;
+    expect(p2.manifest.recommendedId).toBe('i2');
+    expect(p2.manifest.ranked[0].id).toBe('i2');
+    expect(p2.manifest.ranked[0].rank).toBe(1);
   });
 
   it('rethrows when Pass 1 fails before any complete item streamed', async () => {

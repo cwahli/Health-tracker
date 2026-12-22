@@ -53,6 +53,89 @@ export interface AddScanArgs {
   manifest: LiveCompareManifestData;
   pose: Pose2D;
   createdAtMs?: number;
+  /** Per-scan override for the spatial overlap merge radius. */
+  overlapRadius?: number;
+}
+
+export interface SessionInventoryOptions {
+  /** Max world-pose distance (viewport units) treated as the same physical item. */
+  overlapRadius?: number;
+  /** Min token Jaccard similarity for fuzzy label matching. */
+  labelJaccardThreshold?: number;
+}
+
+/** Default spatial overlap radius in viewport units. */
+export const DEFAULT_INVENTORY_OVERLAP_RADIUS = 0.85;
+/** Default fuzzy label token-Jaccard threshold. */
+export const DEFAULT_LABEL_JACCARD_THRESHOLD = 0.55;
+
+// Generic packaging/state words stripped only when comparing labels, so panning
+// a few inches does not mint a new inventory row for the same jar/pack.
+const GENERIC_LABEL_PHRASES = [
+  'jar of', 'bagged', 'bag of', 'bottle of', 'pack of', 'packet of',
+  'package of', 'box of', 'tub of', 'container of',
+];
+const GENERIC_LABEL_WORDS = new Set([
+  'jar', 'jars', 'bagged', 'bag', 'bags', 'bottle', 'bottles', 'pack', 'packs',
+  'packet', 'packets', 'package', 'packages', 'packaging', 'frozen', 'of',
+]);
+
+function stripDiacritics(text: string): string {
+  return String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function labelTokens(label: string): string[] {
+  return stripDiacritics(label)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function labelMatchText(label: string): string {
+  let text = ` ${labelTokens(label).join(' ')} `;
+  for (const phrase of GENERIC_LABEL_PHRASES) {
+    text = text.split(phrase).join(' ');
+  }
+  return text
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token && !GENERIC_LABEL_WORDS.has(token))
+    .join(' ');
+}
+
+/** Fuzzy label match used across overlapping views (Jaccard >= threshold or substring). */
+export function labelsMatch(
+  a: string,
+  b: string,
+  minJaccard: number = DEFAULT_LABEL_JACCARD_THRESHOLD,
+): boolean {
+  const rawA = labelTokens(a).join(' ');
+  const rawB = labelTokens(b).join(' ');
+  if (!rawA || !rawB) return false;
+  if (rawA === rawB) return true;
+  const normA = labelMatchText(a);
+  const normB = labelMatchText(b);
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+  const paddedA = ` ${normA} `;
+  const paddedB = ` ${normB} `;
+  if (paddedA.includes(paddedB) || paddedB.includes(paddedA)) return true;
+  const setA = new Set(normA.split(' '));
+  const setB = new Set(normB.split(' '));
+  let intersection = 0;
+  for (const token of setA) if (setB.has(token)) intersection += 1;
+  const union = setA.size + setB.size - intersection;
+  return union > 0 && intersection / union >= minJaccard;
+}
+
+function poseDistance(a: { camX: number; camY: number }, b: { camX: number; camY: number }): number {
+  return Math.hypot((Number(a.camX) || 0) - (Number(b.camX) || 0), (Number(a.camY) || 0) - (Number(b.camY) || 0));
+}
+
+function boxArea(box: [number, number, number, number]): number {
+  return Math.max(0, Number(box[2]) - Number(box[0])) * Math.max(0, Number(box[3]) - Number(box[1]));
 }
 
 export function inventoryItemId(keyframeId: string, localId: string): string {
@@ -66,14 +149,6 @@ export function box2dCenter(box: [number, number, number, number]): { x: number;
     x: (xmin + xmax) / 2000,
     y: (ymin + ymax) / 2000,
   };
-}
-
-function normaliseLabel(label: string): string {
-  return label.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
-function dedupeKey(section: string, label: string): string {
-  return `${section}::${normaliseLabel(label)}`;
 }
 
 function buildItem(
@@ -102,10 +177,29 @@ function buildItem(
   };
 }
 
+function nutrientScore(nutrients: Record<string, number> | undefined): number {
+  const values = Object.values(nutrients || {});
+  const nonZero = values.filter((v) => Number.isFinite(Number(v)) && Number(v) !== 0).length;
+  return nonZero * 100 + values.length;
+}
+
 export class SessionInventory {
   private records = new Map<string, KeyframeInventoryRecord>();
   private items = new Map<string, SessionInventoryItem>();
   private order: string[] = [];
+  private overlapRadius: number;
+  private labelJaccardThreshold: number;
+
+  constructor(options: SessionInventoryOptions = {}) {
+    const radius = Number(options.overlapRadius);
+    this.overlapRadius = Number.isFinite(radius) && radius >= 0
+      ? radius
+      : DEFAULT_INVENTORY_OVERLAP_RADIUS;
+    const threshold = Number(options.labelJaccardThreshold);
+    this.labelJaccardThreshold = Number.isFinite(threshold) && threshold >= 0 && threshold <= 1
+      ? threshold
+      : DEFAULT_LABEL_JACCARD_THRESHOLD;
+  }
 
   /** Register a completed scan, keeping its exact per-keyframe manifest. */
   addScan(args: AddScanArgs): KeyframeInventoryRecord {
@@ -120,40 +214,27 @@ export class SessionInventory {
     };
     this.records.set(keyframeId, record);
 
-    // Rebuild inventory from all retained keyframe records so a rescan of the
-    // same shelf section replaces the older duplicate labels while different
-    // sections keep their own instance of repeated packaging.
     const rankedById = new Map<string, LiveCompareRanked>();
     for (const r of args.manifest.ranked) rankedById.set(r.id, r);
+    const radius = Number.isFinite(Number(args.overlapRadius))
+      ? Math.max(0, Number(args.overlapRadius))
+      : this.overlapRadius;
 
-    // Remove items owned by this keyframe (re-scan) and any item in the same
-    // section whose label duplicates one from the new manifest.
-    const nextLabels = new Set(args.manifest.items.map((it) => dedupeKey(section, it.label)));
+    // Re-scan of the same keyframe replaces its own rows; every other item is
+    // merged across overlapping keyframes by world pose + fuzzy label match.
     for (const id of [...this.order]) {
       const existing = this.items.get(id);
-      if (!existing) continue;
-      if (existing.keyframeId === keyframeId) {
-        this.removeItem(id);
-        continue;
-      }
-      if (nextLabels.has(dedupeKey(existing.section, existing.label))) {
-        this.removeItem(id);
-      }
+      if (existing?.keyframeId === keyframeId) this.removeItem(id);
     }
-
     for (const item of args.manifest.items) {
-      const inventoryItem = buildItem(record, item, rankedById);
-      const key = dedupeKey(section, item.label);
-      // Remove a same-section duplicate from any other keyframe (defensive).
-      for (const id of [...this.order]) {
-        const existing = this.items.get(id);
-        if (!existing || existing.keyframeId === keyframeId) continue;
-        if (existing.section === section && dedupeKey(existing.section, existing.label) === key) {
-          this.removeItem(id);
-        }
+      const next = buildItem(record, item, rankedById);
+      const candidate = this.findMergeCandidate(next, keyframeId, radius);
+      if (candidate) {
+        this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
+      } else {
+        this.items.set(next.itemId, next);
+        if (!this.order.includes(next.itemId)) this.order.push(next.itemId);
       }
-      this.items.set(inventoryItem.itemId, inventoryItem);
-      if (!this.order.includes(inventoryItem.itemId)) this.order.push(inventoryItem.itemId);
     }
     return record;
   }
@@ -188,11 +269,116 @@ export class SessionInventory {
     }
     for (const item of manifest.items) {
       const next = buildItem(record, item, rankedById);
-      const existed = this.items.has(next.itemId);
-      this.items.set(next.itemId, next);
-      if (!existed && !this.order.includes(next.itemId)) this.order.push(next.itemId);
+      const current = this.items.get(next.itemId);
+      if (current && current.keyframeId === keyframeId) {
+        this.items.set(next.itemId, next);
+        continue;
+      }
+      const candidate = this.findMergeCandidate(next, keyframeId, this.overlapRadius);
+      if (candidate) {
+        this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
+      } else {
+        const existed = this.items.has(next.itemId);
+        this.items.set(next.itemId, next);
+        if (!existed && !this.order.includes(next.itemId)) this.order.push(next.itemId);
+      }
     }
     return record;
+  }
+
+  private findMergeCandidate(
+    incoming: SessionInventoryItem,
+    excludeKeyframeId: string,
+    radius: number,
+  ): SessionInventoryItem | null {
+    let best: SessionInventoryItem | null = null;
+    let bestDistance = Infinity;
+    for (const candidate of this.items.values()) {
+      if (!candidate || candidate.keyframeId === excludeKeyframeId) continue;
+      const distance = poseDistance(incoming, candidate);
+      if (distance > radius) continue;
+      if (!labelsMatch(incoming.label, candidate.label, this.labelJaccardThreshold)) continue;
+      if (distance < bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Merge an overlapping detection into one inventory row: keep the richer
+   * clinical detail (nutrients/reason), and adopt the latest tighter box +
+   * keyframe reference so highlight targets point at the best current box.
+   */
+  private mergeItem(
+    existing: SessionInventoryItem,
+    incoming: SessionInventoryItem,
+  ): SessionInventoryItem {
+    const existingScore = nutrientScore(existing.approxNutrients);
+    const incomingScore = nutrientScore(incoming.approxNutrients);
+    const incomingRicher = incomingScore > existingScore;
+    const nutrients = incomingRicher
+      ? { ...incoming.approxNutrients }
+      : { ...existing.approxNutrients };
+    const shorter = (incoming.short_reason || '').length > (existing.short_reason || '').length;
+    const shortReason = shorter ? incoming.short_reason : existing.short_reason;
+    const label = (incoming.label || '').length > (existing.label || '').length
+      ? incoming.label
+      : existing.label;
+
+    let rank = existing.rank;
+    let level = existing.level;
+    if (existing.rank == null && incoming.rank != null) {
+      rank = incoming.rank;
+      level = incoming.level;
+    } else if (existing.rank != null && incoming.rank != null && incomingRicher) {
+      rank = incoming.rank;
+      level = incoming.level;
+    } else if (existing.rank == null && incoming.rank == null) {
+      level = incoming.level !== 'neutral' ? incoming.level : existing.level;
+    }
+
+    const existingArea = boxArea(existing.box_2d);
+    const incomingArea = boxArea(incoming.box_2d);
+    const takeIncomingRef = incomingArea > 0 && (existingArea <= 0 || incomingArea <= existingArea);
+    const ref = takeIncomingRef ? incoming : existing;
+    return {
+      ...existing,
+      itemId: ref.itemId,
+      localId: ref.localId,
+      keyframeId: ref.keyframeId,
+      label,
+      section: existing.section,
+      box_2d: [...ref.box_2d] as [number, number, number, number],
+      rank,
+      level,
+      approxNutrients: nutrients,
+      short_reason: shortReason,
+      pose: { camX: ref.camX, camY: ref.camY },
+      camX: ref.camX,
+      camY: ref.camY,
+    };
+  }
+
+  private storeMerged(existingId: string, merged: SessionInventoryItem): void {
+    if (existingId === merged.itemId) {
+      this.items.set(existingId, merged);
+      return;
+    }
+    let idx = this.order.indexOf(existingId);
+    this.items.delete(existingId);
+    if (this.items.has(merged.itemId)) {
+      this.items.delete(merged.itemId);
+      const otherIdx = this.order.indexOf(merged.itemId);
+      if (otherIdx >= 0) {
+        this.order.splice(otherIdx, 1);
+        if (otherIdx < idx) idx -= 1;
+      }
+    }
+    this.items.set(merged.itemId, merged);
+    if (idx >= 0) this.order[idx] = merged.itemId;
+    else if (!this.order.includes(merged.itemId)) this.order.push(merged.itemId);
   }
 
   private removeItem(itemId: string): void {

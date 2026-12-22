@@ -101,6 +101,86 @@ function clampInt(v: any, min: number, max: number, fallback: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
+
+// Contract #934 follow-up — defensive post-rank guard. The prompt forbids
+// generic container-only detections (e.g. "Ramekin / Small Cup", "Bouteille /
+// Bottle"), but if the model still ranks one #1 while a real named food is
+// present, demote the generic container and promote the best real food.
+const GENERIC_CONTAINER_TOKENS = new Set([
+  'ramekin', 'ramekins', 'cup', 'cups', 'tasse', 'tasses', 'bowl', 'bowls', 'bol',
+  'plate', 'plates', 'assiette', 'assiettes', 'bottle', 'bottles', 'bouteille',
+  'bouteilles', 'jar', 'jars', 'bocal', 'bocaux', 'container', 'containers',
+  'contenant', 'contenants', 'recipient', 'recipients', 'package', 'packages',
+  'packaging', 'emballage', 'emballages', 'paquet', 'paquets', 'packet', 'packets',
+  'sachet', 'sachets', 'tupperware', 'box', 'boxes', 'boite', 'boites', 'tin', 'tins',
+  'can', 'cans', 'carton', 'cartons', 'pouch', 'pouches', 'pot', 'pots', 'dish',
+  'dishes', 'utensil', 'utensils', 'glass', 'glasses', 'verre', 'verres', 'pitcher',
+  'pitchers', 'carafe', 'carafes',
+]);
+
+const GENERIC_LABEL_FILLER = new Set([
+  'a', 'an', 'the', 'of', 'with', 'and', 'or', 'small', 'medium', 'large', 'mini',
+  'tiny', 'big', 'empty', 'full', 'half', 'open', 'closed', 'lidded', 'lid', 'plastic',
+  'plastique', 'metal', 'metallique', 'white', 'black', 'clear', 'transparent', 'red',
+  'blue', 'green', 'yellow', 'brown', 'food', 'foods', 'meal', 'meals', 'item', 'items',
+  'product', 'products', 'leftover', 'leftovers', 'content', 'contents',
+]);
+
+function normalisedLabelTokens(label: string): string[] {
+  return String(label || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** True when a label names only a generic container/utensil and no food identity. */
+export function isGenericContainerLabel(label: string): boolean {
+  const tokens = normalisedLabelTokens(label);
+  if (tokens.length === 0) return false;
+  let sawContainer = false;
+  for (const token of tokens) {
+    if (GENERIC_CONTAINER_TOKENS.has(token)) {
+      sawContainer = true;
+      continue;
+    }
+    if (GENERIC_LABEL_FILLER.has(token)) continue;
+    // Any other identity token (e.g. "mustard", "yogurt", "olives") names food.
+    return false;
+  }
+  return sawContainer;
+}
+
+/**
+ * If recommendedId points at a generic container while a real named food is
+ * in ranked[], promote the highest-ranked real food to #1/recommendedId and
+ * demote all generic containers below the real foods (rank order preserved).
+ */
+export function enforceRealFoodRecommendation(
+  items: LiveCompareItem[],
+  ranked: LiveCompareRanked[],
+  recommendedId: string,
+): { ranked: LiveCompareRanked[]; recommendedId: string } {
+  const itemById = new Map(items.map((it) => [it.id, it]));
+  const recommended = itemById.get(recommendedId);
+  if (!recommended || !isGenericContainerLabel(recommended.label)) {
+    return { ranked, recommendedId };
+  }
+  const sorted = [...ranked].sort((a, b) => a.rank - b.rank);
+  const isReal = (r: LiveCompareRanked) => {
+    const it = itemById.get(r.id);
+    return !!it && !isGenericContainerLabel(it.label);
+  };
+  const real = sorted.filter(isReal);
+  if (real.length === 0) return { ranked, recommendedId };
+  const generic = sorted.filter((r) => !isReal(r));
+  const ordered = [...real, ...generic].map((r, idx) => ({ ...r, rank: idx + 1 }));
+  return { ranked: ordered, recommendedId: real[0].id };
+}
+
 /** Clamp any model box into 4 ints in 0-1000 with ymin<=ymax and xmin<=xmax. */
 export function normalizeBox2d(raw: any): LiveCompareBox2d {
   const src = Array.isArray(raw) ? raw : [];
@@ -254,15 +334,16 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
   const ranked = [...top, ...worst].sort((a, b) => a.rank - b.rank);
   droppedRanked += rankedRaw.length - ranked.length;
 
-  const recommendedId = itemsById.has(String(parsed?.recommendedId))
+  const rawRecommendedId = itemsById.has(String(parsed?.recommendedId))
     ? String(parsed.recommendedId)
     : ranked[0]?.id || items[0]?.id || '';
+  const guarded = enforceRealFoodRecommendation(items, ranked, rawRecommendedId);
 
   return {
     items,
-    ranked,
+    ranked: guarded.ranked,
     summary: String(parsed?.summary || '').trim().slice(0, 600),
-    recommendedId,
+    recommendedId: guarded.recommendedId,
     meta: {
       latencyMs: Date.now() - started,
       topN,
@@ -345,12 +426,13 @@ function buildPass1Result(
     });
   });
   ranked.sort((a, b) => a.rank - b.rank);
-  const recommendedId = ranked.find((r) => r.rank === 1)?.id || items[0]?.id || '';
+  const rawRecommendedId = ranked.find((r) => r.rank === 1)?.id || items[0]?.id || '';
+  const guarded = enforceRealFoodRecommendation(items, ranked, rawRecommendedId);
   return {
     items,
-    ranked,
+    ranked: guarded.ranked,
     summary: '',
-    recommendedId,
+    recommendedId: guarded.recommendedId,
     meta: {
       latencyMs: Math.max(0, Date.now() - startedAt),
       topN: 5,
@@ -398,14 +480,15 @@ function mergePass2Enrichment(
       short_reason: '',
     };
   }).sort((a, b) => a.rank - b.rank);
-  const recommendedId = itemIds.has(String(parsed?.recommendedId))
+  const rawRecommendedId = itemIds.has(String(parsed?.recommendedId))
     ? String(parsed.recommendedId)
     : (ranked.find((r) => r.rank === 1)?.id || pass1.items[0]?.id || '');
+  const guarded = enforceRealFoodRecommendation(pass1.items, ranked, rawRecommendedId);
   return {
     items: pass1.items,
-    ranked,
+    ranked: guarded.ranked,
     summary: String(parsed?.summary || '').trim().slice(0, 600),
-    recommendedId,
+    recommendedId: guarded.recommendedId,
     meta: {
       latencyMs: Math.max(0, Date.now() - startedAt),
       topN: pass1.meta.topN,
