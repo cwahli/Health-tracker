@@ -79,3 +79,20 @@ befe83e9  tui-lifecycle session/workspace binding: fully upstream in evolved for
 # named hold. One sha covers both branches.
 
 02bba992  origin/agent/model-pools and origin/agent/model-pools-bin-fallback: #614 squash a1d9ef7c already has the /model_free sentence in tui-attach.sh; later main edits moved the file, so the pre-squash sha is stranded, waived 2026-10-09
+
+# origin/task/1555-m7-settings — M7 landed as PR #930 (squash 5de8bcf4 on
+# 2026-12-22). The branch keeps its two pre-squash shas, which is why
+# reachability and `git cherry` both still say unlanded: main has since moved
+# past the change (M8/M9 rewrote fleet-v14.html), so the blobs no longer match
+# either. Measured 2026-12-23: merging the branch would revert the M8/M9 parity
+# work. Waived 2026-12-23. Delete these lines with the branch.
+3041a797  origin/task/1555-m7-settings: M7 settings drawer landed as PR #930 squash 5de8bcf4; pre-squash sha is unreachable by design and main has moved past it (M8/M9), waived 2026-12-23
+59ea5f1f  origin/task/1555-m7-settings: M7 rework (Watch action, fail-closed resume) landed as PR #930 squash 5de8bcf4; pre-squash sha is unreachable by design, waived 2026-12-23
+
+# origin/task/1555-m8-a11y-cutover — M8 landed as PR #931 (squash 7caa649d on
+# 2026-12-22); the branch keeps its pre-squash shas. Its M8 sensor
+# (scripts/assert-fleet-v14-m8.test.mjs) and the checkpoints evidence are on
+# main. Waived 2026-12-23 after the commits crossed the 24h bound. Delete these
+# lines with the branch.
+117f20dc  origin/task/1555-m8-a11y-cutover: M8 WCAG parity/cutover landed as PR #931 squash 7caa649d; pre-squash sha is unreachable by design, waived 2026-12-23
+45fe1b37  origin/task/1555-m8-a11y-cutover: M8 route-comment chore landed as PR #931 squash 7caa649d; pre-squash sha is unreachable by design, waived 2026-12-23
