@@ -90,6 +90,11 @@ check('the CTA is dark text on the light ink (contrast, not white on accent)',
 check('the due pill is dark text on amber (contrast)',
   /\.due\s*\{[^}]*color:\s*#0a0e14/.test(html));
 
+check('the due pill formats ISO deadlines for people, not raw ISO',
+  html.includes('function humanDue(raw)') &&
+  html.includes("return 'Due ' + date") &&
+  !html.includes("String(p.earliest_due).slice(0, 10)"));
+
 // ---- browser: the rendered M9 behaviour -------------------------------------
 const FIXTURE = {
   schema: 'fleet-snapshot/v1', generated_at: '2026-12-21T22:00:00Z', ageSec: 5, stale: false,

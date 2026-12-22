@@ -158,8 +158,8 @@ if (chromium) {
       check('the DoD text reads 1/4', proj.foundationDodText.includes('1/4'), proj.foundationDodText);
       check('a project with dod: null renders NO bar (never an invented 0/0)',
         proj.fleetBar === 0, String(proj.fleetBar));
-      check('the earliest-due pill shows the deadline date',
-        proj.due.includes('2026-12-22'), proj.due);
+      check('the earliest-due pill shows a human deadline, not raw ISO',
+        proj.due.includes('22 Dec') && !proj.due.includes('2026-12-22'), proj.due);
 
       // --- unlabelled row sits inside the projects card, above idle/paused ---
       const unl = await page.evaluate(() => {
