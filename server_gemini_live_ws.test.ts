@@ -59,8 +59,9 @@ describe('live page context', () => {
 describe('live failover model id', () => {
   it('uses a model id the Live API actually serves', async () => {
     const mod: any = await import('./server_gemini_live_ws.js');
-    expect(mod.PRIMARY_LIVE_MODEL).toBe('gemini-3.8-live');
-    expect(mod.FALLBACK_LIVE_MODEL).toBe('gemini-3.1-flash-live-preview');
+    expect(mod.PRIMARY_LIVE_MODEL).toBe('gemini-live-1');
+    expect(mod.FALLBACK_LIVE_MODEL).toBe('gemini-3.8-live');
+    expect(mod.FALLBACK_LIVE_MODEL).not.toBe(mod.PRIMARY_LIVE_MODEL);
     expect(mod.FALLBACK_LIVE_MODEL).not.toBe('gemini-2.5-flash-native-audio');
     expect(mod.FALLBACK_LIVE_MODEL).not.toBe('gemini-2.5-flash-native-audio-latest');
   });
@@ -75,26 +76,28 @@ describe('live failover model id', () => {
       healthyMs: 15000,
       reason: '',
     };
+    const primary = mod.PRIMARY_LIVE_MODEL;
+    const fallback = mod.FALLBACK_LIVE_MODEL;
     // Healthy primary late drop resumes with its handle.
-    expect(mod.decideLiveCloseAction({ ...base, model: 'gemini-3.8-live' })).toBe('resume');
+    expect(mod.decideLiveCloseAction({ ...base, model: primary })).toBe('resume');
     // Invalid session handle clears the handle instead of replaying it.
     expect(mod.decideLiveCloseAction({
-      ...base, model: 'gemini-3.8-live', reason: 'Invalid session handle',
+      ...base, model: primary, reason: 'Invalid session handle',
     })).toBe('resume-fresh');
     // Early primary drop fails over once.
     expect(mod.decideLiveCloseAction({
-      ...base, model: 'gemini-3.8-live', aliveMs: 2400,
+      ...base, model: primary, aliveMs: 2400,
     })).toBe('failover');
     // The fallback is last-resort: never resume-loop it after it closes.
     expect(mod.decideLiveCloseAction({
-      ...base, model: 'gemini-3.1-flash-live-preview', failedOver: true, reason: 'Invalid session handle',
+      ...base, model: fallback, failedOver: true, reason: 'Invalid session handle',
     })).toBe('close');
     expect(mod.decideLiveCloseAction({
-      ...base, model: 'gemini-3.1-flash-live-preview', aliveMs: 8000,
+      ...base, model: fallback, aliveMs: 8000,
     })).toBe('close');
     // Exhausted resume budget closes cleanly.
     expect(mod.decideLiveCloseAction({
-      ...base, model: 'gemini-3.8-live', resumeAttempts: 3,
+      ...base, model: primary, resumeAttempts: 3,
     })).toBe('close');
   });
 });
