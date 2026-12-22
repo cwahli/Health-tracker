@@ -9,16 +9,17 @@ import {
 } from '../../services/geminiLiveAudioClient';
 import { evaluateSharpFrame } from '../../liveCompare/sharpFrameGate';
 import {
-  createTrackerWorkerHandler,
-  type KeyframeInput,
-  type ProcessFrameResult,
-  type ProjectedBox,
-  type TrackerWorkerRequest,
-  type TrackerWorkerResponse,
-} from '../../liveCompare/trackerWorker';
+  createRelockWorkerHandler,
+  handleFlakyNetworkScanRetry,
+  type RelockFrameResult,
+  type RelockWorkerRequest,
+  type RelockWorkerResponse,
+} from '../../liveCompare/relockManager';
+import type { KeyframeInput, ProjectedBox } from '../../liveCompare/trackerWorker';
 import {
   box2dToTrackedBox,
   buildOverlayDisplayBoxes,
+  computeOffscreenEdgeArrow,
   drawLiveCompareOverlay,
   handleCompareLiveToolCall,
   hitTestOverlayBoxes,
@@ -27,6 +28,7 @@ import {
   normalizeLiveCompareManifest,
   videoBoxesToCanvasBoxes,
   type LiveCompareManifestData,
+  type OffscreenEdgeArrow,
   type OverlayDisplayBox,
 } from './liveCompareCanvas';
 
@@ -76,14 +78,14 @@ interface TrackerBridge {
   dispose(): void;
 }
 
-function createTrackerBridge(onResult: (result: ProcessFrameResult) => void): TrackerBridge {
+function createTrackerBridge(onResult: (result: RelockFrameResult) => void): TrackerBridge {
   const refs: KeyframeInput[] = [];
   let worker: Worker | null = null;
-  let direct: ((msg: TrackerWorkerRequest) => TrackerWorkerResponse) | null = null;
+  let direct: ((msg: RelockWorkerRequest) => RelockWorkerResponse) | null = null;
   let disposed = false;
 
   const getDirect = () => {
-    if (!direct) direct = createTrackerWorkerHandler();
+    if (!direct) direct = createRelockWorkerHandler();
     return direct;
   };
 
@@ -99,11 +101,11 @@ function createTrackerBridge(onResult: (result: ProcessFrameResult) => void): Tr
 
   if (typeof Worker !== 'undefined') {
     try {
-      worker = new Worker(new URL('../../liveCompare/trackerWorker.ts', import.meta.url), {
+      worker = new Worker(new URL('../../liveCompare/relockManager.ts', import.meta.url), {
         type: 'module',
       });
       worker.onmessage = (ev: MessageEvent) => {
-        const msg = ev.data as TrackerWorkerResponse;
+        const msg = ev.data as RelockWorkerResponse;
         if (msg?.type === 'result') onResult(msg.result);
         else if (msg?.type === 'error') fallbackToDirect();
       };
@@ -118,7 +120,7 @@ function createTrackerBridge(onResult: (result: ProcessFrameResult) => void): Tr
       if (disposed) return;
       refs.push(kf);
       try {
-        if (worker) worker.postMessage({ type: 'addKeyframe', keyframe: kf } satisfies TrackerWorkerRequest);
+        if (worker) worker.postMessage({ type: 'addKeyframe', keyframe: kf } satisfies RelockWorkerRequest);
         else getDirect()({ type: 'addKeyframe', keyframe: kf });
       } catch {
         fallbackToDirect();
@@ -129,7 +131,7 @@ function createTrackerBridge(onResult: (result: ProcessFrameResult) => void): Tr
       try {
         if (worker) {
           worker.postMessage(
-            { type: 'frame', gray, width, height, timestampMs } satisfies TrackerWorkerRequest,
+            { type: 'frame', gray, width, height, timestampMs } satisfies RelockWorkerRequest,
             [gray.buffer],
           );
         } else {
@@ -174,6 +176,16 @@ function voiceManifestPayload(manifest: LiveCompareManifestData) {
   };
 }
 
+/**
+ * Stable section key for the scanned shelf: rescans of the same view share a
+ * section (so they never self-ambiguate) while a different shelf section gets
+ * its own key (so repeated packaging between sections is rejected).
+ */
+function shelfSectionKey(manifest: LiveCompareManifestData): string {
+  const labels = manifest.items.map((it) => it.label.trim().toLowerCase()).sort();
+  return (labels.join('|') || 'empty').slice(0, 180);
+}
+
 function nutrientLabels(t: any): Array<[string, string]> {
   return [
     ['calories', t.calories || 'Calories'],
@@ -215,7 +227,19 @@ export default function LiveCompareOverlay({
   const [voiceState, setVoiceState] = useState<VoiceState>(voiceEnabled ? 'connecting' : 'off');
   const [voiceCaption, setVoiceCaption] = useState('');
   const [sharp, setSharp] = useState(false);
-  const [trackDebug, setTrackDebug] = useState({ visible: false, confidence: 0, keyframeId: null as string | null });
+  const [trackDebug, setTrackDebug] = useState({
+    visible: false,
+    confidence: 0,
+    keyframeId: null as string | null,
+    status: 'idle',
+    section: null as string | null,
+    needsNewScan: false,
+    acceptedRelocks: 0,
+    rejectedRelocks: 0,
+    wrongRelocks: 0,
+  });
+  const [offscreenArrow, setOffscreenArrow] = useState<OffscreenEdgeArrow | null>(null);
+  const [retryState, setRetryState] = useState<{ active: boolean; attempt: number } | null>(null);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -241,6 +265,11 @@ export default function LiveCompareOverlay({
   const cameraReadyRef = useRef(false);
   const initialScanDoneRef = useRef(false);
   const lastSharpAtRef = useRef(0);
+  const retryTimerRef = useRef<number | null>(null);
+  const retryAttemptRef = useRef(0);
+  const wrongRelocksRef = useRef(0);
+  const arrowKeyRef = useRef('');
+  const wasOfflineRef = useRef(false);
   const onPhotoCompareRef = useRef(onPhotoCompare);
   const onFullAnalysisRef = useRef(onFullAnalysis);
   const scanEndpointRef = useRef(scanEndpoint);
@@ -310,13 +339,52 @@ export default function LiveCompareOverlay({
     if (!ctx) return;
     const boxes = buildDisplayBoxes(cssW, cssH);
     displayBoxesRef.current = boxes;
-    drawLiveCompareOverlay(ctx, { width: pw, height: ph, boxes, nowMs });
+    // Off-screen directional arrow for rank #1 when the tracked box leaves
+    // the viewport (pan away from the shelf item).
+    const primary = boxes.find((b) => b.rank === 1) || boxes.find((b) => b.recommended) || null;
+    const arrowCanvas = primary
+      ? computeOffscreenEdgeArrow({
+          box: primary,
+          viewportW: pw,
+          viewportH: ph,
+          margin: 34 * dpr,
+          label: primary.rank != null ? `#${primary.rank}` : '#1',
+          color: levelColor(primary.level),
+        })
+      : null;
+    const arrowDom = arrowCanvas && arrowCanvas.show
+      ? {
+          ...arrowCanvas,
+          x: arrowCanvas.x / dpr,
+          y: arrowCanvas.y / dpr,
+          distancePx: arrowCanvas.distancePx / dpr,
+        }
+      : null;
+    const arrowKey = arrowDom
+      ? `${arrowDom.side}|${arrowDom.label}|${Math.round(arrowDom.x)}|${Math.round(arrowDom.y)}`
+      : '';
+    if (arrowKey !== arrowKeyRef.current) {
+      arrowKeyRef.current = arrowKey;
+      setOffscreenArrow(arrowDom);
+    }
+    drawLiveCompareOverlay(ctx, {
+      width: pw,
+      height: ph,
+      boxes,
+      nowMs,
+      offScreenArrows: arrowCanvas && arrowCanvas.show ? [arrowCanvas] : [],
+    });
   }, [buildDisplayBoxes]);
 
   const triggerScan = useCallback(async (reason: string = 'manual') => {
     if (scanningRef.current || frozenRef.current) return;
     const video = videoRef.current;
     if (!video || video.readyState < 2 || !video.videoWidth) return;
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (reason !== 'retry' && retryAttemptRef.current > 0) retryAttemptRef.current = 0;
     scanningRef.current = true;
     setScanState('scanning');
     setScanError('');
@@ -370,25 +438,36 @@ export default function LiveCompareOverlay({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const httpErr: any = new Error(`HTTP ${res.status}`);
+        httpErr.status = res.status;
+        throw httpErr;
+      }
       const json = await res.json();
       const next = normalizeLiveCompareManifest(json);
       manifestRef.current = next;
       setManifest(next);
-      setHighlightedIds([]);
-      setSelectedId(null);
-      setProjected(null);
-      setTrackDebug({ visible: false, confidence: 0, keyframeId: null });
+      // A successful retry keeps any still-valid highlight/selection instead
+      // of wiping the canvas. Initial scans have no highlights yet.
+      const nextIds = new Set(next.items.map((it) => it.id));
+      const keptHighlights = highlightedRef.current.filter((id) => nextIds.has(id));
+      highlightedRef.current = keptHighlights;
+      setHighlightedIds(keptHighlights);
+      setSelectedId((prev) => (prev && nextIds.has(prev) ? prev : null));
+      retryAttemptRef.current = 0;
+      setRetryState(null);
       setScanState('ready');
       setScanError('');
 
-      // Register this scan frame as a tracker keyframe (with One-Euro smoothing).
+      // Register this scan frame as a multi-keyframe tracker reference (with
+      // One-Euro smoothing). Stable manifest labels group rescans of the same
+      // shelf into one section while a different shelf becomes a new section.
       scanCountRef.current += 1;
       const kfId = `kf_${scanCountRef.current}`;
       trackerRef.current?.addKeyframe({
         id: kfId,
-        section: 'live',
-        label: 'live-scan',
+        section: shelfSectionKey(next),
+        label: next.summary ? next.summary.slice(0, 60) : `live-scan-${scanCountRef.current}`,
         gray: gray.slice(),
         width: pw,
         height: ph,
@@ -399,9 +478,40 @@ export default function LiveCompareOverlay({
       // sendClientContent turnComplete:false and re-injects on reconnect).
       voiceClientRef.current?.sendCompareManifest(voiceManifestPayload(next));
     } catch (err: any) {
-      setScanState('error');
-      setScanError(formatScanErrorMessage(t, err));
-      // Never wipe existing highlights on a failed/throttled scan.
+      // Throttled / offline / flaky mobile network: keep the existing manifest,
+      // highlights, tracked boxes and canvas; show a non-blocking retry pill
+      // and retry the REST scan with backoff (or when connectivity returns).
+      const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+      const decision = handleFlakyNetworkScanRetry({
+        attempt: retryAttemptRef.current + 1,
+        error: err,
+        httpStatus: typeof err?.status === 'number' ? err.status : null,
+        online,
+      });
+      if (decision.retry) {
+        retryAttemptRef.current += 1;
+        setRetryState({ active: true, attempt: retryAttemptRef.current });
+        if (manifestRef.current) {
+          setScanState('ready');
+          setScanError('');
+        } else {
+          setScanState('error');
+          setScanError(formatScanErrorMessage(t, err));
+        }
+        if (decision.classification !== 'offline') {
+          if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
+          retryTimerRef.current = window.setTimeout(() => {
+            retryTimerRef.current = null;
+            if (frozenRef.current) return;
+            void triggerScanRef.current('retry');
+          }, decision.delayMs);
+        }
+      } else {
+        retryAttemptRef.current = 0;
+        setRetryState(null);
+        setScanState('error');
+        setScanError(formatScanErrorMessage(t, err));
+      }
     } finally {
       scanningRef.current = false;
     }
@@ -469,8 +579,25 @@ export default function LiveCompareOverlay({
     scanningRef.current = false;
     prevGrayRef.current = null;
     lastProcessAtRef.current = 0;
+    retryAttemptRef.current = 0;
+    wrongRelocksRef.current = 0;
+    arrowKeyRef.current = '';
+    wasOfflineRef.current = typeof navigator !== 'undefined' && navigator.onLine === false;
+    setRetryState(null);
+    setOffscreenArrow(null);
+    setTrackDebug({
+      visible: false,
+      confidence: 0,
+      keyframeId: null,
+      status: 'idle',
+      section: null,
+      needsNewScan: false,
+      acceptedRelocks: 0,
+      rejectedRelocks: 0,
+      wrongRelocks: 0,
+    });
 
-    trackerRef.current = createTrackerBridge((result) => {
+    trackerRef.current = createTrackerBridge((result: RelockFrameResult) => {
       busyRef.current = false;
       if (cancelled) return;
       const { width, height } = lastProcDimsRef.current;
@@ -486,12 +613,28 @@ export default function LiveCompareOverlay({
           visible: b.visible !== false,
         }));
       }
+      // Real invariant guard: an accepted relock below the strict floor would
+      // be a wrong-item snap. The manager rejects those before display, so
+      // this counter must stay at 0.
+      if (
+        result.acceptedRelock &&
+        result.boxes.some((b) => b.visible) &&
+        (result.confidence < 0.55 || result.inliers < 18)
+      ) {
+        wrongRelocksRef.current += 1;
+      }
       setProjected(next);
       projectedRef.current = next;
       setTrackDebug({
         visible: !!result.visible,
         confidence: Number.isFinite(result.confidence) ? result.confidence : 0,
         keyframeId: result.keyframeId,
+        status: result.status,
+        section: result.section,
+        needsNewScan: !!result.needsNewScan,
+        acceptedRelocks: result.stats.acceptedRelocks,
+        rejectedRelocks: result.stats.rejectedLowConfidence + result.stats.rejectedAmbiguous,
+        wrongRelocks: wrongRelocksRef.current,
       });
     });
 
@@ -544,6 +687,30 @@ export default function LiveCompareOverlay({
     };
 
     void startCamera();
+
+    // Offline / connectivity return: keep the canvas + highlights and retry
+    // the scan cleanly when the mobile connection comes back.
+    const onOffline = () => {
+      if (cancelled) return;
+      wasOfflineRef.current = true;
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      setRetryState((prev) => prev || { active: true, attempt: Math.max(1, retryAttemptRef.current) });
+    };
+    const onOnline = () => {
+      if (cancelled || !wasOfflineRef.current) return;
+      wasOfflineRef.current = false;
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      setRetryState({ active: true, attempt: Math.max(1, retryAttemptRef.current) });
+      if (!frozenRef.current) void triggerScanRef.current('retry');
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
 
     // Voice guide (best-effort; never blocks camera or scanning).
     if (voiceEnabled && isLiveVoiceSupported()) {
@@ -656,6 +823,12 @@ export default function LiveCompareOverlay({
         window.clearTimeout(initialScanTimerRef.current);
         initialScanTimerRef.current = null;
       }
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
       try { voiceClientRef.current?.disconnect('live-compare-close'); } catch { /* ignore */ }
       voiceClientRef.current = null;
       streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -818,6 +991,16 @@ export default function LiveCompareOverlay({
       data-highlighted-ids={highlightedIds.join(',')}
       data-manifest-items={manifest?.items.length ?? 0}
       data-track-visible={trackDebug.visible ? 'true' : 'false'}
+      data-track-keyframe={trackDebug.keyframeId || ''}
+      data-track-status={trackDebug.status}
+      data-track-section={trackDebug.section || ''}
+      data-needs-new-scan={trackDebug.needsNewScan ? 'true' : 'false'}
+      data-accepted-relocks={trackDebug.acceptedRelocks}
+      data-rejected-relocks={trackDebug.rejectedRelocks}
+      data-wrong-relocks={trackDebug.wrongRelocks}
+      data-offscreen-arrow={offscreenArrow?.show ? 'true' : 'false'}
+      data-offscreen-arrow-label={offscreenArrow?.show ? offscreenArrow.label : ''}
+      data-retry-active={retryState?.active ? 'true' : 'false'}
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
@@ -894,6 +1077,69 @@ export default function LiveCompareOverlay({
           onPointerDown={handleCanvasTap}
           className="absolute inset-0 w-full h-full touch-none"
         />
+
+        {offscreenArrow?.show && (
+          <div
+            data-testid="live-compare-offscreen-arrow"
+            data-arrow-side={offscreenArrow.side || ''}
+            data-arrow-label={offscreenArrow.label}
+            className="absolute z-20 pointer-events-none flex items-center gap-1"
+            style={{ left: offscreenArrow.x, top: offscreenArrow.y, transform: 'translate(-50%, -50%)' }}
+            aria-label={`${offscreenArrow.label} off-screen`}
+          >
+            <span
+              className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-950/90 border-2 shadow-lg"
+              style={{
+                borderColor: offscreenArrow.color,
+                color: offscreenArrow.color,
+                transform: `rotate(${offscreenArrow.angleRad}rad)`,
+              }}
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+                <path d="M4 12h14l-5-5 1.4-1.4L21.8 12l-7.4 6.4L13 17l5-5H4z" />
+              </svg>
+            </span>
+            <span
+              data-testid="live-compare-offscreen-label"
+              className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-950/90 border"
+              style={{ borderColor: offscreenArrow.color, color: '#f8fafc' }}
+            >
+              {offscreenArrow.label}
+            </span>
+          </div>
+        )}
+
+        {retryState?.active && (
+          <div
+            data-testid="live-compare-retry-pill"
+            data-retry-attempt={retryState.attempt}
+            role="status"
+            className="absolute left-1/2 top-3 -translate-x-1/2 z-30 pointer-events-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-[11px] font-semibold backdrop-blur"
+          >
+            <RefreshCw className="w-3 h-3 animate-spin" />
+            {t.liveCompareReconnecting || 'Reconnecting…'}
+          </div>
+        )}
+
+        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && scanState !== 'scanning' && (
+          <div
+            data-testid="live-compare-new-scan-prompt"
+            className="absolute left-1/2 bottom-4 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-900/92 border border-amber-300/40 px-3 py-2 rounded-xl text-[11px] font-medium shadow-lg"
+          >
+            <span>{t.liveCompareNewAreaPrompt || 'New area — tap Rescan to compare this shelf'}</span>
+            <button
+              type="button"
+              id="live-compare-scan-new-area"
+              onClick={() => {
+                initialScanDoneRef.current = true;
+                void triggerScan('manual');
+              }}
+              className="shrink-0 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+            >
+              {t.liveCompareRescan || 'Rescan'}
+            </button>
+          </div>
+        )}
 
         {cameraState === 'starting' && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -1068,9 +1314,23 @@ export default function LiveCompareOverlay({
           </button>
         </div>
         {frozen && (
-          <p className="text-[10px] text-sky-200" data-testid="live-compare-frozen-hint">
-            {t.liveCompareFrozenHint || 'Frame frozen. Use Photo Compare for fallback analysis.'}
-          </p>
+          <div
+            data-testid="live-compare-frozen-fallback"
+            className="flex items-center justify-between gap-2 rounded-xl bg-sky-500/10 border border-sky-400/30 px-2.5 py-1.5"
+          >
+            <p className="text-[10px] text-sky-200" data-testid="live-compare-frozen-hint">
+              {t.liveCompareFrozenHint || 'Frame frozen. Use Photo Compare for fallback analysis.'}
+            </p>
+            <button
+              type="button"
+              id="live-compare-frozen-photo-compare"
+              data-testid="live-compare-frozen-photo-compare"
+              onClick={() => openPhotoCompare(selectedItem?.label)}
+              className="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[10px] font-bold"
+            >
+              {t.liveComparePhotoCompare || 'Photo Compare'}
+            </button>
+          </div>
         )}
         {sharp && scanState !== 'scanning' && !frozen && (
           <p className="text-[10px] text-emerald-300/90">{t.liveCompareCameraLive || 'Camera live'}</p>

@@ -297,6 +297,150 @@ export function formatCompactNutrition(nutrients: Record<string, number> | null 
   return parts.slice(0, 2).join(' · ');
 }
 
+export type OffscreenArrowSide = 'left' | 'right' | 'top' | 'bottom';
+
+export interface OffscreenEdgeArrow {
+  show: boolean;
+  side: OffscreenArrowSide | null;
+  /** Anchor point on the inset viewport edge (CSS pixels). */
+  x: number;
+  y: number;
+  /** Direction from viewport centre toward the off-screen box (radians). */
+  angleRad: number;
+  label: string;
+  color: string;
+  itemId: string | null;
+  distancePx: number;
+}
+
+export interface OffscreenEdgeArrowInput {
+  /** Display box in normalised container coordinates (0..1, may exceed 0..1). */
+  box: { id?: string; x: number; y: number; w: number; h: number; visible?: boolean };
+  viewportW: number;
+  viewportH: number;
+  /** Inset from the viewport edge so the arrow badge stays reachable. */
+  margin?: number;
+  label?: string;
+  color?: string;
+  rank?: number | null;
+}
+
+/**
+ * Contract #934 / M2 #938 — compute the directional viewport-edge arrow that
+ * points back to an off-screen item (typically rank #1). Returns `show:false`
+ * when the box centre is inside the viewport.
+ */
+export function computeOffscreenEdgeArrow(input: OffscreenEdgeArrowInput): OffscreenEdgeArrow {
+  const width = Math.max(1, Number(input.viewportW) || 1);
+  const height = Math.max(1, Number(input.viewportH) || 1);
+  const { box } = input;
+  const cx = (box.x + box.w / 2) * width;
+  const cy = (box.y + box.h / 2) * height;
+  const onScreen =
+    box.visible !== false &&
+    Number.isFinite(cx) && Number.isFinite(cy) &&
+    cx >= 0 && cx <= width && cy >= 0 && cy <= height;
+  const rankLabel = input.label ?? (input.rank != null ? `#${input.rank}` : '#1');
+  const color = input.color || LEVEL_COLORS.neutral;
+  const itemId = box.id ? String(box.id) : null;
+
+  if (onScreen) {
+    return {
+      show: false,
+      side: null,
+      x: Math.max(0, Math.min(width, cx)),
+      y: Math.max(0, Math.min(height, cy)),
+      angleRad: 0,
+      label: rankLabel,
+      color,
+      itemId,
+      distancePx: 0,
+    };
+  }
+
+  const halfW = width / 2;
+  const halfH = height / 2;
+  const rawMargin = Math.max(0, Number(input.margin) || 28);
+  const marginX = Math.min(rawMargin, Math.max(0, halfW - 1));
+  const marginY = Math.min(rawMargin, Math.max(0, halfH - 1));
+  let dx = cx - halfW;
+  let dy = cy - halfH;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) {
+    dx = 1;
+    dy = 0;
+  }
+  const angleRad = Math.atan2(dy, dx);
+  // Ray from viewport centre through the box centre meets the inset edge.
+  const tx = dx > 0 ? (width - marginX - halfW) / dx : dx < 0 ? (marginX - halfW) / dx : Infinity;
+  const ty = dy > 0 ? (height - marginY - halfH) / dy : dy < 0 ? (marginY - halfH) / dy : Infinity;
+  const t = Math.max(0, Math.min(tx, ty));
+  const x = Math.max(marginX, Math.min(width - marginX, halfW + dx * t));
+  const y = Math.max(marginY, Math.min(height - marginY, halfH + dy * t));
+  let side: OffscreenArrowSide;
+  if (tx <= ty) side = dx >= 0 ? 'right' : 'left';
+  else side = dy >= 0 ? 'bottom' : 'top';
+
+  return {
+    show: true,
+    side,
+    x,
+    y,
+    angleRad,
+    label: rankLabel,
+    color,
+    itemId,
+    distancePx: Math.hypot(cx - halfW, cy - halfH),
+  };
+}
+
+function drawOffscreenArrow(
+  ctx: any,
+  arrow: OffscreenEdgeArrow,
+  width: number,
+  height: number,
+  nowMs: number,
+): void {
+  if (!arrow.show) return;
+  const pulse = computePulseAlpha(nowMs);
+  const dirX = Math.cos(arrow.angleRad);
+  const dirY = Math.sin(arrow.angleRad);
+  const tipX = arrow.x;
+  const tipY = arrow.y;
+  const shaft = 16 + pulse * 4;
+  const backX = tipX - dirX * shaft;
+  const backY = tipY - dirY * shaft;
+  ctx.save();
+  ctx.fillStyle = arrow.color;
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(backX - dirY * 10, backY + dirX * 10);
+  ctx.lineTo(backX + dirY * 10, backY - dirX * 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const bx = Math.max(18, Math.min(width - 18, tipX - dirX * 38));
+  const by = Math.max(16, Math.min(height - 16, tipY - dirY * 38));
+  const label = arrow.label || '#1';
+  ctx.font = '700 12px system-ui, -apple-system, Segoe UI, sans-serif';
+  const textWidth = ctx.measureText ? ctx.measureText(label).width : label.length * 7;
+  const bw = Math.max(28, textWidth + 14);
+  const bh = 22;
+  roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+  ctx.fill();
+  ctx.strokeStyle = arrow.color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, bx, by + 0.5);
+  ctx.restore();
+}
+
 export interface DrawOverlayArgs {
   width: number;
   height: number;
@@ -304,6 +448,8 @@ export interface DrawOverlayArgs {
   nowMs: number;
   devicePixelRatio?: number;
   language?: string;
+  /** Directional edge arrows for off-screen items (#1 when panned away). */
+  offScreenArrows?: OffscreenEdgeArrow[];
 }
 
 function roundRectPath(ctx: any, x: number, y: number, w: number, h: number, r: number): void {
@@ -391,6 +537,10 @@ export function drawLiveCompareOverlay(ctx: any, args: DrawOverlayArgs): void {
       ctx.fillText(chipText, labelX + padX, labelY + fontSize + 7);
     }
     ctx.restore();
+  }
+
+  for (const arrow of args.offScreenArrows || []) {
+    drawOffscreenArrow(ctx, arrow, width, height, nowMs);
   }
 }
 

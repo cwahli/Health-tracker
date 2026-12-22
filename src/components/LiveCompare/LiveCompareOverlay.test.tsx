@@ -12,6 +12,7 @@ import {
   levelColor,
   formatCompactNutrition,
   drawLiveCompareOverlay,
+  computeOffscreenEdgeArrow,
   type OverlayDisplayBox,
 } from './liveCompareCanvas';
 
@@ -156,5 +157,98 @@ describe('LiveCompareOverlay', () => {
       highlightedIds: [],
     });
     expect(boxes[0].visible).toBe(false);
+  });
+
+  it('computes a viewport-edge arrow pointing back to off-screen #1', () => {
+    const visible = computeOffscreenEdgeArrow({
+      box: { id: 'i2', x: 0.5, y: 0.5, w: 0.2, h: 0.2, visible: true },
+      viewportW: 400,
+      viewportH: 800,
+    });
+    expect(visible.show).toBe(false);
+    expect(visible.side).toBeNull();
+
+    const right = computeOffscreenEdgeArrow({
+      box: { id: 'i2', x: 1.1, y: 0.4, w: 0.2, h: 0.2, visible: false },
+      viewportW: 400,
+      viewportH: 800,
+      margin: 28,
+      rank: 1,
+      color: levelColor('good'),
+    });
+    expect(right.show).toBe(true);
+    expect(right.side).toBe('right');
+    expect(right.x).toBeCloseTo(372, 0);
+    expect(right.y).toBeCloseTo(400, 0);
+    expect(Math.abs(right.angleRad)).toBeLessThan(0.2);
+    expect(right.label).toBe('#1');
+    expect(right.color).toBe('#10b981');
+    expect(right.itemId).toBe('i2');
+
+    const left = computeOffscreenEdgeArrow({
+      box: { id: 'i2', x: -0.4, y: 0.4, w: 0.2, h: 0.2, visible: false },
+      viewportW: 400,
+      viewportH: 800,
+      margin: 28,
+      label: '#1',
+    });
+    expect(left.side).toBe('left');
+    expect(left.x).toBeCloseTo(28, 0);
+    expect(Math.abs(Math.abs(left.angleRad) - Math.PI)).toBeLessThan(0.2);
+
+    const top = computeOffscreenEdgeArrow({
+      box: { id: 'i2', x: 0.45, y: -0.4, w: 0.1, h: 0.2, visible: false },
+      viewportW: 400,
+      viewportH: 800,
+      margin: 28,
+      label: '#1',
+    });
+    expect(top.side).toBe('top');
+    expect(top.y).toBeCloseTo(28, 0);
+
+    const bottom = computeOffscreenEdgeArrow({
+      box: { id: 'i2', x: 0.45, y: 1.2, w: 0.1, h: 0.2, visible: false },
+      viewportW: 400,
+      viewportH: 800,
+      margin: 28,
+      label: '#1',
+    });
+    expect(bottom.side).toBe('bottom');
+    expect(bottom.y).toBeCloseTo(772, 0);
+  });
+
+  it('draws the off-screen #1 arrow without throwing on a 2D context', () => {
+    const texts: string[] = [];
+    const ctx: any = {
+      clearRect: () => {},
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      arcTo: () => {},
+      closePath: () => {},
+      stroke: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      ellipse: () => {},
+      fillText: (text: string) => texts.push(text),
+      measureText: (text: string) => ({ width: text.length * 7 }),
+    };
+    const arrow = computeOffscreenEdgeArrow({
+      box: { id: 'i2', x: 1.1, y: 0.4, w: 0.2, h: 0.2, visible: false },
+      viewportW: 400,
+      viewportH: 800,
+      rank: 1,
+    });
+    expect(arrow.show).toBe(true);
+    expect(() => drawLiveCompareOverlay(ctx, {
+      width: 400,
+      height: 800,
+      boxes: [],
+      nowMs: 1000,
+      offScreenArrows: [arrow],
+    })).not.toThrow();
+    expect(texts).toContain('#1');
   });
 });

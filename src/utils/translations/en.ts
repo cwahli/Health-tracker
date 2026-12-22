@@ -2052,4 +2052,5 @@ export const en = {
   "liveCompareCloseItem": "Close item details",
   "liveCompareScanningAgain": "Scanning again\u2026",
   "liveCompareCameraLive": "Camera live",
+  "liveCompareNewAreaPrompt": "New area \u2014 tap Rescan to compare this shelf",
 } as const;
