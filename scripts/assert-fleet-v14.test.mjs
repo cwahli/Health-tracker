@@ -256,8 +256,11 @@ if (chromium) {
       check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
         /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),
         values.chips);
-      check('hero tip names the highest-impact item',
-        values.tip.includes('#1641') && values.tip.includes('FRONTIER-REVIEW'), values.tip);
+      // #1555 M10: the tip names the item and the action in words — never the
+      // raw marker (the owner asked for words, not FRONTIER-REVIEW).
+      check('hero tip names the highest-impact item in words (no raw marker)',
+        values.tip.includes('#1641') && /Approve|review/i.test(values.tip)
+        && !values.tip.includes('FRONTIER-REVIEW'), values.tip);
       check('pipeline renders all 7 stages with the fixture counts',
         values.stages.length === 7
         && values.stages.find((s) => s.id === 'ready')?.n === '2'

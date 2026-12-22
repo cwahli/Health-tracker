@@ -32,11 +32,17 @@ const PAGE = path.join(process.cwd(), 'src', 'miniapp', 'fleet-v14.html');
 const html = fs.readFileSync(PAGE, 'utf8');
 
 // ---- static: the M9 structure ----------------------------------------------
-check('the machines card is the first card in the layout',
-  html.indexOf('id="machCard"') > 0 &&
-  html.indexOf('id="machCard"') < html.indexOf('id="heroCard"') &&
-  html.indexOf('id="machCard"') < html.indexOf('id="pipeCard"'),
-  String(html.indexOf('id="machCard"')));
+// #1555 M10: the owner corrected the section order back to the prototype:
+// Hero -> Pipeline -> Projects -> Auto-healing -> Machines -> Agents.
+check('the sections follow the prototype order (hero, pipeline, projects, heals, machines, agents)',
+  html.indexOf('id="heroCard"') < html.indexOf('id="pipeCard"') &&
+  html.indexOf('id="pipeCard"') < html.indexOf('id="projCard"') &&
+  html.indexOf('id="projCard"') < html.indexOf('id="healCard"') &&
+  html.indexOf('id="healCard"') < html.indexOf('id="machCard"') &&
+  html.indexOf('id="machCard"') < html.indexOf('id="agentsCard"'),
+  String([html.indexOf('id="heroCard"'), html.indexOf('id="pipeCard"'),
+          html.indexOf('id="projCard"'), html.indexOf('id="healCard"'),
+          html.indexOf('id="machCard"'), html.indexOf('id="agentsCard"')]));
 
 check('the pipeline is a horizontal flow with a per-stage count',
   /\.stages\s*\{[^}]*grid-template-columns:\s*repeat\(7/.test(html) &&
@@ -249,8 +255,9 @@ if (chromium) {
       check('a project blocker line is rendered from its held pipeline items',
   html.includes('class="proj-blocker"') && html.includes('holdPlain(it.hold)'));
 
-check('the project blocker line does not repeat the status word',
-        proj.meta === 'blocked', proj.meta);
+// #1555 M10: one meta line "N need you · N stuck", no status word.
+      check('the project meta is one line (need you / stuck), not the status word',
+        /need you|stuck/.test(proj.meta) && !/^blocked$/.test(proj.meta), proj.meta);
       check('the project shows its next step (the first open DoD item)',
         proj.next.includes('T2') && proj.next.includes('Allowance matrix'), proj.next);
 

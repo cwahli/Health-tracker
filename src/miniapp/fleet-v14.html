@@ -361,6 +361,7 @@
   /* #1555 M9: the prototype's two-line agent row. */
   .agent-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px;
     padding: 6px 0; border-top: 1px solid var(--line); min-height: 44px; }
+  .agent-row .tm { margin-left: 0; }
   .agent-row:first-child { border-top: 0; }
   .agent-row .who { font-size: 15px; font-weight: 700; }
   .agent-row .who .mu { color: var(--muted); font-weight: 400; }
@@ -473,6 +474,37 @@
   /* #1555 M9: the per-group chip dot colour (vi for reviews/copilot, al otherwise). */
   .chip-btn .gdot.vi { background: #c9a8ff; }
   .chip-btn .gdot.al { background: var(--bad); }
+  /* #1555 M10: the per-stage move badge (moves.by_stage, last 24h). */
+  .stage .mvp { position: absolute; top: 25px; right: 0; transform: translateX(50%);
+    z-index: 2; font-size: 13px; font-weight: 800; line-height: 18px; padding: 0 4px;
+    border-radius: 9px; background: var(--bg); box-shadow: inset 0 0 0 1.5px currentColor;
+    white-space: nowrap; }
+  .stage .mvp.ok { color: var(--ok); }
+  /* #1555 M10: the project drawer — summary bar, tabs, milestone rows. */
+  .pbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px;
+    margin: 2px 0 10px; }
+  .pbar i { display: block; height: 100%; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 4px;
+    padding-top: 6px; }
+  .tab { flex: 1; min-height: 48px; padding: 6px 4px 8px; border-bottom: 3px solid transparent;
+    text-align: center; border-radius: 8px 8px 0 0; background: none; border-top: 0;
+    border-left: 0; border-right: 0; color: var(--ink); cursor: pointer; }
+  .tab b { display: block; font-size: 20px; line-height: 1.1; }
+  .tab span { font-size: 13px; color: var(--muted); }
+  .tab[aria-selected="true"] { border-bottom-color: var(--accent); }
+  .tab[aria-selected="true"] span { color: var(--ink); font-weight: 700; }
+  .ms { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: baseline;
+    font-size: 14px; padding: 5px 0; }
+  .ms em { font-style: normal; color: var(--muted); font-size: 13px; }
+  .proj { display: block; width: 100%; text-align: left; background: none; border: 0;
+    border-top: 1px solid var(--line); padding: 8px 0 9px; color: inherit; font: inherit;
+    cursor: pointer; min-height: 44px; }
+  .proj:hover { background: #ffffff0f; }
+  /* #1555 M10: the project drawer's kind heading (the prototype's .sg). */
+  .sg { display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin: 12px 0 2px; }
+  .sg + .dr-item { border-top: 0; }
 </style>
 </head>
 <body>
@@ -485,11 +517,6 @@
   </header>
 
   <main class="layout">
-    <div class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
-      <h2><span>Machines</span><span class="x mu">tap for detail</span></h2>
-      <div class="mach-grid" id="machBody"></div>
-    </div>
-
     <section class="col-a">
       <div class="card hero" id="heroCard">
         <div class="row">
@@ -525,6 +552,11 @@
         <button type="button" class="heal-sum" id="healSummary"></button></h2>
       <div id="healBody"></div>
     </section>
+
+    <div class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
+      <h2><span>Machines</span><span class="x mu">tap for detail</span></h2>
+      <div class="mach-grid" id="machBody"></div>
+    </div>
 
     <div class="card full" id="agentsCard" data-dr="agents">
       <h2 class="t"><span id="agentsTitle">Agents</span>
@@ -621,6 +653,15 @@
     ['provide', 'Provide'],
     ['machines', 'Machines']
   ];
+  // #1555 M10: what the owner does for each needs-you group, in words.
+  var GROUP_ACTION = {
+    frontier_reviews: 'Approve or request changes on the PR',
+    ask_copilot: 'Ask Copilot to review',
+    decisions: 'Make the ruling',
+    acceptances: 'Accept the result',
+    provide: 'Provide what is missing',
+    machines: 'Check the machine'
+  };
   function renderHero(u) {
     var count = el('heroCount');
     var sub = el('heroSub');
@@ -655,9 +696,14 @@
     var first = items[0];
     if (first) {
       var label = first.number ? '#' + first.number + ' ' : '';
-      tip.innerHTML = '<span><b>Start here:</b> ' + esc(label + (first.title || first.reason || '')) +
-        (first.marker ? ' <span class="chip">' + esc(first.marker) + '</span>' : '') +
-        '</span><span class="go" aria-hidden="true">\u203a</span>';
+      // #1555 M10: the action in words, never the raw marker (FRONTIER-REVIEW).
+      // The marker maps to what the owner actually does; the unblocks list
+      // says what it frees.
+      var action = GROUP_ACTION[String(first.group || '')] || 'Review it';
+      var unblocks = Array.isArray(first.unblocks) && first.unblocks.length
+        ? ' \u2192 unblocks ' + first.unblocks.map(function (n) { return '#' + n; }).join(', ') : '';
+      tip.innerHTML = '<span><b>Start here:</b> ' + esc(action + ' \u00b7 ' + label + (first.title || first.reason || '')) +
+        esc(unblocks) + '</span><span class="go" aria-hidden="true">\u203a</span>';
       tip.hidden = false;
     } else {
       tip.hidden = true;
@@ -727,12 +773,16 @@
         // No aria-label: the visible text is already the accessible name
         // (an aria-label that does not start with the visible text fails
         // label-content-name-mismatch).
-        // The prototype's per-stage move badge needs moves.by_stage, which the
-        // fleet-snapshot/v1 document does not carry (moves is merged_today +
-        // done_24h only). No badge is invented from data that is not there.
+        // #1555 M10: the prototype's per-stage move badge, from moves.by_stage
+        // (the producer counts the history rows into each stage, last 24h).
+        var mvRow = (p.moves && p.moves.by_stage) ? p.moves.by_stage[id] : null;
+        var mvN = num(mvRow);
+        var mvp = (mvN !== null && mvN > 0)
+          ? '<span class="mvp ok" aria-hidden="true">+' + esc(String(mvN)) + '</span>'
+          : '';
         return '<div class="stage" data-stage="' + esc(id) + '" data-dr="' + esc(id) +
           '" role="button" tabindex="0">' +
-          '<span class="n">' + esc(String(n)) + '</span>' +
+          '<span class="n">' + esc(String(n)) + '</span>' + mvp +
           '<span class="nd t-' + tone + (num(st.count) === 0 ? ' zero' : '') +
             '" style="--z:' + (num(st.count) === 0 ? 14 : Math.round(11 + Math.min(9, Math.log((num(st.count) || 0) + 1) * 2.4))) + 'px"></span>' +
           '<span class="name">' + esc(STAGE_LABELS[id] || id) + '</span>' +
@@ -809,6 +859,11 @@
       if (st === 'pending') return 'warn';
       return 'pa';
     }
+    // #1555 M10: "Other" is the agent-watch catch-all, not a project — the
+    // owner asked for its tickets under Unlabelled or their real project.
+    list = list.filter(function (p) {
+      return String((p && p.slug) || '').toLowerCase() !== 'other';
+    });
     var activeList = list.filter(function (p) { return !isDormant(p); });
     var dormantList = list.filter(isDormant);
     var html = activeList.map(function (p) {
@@ -839,12 +894,12 @@
       // then a plain-English blocker line and the next step.
       // The status word is the lead; a count that repeats it ("blocked · 2
       // blocked") is dropped in favour of the plain count.
+      // #1555 M10: ONE meta line, the prototype's "N need you · N stuck" —
+      // never the status word repeated under the blocker line.
       var meta = [];
-      var st0 = p && p.status ? String(p.status) : '';
-      if (st0) meta.push(st0);
-      if (p && p.blocked && st0.toLowerCase() !== 'blocked') meta.push(p.blocked + ' blocked');
       if (p && p.needs_you) meta.push(p.needs_you + ' need you');
-      if (p && p.paused && st0.toLowerCase() !== 'paused') meta.push('paused');
+      if (p && p.blocked) meta.push(p.blocked + ' stuck');
+      if (p && p.paused) meta.push('paused');
       // #1555 M9: a plain-English blocker line, built from the project's own
       // pipeline items that carry a hold (never invented text). A project with
       // no held item and no needs-you row shows no blocker line.
@@ -861,9 +916,6 @@
         });
       });
       if (held.length) blocker = held.slice(0, 2).join(' \u00b7 ');
-      if (p && p.needs_you) {
-        blocker = (blocker ? blocker + ' \u00b7 ' : '') + p.needs_you + ' need you';
-      }
       // The next step is the first open DoD item (the data has no per-project
       // blocker text; the DoD item is what the project is actually waiting on).
       var next = '';
@@ -905,12 +957,12 @@
             '<span>No agent working \u00b7 waiting on ' + esc(openItem2.id || '') + '</span></div>';
         }
       }
-      return '<div class="proj" data-slug="' + esc(projSlug) + '">' +
+      return '<button type="button" class="proj" data-slug="' + esc(projSlug) + '">' +
         '<div class="proj-head"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
         '<span class="proj-name">' + esc(name) + '</span>' + bar + due + '</div>' +
         (blocker ? '<div class="proj-blocker">' + esc(blocker) + '</div>' : '') +
         (meta.length ? '<div class="proj-meta">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
-        agentLine + next + '</div>';
+        agentLine + next + '</button>';
     }).join('');
     if (unl.length) {
       // #1555 M9: the prototype's unlabelled row — an amber dot, the count, and
@@ -1010,8 +1062,11 @@
           var g = groups[k];
           var cls = (g.sev === 'error' || g.sev === 'critical') ? ' error' : (g.sev === 'warn' || g.sev === 'warning' ? ' warn' : '');
           var at = g.newest.at ? String(g.newest.at).slice(11, 16) : '';
+          // #1555 M10: the row shows the plain-English summary; the raw
+          // message stays in the drawer.
+          var plainMsg = g.newest.summary || g.newest.message || g.code || '';
           return '<div class="err-row' + cls + '"><span class="e-at">' + esc(at) + '</span>' +
-            '<span class="e-msg">' + esc(g.newest.message || g.code || '') +
+            '<span class="e-msg">' + esc(plainMsg) +
             (g.n > 1 ? ' \u00b7 \u00d7' + g.n : '') + '</span></div>';
         }).join('') +
         (keys.length > capped.length ? '<div class="err-row"><span class="e-at"></span><span class="e-msg">+ ' + (keys.length - capped.length) + ' more kinds \u2014 tap for the full log</span></div>' : '') +
@@ -1045,10 +1100,23 @@
       var memTot = num(m.mem_total_mb);
       var memAvail = num(m.mem_available_mb);
       var swap = num(m.swap_used_mb);
+      var swapTot = num(m.swap_total_mb);
+      // #1555 M10: CPU is the producer's own cpu_pct when it has one; else
+      // load1/cpus, capped at 100 (a load above the core count is 100% busy,
+      // never "133%"). Swap is a share of the swap TOTAL (not of RAM):
+      // 2582% of RAM was the swap counter divided by the wrong denominator.
+      var cpu = num(m.cpu_pct);
+      // #1555 M10: when there is no cpu_pct, load/cpus is a LOAD, not a CPU
+      // percentage — the label says "load" so the number is explainable.
+      var cpuIsLoad = false;
+      if (cpu === null && cpus && load1 !== null) { cpu = (load1 / cpus) * 100; cpuIsLoad = true; }
+      if (cpu !== null) cpu = Math.max(0, Math.min(100, cpu));
+      var swapPct = null;
+      if (swapTot && swap !== null) swapPct = Math.max(0, Math.min(100, (swap / swapTot) * 100));
       return {
-        cpu: (cpus && load1 !== null) ? (load1 / cpus) * 100 : null,
+        cpu: cpu, cpuIsLoad: cpuIsLoad,
         ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
-        swap: (memTot && swap !== null) ? (swap / memTot) * 100 : null,
+        swap: swapPct,
         disk: num(m.disk_pct)
       };
     }
@@ -1070,7 +1138,7 @@
         : (hostRaw.toLowerCase() === 'mac' ? 'Mac' : hostRaw);
       var v = pct(m);
       var worst = null;
-      [['CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
+      [[v.cpuIsLoad ? 'load' : 'CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
         if (pair[1] !== null && (worst === null || pair[1] > worst[1])) worst = pair;
       });
       var tone = worst === null ? '' : (worst[1] >= 85 ? ' bad' : (worst[1] >= 70 ? ' warn' : ''));
@@ -1082,9 +1150,10 @@
       var slotText = hasSlots ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots' : 'no slots';
       // #1555 M9: a plain-English headline (prototype "Disk 82%", "Swap-out 75%").
       var status = worst ? (worst[0] + ' ' + Math.round(worst[1]) + '%') : 'no reading';
-      if (worst && worst[0] === 'Swap') status = 'Swap-out ' + Math.round(worst[1]) + '% of RAM';
+      if (worst && worst[0] === 'Swap') status = 'Swap ' + Math.round(worst[1]) + '% used';
       var healthy = worst === null || worst[1] < 70;
-      var lab = host + ': CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
+      var cpuLabel = v.cpuIsLoad ? 'load' : 'CPU';
+      var lab = host + ': ' + cpuLabel + ' ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
         ', RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%') +
         ', swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%') +
         ', disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + '. ' + status + ' \u00b7 ' + slotText;
@@ -1126,8 +1195,15 @@
     }
     var working = list.filter(function (a) { return a && a.working_no_ticket !== true && a.number; });
     var noTicket = list.filter(function (a) { return a && a.working_no_ticket === true; });
-    var available = list.filter(function (a) { return a && a.usable === true; });
-    var outOfQuota = list.filter(function (a) { return a && a.usable === false; });
+    // #1555 M10: the legend counts the free-agent pool (agent_pool) when the
+    // producer has it; else the agents list's own usable flags.
+    var pool = (u && Array.isArray(u.agent_pool)) ? u.agent_pool : [];
+    var available = pool.length
+      ? pool.filter(function (x) { return x && x.available === true; })
+      : list.filter(function (a) { return a && a.usable === true; });
+    var outOfQuota = pool.length
+      ? pool.filter(function (x) { return x && x.out_of_quota === true; })
+      : list.filter(function (a) { return a && a.usable === false; });
     var total = list.length || 1;
     // #1555 M9: the prototype's 8px bar with gaps and five colours; working
     // is green (the prototype's "build" tone), not blue.
@@ -1152,7 +1228,7 @@
       return '<div class="agent-row"><i class="adot ' + tone + '" aria-hidden="true"></i>' +
         '<span class="who">' + esc(who) +
         (a.host ? ' <span class="mu">\u00b7 ' + esc(a.host) + '</span>' : '') + '</span>' +
-        (since ? '<span class="tm">' + esc(since) + '</span>' : '') +
+        (since ? ' <span class="tm">' + esc(since) + '</span>' : '') +
         '<span class="what">' + esc(line2) + '</span></div>';
     }
     var rows = working.map(function (a) { return row(a, 'Building'); })
@@ -1302,6 +1378,180 @@
     return { title: (STAGE_LABELS[stageId] || stageId) + ' \u00b7 ' + (st ? st.count : 0),
              rows: (st && Array.isArray(st.items)) ? st.items : [],
              count: st ? st.count : 0 };
+  }
+
+  // #1555 M10: the project drawer — DoD milestones, blocker/now/next, and the
+  // three tabs (Needs you / Stuck / Moving) with a summary bar. Every ticket
+  // in the project's pipeline items lands in exactly one tab.
+  // #1555 M10: the project drawer — DoD milestones, the real blocker, and the
+  // three tabs (Needs you / Stuck / Moving) with a summary bar. Each row shows
+  // the owner or agent, the status, and the plain-English hold text.
+  function projectRowHtml(r, ctx) {
+    var num = r && r.number != null ? '#' + r.number : '';
+    var title = String((r && r.title) || '').replace(/^\[[^\]]*\]\s*/, '');
+    var owner = ctx.ownerOf(r);
+    var status = ctx.statusOf(r);
+    var hold = ctx.holdOf(r);
+    var meta = [owner, status, hold].filter(function (x) { return x; });
+    return '<div class="dr-item"><div class="t">' + esc(num + ' ' + title) + '</div>' +
+      (meta.length ? '<div class="m">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') + '</div>';
+  }
+
+  // #1555 M10: group a tab's rows by kind, as the prototype does
+  // ("Frontier reviews", "Decisions & rulings", "Blocked", "Ready, not
+  // dispatched", "Building", "Other").
+  function kindOf(r) {
+    if (!r) return 'Other';
+    var g = String(r.group || '').toLowerCase();
+    if (g === 'frontier_reviews') return 'Frontier reviews';
+    if (g === 'ask_copilot') return 'Ask Copilot';
+    if (g === 'decisions' || g === 'acceptances' || g === 'provide') return 'Decisions & rulings';
+    if (r.hold) return 'Blocked';
+    if (String(r.status || '').toLowerCase() === 'ready') return 'Ready, not dispatched';
+    if (String(r.status || '').toLowerCase() === 'in-progress') return 'Building';
+    return 'Other';
+  }
+
+  function projectRowsHtml(rows, ctx) {
+    var groups = {};
+    var order = [];
+    rows.forEach(function (r) {
+      var k = kindOf(r);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(r);
+    });
+    return order.map(function (k) {
+      return '<div class="sg"><span>' + esc(k) + '</span><span>' + groups[k].length + '</span></div>' +
+        groups[k].map(function (r) { return projectRowHtml(r, ctx); }).join('');
+    }).join('');
+  }
+
+  function projectView(slug) {
+    var u = state.unified || {};
+    var projects = Array.isArray(u.projects) ? u.projects : [];
+    var p = projects.filter(function (x) { return x && String(x.slug || '') === slug; })[0];
+    if (!p) return { title: 'Project', rows: [], count: 0 };
+    var stages = (u.pipeline && Array.isArray(u.pipeline.stages)) ? u.pipeline.stages : [];
+    var items = [];
+    stages.forEach(function (st) {
+      var its = (st && Array.isArray(st.items)) ? st.items : [];
+      its.forEach(function (it) {
+        if (it && String(it.project || '') === slug) items.push(it);
+      });
+    });
+    var needsYou = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (n) {
+      if (!n) return false;
+      if (String(n.project || '') === slug) return true;
+      return items.some(function (it) { return Number(it.number) === Number(n.number); });
+    });
+    var youNums = {};
+    needsYou.forEach(function (n) { youNums[String(n.number)] = 1; });
+    var agentsAll = Array.isArray(u.agents) ? u.agents : [];
+    var blockedByNum = {};
+    (Array.isArray(u.blocked_causes) ? u.blocked_causes : []).forEach(function (b) {
+      if (b && b.number != null) blockedByNum[String(b.number)] = b;
+    });
+    var stuck = items.filter(function (it) { return it.hold && !youNums[String(it.number)]; });
+    var moving = items.filter(function (it) { return !it.hold && !youNums[String(it.number)]; });
+    var tabs = [
+      { id: 'you', label: 'Needs you', rows: needsYou, tone: 'bad' },
+      { id: 'stuck', label: 'Stuck', rows: stuck, tone: 'warn' },
+      { id: 'move', label: 'Moving', rows: moving, tone: 'ok' }
+    ].filter(function (t) { return t.rows.length; });
+
+    // #1555 M10: the row context — owner or agent, status, plain hold text.
+    var ctx = {
+      ownerOf: function (r) {
+        if (r && youNums[String(r.number)]) return 'you';
+        var a = agentsAll.filter(function (x) { return x && Number(x.number) === Number(r.number); })[0];
+        if (a) return [a.model || a.session || '', a.host || ''].filter(function (x) { return x; }).join(' \u00b7 ');
+        return '';
+      },
+      statusOf: function (r) {
+        if (r && r.group) return String(r.group).replace(/_/g, ' ');
+        if (r && r.status) return String(r.status);
+        return '';
+      },
+      holdOf: function (r) {
+        if (r && r.hold) {
+          var pl = holdPlain(r.hold);
+          return pl ? pl[0] : '';
+        }
+        if (r && r.reason && !r.group) return String(r.reason);
+        return '';
+      }
+    };
+
+    var dod = p.dod && typeof p.dod === 'object' ? p.dod : null;
+    var h = '';
+    if (dod && Array.isArray(dod.items) && dod.items.length) {
+      h += '<div class="sec"><h4>DoD \u00b7 ' + (dod.done || 0) + '/' + dod.total + ' milestones</h4>' +
+        dod.items.map(function (m) {
+          return '<div class="ms"><b>' + esc(m.id || '') + '</b><span>' + esc(m.title || '') + '</span>' +
+            (m.progress ? '<em>' + esc(m.progress) + '</em>' : '') + '</div>';
+        }).join('') + '</div>';
+    }
+    // #1555 M10: the Blocker line is the project's REAL blocker text (the
+    // blocked card's cause, or the first held item's plain hold text), never
+    // a bare count.
+    var blockerText = '';
+    var blockedCard = Object.keys(blockedByNum).filter(function (k) {
+      return youNums[k];
+    })[0];
+    if (blockedCard && blockedByNum[blockedCard].cause) {
+      blockerText = String(blockedByNum[blockedCard].cause);
+    } else if (stuck.length) {
+      var pl0 = holdPlain(stuck[0].hold);
+      blockerText = pl0 ? pl0[0] : String(stuck[0].reason || '');
+    }
+    h += '<div class="why"><b>Blocker:</b> ' + esc(blockerText || 'none') + '</div>';
+    if (tabs.length) {
+      h += '<div class="pbar" aria-hidden="true">' + tabs.map(function (t) {
+        return '<i style="flex:' + t.rows.length + ';background:var(--' + t.tone + ')"></i>';
+      }).join('') + '</div>';
+      h += '<div class="tabs" role="tablist">' + tabs.map(function (t, i) {
+        return '<button type="button" role="tab" class="tab" aria-selected="' + (i === 0) +
+          '" data-ptab="' + esc(t.id) + '"><b>' + t.rows.length + '</b><span>' + esc(t.label) + '</span></button>';
+      }).join('') + '</div>';
+      h += '<div role="tabpanel" id="ptab-body">' + projectRowsHtml(tabs[0].rows, ctx) + '</div>';
+    } else {
+      h += '<div class="empty">No tickets in this project right now</div>';
+    }
+    return {
+      title: 'Project \u00b7 ' + (p.name || slug),
+      rows: items, count: items.length, html: h,
+      wire: function (body) {
+        var tabBtns = Array.prototype.slice.call(body.querySelectorAll('[data-ptab]'));
+        function select(btn) {
+          var id = btn.getAttribute('data-ptab');
+          var t = tabs.filter(function (x) { return x.id === id; })[0];
+          if (!t) return;
+          tabBtns.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+            b.setAttribute('tabindex', b === btn ? '0' : '-1');
+          });
+          var panel = body.querySelector('#ptab-body');
+          if (panel) {
+            panel.innerHTML = projectRowsHtml(t.rows, ctx);
+          }
+          btn.focus();
+        }
+        tabBtns.forEach(function (btn, i) {
+          btn.setAttribute('tabindex', i === 0 ? '0' : '-1');
+          btn.addEventListener('click', function () { select(btn); });
+          // #1555 M10: arrow-key navigation on the tablist (Left/Right/Home/End).
+          btn.addEventListener('keydown', function (ev) {
+            var n = tabBtns.length;
+            if (!n) return;
+            var idx = tabBtns.indexOf(btn);
+            if (ev.key === 'ArrowRight') { ev.preventDefault(); select(tabBtns[(idx + 1) % n]); }
+            else if (ev.key === 'ArrowLeft') { ev.preventDefault(); select(tabBtns[(idx - 1 + n) % n]); }
+            else if (ev.key === 'Home') { ev.preventDefault(); select(tabBtns[0]); }
+            else if (ev.key === 'End') { ev.preventDefault(); select(tabBtns[n - 1]); }
+          });
+        });
+      }
+    };
   }
 
   function agentsView() {
@@ -1587,6 +1837,17 @@
           return it && Number(it.number) === num;
         });
         drOpen({ title: 'Needs you \u00b7 #' + num, rows: rows, count: rows.length }, target);
+      });
+    }
+    // #1555 M10: a project row opens the project drawer (tabs + DoD).
+    var projBody1 = el('projBody');
+    if (projBody1) {
+      projBody1.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest('.proj[data-slug]') : null;
+        if (!t) return;
+        var slug = t.getAttribute('data-slug');
+        if (!slug) return;
+        drOpen(projectView(slug), t);
       });
     }
     // M9: an unlabelled ticket row opens that ticket in the drawer.
