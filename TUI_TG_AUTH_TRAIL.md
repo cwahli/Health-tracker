@@ -575,3 +575,38 @@ The unlanded-fix ratchet flagged `origin/agent/model-pools` and
   named hold. `agent/model-pools-bin-fallback` carries the same sha. The
   waiver is the one sha `02bba992` in `scripts/tui-stranded-exceptions.txt`.
   The gate itself is unchanged.
+
+## 2026-12-23 — `origin/task/1555-m7-settings` waived, not landed twice
+
+`tsc + named gates` on PR #957 started failing the unlanded-fix ratchet with
+`3041a797` and `59ea5f1f` (`feat(fleet): M7 — settings drawer with
+authenticated mutations (#1555)` and its rework). Both are older than the 24h
+bound, and the branch has no open PR, so nothing exempted them. Measured:
+
+- **The work landed as PR #930, squash `5de8bcf4`,** an ancestor of
+  `origin/main`. A squash does not keep the pre-squash shas, so reachability
+  says unlanded forever and `git cherry` still prints `+`.
+- **The blobs do not match either.** After #930, main took M8 (`7caa649d`) and
+  M9 (`e2ac8f56`), which rewrote `src/miniapp/fleet-v14.html` (branch carries
+  1,083 lines main no longer has) and `scripts/tui-gateway.mjs`. Landing the
+  branch now would revert that parity work, so "land it" is the wrong fix.
+- `scripts/assert-fleet-v14-settings.test.mjs` is present on `origin/main`, and
+  `git log origin/main --diff-filter=A` on it names `5de8bcf4` — the M7 sensor
+  itself is on main.
+- The gate flipped only because the commits crossed 24h between the passing
+  `main-verify` at 2026-12-22T17:18Z (21.9h old) and this run at 19:39Z (24.1h).
+
+Resolution: the two shas are waived in `scripts/tui-stranded-exceptions.txt`
+with a dated reason. The branch is not deleted — it is someone else's lane and
+deleting a remote branch is not mine to do.
+
+The same run then flagged `origin/task/1555-m8-a11y-cutover` (`117f20dc`,
+`45fe1b37`) at 25h: M8 landed as PR #931 squash `7caa649d`, and
+`scripts/assert-fleet-v14-m8.test.mjs` plus `specs/checkpoints/fleet-v14-m8/`
+are on `origin/main`. Both shas are waived the same way, same date. The gate
+now reports 0 fail against `origin/main` with the open-PR list CI supplies.
+
+Note for the next agent: this gate flips green to red on *time*, not on a
+change. Both PRs were green earlier today; the commits simply crossed 24h.
+Waiving a landed squash is the correct fix — landing the branch again would
+revert the later M9 parity work.

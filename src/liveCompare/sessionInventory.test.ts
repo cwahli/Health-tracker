@@ -73,6 +73,76 @@ describe('SessionInventory', () => {
     expect(inv.list().filter((it) => it.keyframeId === 'kf_3')).toHaveLength(2);
   });
 
+  it('merges overlapping views of the same physical item instead of inflating inventory', () => {
+    const inv = new SessionInventory();
+    inv.addScan({ keyframeId: 'kf_1', section: 'door', manifest: manifestFor('Door'), pose: { camX: 0, camY: 0 } });
+    // Small pan (< 0.85 viewport units): same jars, merge instead of doubling to 4.
+    inv.addScan({ keyframeId: 'kf_2', section: 'door', manifest: manifestFor('Door'), pose: { camX: 0.25, camY: 0 } });
+    expect(inv.list()).toHaveLength(2);
+    // Rescan of kf_2 replaces its own rows instead of re-duplicating.
+    inv.addScan({ keyframeId: 'kf_2', section: 'door', manifest: manifestFor('Door'), pose: { camX: 0.25, camY: 0 } });
+    expect(inv.list()).toHaveLength(2);
+    const merged = inv.list().find((it) => it.label.includes('Yogurt'))!;
+    expect(merged.keyframeId).toBe('kf_2');
+    expect(merged.itemId).toBe('kf_2_i2');
+    expect(merged.rank).toBe(1);
+    expect(merged.approxNutrients).toEqual({ calories: 120, protein: 10 });
+  });
+
+  it('keeps a 5-item shelf at 5 rows across small pans (no 5 -> 27 inflation)', () => {
+    const five = normalizeLiveCompareManifest({
+      items: Array.from({ length: 5 }, (_, i) => ({
+        id: `i${i + 1}`,
+        label: `Item${i + 1} ${i % 2 ? 'Yogurt' : 'Oats'}`,
+        box_2d: [50 + 150 * i, 100, 150 + 150 * i, 400],
+      })),
+      ranked: Array.from({ length: 5 }, (_, i) => ({
+        id: `i${i + 1}`, rank: i + 1, level: 'neutral',
+        approxNutrients: { calories: 50 + i }, short_reason: 'r',
+      })),
+      summary: 'Five items.',
+      recommendedId: 'i1',
+    });
+    const inv = new SessionInventory();
+    for (let step = 0; step < 8; step++) {
+      inv.addScan({ keyframeId: `kf_${step}`, section: 'door', manifest: five, pose: { camX: step * 0.2, camY: 0 } });
+    }
+    expect(inv.list()).toHaveLength(5);
+    expect(new Set(inv.list().map((it) => it.keyframeId)).size).toBe(1);
+  });
+
+  it('matches fuzzy packaging labels and keeps richer nutrition + latest tighter box on merge', () => {
+    const inv = new SessionInventory();
+    const rich = normalizeLiveCompareManifest({
+      items: [{ id: 'i1', label: 'Jar of Olives / Olives', box_2d: [100, 100, 400, 400] }],
+      ranked: [{ id: 'i1', rank: 2, level: 'warning', approxNutrients: { calories: 40, sodium: 300 }, short_reason: 'High sodium.' }],
+      summary: 's', recommendedId: 'i1',
+    });
+    const sparseTighter = normalizeLiveCompareManifest({
+      items: [{ id: 'i1', label: 'Frozen Olives / Olives', box_2d: [150, 150, 350, 350] }],
+      ranked: [{ id: 'i1', rank: 2, level: 'warning', approxNutrients: {}, short_reason: '' }],
+      summary: 's', recommendedId: 'i1',
+    });
+    inv.addScan({ keyframeId: 'kf_1', section: 'door', manifest: rich, pose: { camX: 0.1, camY: 0 } });
+    inv.addScan({ keyframeId: 'kf_2', section: 'door', manifest: sparseTighter, pose: { camX: 0.2, camY: 0 } });
+    expect(inv.list()).toHaveLength(1);
+    const merged = inv.list()[0];
+    expect(merged.keyframeId).toBe('kf_2');
+    expect(merged.box_2d).toEqual([150, 150, 350, 350]);
+    expect(merged.approxNutrients).toEqual({ calories: 40, sodium: 300 });
+    expect(merged.short_reason).toBe('High sodium.');
+  });
+
+  it('keeps distinct labels at the same pose and repeated labels far apart separate', () => {
+    const inv = new SessionInventory();
+    inv.addScan({ keyframeId: 'kf_1', section: 'top-shelf', manifest: manifestFor('TopShelf'), pose: { camX: 0, camY: 0 } });
+    inv.addScan({ keyframeId: 'kf_2', section: 'freezer', manifest: manifestFor('Freezer'), pose: { camX: 0, camY: 0 } });
+    expect(inv.list()).toHaveLength(4);
+    // Far pan (> 0.85 viewport units): repeated labels stay separate.
+    inv.addScan({ keyframeId: 'kf_3', section: 'door', manifest: manifestFor('TopShelf'), pose: { camX: 1.0, camY: 0 } });
+    expect(inv.list()).toHaveLength(6);
+  });
+
   it('builds a cumulative compare_manifest with active visible items plus full inventory', () => {
     const inv = new SessionInventory();
     const a = manifestFor('TopShelf');

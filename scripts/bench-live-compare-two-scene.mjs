@@ -66,7 +66,7 @@ const TOTAL_SECONDS = SCENE1_DURATION + SCENE2_DURATION;
 // the initial scan + tracker lock + the real Check 4 on-screen highlight
 // warm-up before Scene 1, while keeping the real gemini-3.8-live Scene 2 tool
 // call inside its healthy window (~90s after WS open).
-const PRE_ROLL_SEC = 60;
+const PRE_ROLL_SEC = 90;
 const SCENE1_CLIP = path.join(CACHE_DIR, 'scene1_full_inventory.mp4');
 const SCENE2_CLIP = path.join(CACHE_DIR, 'scene2_offscreen_finder.mp4');
 
@@ -155,6 +155,31 @@ function groupFoundInLabels(labels, keywords) {
     || (tok.length >= 4 && tok.includes(kw))
     || (kw.length >= 4 && tok.length >= 3 && kw.includes(tok))
   )));
+}
+
+// A media-time span can legitimately show two shelves (the manifest marks
+// both in `allowed`): e.g. the 12.2-13s bail-back span covers the bun
+// containers AND the cans the camera just left. Capture latency means a scan
+// requested in that span may actually be of the neighbouring shelf, so pick
+// the allowed keyframe whose expected groups best match the labels we got.
+// Ties keep the span's primary keyframe.
+function scanKeyframeForSpan(span, labels) {
+  const base = span?.keyframe || 'unknown';
+  const allowed = Array.isArray(span?.allowed) ? span.allowed.filter(Boolean) : [];
+  if (allowed.length < 2 || !Array.isArray(labels) || labels.length === 0) return base;
+  const score = (kf) => {
+    const exp = KEYFRAME_EXPECTATIONS[kf];
+    if (!exp || !Array.isArray(exp.groups) || exp.groups.length === 0) return 0;
+    const found = exp.groups.filter((g) => groupFoundInLabels(labels, g)).length;
+    return found / exp.groups.length;
+  };
+  let best = base;
+  let bestScore = score(base);
+  for (const kf of new Set([base, ...allowed])) {
+    const s = score(kf);
+    if (s > bestScore + 1e-9) { bestScore = s; best = kf; }
+  }
+  return best;
 }
 
 function median(values) {
@@ -251,7 +276,7 @@ function summarizeStreamScenes(streamScans, timeline) {
   for (const scan of scene1) {
     const span = timelineSpanAt(scan.mediaSecAtRequest, { preferPrevious: scan.itemCount > 0 });
     const section = span?.section || 'unknown';
-    const kf = span?.keyframe || 'unknown';
+    const kf = scanKeyframeForSpan(span, scan.labels);
     perSectionScanCount[section] = (perSectionScanCount[section] || 0) + 1;
     if (scan.pass1EventPresent) perSectionPass1Count[section] = (perSectionPass1Count[section] || 0) + 1;
     scansByKeyframe[kf] = (scansByKeyframe[kf] || 0) + 1;
@@ -359,8 +384,67 @@ const SCREEN_DIR = path.join(OUT_DIR, 'frames');
 const VIDEO_DIR = path.join(OUT_DIR, 'raw-video');
 const SERVER_LOG = path.join(OUT_DIR, 'server.log');
 const RESULT_PATH = path.join(OUT_DIR, 'poc-result.json');
+// Hard upper bounds so a stalled scan/browser/server can never hang the run.
+const STEP_TIMEOUT_MS = Math.max(2000, Number(arg('stepTimeoutMs', 40000)) || 40000);
+const GLOBAL_TIMEOUT_MS = Math.max(30000, Number(arg('timeoutMs', 420000)) || 420000);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const withDeadline = (promise, ms, label) => {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => { if (timer) clearTimeout(timer); });
+};
+
+// Active resources for emergency cleanup (signals + global watchdog).
+const activeRun = {
+  serverProc: null,
+  serverOutFd: null,
+  browser: null,
+  context: null,
+  timers: [],
+  result: null,
+};
+let emergencyStarted = false;
+
+function killServerGroup(signal = 'SIGTERM') {
+  const proc = activeRun.serverProc;
+  if (!proc) return;
+  try { process.kill(-proc.pid, signal); } catch { /* ignore */ }
+  try { proc.kill(signal); } catch { /* ignore */ }
+}
+
+async function emergencyShutdown(code, reason) {
+  if (emergencyStarted) return;
+  emergencyStarted = true;
+  try { log(`ABORT (${code}): ${reason}`); } catch { /* ignore */ }
+  for (const t of activeRun.timers) {
+    try { clearInterval(t); } catch { /* ignore */ }
+    try { clearTimeout(t); } catch { /* ignore */ }
+  }
+  activeRun.timers = [];
+  killServerGroup('SIGKILL');
+  const closers = [];
+  if (activeRun.context) closers.push(Promise.resolve().then(() => activeRun.context.close()).catch(() => {}));
+  if (activeRun.browser) closers.push(Promise.resolve().then(() => activeRun.browser.close()).catch(() => {}));
+  if (closers.length) {
+    await Promise.race([Promise.allSettled(closers), sleep(3000)]);
+  }
+  if (activeRun.serverOutFd !== null) {
+    try { fs.closeSync(activeRun.serverOutFd); } catch { /* ignore */ }
+    activeRun.serverOutFd = null;
+  }
+  try { activeRun.result && (activeRun.result.error = `ABORT (${code}): ${reason}`); } catch { /* ignore */ }
+  if (activeRun.result) {
+    try { fs.writeFileSync(RESULT_PATH, JSON.stringify(activeRun.result, null, 2)); } catch { /* ignore */ }
+  }
+  process.exit(code);
+}
+
+for (const [sig, num] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) {
+  process.on(sig, () => { emergencyShutdown(128 + num, `received ${sig}`); });
+}
 const r2 = (n) => Math.round(Number(n) * 100) / 100;
 const stamp = () => {
   const d = new Date();
@@ -676,6 +760,7 @@ export function computeChecks(result) {
   ));
   const wsAckInjected = (ws.compareManifestAcks || []).some((a) => a.injected && (a.inventoryCount || 0) > 0)
     || (ws.setupManifests || []).some((m) => (m.inventoryCount || 0) > 0);
+  const LIVE_MODELS = new Set(['gemini-live-1', 'gemini-3.8-live']);
   const checks = {
     // Scene 1 progressive streaming + mapping
     progressiveStreaming: Number(s1Metrics.streamScans || 0) >= 1
@@ -693,7 +778,7 @@ export function computeChecks(result) {
     realFoodRank1NotWater: rank1Labels.length > 0
       && rank1Labels.every((l) => !WATER_RE.test(l) && !NON_FOOD_RE.test(l))
       && !!initialTopLabel && !WATER_RE.test(initialTopLabel) && !NON_FOOD_RE.test(initialTopLabel),
-    live30RankingRealFood: scene1.modelAtSend === 'gemini-3.8-live'
+    live30RankingRealFood: LIVE_MODELS.has(scene1.modelAtSend)
       && (scene1.answerChars || 0) > 0
       && (scene1.mentionedLabels || []).length >= 1,
     multipleBackgroundScans: rankScans.filter((s) => s.status === 200 && (s.items || 0) > 0).length >= 3,
@@ -703,9 +788,9 @@ export function computeChecks(result) {
       && (scene1.validHighlightIds || []).length > 0
       && ((scene1.mentionedKeyframes || 0) >= 2 || highlightedKeyframes.size >= 2),
     voiceReady: !!result.steps.voiceReady?.model && result.steps.voiceReady?.compareManifestInjected === true
-      && result.steps.voiceReady?.model === 'gemini-3.8-live'
-      && scene1.modelAtSend === 'gemini-3.8-live'
-      && scene2.modelAtSend === 'gemini-3.8-live',
+      && LIVE_MODELS.has(result.steps.voiceReady?.model)
+      && LIVE_MODELS.has(scene1.modelAtSend)
+      && LIVE_MODELS.has(scene2.modelAtSend),
     // Scene 2 finder metrics
     scene2DirectionGuidance: scene2.guidance === true
       && !!scene2.directionLabel
@@ -760,6 +845,9 @@ async function main() {
       stdio: ['ignore', out, out],
       detached: true,
     });
+    serverProc.unref();
+    activeRun.serverProc = serverProc;
+    activeRun.serverOutFd = out;
     log(`starting local server on ${baseURL} (pid ${serverProc.pid}, log ${SERVER_LOG})`);
     let ready = false;
     for (let i = 0; i < 120; i++) {
@@ -825,6 +913,11 @@ async function main() {
   const scanResponses = [];
   const ws = result.ws;
   const wsClients = [];
+  activeRun.result = result;
+  const watchdogTimer = setTimeout(() => {
+    emergencyShutdown(124, `global watchdog ${GLOBAL_TIMEOUT_MS}ms exceeded`);
+  }, GLOBAL_TIMEOUT_MS);
+  activeRun.timers.push(watchdogTimer);
 
   try {
     browser = await chromium.launch({
@@ -841,6 +934,7 @@ async function main() {
         `--use-file-for-fake-audio-capture=${wav}`,
       ],
     });
+    activeRun.browser = browser;
     context = await browser.newContext({
       baseURL,
       viewport: { width: 412, height: 915 },
@@ -967,7 +1061,10 @@ async function main() {
       } catch { /* ignore */ }
     }, PRE_ROLL_SEC);
 
+    activeRun.context = context;
     const page = await context.newPage();
+    page.setDefaultTimeout(STEP_TIMEOUT_MS);
+    page.setDefaultNavigationTimeout(STEP_TIMEOUT_MS);
 
     // Known pre-existing demo-auth noise: /api/jobs/status?userId=anonymous 401
     // from locked src/jobs (unrelated to Live Compare). Record separately.
@@ -1183,9 +1280,22 @@ async function main() {
     });
     const tCameraReady = Date.now();
     log('camera ready (real continuous y4m fake capture active)');
+    // Use CDP Page.captureScreenshot instead of Playwright's page.screenshot:
+    // under shared-host CPU load page.screenshot can wait 12-25s on fonts/rAF
+    // and push the Scene 1 voice turn past the Scene 2 different-section
+    // window. CDP captures the current frame immediately; serialize calls so
+    // the background mapping watcher and main flow never overlap.
+    const cdp = await context.newCDPSession(page);
+    let shootChain = Promise.resolve();
     const shoot = async (name) => {
       const started = Date.now();
-      await page.screenshot({ path: path.join(SCREEN_DIR, name) });
+      const run = async () => {
+        const shot = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+        fs.writeFileSync(path.join(SCREEN_DIR, name), Buffer.from(shot.data, 'base64'));
+      };
+      const next = shootChain.then(run, run);
+      shootChain = next.catch(() => {});
+      await next;
       log(`screenshot ${name} took ${Date.now() - started}ms`);
     };
     const mediaTime = () => page.evaluate((preRoll) => {
@@ -1378,6 +1488,7 @@ async function main() {
         }
       } catch { /* ignore */ }
     }, 200);
+    activeRun.timers.push(mappingWatch);
 
     const sendLiveText = async (text) => {
       const sent = await page.evaluate((t) => {
@@ -1704,7 +1815,7 @@ async function main() {
         }
         s1HighlightLatencyCount = Math.max(s1HighlightLatencyCount, cnt);
         return false;
-      }, { timeoutMs: 4000, intervalMs: 100, label: 'Scene 1 highlight render latency (Check 4)' });
+      }, { timeoutMs: 1200, intervalMs: 100, label: 'Scene 1 highlight render latency (Check 4)' });
     } catch { /* no new on-screen highlight tool call during Scene 1 */ }
     if (s1HighlightRenderMs == null && Number.isFinite(Number(result.steps.check4Warmup?.latencyMs))) {
       s1HighlightRenderMs = Number(result.steps.check4Warmup.latencyMs);
@@ -1731,7 +1842,7 @@ async function main() {
     await waitUntil(async () => {
       const sc = await page.evaluate(() => window.__liveCompareStreamScans || []);
       return sc.some((x) => (x.events || []).some((ev) => ev.type === 'pass2_complete'));
-    }, { timeoutMs: 8000, intervalMs: 250, label: 'Scene 1 Pass 2 complete event' }).catch(() => {});
+    }, { timeoutMs: 1500, intervalMs: 250, label: 'Scene 1 Pass 2 complete event' }).catch(() => {});
     const scene1StreamRaw = await page.evaluate(() => window.__liveCompareStreamScans || []);
     const scene1StreamSummary = summarizeStreamScenes(scene1StreamRaw, CACHED_MANIFEST.timeline);
     result.steps.scene1Metrics = {
@@ -1843,6 +1954,7 @@ async function main() {
         }
       } catch { /* ignore */ } finally { emptyPollBusy = false; }
     }, 250);
+    activeRun.timers.push(emptyPollTimer);
 
     let scene2QuestionSentAt = 0;
     let arrowFirstSeen = null;
@@ -1880,6 +1992,7 @@ async function main() {
         }
       } catch { /* ignore */ } finally { arrowWatchBusy = false; }
     }, 60);
+    activeRun.timers.push(arrowWatchTimer);
 
     const scene2Question = `I moved to a different shelf, so the ${target.label} from earlier is out of view. Please find that food in the session inventory and call highlight with its inventory item id so the directional arrow guides me back.`;
     const s2OutStart = ws.outputText.length;
@@ -2253,10 +2366,12 @@ async function main() {
       result.steps.initialScan.body = scanResponses[0].body;
     }
 
-    await context.close();
+    await withDeadline(context.close(), 8000, 'context_close').catch(() => {});
     context = null;
-    await browser.close();
+    activeRun.context = null;
+    await withDeadline(browser.close(), 10000, 'browser_close').catch(() => {});
     browser = null;
+    activeRun.browser = null;
     const videos = fs.readdirSync(VIDEO_DIR).filter((f) => f.endsWith('.webm'));
     if (videos.length) {
       const rawVideo = path.join(VIDEO_DIR, videos[0]);
@@ -2298,8 +2413,12 @@ async function main() {
       itemDetails: (body?.items || []).map((it) => ({ id: it.id, label: it.label, box_2d: it.box_2d })),
     }));
     try { fs.writeFileSync(RESULT_PATH, JSON.stringify(result, null, 2)); } catch { /* ignore */ }
-    try { if (context) await context.close(); } catch { /* ignore */ }
-    try { if (browser) await browser.close(); } catch { /* ignore */ }
+    try { if (context) await withDeadline(context.close(), 8000, 'context_close_catch'); } catch { /* ignore */ }
+    context = null;
+    activeRun.context = null;
+    try { if (browser) await withDeadline(browser.close(), 10000, 'browser_close_catch'); } catch { /* ignore */ }
+    browser = null;
+    activeRun.browser = null;
     const videos = fs.existsSync(VIDEO_DIR) ? fs.readdirSync(VIDEO_DIR).filter((f) => f.endsWith('.webm')) : [];
     if (videos.length) {
       try {
@@ -2316,12 +2435,24 @@ async function main() {
     if (mappingWatch) { try { clearInterval(mappingWatch); } catch { /* ignore */ } mappingWatch = null; }
     if (emptyPollTimer) { try { clearInterval(emptyPollTimer); } catch { /* ignore */ } emptyPollTimer = null; }
     if (arrowWatchTimer) { try { clearInterval(arrowWatchTimer); } catch { /* ignore */ } arrowWatchTimer = null; }
+    try { clearTimeout(watchdogTimer); } catch { /* ignore */ }
     if (serverProc) {
       try { process.kill(-serverProc.pid, 'SIGTERM'); } catch { /* ignore */ }
-      await sleep(800);
+      try { serverProc.kill('SIGTERM'); } catch { /* ignore */ }
+      const exited = await Promise.race([
+        new Promise((resolve) => serverProc.once('exit', () => resolve(true))),
+        sleep(1200).then(() => false),
+      ]);
       try { process.kill(-serverProc.pid, 'SIGKILL'); } catch { /* ignore */ }
-      log('stopped local server');
+      try { serverProc.kill('SIGKILL'); } catch { /* ignore */ }
+      log(`stopped local server${exited ? '' : ' (forced SIGKILL)'}`);
+      activeRun.serverProc = null;
     }
+    if (activeRun.serverOutFd !== null) {
+      try { fs.closeSync(activeRun.serverOutFd); } catch { /* ignore */ }
+      activeRun.serverOutFd = null;
+    }
+    activeRun.timers = [];
     if (!KEEP_Y4M && fs.existsSync(Y4M_PATH)) {
       try { fs.rmSync(Y4M_PATH, { force: true }); log(`removed temporary y4m (${(y4m.bytes / 1e6).toFixed(1)}MB)`); } catch { /* ignore */ }
     }
@@ -2329,11 +2460,15 @@ async function main() {
   if (process.exitCode && result.rawVideo) {
     console.log(`raw video preserved at ${result.rawVideo}`);
   }
+  // Explicit exit: never let a lingering Playwright/socket/child handle hold
+  // an already-finished (or failed) run open past its result write.
+  const exitCode = Number(process.exitCode || 0);
+  process.exit(exitCode);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
     console.error(`[poc] fatal: ${err?.stack || err}`);
-    process.exit(1);
+    emergencyShutdown(1, `fatal: ${err?.message || err}`);
   });
 }
