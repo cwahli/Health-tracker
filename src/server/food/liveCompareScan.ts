@@ -134,9 +134,13 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
     targets: pickExplicitTargets(args.dailyNutrientTargets),
     todayStr,
   });
+  // API boundary: clients normally send an array of at-risk strings/objects,
+  // but older/raw payloads may carry the biomarker value map. Never let a
+  // malformed personalization field fail the whole live scan.
+  const rawBiomarkers =
+    args.biomarkersNeedingImprovement ?? args.userProfile?.topNutrientsToMonitor;
   const personalization = buildScoutPersonalizationBlock({
-    biomarkersNeedingImprovement:
-      args.biomarkersNeedingImprovement || args.userProfile?.topNutrientsToMonitor,
+    biomarkersNeedingImprovement: Array.isArray(rawBiomarkers) ? rawBiomarkers : [],
   });
 
   const systemInstruction =

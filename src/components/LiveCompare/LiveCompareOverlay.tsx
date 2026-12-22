@@ -41,6 +41,7 @@ import {
   summarizeHighlightLatency,
   type HighlightLatencySummary,
 } from './liveCompareMetrics';
+import { buildBiomarkersNeedingImprovementPayload } from '../../liveCompare/biomarkerContext';
 
 /**
  * Contract #934 / M1 #937 — Live Spatial Compare overlay (Demo A).
@@ -57,7 +58,9 @@ export interface LiveCompareOverlayProps {
   language?: string;
   profile?: any;
   foodLogs?: any[];
+  /** Raw biomarker value map (or an already-derived at-risk list). */
   biomarkers?: any;
+  biomarkerHistory?: any[];
   /** Opens the existing photo Compare flow (Freeze & Compare / drill-down). */
   onPhotoCompare?: (frozenFrameDataUrl?: string, itemLabel?: string) => void;
   /** Optional callback when a specific item's full analysis is requested. */
@@ -218,6 +221,7 @@ export default function LiveCompareOverlay({
   profile,
   foodLogs,
   biomarkers,
+  biomarkerHistory,
   onPhotoCompare,
   onFullAnalysis,
   scanEndpoint = '/api/gemini/food-compare-live',
@@ -298,6 +302,7 @@ export default function LiveCompareOverlay({
   const profileRef = useRef(profile);
   const foodLogsRef = useRef(foodLogs);
   const biomarkersRef = useRef(biomarkers);
+  const biomarkerHistoryRef = useRef(biomarkerHistory);
   const languageRef = useRef(language);
 
   onPhotoCompareRef.current = onPhotoCompare;
@@ -306,6 +311,7 @@ export default function LiveCompareOverlay({
   profileRef.current = profile;
   foodLogsRef.current = foodLogs;
   biomarkersRef.current = biomarkers;
+  biomarkerHistoryRef.current = biomarkerHistory;
   languageRef.current = language;
   scanLongEdgeRef.current = scanLongEdge;
   frozenRef.current = frozen;
@@ -478,7 +484,11 @@ export default function LiveCompareOverlay({
         images: [dataUrl],
         profile: profileRef.current || null,
         foodLogs: foodLogsRef.current || null,
-        biomarkersNeedingImprovement: biomarkersRef.current || profileRef.current?.topNutrientsToMonitor || null,
+        biomarkersNeedingImprovement: buildBiomarkersNeedingImprovementPayload(
+          biomarkersRef.current,
+          profileRef.current,
+          biomarkerHistoryRef.current,
+        ),
       };
       if (reason === 'voice') payload.userMessage = 'Refresh the comparison for the current camera view.';
 
