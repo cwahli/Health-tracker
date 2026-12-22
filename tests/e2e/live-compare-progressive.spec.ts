@@ -126,6 +126,18 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
   });
 
   await page.addInitScript(({ coarse, enriched }) => {
+    // Desktop Chromium has no motion sensor; expose a minimal constructor plus
+    // a dispatcher so the overlay's DeviceOrientationEvent path can be driven.
+    if (typeof (window as any).DeviceOrientationEvent === 'undefined') {
+      (window as any).DeviceOrientationEvent = function DeviceOrientationEvent() {};
+    }
+    (window as any).__fireOrientation = (alpha: number, beta: number, gamma: number) => {
+      const ev = new Event('deviceorientation');
+      Object.defineProperty(ev, 'alpha', { value: alpha });
+      Object.defineProperty(ev, 'beta', { value: beta });
+      Object.defineProperty(ev, 'gamma', { value: gamma });
+      window.dispatchEvent(ev);
+    };
     const state: any = {
       requests: [],
       pendingPass2: [] as Array<() => void>,
@@ -267,6 +279,26 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     await expect(overlay).toHaveAttribute('data-track-visible', 'true', { timeout: 15000 });
     // Enriched detail was pushed back to the Live relay after Pass 2.
     await expect.poll(() => receivedManifests.some((m) => m.hasDetail), { timeout: 10000 }).toBe(true);
+
+    // Gradual inventory drawer shows the confidence pill + view count per item.
+    const invToggle = page.locator('[data-testid="live-compare-inventory-toggle"]');
+    await invToggle.click();
+    await expect(page.locator('[data-testid="live-compare-inventory-drawer"]')).toBeVisible();
+    const invItem = page.locator('[data-testid="live-compare-inventory-item-kf_1_i2"]');
+    await expect(invItem).toHaveAttribute('data-view-count', '1');
+    expect(['coarse', 'confirmed']).toContain(await invItem.getAttribute('data-confidence'));
+    await expect(page.locator('[data-testid="live-compare-inventory-confidence-kf_1_i2"]'))
+      .toHaveText(/Coarse|Confirmed/);
+    await invToggle.click();
+
+    // Simulated phone gyroscope: the overlay subscribes to orientation events
+    // and exposes the relative aim used for blank-wall guidance.
+    await expect(overlay).toHaveAttribute('data-gyro-sensor', 'false');
+    await page.evaluate(() => (window as any).__fireOrientation(30, 90, 0));
+    await expect(overlay).toHaveAttribute('data-gyro-sensor', 'true', { timeout: 5000 });
+    await expect(overlay).toHaveAttribute('data-gyro-aim', '30.0,0.0');
+    await page.evaluate(() => (window as any).__fireOrientation(50, 90, 0));
+    await expect(overlay).toHaveAttribute('data-gyro-aim', '50.0,0.0');
 
     // Tapping the box exposes Pass 2's exact nutrient/reason detail sheet.
     const canvasBox = await page.locator('[data-testid="live-compare-canvas"]').boundingBox();

@@ -56,16 +56,28 @@ import {
 import {
   SessionInventory,
   buildCumulativeCompareManifest,
+  normalisedFrameSharpness,
   resolveInventoryHighlightTargets,
   type KeyframeInventoryRecord,
   type SessionInventoryItem,
 } from '../../liveCompare/sessionInventory';
 import {
   SpatialPoseTracker,
+  MOVE_ARROWS,
+  MOVE_LABEL_KEYS,
   computeTargetGuidance,
   formatDirectionLabel,
   type DirectionGuidance,
+  type MoveDirection,
 } from '../../liveCompare/spatialNav';
+import {
+  GYRO_STEADY_EPSILON_DEG,
+  GyroCaptureArbiter,
+  gyroDirection,
+  shiftDegrees,
+  supportsDeviceOrientation,
+  type YawPitch,
+} from '../../liveCompare/gyroCapture';
 
 /**
  * Contract #934 / M1 #937 — Live Spatial Compare overlay (Demo A).
@@ -295,6 +307,8 @@ export default function LiveCompareOverlay({
   const [poseSnapshot, setPoseSnapshot] = useState<{ camX: number; camY: number }>({ camX: 0, camY: 0 });
   const [refining, setRefining] = useState(false);
   const [scanPhase, setScanPhase] = useState<'idle' | 'coarse' | 'refining' | 'complete'>('idle');
+  const [gyroSensor, setGyroSensor] = useState(false);
+  const [gyroPosition, setGyroPosition] = useState<YawPitch | null>(null);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -353,6 +367,12 @@ export default function LiveCompareOverlay({
   const needsNewScanSinceRef = useRef<number | null>(null);
   const trackerKeyframeCountRef = useRef(0);
   const voiceManifestSignatureRef = useRef('');
+  const gyroArbiterRef = useRef<GyroCaptureArbiter | null>(null);
+  if (!gyroArbiterRef.current) gyroArbiterRef.current = new GyroCaptureArbiter();
+  /** Aim recorded when each keyframe was captured, for blank-wall arrows. */
+  const keyframeGyroRef = useRef<Map<string, YawPitch>>(new Map());
+  const lastGyroRenderedRef = useRef<YawPitch | null>(null);
+  const pauseScanAllowedRef = useRef(true);
 
   onPhotoCompareRef.current = onPhotoCompare;
   onFullAnalysisRef.current = onFullAnalysis;
@@ -694,6 +714,37 @@ export default function LiveCompareOverlay({
       // measured from the frame that produced this scan.
       poseTrackerRef.current?.anchorKeyframe(kfId, capturePose);
 
+      // Capture-frame sharpness (0..1) grades each item's confidence tier:
+      // sharp + close + clearly-named -> confirmed, otherwise coarse.
+      const scanFrameQuality = normalisedFrameSharpness(
+        evaluateSharpFrame({ width: pw, height: ph, data: gray }).laplacianVar,
+      );
+      // Relative gyro aim at capture: later relative deltas point off-screen
+      // arrows back to this keyframe even across a blank wall.
+      gyroArbiterRef.current?.noteCapture(startMs);
+      // A pause-triggered capture keeps the "one pause scan per stationary
+      // spell" latch closed until real movement re-arms it; every other
+      // capture (turn/displacement) also leaves the latch to the movement
+      // handler in the orientation listener.
+      const captureAim = gyroArbiterRef.current?.hasSensor()
+        ? gyroArbiterRef.current.position()
+        : null;
+      if (captureAim) keyframeGyroRef.current.set(kfId, { ...captureAim });
+      // Immediate scanning placeholder so the inventory drawer shows the
+      // progressive Scanning -> Coarse -> Confirmed lifecycle before the
+      // network round-trip completes.
+      const inv = inventoryRef.current;
+      if (inv) {
+        inv.addScanningPlaceholder({
+          keyframeId: kfId,
+          section: '',
+          pose: capturePose,
+          createdAtMs: Date.now(),
+          label: t.liveCompareScanning || 'Scanning…',
+        });
+        syncInventoryState();
+      }
+
       const payload: Record<string, any> = {
         images: [dataUrl],
         profile: profileRef.current || null,
@@ -706,7 +757,6 @@ export default function LiveCompareOverlay({
       };
       if (reason === 'voice') payload.userMessage = 'Refresh the comparison for the current camera view.';
 
-      const inv = inventoryRef.current;
       const finishCommon = () => {
         retryAttemptRef.current = 0;
         needsNewScanRef.current = false;
@@ -754,10 +804,11 @@ export default function LiveCompareOverlay({
               manifest: nextManifest,
               pose: capturePose,
               createdAtMs: Date.now(),
+              frameQuality: scanFrameQuality,
             });
             sessionStarted = true;
           } else {
-            inv?.updateManifest(kfId, nextManifest, section);
+            inv?.updateManifest(kfId, nextManifest, section, scanFrameQuality);
           }
           syncInventoryState();
           const shouldActivate = shouldActivateScanResult({
@@ -894,6 +945,7 @@ export default function LiveCompareOverlay({
           manifest: next,
           pose: capturePose,
           createdAtMs: Date.now(),
+          frameQuality: scanFrameQuality,
         });
         syncInventoryState();
       }
@@ -935,6 +987,11 @@ export default function LiveCompareOverlay({
       // Sync cumulative inventory + active visible items to the real Live guide.
       sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
     } catch (err: any) {
+      // A scan that never produced a manifest must not leave its pending
+      // placeholder behind in the inventory drawer.
+      if (kfId && inventoryRef.current?.removeScanningPlaceholder(kfId)) {
+        syncInventoryState();
+      }
       // Throttled / offline / flaky mobile network: keep the existing manifest,
       // highlights, tracked boxes and canvas; show a non-blocking retry pill
       // and retry the REST scan with backoff (or when connectivity returns).
@@ -1142,6 +1199,12 @@ export default function LiveCompareOverlay({
     needsNewScanRef.current = false;
     needsNewScanSinceRef.current = null;
     voiceManifestSignatureRef.current = '';
+    gyroArbiterRef.current?.reset();
+    keyframeGyroRef.current.clear();
+    lastGyroRenderedRef.current = null;
+    pauseScanAllowedRef.current = true;
+    setGyroSensor(false);
+    setGyroPosition(null);
 
     trackerRef.current = createTrackerBridge((result: RelockFrameResult) => {
       busyRef.current = false;
@@ -1150,14 +1213,39 @@ export default function LiveCompareOverlay({
       if (!width || !height) return;
       let next: ProjectedNorm[] = [];
       if (result.tracked && result.boxes.length > 0) {
-        next = result.boxes.map((b: ProjectedBox) => ({
-          id: b.id,
-          x: b.bbox.x / width,
-          y: b.bbox.y / height,
-          w: b.bbox.w / width,
-          h: b.bbox.h / height,
-          visible: b.visible !== false,
-        }));
+        // Tracked VLM food boxes arrive after the worker's anti-blink coasting
+        // and One-Euro quad smoothing. Display the smoothed quad (deriving its
+        // axis-aligned bounds) so jitter during a pan is actually damped on
+        // screen, while the raw bbox remains the fallback.
+        next = result.boxes.map((b: ProjectedBox) => {
+          let x = b.bbox.x;
+          let y = b.bbox.y;
+          let w = b.bbox.w;
+          let h = b.bbox.h;
+          const quad = Array.isArray(b.smoothedQuad) && b.smoothedQuad.length === 8 ? b.smoothedQuad : null;
+          if (quad) {
+            const xs = [quad[0], quad[2], quad[4], quad[6]];
+            const ys = [quad[1], quad[3], quad[5], quad[7]];
+            const minX = Math.min(...xs);
+            const maxX = Math.max(...xs);
+            const minY = Math.min(...ys);
+            const maxY = Math.max(...ys);
+            if ([minX, minY, maxX, maxY].every(Number.isFinite) && maxX > minX && maxY > minY) {
+              x = minX;
+              y = minY;
+              w = maxX - minX;
+              h = maxY - minY;
+            }
+          }
+          return {
+            id: b.id,
+            x: x / width,
+            y: y / height,
+            w: w / width,
+            h: h / height,
+            visible: b.visible !== false,
+          };
+        });
       }
       // Real invariant guard: an accepted relock below the strict floor would
       // be a wrong-item snap. The manager rejects those before display, so
@@ -1288,6 +1376,41 @@ export default function LiveCompareOverlay({
     window.addEventListener('offline', onOffline);
     window.addEventListener('online', onOnline);
 
+    // Gyroscope-driven capture cadence (best-effort). Desktop and Playwright
+    // have no DeviceOrientationEvent, so no listener is attached and the old
+    // 9s cadence stays in force. A sensor that delivers null readings (motion
+    // permission not granted) is treated the same way — noteOrientation(false).
+    const gyroArbiter = gyroArbiterRef.current;
+    let orientationHandler: ((ev: any) => void) | null = null;
+    if (gyroArbiter && supportsDeviceOrientation(typeof window !== 'undefined' ? window : undefined)) {
+      orientationHandler = (ev: any) => {
+        if (cancelled) return;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const screenAngle = typeof window !== 'undefined'
+          ? (window.screen as any)?.orientation?.angle ?? (window as any)?.orientation ?? 0
+          : 0;
+        const usable = gyroArbiter.noteOrientation({
+          alpha: ev?.alpha,
+          beta: ev?.beta,
+          gamma: ev?.gamma,
+          screenAngle,
+        }, nowMs);
+        if (!usable) return;
+        setGyroSensor(true);
+        if (gyroArbiter.shiftSinceCapture() > GYRO_STEADY_EPSILON_DEG) {
+          pauseScanAllowedRef.current = true;
+        }
+        const pos = gyroArbiter.position();
+        if (!pos) return;
+        const last = lastGyroRenderedRef.current;
+        if (!last || shiftDegrees(last, pos) >= 1.5) {
+          lastGyroRenderedRef.current = { ...pos };
+          setGyroPosition({ ...pos });
+        }
+      };
+      window.addEventListener('deviceorientation', orientationHandler as EventListener);
+    }
+
     // Voice guide (best-effort; never blocks camera or scanning).
     if (voiceEnabled && isLiveVoiceSupported()) {
       const events: LiveAudioClientEvents = {
@@ -1399,25 +1522,39 @@ export default function LiveCompareOverlay({
         }
 
         // Moving-video background auto-scan: needsNewScan OR significant
-        // cumulative displacement from every anchored keyframe, throttled by
-        // cooldown + in-flight concurrency and paused when frozen/offline.
+        // cumulative displacement from every anchored keyframe, plus the
+        // sensor-driven gyro triggers (>=22 degree turn, or a >=400ms pause
+        // next to a still-coarse item). Every path shares the same gates:
+        // <=2 in-flight, offline, frozen, sharp frame, and cooldown spacing.
         const trackerPose = poseTrackerRef.current;
         const currentPose = trackerPose ? trackerPose.getPose() : { camX: 0, camY: 0 };
         const displacement = trackerPose ? trackerPose.distanceFromKeyframes(currentPose) : 0;
+        const invNow = inventoryRef.current;
+        const activeKfNow = activeKeyframeIdRef.current;
+        const nearUnconfirmed = !!invNow && invNow.list().some((it) => {
+          if (it.confidence !== 'coarse') return false;
+          if (!activeKfNow || it.keyframeId === activeKfNow) return true;
+          return Math.hypot(it.pose.camX - currentPose.camX, it.pose.camY - currentPose.camY) <= 0.85;
+        });
+        const gyroHint = gyroArbiterRef.current
+          ? gyroArbiterRef.current.cadenceHint({ nowMs: now, nearUnconfirmed })
+          : { triggerScan: false, suggestedSpacingMs: 9000, reason: 'cadence' as const };
+        let gyroTrigger = gyroHint.triggerScan;
+        // One pause-capture per stationary spell per side of the shelf.
+        if (gyroHint.reason === 'pause' && !pauseScanAllowedRef.current) gyroTrigger = false;
         const bgDecision = evaluateBackgroundScanPolicy({
           nowMs: now,
           lastScanAtMs: lastScanStartedAtRef.current,
           inFlight: inFlightScansRef.current,
           maxInFlight: 2,
-          // Free-tier live scans allow 15 requests/min including transient
-          // 503 retries and every scan makes two calls (Pass 1 + Pass 2).
-          // 9s spacing keeps moving-video mapping safely below that while
-          // still scanning every shelf transition in a 33s tour.
-          minSpacingMs: 9000,
+          // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping
+          // safely below the free-tier RPM. A gyro turn or pause may scan
+          // sooner (2.5s) but still obeys all the shared gates below.
+          minSpacingMs: gyroHint.suggestedSpacingMs,
           frozen: frozenRef.current,
           online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
           enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
-          needsNewScan: needsNewScanRef.current,
+          needsNewScan: needsNewScanRef.current || gyroTrigger,
           displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
           minDisplacement: 0.22,
           // Only trigger a background scan when the CURRENT frame is sharp:
@@ -1427,7 +1564,11 @@ export default function LiveCompareOverlay({
           hasManifest: manifestRef.current !== null && trackerKeyframeCountRef.current > 0,
         });
         if (bgDecision.shouldScan) {
-          const reason = bgDecision.reason === 'needs_new_scan' ? 'needs-new-scan' : 'displaced';
+          let reason = bgDecision.reason === 'needs_new_scan' ? 'needs-new-scan' : 'displaced';
+          if (bgDecision.reason === 'needs_new_scan' && gyroTrigger) {
+            reason = gyroHint.reason === 'pause' ? 'gyro-pause' : 'gyro-shift';
+          }
+          if (reason === 'gyro-pause') pauseScanAllowedRef.current = false;
           void triggerScanRef.current(reason);
         }
       } catch {
@@ -1452,6 +1593,10 @@ export default function LiveCompareOverlay({
       }
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('online', onOnline);
+      if (orientationHandler) {
+        window.removeEventListener('deviceorientation', orientationHandler as EventListener);
+        orientationHandler = null;
+      }
       try { voiceClientRef.current?.disconnect('live-compare-close'); } catch { /* ignore */ }
       voiceClientRef.current = null;
       streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -1612,7 +1757,7 @@ export default function LiveCompareOverlay({
       && b.visible
       && b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0
     ));
-    const guidance = computeTargetGuidance({
+    let guidance: DirectionGuidance | null = computeTargetGuidance({
       currentPose: poseSnapshot,
       targetPose: target.pose,
       targetKeyframeId: target.keyframeId,
@@ -1622,12 +1767,35 @@ export default function LiveCompareOverlay({
       targetRank: target.rank,
       targetLabel: target.label,
     });
+    // Across a blank wall the scene tracker is blind, so the camera pose stops
+    // moving; relative gyro yaw/pitch deltas from the current aim back to the
+    // target keyframe's capture aim still tell the user which way to turn.
+    if (!targetBox) {
+      const targetAim = keyframeGyroRef.current.get(target.keyframeId) || null;
+      const currentAim = gyroSensor && gyroPosition ? gyroPosition : null;
+      const gyroDir = gyroDirection(currentAim, targetAim);
+      if (gyroDir) {
+        const dir: MoveDirection = gyroDir;
+        guidance = {
+          direction: dir,
+          arrow: MOVE_ARROWS[dir],
+          key: MOVE_LABEL_KEYS[dir],
+          dx: dir === 'right' ? 1 : dir === 'left' ? -1 : 0,
+          dy: dir === 'down' ? 1 : dir === 'up' ? -1 : 0,
+          distance: guidance?.distance ?? 1,
+          targetKeyframeId: target.keyframeId,
+          targetLocalId: target.localId,
+          targetRank: target.rank,
+          targetLabel: target.label,
+        };
+      }
+    }
     if (!guidance) return null;
     return {
       ...guidance,
       label: formatDirectionLabel(guidance, t),
     };
-  }, [inventoryItems, targetItemId, poseSnapshot, activeKeyframeId, displayBoxes, t]);
+  }, [inventoryItems, targetItemId, poseSnapshot, activeKeyframeId, displayBoxes, t, gyroSensor, gyroPosition]);
 
   if (!isOpen) return null;
 
@@ -1698,6 +1866,8 @@ export default function LiveCompareOverlay({
       data-direction={directionGuidance?.direction || ''}
       data-direction-label={directionGuidance?.label || ''}
       data-target-item-id={targetItemId || ''}
+      data-gyro-sensor={gyroSensor ? 'true' : 'false'}
+      data-gyro-aim={gyroSensor && gyroPosition ? `${gyroPosition.yaw.toFixed(1)},${gyroPosition.pitch.toFixed(1)}` : ''}
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
@@ -1847,6 +2017,8 @@ export default function LiveCompareOverlay({
                   data-testid={`live-compare-inventory-item-${item.itemId}`}
                   data-item-id={item.itemId}
                   data-keyframe-id={item.keyframeId}
+                  data-confidence={item.confidence}
+                  data-view-count={item.viewCount}
                   data-target-active={item.keyframeId === activeKeyframeId ? 'true' : 'false'}
                   onClick={() => handleInventoryItemTap(item)}
                   className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-[10px] transition-colors ${
@@ -1860,6 +2032,22 @@ export default function LiveCompareOverlay({
                     {item.rank ? `#${item.rank}` : '•'}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-semibold">{item.label}</span>
+                  <span
+                    data-testid={`live-compare-inventory-confidence-${item.itemId}`}
+                    className={`shrink-0 text-[8px] font-bold px-1.5 py-0.5 rounded-full border ${
+                      item.confidence === 'confirmed'
+                        ? 'bg-emerald-500/15 text-emerald-200 border-emerald-300/30'
+                        : item.confidence === 'coarse'
+                          ? 'bg-amber-500/15 text-amber-200 border-amber-300/30'
+                          : 'bg-sky-500/15 text-sky-200 border-sky-300/30'
+                    }`}
+                  >
+                    {item.confidence === 'confirmed'
+                      ? (t.liveCompareConfidenceConfirmed || 'Confirmed')
+                      : item.confidence === 'coarse'
+                        ? (t.liveCompareConfidenceCoarse || 'Coarse')
+                        : (t.liveCompareConfidenceScanning || 'Scanning')}
+                  </span>
                   <span className="text-[8px] text-slate-400 shrink-0">{item.keyframeId}</span>
                 </button>
               ))}

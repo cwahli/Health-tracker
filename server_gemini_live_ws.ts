@@ -52,12 +52,10 @@ function loadWsServerCtor(): any {
 }
 
 export const LIVE_WS_PATH = '/api/gemini/live-ws';
-// Primary engine: gemini-live-1 GA (dropped in as the gemini-3.8-live
-// replacement after the 2026-12-22 BidiGenerateContent probe passed ready /
-// manifest injection / highlight(ids) on /api/gemini/live-ws). Keep
-// gemini-3.8-live as the safety failover.
-export const PRIMARY_LIVE_MODEL = 'gemini-live-1';
-export const FALLBACK_LIVE_MODEL = 'gemini-3.8-live';
+// Primary engine: gemini-3.8-live (Unlimited RPD on the AI Studio Live API).
+// Keep gemini-2.5-flash-native-audio-latest (1M TPM) as the safety failover.
+export const PRIMARY_LIVE_MODEL = 'gemini-3.8-live';
+export const FALLBACK_LIVE_MODEL = 'gemini-2.5-flash-native-audio-latest';
 export const LIVE_INPUT_SAMPLE_RATE = 16000;
 export const LIVE_OUTPUT_SAMPLE_RATE = 24000;
 
