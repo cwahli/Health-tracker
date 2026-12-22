@@ -55,7 +55,7 @@ export const LIVE_WS_PATH = '/api/gemini/live-ws';
 // Primary engine (best clinical reasoning + natural voice); safety failover
 // carries a 1M TPM cushion if a session ever runs long.
 export const PRIMARY_LIVE_MODEL = 'gemini-3.8-live';
-export const FALLBACK_LIVE_MODEL = 'gemini-2.5-flash-native-audio';
+export const FALLBACK_LIVE_MODEL = 'gemini-3.1-flash-live-preview';
 export const LIVE_INPUT_SAMPLE_RATE = 16000;
 export const LIVE_OUTPUT_SAMPLE_RATE = 24000;
 
@@ -505,6 +505,36 @@ export function buildLiveConnectConfig(args: {
   };
 }
 
+export type LiveCloseAction = 'failover' | 'resume' | 'resume-fresh' | 'close';
+
+/**
+ * Decide what to do when the Google Live socket closes.
+ * - Early drop on the primary model fails over once to the fallback.
+ * - Only the primary model resumes; the fallback is last-resort and never
+ *   loops on resume handles (a broken fallback must let the browser reconnect
+ *   fresh to the primary instead of spamming Invalid session handle).
+ * - An invalid session handle clears the handle and retries a fresh session.
+ */
+export function decideLiveCloseAction(args: {
+  model: string;
+  reason?: string;
+  aliveMs: number;
+  failedOver: boolean;
+  resumeAttempts: number;
+  maxResumeAttempts: number;
+  healthyMs: number;
+}): LiveCloseAction {
+  const isPrimary = args.model === PRIMARY_LIVE_MODEL;
+  if (!args.failedOver && isPrimary && args.aliveMs > 0 && args.aliveMs < args.healthyMs) {
+    return 'failover';
+  }
+  if (!isPrimary || args.aliveMs <= 0 || args.resumeAttempts >= args.maxResumeAttempts) {
+    return 'close';
+  }
+  if (/invalid session handle/i.test(String(args.reason || ''))) return 'resume-fresh';
+  return 'resume';
+}
+
 async function openLiveSession(args: {
   apiKey: string;
   model: string;
@@ -604,6 +634,7 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
   // covered by the pending-input buffer for fresh frames, while pre-drop
   // in-flight audio (sub-second) is accepted as an ordinary speech gap).
   let resumeHandle: string | null = null;
+  let healthyTimer: ReturnType<typeof setTimeout> | null = null;
   const sendToGoogle = (kind: 'audio' | 'text' | 'tool', payload: any): void => {
     if (!session) return;
     try {
@@ -623,6 +654,7 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
   const cleanup = (code?: number, reason?: string) => {
     if (closed) return;
     closed = true;
+    if (healthyTimer) { clearTimeout(healthyTimer); healthyTimer = null; }
     clearTimeout(setupTimer);
     clearInterval(sweeper);
     try { session?.close(); } catch { /* already closed */ }
@@ -802,6 +834,7 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
     let failedOver = false;
     let resumeAttempts = 0;
     const MAX_RESUME_ATTEMPTS = 3;
+    const RESUME_HEALTHY_MS = 15 * 1000;
     const openWithModel = async (model: string, opts?: { handle?: string; isResume?: boolean }): Promise<boolean> => {
       const attemptAt = Date.now();
       trace('google-connect-start', { model, resume: !!opts?.isResume, hasHandle: !!opts?.handle });
@@ -825,9 +858,19 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
             const code = ev?.code;
             const reason = typeof ev?.reason === 'string' ? ev.reason.slice(0, 200) : '';
             trace('google-closed', { model, code, reason, wasReady: googleReadyAt > 0 });
+            if (healthyTimer) { clearTimeout(healthyTimer); healthyTimer = null; }
             if (closed) return;
             const aliveMs = googleReadyAt > 0 ? Date.now() - googleReadyAt : 0;
-            if (!failedOver && googleReadyAt > 0 && aliveMs < 15 * 1000) {
+            const action = decideLiveCloseAction({
+              model,
+              reason,
+              aliveMs,
+              failedOver,
+              resumeAttempts,
+              maxResumeAttempts: MAX_RESUME_ATTEMPTS,
+              healthyMs: RESUME_HEALTHY_MS,
+            });
+            if (action === 'failover') {
               // Early drop (handshake accepted, then gone within 15s) usually
               // means the model is unavailable for this key — fail over to
               // the fallback inside the same browser session instead of
@@ -835,20 +878,35 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
               failedOver = true;
               trace('google-early-drop-failover', { from: model, to: FALLBACK_LIVE_MODEL, aliveMs });
               safeSend(client, { type: 'status', message: 'Switching voice engine…' });
-              void openWithModel(FALLBACK_LIVE_MODEL);
+              void openWithModel(FALLBACK_LIVE_MODEL).then((ok) => {
+                if (ok || closed) return;
+                safeSend(client, {
+                  type: 'error',
+                  message: `Voice connection closed${code ? ` (code ${code})` : ''}${reason ? `: ${reason}` : ''}. Reopen the receptionist to continue.`,
+                });
+                cleanup(1000, 'failover-failed');
+              });
               return;
             }
-            if (googleReadyAt > 0 && resumeAttempts < MAX_RESUME_ATTEMPTS && !closed) {
-              // Late drop on a healthy session (network blip, GoAway): resume
-              // on the same model with the stored handle. Browser stays
-              // connected; pending frames buffer and flush on ready.
+            if (action === 'resume' || action === 'resume-fresh') {
+              // Late drop on a healthy primary session (network blip, GoAway):
+              // resume on the same model with the stored handle. Browser stays
+              // connected; pending frames buffer and flush on ready. A rejected
+              // handle is dropped instead of replayed.
+              if (action === 'resume-fresh') resumeHandle = null;
               resumeAttempts += 1;
               session = null;
-              trace('google-resume-attempt', { model, attempt: resumeAttempts, hasHandle: !!resumeHandle });
+              trace('google-resume-attempt', { model, attempt: resumeAttempts, hasHandle: !!resumeHandle, freshHandle: action === 'resume-fresh' });
               safeSend(client, { type: 'status', message: 'Reconnecting live voice…' });
-              setTimeout(() => {
+              setTimeout(async () => {
                 if (closed) return;
-                void openWithModel(model, { handle: resumeHandle || undefined, isResume: true });
+                const ok = await openWithModel(model, { handle: resumeHandle || undefined, isResume: true });
+                if (ok || closed) return;
+                // Resume handshake rejected: try one fresh session on the same model.
+                const fresh = await openWithModel(model);
+                if (fresh || closed) return;
+                safeSend(client, { type: 'error', message: 'Voice connection could not be resumed. Reopen the receptionist to continue.' });
+                cleanup(1000, 'resume-failed');
               }, 800 * resumeAttempts);
               return;
             }
@@ -869,10 +927,15 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
             items: Array.isArray(compareManifestRelay.manifest?.items) ? compareManifestRelay.manifest.items.length : 0,
           });
         }
-        if (opts?.isResume) {
+        if (healthyTimer) clearTimeout(healthyTimer);
+        // Only a session that stays up counts as healthy; a resumed session
+        // that closes immediately must consume the resume budget instead of
+        // resetting it into an endless reconnect loop.
+        healthyTimer = setTimeout(() => {
+          healthyTimer = null;
           resumeAttempts = 0;
-          trace('resume-ready', { model });
-        }
+        }, RESUME_HEALTHY_MS);
+        if (opts?.isResume) trace('resume-ready', { model });
         flushPendingInput();
         safeSend(client, { type: 'ready', model, voice, sid, ...(opts?.isResume ? { resumed: true } : {}) });
         trace('ready', { model, voice, connectMs: Date.now() - attemptAt, resumed: !!opts?.isResume });

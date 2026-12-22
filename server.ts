@@ -1700,6 +1700,20 @@ export async function asyncParseLLMJSON(cleanJson: string): Promise<any> {
 }
 
 // Unified Multi-Provider LLM Router with automatic fallbacks & simulation modes
+// Per-model memory of which thinkingConfig shape was accepted when
+// skipThinking is requested. gemini-3.5-flash-lite rejects thinkingBudget:0
+// with a generic 400 and only accepts thinkingLevel:MINIMAL; without this
+// cache every scan burned an extra rejected request (hurting latency and the
+// free-tier 15 req/min quota).
+const skipThinkingModeByModel = new Map<string, "budget0" | "minimal" | "none">();
+// A stream open has no first byte while the provider validates an unsupported
+// thinkingConfig (e.g. thinkingBudget:0 on some Flash-Lite builds) or stalls.
+// Bound the wait so skipThinking can fall through to thinkingLevel MINIMAL
+// within the sub-3s live target instead of burning the whole HTTP timeout.
+const GEMINI_STREAM_OPEN_TIMEOUT_MS = Number(process.env.GEMINI_STREAM_OPEN_TIMEOUT_MS) > 0
+  ? Number(process.env.GEMINI_STREAM_OPEN_TIMEOUT_MS)
+  : 8000;
+
 export async function callUnifiedLLM(args: any): Promise<any> {
   const modelName = typeof args?.modelId === 'object'
     ? args.modelId?.name || args.modelId?.model || 'gemini-3.5-flash-lite'
@@ -1817,8 +1831,8 @@ async function callUnifiedLLMInternal({
   const _localAddDebugLog = (msg: string) => addDebugLog(msg, explicitSessionId);
   try {
     const isJson = responseMimeType === "application/json";
-    const rawModelStr = typeof modelId === 'object' ? (modelId as any)?.name || (modelId as any)?.model || 'gemini-3.5-flash-lite' : (modelId || 'gemini-3.5-flash-lite');
-    const normalizedModelId = rawModelStr.toLowerCase();
+    let rawModelStr = typeof modelId === 'object' ? (modelId as any)?.name || (modelId as any)?.model || 'gemini-3.5-flash-lite' : (modelId || 'gemini-3.5-flash-lite');
+    let normalizedModelId = rawModelStr.toLowerCase();
     if (normalizedModelId.includes('gemini')) {
       assertModelNotInQuotaCooldown(rawModelStr);
     }
@@ -2139,6 +2153,189 @@ async function callUnifiedLLMInternal({
     }
   }
 
+  // 0b. Opt-in OpenKodo OpenAI-compatible vision + streaming provider.
+  // DeepSeek defaults to thinking mode on OpenKodo; thinking:{type:"disabled"}
+  // keeps first-token latency low. No key configured => transparent fallback
+  // to gemini-3.5-flash-lite so prod/CI without OPENKODO_API_KEY never breaks.
+  if (normalizedModelId.includes("openkodo/")) {
+    const okStageTag = logStagePrefix ? `:${logStagePrefix}` : '';
+    const okApiModel = rawModelStr.includes('/') ? rawModelStr.split('/').slice(1).join('/').split('#')[0] : rawModelStr;
+    const okKey = firstEnvValue(['OPENKODO_API_KEY']);
+    const okBase = (firstEnvValue(['OPENKODO_BASE_URL']) || 'https://api.openkodo.dev/v1').replace(/\/+$/, '');
+    const fallbackToGemini = (reason: string) => {
+      _localAddDebugLog(`[UnifiedLLM${okStageTag}] OpenKodo ${reason}; falling back to gemini-3.5-flash-lite.`);
+      rawModelStr = 'gemini-3.5-flash-lite';
+      normalizedModelId = rawModelStr;
+    };
+    if (!okKey) {
+      fallbackToGemini('OPENKODO_API_KEY not configured');
+    } else {
+      const okStartedAt = Date.now();
+      const logOpenKodoUsage = (usage: any) => {
+        try {
+          const p = Number(usage?.prompt_tokens) || 0;
+          const c = Number(usage?.completion_tokens) || 0;
+          const t = Number(usage?.total_tokens) || (p + c);
+          if (!t) return;
+          const stage = (logStagePrefix || '').replace(/^:/, '') || 'unknown';
+          recordUnifiedUsage(stage, { promptTokens: p, candidatesTokens: c, totalTokens: t });
+          recordUnifiedTiming(stage, Date.now() - okStartedAt);
+          _localAddDebugLog(`[UnifiedLLM-Usage:${stage}] prompt=${p} completion=${c} total=${t}`);
+        } catch { /* usage logging must never break generation */ }
+      };
+      const okMessages: any[] = [];
+      if (systemInstruction) okMessages.push({ role: "system", content: String(systemInstruction) });
+      const okParts: any[] = [];
+      if (promptText || normalizedImagePayloads.length === 0) okParts.push({ type: "text", text: String(promptText || "") });
+      for (const img of normalizedImagePayloads) {
+        okParts.push({ type: "image_url", image_url: { url: `data:${img.mimeType};base64,${img.data}` } });
+      }
+      okMessages.push({
+        role: "user",
+        content: okParts.length === 1 && okParts[0].type === "text" ? okParts[0].text : okParts,
+      });
+      const okBody: any = {
+        model: okApiModel,
+        messages: okMessages,
+        stream: Boolean(onStream),
+        thinking: { type: "disabled" },
+      };
+      if (isJson) okBody.response_format = { type: "json_object" };
+      if (typeof maxOutputTokens === "number") okBody.max_tokens = maxOutputTokens;
+      if (typeof temperature === "number") okBody.temperature = temperature;
+      else okBody.temperature = 0.1;
+      if (onStream) okBody.stream_options = { include_usage: true };
+      const okHeaders = {
+        "Authorization": `Bearer ${okKey}`,
+        "Content-Type": "application/json",
+        "User-Agent": "health-tracker/1.0",
+      };
+      const okFetch = async (payload: any): Promise<Response> => {
+        return fetch(`${okBase}/chat/completions`, {
+          method: "POST",
+          headers: { ...okHeaders, ...(payload.stream ? { "Accept": "text/event-stream" } : {}) },
+          body: JSON.stringify(payload),
+        });
+      };
+      const okReadError = async (res: Response) => {
+        const text = await res.text().catch(() => "");
+        const err: any = new Error(`OpenKodo API returned ${res.status}: ${String(text).slice(0, 300)}`);
+        err.status = res.status;
+        err.bodyText = text;
+        return err;
+      };
+      const shouldFallbackOpenKodo = (err: any): boolean => {
+        const status = Number(err?.status || 0);
+        // Any 429 (including OpenKodo's five_hour_credit_limit) falls back to
+        // the default Gemini vision model so a quota hit never breaks a scan.
+        return status === 429;
+      };
+      _localAddDebugLog(`[UnifiedLLM${okStageTag}] Dispatching prompt to model: "${okApiModel}" via OpenKodo (${okBase}). Attaching ${normalizedImagePayloads.length} image part(s).`);
+      if (onStream) {
+        let emitted = false;
+        const streamOpenKodo = async (payload: any): Promise<string> => {
+          const res = await okFetch(payload);
+          if (!res.ok) throw await okReadError(res);
+          if (!res.body) throw new Error("OpenKodo API returned an empty stream body");
+          const reader = (res.body as any).getReader();
+          const decoder = new TextDecoder();
+          let buf = "";
+          let text = "";
+          let usage: any = null;
+          const handleLine = (line: string) => {
+            const s = line.trim();
+            if (!s.startsWith("data:")) return;
+            const payloadStr = s.slice(5).trim();
+            if (!payloadStr || payloadStr === "[DONE]") return;
+            let ev: any;
+            try { ev = JSON.parse(payloadStr); } catch { return; }
+            if (ev.usage) usage = ev.usage;
+            const delta = ev.choices?.[0]?.delta || {};
+            if (typeof delta.content === "string" && delta.content) {
+              text += delta.content;
+              emitted = true;
+              try { onStream!(delta.content, false); } catch { /* renderer errors must never kill the run */ }
+            }
+          };
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            let idx;
+            while ((idx = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, idx).replace(/\r$/, "");
+              buf = buf.slice(idx + 1);
+              handleLine(line);
+            }
+          }
+          if (buf.trim()) handleLine(buf);
+          logOpenKodoUsage(usage);
+          return text;
+        };
+        let okErr: any = null;
+        try {
+          let payload = okBody;
+          let out = "";
+          try {
+            out = await streamOpenKodo(payload);
+          } catch (firstErr: any) {
+            if (Number(firstErr?.status) === 400 && !emitted && /response_format|json_object|schema|stream_options|unsupported.*parameter/i.test(String(firstErr?.bodyText || firstErr?.message || ""))) {
+              _localAddDebugLog(`[UnifiedLLM${okStageTag}] OpenKodo rejected optional response_format/stream_options, retrying plain JSON stream.`);
+              payload = { ...payload };
+              delete payload.response_format;
+              delete payload.stream_options;
+              out = await streamOpenKodo(payload);
+            } else {
+              throw firstErr;
+            }
+          }
+          if (emitted) return out || "{}";
+          return out || "{}";
+        } catch (err: any) {
+          okErr = err;
+        }
+        if (okErr && emitted) {
+          throw new Error(`Error connecting to OpenKodo: ${okErr?.message || okErr}. Please try another model.`);
+        }
+        if (okErr && shouldFallbackOpenKodo(okErr)) {
+          fallbackToGemini(`rate-limited (${String(okErr?.message || "").slice(0, 120)})`);
+        } else if (okErr) {
+          throw new Error(`Error connecting to OpenKodo: ${okErr?.message || okErr}. Please try another model.`);
+        }
+      } else {
+        let okErr: any = null;
+        try {
+          let payload = okBody;
+          let res = await okFetch(payload);
+          if (!res.ok) {
+            const err = await okReadError(res);
+            if (Number(err.status) === 400 && isJson && /response_format|json_object|schema/i.test(String(err.bodyText || ""))) {
+              _localAddDebugLog(`[UnifiedLLM${okStageTag}] OpenKodo rejected response_format, retrying plain JSON request.`);
+              payload = { ...payload };
+              delete payload.response_format;
+              res = await okFetch(payload);
+            }
+            if (!res.ok) throw await okReadError(res);
+          }
+          const data: any = await res.json();
+          logOpenKodoUsage(data?.usage);
+          const content = data?.choices?.[0]?.message?.content;
+          const text = typeof content === "string"
+            ? content
+            : (Array.isArray(content) ? content.map((part: any) => (typeof part === "string" ? part : part?.text || "")).join("") : "");
+          return text || "{}";
+        } catch (err: any) {
+          okErr = err;
+        }
+        if (okErr && shouldFallbackOpenKodo(okErr)) {
+          fallbackToGemini(`rate-limited (${String(okErr?.message || "").slice(0, 120)})`);
+        } else if (okErr) {
+          throw new Error(`Error connecting to OpenKodo: ${okErr?.message || okErr}. Please try another model.`);
+        }
+      }
+    }
+  }
+
   // 1. Anthropic Claude Models
   if (normalizedModelId.includes("claude-")) {
     const anthropicKey = process.env.ANTHROPIC_API_KEY;
@@ -2351,6 +2548,23 @@ async function callUnifiedLLMInternal({
       thinkingBudget: 1024,
       includeThoughts: true
     };
+  } else if (isJson && skipThinking) {
+    // Contract #934 follow-up — skipThinking must actually disable thinking.
+    // Omitting thinkingConfig left Gemini's default dynamic thinking on (7s+
+    // on gemini-3.5-flash-lite). Ask explicitly for budget 0; models that
+    // reject 0 (e.g. 3.5-flash-lite) are remembered below and go straight to
+    // thinkingLevel:MINIMAL on subsequent calls.
+    const cachedSkipThinkingMode = skipThinkingModeByModel.get(targetGeminiModel);
+    if (cachedSkipThinkingMode === "minimal") {
+      configObj.thinkingConfig = { thinkingLevel: "MINIMAL" };
+    } else if (cachedSkipThinkingMode === "none") {
+      // Omit thinkingConfig entirely (model rejected both budget 0 and MINIMAL).
+    } else {
+      // First call (or known budget0 model): explicitly disable thinking.
+      // Models that reject budget 0 with a generic 400 fall back to MINIMAL
+      // then default in withThinkingFallback below.
+      configObj.thinkingConfig = { thinkingBudget: 0 };
+    }
   }
   
   if (responseSchema) {
@@ -2435,88 +2649,233 @@ async function callUnifiedLLMInternal({
 
   const isGemini404Error = (err: any) => err?.status === 404 || err?.code === 404 || String(err?.message || "").includes("404") || String(err?.message || "").includes("NOT_FOUND");
 
+  const isThinkingConfigRejection = (err: any) => {
+    // Gemini reports unsupported thinkingConfig (e.g. thinkingBudget:0 on
+    // gemini-3.5-flash-lite) as a generic 400 INVALID_ARGUMENT: "Request
+    // contains an invalid argument." with no field name, so treat 400s as a
+    // thinking-config rejection and let the fallback chain (MINIMAL -> default
+    // thinking) decide; a genuine 400 still surfaces after at most 3 tries.
+    const msg = String(err?.message || err || "");
+    const status = Number(err?.status || err?.code || 0);
+    if (status === 400) return true;
+    return /(?:400|INVALID_ARGUMENT|Bad Request)/i.test(msg)
+      && /(?:thinking|budget|invalid argument|INVALID_ARGUMENT|Bad Request)/i.test(msg);
+  };
+  const rememberSkipMode = (mode: "budget0" | "minimal" | "none") => {
+    if (isJson && skipThinking) skipThinkingModeByModel.set(targetGeminiModel, mode);
+  };
+  const buildThinkingAttemptConfigs = (): any[] => {
+    if (!configObj.thinkingConfig) return [configObj];
+    const minimalCfg = { ...configObj, thinkingConfig: { thinkingLevel: "MINIMAL" } };
+    const plainCfg = { ...configObj };
+    delete plainCfg.thinkingConfig;
+    if (configObj.thinkingConfig.thinkingBudget === 0) {
+      // Measured 2026-12-22: gemini-3.1-flash-lite accepts thinkingBudget:0
+      // but its thinkingLevel:MINIMAL stream can stall >20s; go straight to
+      // the no-thinkingConfig config on an open-stall for 3.1 models.
+      if (String(targetGeminiModel || "").includes("3.1")) return [configObj, plainCfg];
+      return [configObj, minimalCfg, plainCfg];
+    }
+    if (configObj.thinkingConfig.thinkingLevel === "MINIMAL") return [configObj, plainCfg];
+    return [configObj];
+  };
+  const withThinkingFallback = async <T>(invoke: (cfg: any) => Promise<T>): Promise<T> => {
+    if (!configObj.thinkingConfig) return invoke(configObj);
+    const alreadyMinimal = configObj.thinkingConfig?.thinkingLevel === "MINIMAL";
+    try {
+      const out = await invoke(configObj);
+      if (configObj.thinkingConfig?.thinkingBudget === 0) rememberSkipMode("budget0");
+      else if (configObj.thinkingConfig?.thinkingLevel === "MINIMAL") rememberSkipMode("minimal");
+      else rememberSkipMode("none");
+      return out;
+    } catch (thinkErr: any) {
+      if (!isThinkingConfigRejection(thinkErr)) throw thinkErr;
+      if (alreadyMinimal) {
+        _localAddDebugLog(`[UnifiedLLM${stageTag}] thinkingLevel MINIMAL rejected; retrying without thinkingConfig.`);
+        rememberSkipMode("none");
+        const plainCfg = { ...configObj };
+        delete plainCfg.thinkingConfig;
+        return invoke(plainCfg);
+      }
+      _localAddDebugLog(`[UnifiedLLM${stageTag}] thinkingConfig rejected (${String(thinkErr?.message || thinkErr).slice(0, 120)}); retrying MINIMAL.`);
+      const minimalCfg = { ...configObj, thinkingConfig: { thinkingLevel: "MINIMAL" } };
+      try {
+        const out = await invoke(minimalCfg);
+        rememberSkipMode("minimal");
+        return out;
+      } catch (minErr: any) {
+        if (!isThinkingConfigRejection(minErr)) throw minErr;
+        _localAddDebugLog(`[UnifiedLLM${stageTag}] thinkingLevel MINIMAL rejected; retrying without thinkingConfig.`);
+        rememberSkipMode("none");
+        const plainCfg = { ...configObj };
+        delete plainCfg.thinkingConfig;
+        return invoke(plainCfg);
+      }
+    }
+  };
+
   try {
     let response: any;
     let thoughtsText = "";
     if (onStream && (!configObj.tools || configObj.tools.length === 0)) {
+      let fullText = "";
+      let streamUsage: any = null;
       try {
-        const stream = await withGeminiRetry(() => ai.models.generateContentStream({
-          model: targetGeminiModel,
-          contents,
-          config: configObj
-        }), { label: "Unified LLM Stream" });
-        let fullText = "";
-        let streamUsage: any = null;
-        for await (const chunk of stream) {
-          // Stream chunks (usually the final one) carry usageMetadata — capture
-          // it so per-stage token logging works on the streaming path too.
-          if ((chunk as any)?.usageMetadata) streamUsage = (chunk as any).usageMetadata;
-          if (chunk.candidates?.[0]?.content?.parts) {
-            for (const part of chunk.candidates[0].content.parts) {
-              if (part.thought && part.text) {
-                thoughtsText += part.text;
-                onStream(part.text, true); // true = isThought
-              } else if (part.text) {
-                fullText += part.text;
-                onStream(part.text, false);
+        // Streaming needs the fallback to cover stream creation AND the first
+        // response (a generic 400 / unsupported thinkingConfig can surface
+        // while opening the stream). Retry the next thinkingConfig only while
+        // nothing has been delivered yet, so no streamed item is duplicated.
+        const streamConfigs = buildThinkingAttemptConfigs();
+        let streamDone = false;
+        let lastStreamAttemptErr: any = null;
+        let emittedAny = false;
+        let rejectionTriggeredFallback = false;
+        for (let cfgIdx = 0; cfgIdx < streamConfigs.length && !streamDone; cfgIdx++) {
+          const cfg = streamConfigs[cfgIdx];
+          let attemptText = "";
+          let attemptUsage: any = null;
+          let attemptEmitted = false;
+          try {
+            const stream = await withGeminiRetry(async () => {
+              let timer: NodeJS.Timeout | undefined;
+              const openStall = new Promise<never>((_, reject) => {
+                timer = setTimeout(() => {
+                  const err: any = new Error(`Gemini stream open stalled after ${GEMINI_STREAM_OPEN_TIMEOUT_MS}ms`);
+                  err.name = "GeminiStreamStallError";
+                  reject(err);
+                }, GEMINI_STREAM_OPEN_TIMEOUT_MS);
+              });
+              try {
+                return await Promise.race([
+                  ai.models.generateContentStream({
+                    model: targetGeminiModel,
+                    contents,
+                    config: cfg
+                  }),
+                  openStall
+                ]);
+              } finally {
+                if (timer) clearTimeout(timer);
+              }
+            }, { label: "Unified LLM Stream" });
+            for await (const chunk of stream) {
+              // Stream chunks (usually the final one) carry usageMetadata — capture
+              // it so per-stage token logging works on the streaming path too.
+              if ((chunk as any)?.usageMetadata) attemptUsage = (chunk as any).usageMetadata;
+              if (chunk.candidates?.[0]?.content?.parts) {
+                for (const part of chunk.candidates[0].content.parts) {
+                  if (part.thought && part.text) {
+                    thoughtsText += part.text;
+                    onStream(part.text, true); // true = isThought
+                  } else if (part.text) {
+                    attemptText += part.text;
+                    attemptEmitted = true;
+                    emittedAny = true;
+                    onStream(part.text, false);
+                  }
+                }
+              } else if (chunk.text) {
+                attemptText += chunk.text;
+                attemptEmitted = true;
+                emittedAny = true;
+                onStream(chunk.text, false);
               }
             }
-          } else if (chunk.text) {
-            fullText += chunk.text;
-            onStream(chunk.text, false);
+            fullText = attemptText;
+            streamUsage = attemptUsage;
+            if (isJson && skipThinking) {
+              if (cfgIdx === 0) {
+                if (cfg.thinkingConfig?.thinkingBudget === 0) rememberSkipMode("budget0");
+                else if (cfg.thinkingConfig?.thinkingLevel === "MINIMAL") rememberSkipMode("minimal");
+                else if (configObj.thinkingConfig) rememberSkipMode("none");
+              } else if (rejectionTriggeredFallback) {
+                // Only a real config rejection may change the cached skip
+                // mode. A transient open-stall fallback to plain must not
+                // lock subsequent calls into default thinking (which is slow
+                // and stalls on gemini-3.1-flash-lite).
+                if (cfg.thinkingConfig?.thinkingLevel === "MINIMAL") rememberSkipMode("minimal");
+                else if (!cfg.thinkingConfig) rememberSkipMode("none");
+              }
+            }
+            streamDone = true;
+          } catch (attemptErr: any) {
+            lastStreamAttemptErr = attemptErr;
+            fullText = attemptText;
+            streamUsage = attemptUsage;
+            const msg = String(attemptErr?.message || attemptErr || "");
+            const isOpenStall = attemptErr?.name === "GeminiStreamStallError";
+            const canFallbackThinking = !emittedAny && !attemptEmitted
+              && cfgIdx + 1 < streamConfigs.length
+              && (isThinkingConfigRejection(attemptErr) || isOpenStall);
+            if (canFallbackThinking) {
+              if (isThinkingConfigRejection(attemptErr)) rejectionTriggeredFallback = true;
+              _localAddDebugLog(`[UnifiedLLM${stageTag}] stream thinkingConfig ${JSON.stringify(cfg.thinkingConfig || null)} failed (${msg.slice(0, 120)}); retrying next config.`);
+              continue;
+            }
+            throw attemptErr;
           }
         }
+        if (!streamDone) throw lastStreamAttemptErr || new Error("Gemini stream failed");
         response = { text: fullText, functionCalls: [], usageMetadata: streamUsage };
       } catch (streamErr: any) {
-        if (isGeminiQuotaError(streamErr)) {
-          noteGeminiQuota(targetGeminiModel, streamErr);
-          throw streamErr;
+        // Gemini SDK throws when an SSE stream closes with an incomplete JSON
+        // buffer. If chunks were already delivered, keep them as the response
+        // (progressive item parser already emitted complete items) instead of
+        // paying for a full non-streaming retry that duplicates events.
+        if (/Incomplete JSON segment at the end/i.test(String(streamErr?.message || '')) && fullText.trim()) {
+          addDebugLog(`[UnifiedLLM] Stream ended with partial SSE buffer after ${fullText.length} chars — keeping streamed text.`);
+          response = { text: fullText, functionCalls: [], usageMetadata: streamUsage };
+        } else {
+          if (isGeminiQuotaError(streamErr)) {
+            noteGeminiQuota(targetGeminiModel, streamErr);
+            throw streamErr;
+          }
+          if (isGeminiUnavailableError(streamErr)) {
+            addDebugLog(`[UnifiedLLM] Stream 503 on ${targetGeminiModel} — not falling back to a second generateContent (that doubles quota).`);
+            throw streamErr;
+          }
+          if (isGemini404Error(streamErr) && targetGeminiModel !== "gemini-2.5-flash") {
+            addDebugLog(`[UnifiedLLM] Model "${targetGeminiModel}" returned 404 NOT_FOUND. Automatically falling back to "gemini-2.5-flash"...`);
+            targetGeminiModel = "gemini-2.5-flash";
+          }
+          const errMsg = String(streamErr?.message || streamErr || "").toLowerCase();
+          const isAbortOrTimeout = streamErr?.name === 'AbortError' ||
+                                   errMsg.includes('abort') ||
+                                   errMsg.includes('stalled') ||
+                                   errMsg.includes('timeout') ||
+                                   errMsg.includes('timed out');
+          if (isAbortOrTimeout) {
+            addDebugLog(`[UnifiedLLM] Stream aborted/timed out (${streamErr?.message}) — throwing directly without non-streaming fallback.`);
+            throw streamErr;
+          }
+          addDebugLog(`[UnifiedLLM] Stream failed (${streamErr?.message}). Falling back to non-streaming generateContent on "${targetGeminiModel}"...`);
+          const fullRes = await withGeminiRetry(() => withThinkingFallback((cfg) => ai.models.generateContent({
+            model: targetGeminiModel,
+            contents,
+            config: cfg
+          })), { label: "Unified LLM Stream Fallback" });
+          const fallbackText = fullRes.text || "";
+          if (onStream) onStream(fallbackText, false);
+          logUnifiedUsage(fullRes);
+          response = { text: fallbackText, candidates: fullRes.candidates, functionCalls: fullRes.functionCalls };
         }
-        if (isGeminiUnavailableError(streamErr)) {
-          addDebugLog(`[UnifiedLLM] Stream 503 on ${targetGeminiModel} — not falling back to a second generateContent (that doubles quota).`);
-          throw streamErr;
-        }
-        if (isGemini404Error(streamErr) && targetGeminiModel !== "gemini-2.5-flash") {
-          addDebugLog(`[UnifiedLLM] Model "${targetGeminiModel}" returned 404 NOT_FOUND. Automatically falling back to "gemini-2.5-flash"...`);
-          targetGeminiModel = "gemini-2.5-flash";
-        }
-        const errMsg = String(streamErr?.message || streamErr || "").toLowerCase();
-        const isAbortOrTimeout = streamErr?.name === 'AbortError' || 
-                                 errMsg.includes('abort') || 
-                                 errMsg.includes('stalled') || 
-                                 errMsg.includes('timeout') || 
-                                 errMsg.includes('timed out');
-        if (isAbortOrTimeout) {
-          addDebugLog(`[UnifiedLLM] Stream aborted/timed out (${streamErr?.message}) — throwing directly without non-streaming fallback.`);
-          throw streamErr;
-        }
-        addDebugLog(`[UnifiedLLM] Stream failed (${streamErr?.message}). Falling back to non-streaming generateContent on "${targetGeminiModel}"...`);
-        const fullRes = await withGeminiRetry(() => ai.models.generateContent({
-          model: targetGeminiModel,
-          contents,
-          config: configObj
-        }), { label: "Unified LLM Stream Fallback" });
-        let fullText = fullRes.text || "";
-        if (onStream) onStream(fullText, false);
-        logUnifiedUsage(fullRes);
-        response = { text: fullText, candidates: fullRes.candidates, functionCalls: fullRes.functionCalls };
       }
     } else {
       try {
-        response = await withGeminiRetry(() => ai.models.generateContent({
+        response = await withGeminiRetry(() => withThinkingFallback((cfg) => ai.models.generateContent({
           model: targetGeminiModel,
           contents,
-          config: configObj
-        }), { label: "Unified LLM" });
+          config: cfg
+        })), { label: "Unified LLM" });
       } catch (genErr: any) {
         if (isGemini404Error(genErr) && targetGeminiModel !== "gemini-2.5-flash") {
           addDebugLog(`[UnifiedLLM] Model "${targetGeminiModel}" returned 404 NOT_FOUND. Automatically falling back to "gemini-2.5-flash"...`);
           targetGeminiModel = "gemini-2.5-flash";
-          response = await withGeminiRetry(() => ai.models.generateContent({
+          response = await withGeminiRetry(() => withThinkingFallback((cfg) => ai.models.generateContent({
             model: targetGeminiModel,
             contents,
-            config: configObj
-          }), { label: "Unified LLM Fallback 2.5-flash" });
+            config: cfg
+          })), { label: "Unified LLM Fallback 2.5-flash" });
         } else {
           throw genErr;
         }

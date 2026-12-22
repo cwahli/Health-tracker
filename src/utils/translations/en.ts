@@ -2054,6 +2054,7 @@ export const en = {
   "liveCompareCameraLive": "Camera live",
   "liveCompareNewAreaPrompt": "New area \u2014 tap Rescan to compare this shelf",
   "liveCompareMappingShelf": "Mapping shelf\u2026 ({count} items)",
+  "liveCompareRefining": "Refining details…",
   "liveCompareItemsMapped": "{count} items mapped",
   "liveCompareInventoryTitle": "Session inventory",
   "liveCompareInventoryClose": "Close inventory",

@@ -48,6 +48,20 @@ describe('RollingSharpFrameBuffer — moving-video sharp framing', () => {
     expect(best!.width).toBe(32);
   });
 
+  it('selectMostRecentSharp prefers the newest sharp frame for pose-anchored scans', () => {
+    const buf = new RollingSharpFrameBuffer(4, 400);
+    // Older frame is sharper (higher contrast) but stale; newest is still
+    // sharp enough and must win so the reference matches the current pose.
+    buf.push(frame(128, 300, 60));
+    buf.push(frame(128, 400, 30));
+    const picked = buf.selectMostRecentSharp({ minLaplacianVar: 20, minMeanLuma: 10, maxMeanLuma: 245 }, 400);
+    expect(picked?.timestampMs).toBe(400);
+    // If the newest frame is blurred, fall back to the previous sharp one.
+    buf.push(frame(128, 500, 0));
+    const fallback = buf.selectMostRecentSharp({ minLaplacianVar: 20, minMeanLuma: 10, maxMeanLuma: 245 }, 500);
+    expect(fallback?.timestampMs).toBe(400);
+  });
+
   it('rejects underexposed/blurred frames and returns null when none qualify', () => {
     const buf = new RollingSharpFrameBuffer(4, 400);
     buf.push(frame(20, 100, 4)); // too dark (mean ~20 borderline below 25)

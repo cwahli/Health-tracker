@@ -56,6 +56,49 @@ describe('live page context', () => {
   });
 });
 
+describe('live failover model id', () => {
+  it('uses a model id the Live API actually serves', async () => {
+    const mod: any = await import('./server_gemini_live_ws.js');
+    expect(mod.PRIMARY_LIVE_MODEL).toBe('gemini-3.8-live');
+    expect(mod.FALLBACK_LIVE_MODEL).toBe('gemini-3.1-flash-live-preview');
+    expect(mod.FALLBACK_LIVE_MODEL).not.toBe('gemini-2.5-flash-native-audio');
+    expect(mod.FALLBACK_LIVE_MODEL).not.toBe('gemini-2.5-flash-native-audio-latest');
+  });
+
+  it('resumes only the primary model and drops invalid session handles', async () => {
+    const mod: any = await import('./server_gemini_live_ws.js');
+    const base = {
+      failedOver: false,
+      aliveMs: 40000,
+      resumeAttempts: 0,
+      maxResumeAttempts: 3,
+      healthyMs: 15000,
+      reason: '',
+    };
+    // Healthy primary late drop resumes with its handle.
+    expect(mod.decideLiveCloseAction({ ...base, model: 'gemini-3.8-live' })).toBe('resume');
+    // Invalid session handle clears the handle instead of replaying it.
+    expect(mod.decideLiveCloseAction({
+      ...base, model: 'gemini-3.8-live', reason: 'Invalid session handle',
+    })).toBe('resume-fresh');
+    // Early primary drop fails over once.
+    expect(mod.decideLiveCloseAction({
+      ...base, model: 'gemini-3.8-live', aliveMs: 2400,
+    })).toBe('failover');
+    // The fallback is last-resort: never resume-loop it after it closes.
+    expect(mod.decideLiveCloseAction({
+      ...base, model: 'gemini-3.1-flash-live-preview', failedOver: true, reason: 'Invalid session handle',
+    })).toBe('close');
+    expect(mod.decideLiveCloseAction({
+      ...base, model: 'gemini-3.1-flash-live-preview', aliveMs: 8000,
+    })).toBe('close');
+    // Exhausted resume budget closes cleanly.
+    expect(mod.decideLiveCloseAction({
+      ...base, model: 'gemini-3.8-live', resumeAttempts: 3,
+    })).toBe('close');
+  });
+});
+
 describe('compare_live mode (M1 #937)', () => {
   it('dedicated compare_live prompt is not the 2-item-capped receptionist prompt', async () => {
     const mod: any = await import('./server_gemini_live_ws.js');

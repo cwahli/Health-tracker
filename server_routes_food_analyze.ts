@@ -12,7 +12,8 @@ import {
   callUnifiedLLM,
 } from './server.js';
 import { runFoodAnalyze } from './server_food_analyze_run.js';
-import { runLiveCompareScan } from './src/server/food/liveCompareScan.js';
+import { runLiveCompareScan, runLiveCompareScanStream } from './src/server/food/liveCompareScan.js';
+import { cleanEnvValue } from './src/utils/envKey.js';
 
 export const foodAnalyzeRouter = Router();
 
@@ -422,7 +423,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
     if (!imagePayloads.length) {
       return res.status(400).json({ error: 'Missing image payload' });
     }
-    const result = await withGeminiRetry(() => runLiveCompareScan({
+    const scanArgs = {
       imagePayloads,
       userProfile: body.profile || body.userProfile || null,
       foodLogs: body.foodLogs || null,
@@ -434,10 +435,65 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
       topN: body.topN,
       worstCallouts: body.worstCallouts,
-      engine: body.engine,
+      engine: body.engine || (process.env.LIVE_COMPARE_SCAN_MODEL ? { model: process.env.LIVE_COMPARE_SCAN_MODEL } : undefined),
       maxOutputTokens: body.maxOutputTokens,
       callUnifiedLLM: (args: any) => callUnifiedLLM(args),
-    }), { label: 'compare-live' });
+    };
+    const acceptsNdjson = String(req.headers.accept || '').includes('application/x-ndjson');
+    const wantsStream = body.stream === true || body.stream === 'true' || acceptsNdjson;
+    if (wantsStream) {
+      // Two-pass progressive streaming (NDJSON): {type:'item'} as each Pass 1
+      // object closes, {type:'pass1_complete'}, then background
+      // {type:'pass2_complete'}. Existing non-streaming JSON callers stay
+      // byte-compatible on the branch below.
+      res.status(200);
+      res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+      const writeEvent = (event: any) => {
+        if (res.writableEnded) return;
+        try { res.write(`${JSON.stringify(event)}\n`); } catch { /* client went away */ }
+      };
+      try {
+        const requestedScanModel = String(
+          typeof scanArgs.engine === 'object'
+            ? (scanArgs.engine as any)?.name || (scanArgs.engine as any)?.model || ''
+            : scanArgs.engine || '',
+        ).toLowerCase();
+        // Contract #934 follow-up: OpenKodo qualified at 512px one-call
+        // (1851ms TTFI avg, 86% recall, 100% box valid/tight, zero Gemini
+        // RPD) and is opt-in via OPENKODO_API_KEY. When no key is configured
+        // server.ts transparently falls back to Gemini, so keep the Gemini
+        // default two-pass progressive stream in that case.
+        const openKodoSelected = requestedScanModel.startsWith('openkodo/')
+          && Boolean(cleanEnvValue(process.env.OPENKODO_API_KEY));
+        const openKodoSingleCall = openKodoSelected
+          && body.singleCall !== false
+          && body.twoPass !== true;
+        await runLiveCompareScanStream({
+          ...scanArgs,
+          runPass2: body.pass2 !== false,
+          pass2Vision: body.pass2Vision === true,
+          // Speed addendum: Gemini one-call TTFI missed the <2.5s target on
+          // the free tier (2913ms avg at 512px, 6984ms at 1024px vs
+          // 1957ms/2433ms two-pass), so Gemini defaults to split two-call
+          // progressive; OpenKodo's qualifying single-call stream defaults
+          // to one streamed call. Override with singleCall:false / twoPass:true
+          // or singleCall:true / twoPass:false.
+          singleCall: body.singleCall === true || body.twoPass === false
+            || openKodoSingleCall
+            || process.env.LIVE_COMPARE_SINGLE_CALL === '1'
+            || process.env.LIVE_COMPARE_TWO_PASS === '0',
+          onEvent: writeEvent,
+        });
+      } catch (err: any) {
+        console.error('[FoodCompareLive] streaming scan failed:', err?.message || err);
+        writeEvent({ type: 'error', error: err?.message || 'Live compare streaming scan failed' });
+      }
+      return res.end();
+    }
+    const result = await withGeminiRetry(() => runLiveCompareScan(scanArgs), { label: 'compare-live' });
     return res.json(result);
   } catch (err: any) {
     console.error('[FoodCompareLive] scan failed:', err?.message || err);

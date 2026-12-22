@@ -2042,6 +2042,7 @@ export const fr = {
   "liveCompareCameraLive": "Cam\u00e9ra en direct",
   "liveCompareNewAreaPrompt": "Nouvelle zone \u2014 appuyez sur R\u00e9analyser pour comparer ce rayon",
   "liveCompareMappingShelf": "Cartographie du rayon\u2026 ({count} articles)",
+  "liveCompareRefining": "Affinage des détails…",
   "liveCompareItemsMapped": "{count} articles cartographi\u00e9s",
   "liveCompareInventoryTitle": "Inventaire de la session",
   "liveCompareInventoryClose": "Fermer l\u2019inventaire",

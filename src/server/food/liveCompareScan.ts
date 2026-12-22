@@ -2,8 +2,28 @@ import { buildNutritionTargetStatus, pickExplicitTargets } from '../../utils/nut
 import { withScoutLanguage } from '../../utils/i18n.js';
 import { buildScoutPersonalizationBlock } from '../../../agents/scoutInstructions.js';
 import { getCurrentDateInTimezone } from '../domain/healthTrackerDomain.js';
-import { foodCompareLiveSystemInstruction, buildLiveComparePrompt } from './liveCompareInstructions.js';
-import { foodCompareLiveResponseSchema } from './liveCompareSchema.js';
+import {
+  foodCompareLiveSystemInstruction,
+  buildLiveComparePrompt,
+  foodCompareLivePass1SystemInstruction,
+  buildLiveComparePass1Prompt,
+  foodCompareLivePass2SystemInstruction,
+  buildLiveComparePass2Prompt,
+  foodCompareLiveSinglePassSystemInstruction,
+  buildLiveCompareSinglePassPrompt,
+} from './liveCompareInstructions.js';
+import {
+  foodCompareLiveResponseSchema,
+  foodCompareLivePass1ResponseSchema,
+  foodCompareLivePass2ResponseSchema,
+  foodCompareLiveSinglePassResponseSchema,
+} from './liveCompareSchema.js';
+import {
+  LiveCompareItemStreamParser,
+  parseStreamEventLine,
+  type LiveCompareStreamEvent,
+  type Pass1StreamItem,
+} from '../../../src/liveCompare/progressiveStream.js';
 
 /**
  * Contract #934 / M0a #935 — fast, output-capped, item-level Compare scan.
@@ -47,6 +67,16 @@ export interface LiveCompareScanResult {
     topN: number;
     worstCallouts: number;
     droppedRanked: number;
+    ttfiMs?: number | null;
+    pass1Ms?: number;
+    pass2Ms?: number;
+    totalMs?: number;
+    model?: string;
+    thinkingFallback?: string | null;
+    enrichedCount?: number;
+    mode?: 'text' | 'vision';
+    degraded?: boolean;
+    error?: string;
   };
 }
 
@@ -115,19 +145,7 @@ function parseModelJson(raw: any): any {
   }
 }
 
-/**
- * One capped live scan. The caller supplies the LLM transport (the app's
- * callUnifiedLLM, or a bench client); this function never touches the network.
- */
-export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<LiveCompareScanResult> {
-  const started = Date.now();
-  const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
-  if (imagePayloads.length === 0) throw new Error('runLiveCompareScan: at least one image payload is required');
-  if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScan: callUnifiedLLM is required');
-
-  const topN = clampInt(args.topN, 1, 20, 5);
-  const worstCallouts = clampInt(args.worstCallouts, 0, 5, 2);
-
+function buildLiveCompareContext(args: LiveCompareScanArgs, baseInstruction: string): string {
   const todayStr = args.todayStr || getCurrentDateInTimezone(args.userProfile?.timezone);
   const nutritionTargetStatus = buildNutritionTargetStatus({
     logs: args.foodLogs,
@@ -142,11 +160,43 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
   const personalization = buildScoutPersonalizationBlock({
     biomarkersNeedingImprovement: Array.isArray(rawBiomarkers) ? rawBiomarkers : [],
   });
-
-  const systemInstruction =
-    withScoutLanguage(foodCompareLiveSystemInstruction, args.userProfile?.language) +
+  return withScoutLanguage(baseInstruction, args.userProfile?.language) +
     (personalization ? `\n${personalization}` : '') +
     (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '');
+}
+
+function modelIdOf(args: LiveCompareScanArgs): string {
+  return (typeof args.engine === 'object' ? args.engine?.name || args.engine?.model : args.engine) || 'gemini-3.5-flash-lite';
+}
+
+/** Normalized client manifest shape from a scan result. */
+export function liveCompareResultToManifest(result: LiveCompareScanResult): {
+  items: LiveCompareItem[];
+  ranked: LiveCompareRanked[];
+  summary: string;
+  recommendedId: string;
+} {
+  return {
+    items: result.items,
+    ranked: result.ranked,
+    summary: result.summary,
+    recommendedId: result.recommendedId,
+  };
+}
+
+/**
+ * One capped live scan. The caller supplies the LLM transport (the app's
+ * callUnifiedLLM, or a bench client); this function never touches the network.
+ */
+export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<LiveCompareScanResult> {
+  const started = Date.now();
+  const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
+  if (imagePayloads.length === 0) throw new Error('runLiveCompareScan: at least one image payload is required');
+  if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScan: callUnifiedLLM is required');
+
+  const topN = clampInt(args.topN, 1, 20, 5);
+  const worstCallouts = clampInt(args.worstCallouts, 0, 5, 2);
+  const systemInstruction = buildLiveCompareContext(args, foodCompareLiveSystemInstruction);
 
   const raw = await args.callUnifiedLLM({
     modelId: (typeof args.engine === 'object' ? args.engine?.name || args.engine?.model : args.engine) || 'gemini-3.5-flash-lite',
@@ -220,4 +270,494 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
       droppedRanked,
     },
   };
+}
+
+
+// ── Two-pass progressive streaming (Contract #934 follow-up) ───────────────
+
+export interface LiveCompareStreamScanArgs extends LiveCompareScanArgs {
+  /** Called for each NDJSON event; may be sync or async (route flush). */
+  onEvent: (event: LiveCompareStreamEvent) => void | Promise<void>;
+  /** Run async background clinical enrichment after Pass 1 (default true). */
+  runPass2?: boolean;
+  /** Use the 1024px frame in Pass 2 (default false = faster text-only). */
+  pass2Vision?: boolean;
+  /**
+   * One-call progressive single-pass mode (recommended default): spend ONE
+   * streamed model request per section. items[] streams first (coarse boxes),
+   * then ranked[] + summary in the same response patch nutrients/ranking.
+   * Legacy two-request mode stays available for comparison/backward tests.
+   */
+  singleCall?: boolean;
+  /** Bound the Pass 1 streamed call so a stalled request cannot hold NDJSON open. */
+  pass1TimeoutMs?: number;
+  /** Bound Pass 2 enrichment; on timeout keep the coarse manifest and close. */
+  pass2TimeoutMs?: number;
+  /** Bound a single-call stream; on timeout salvage streamed items / degrade. */
+  singleCallTimeoutMs?: number;
+}
+
+function positiveTimeout(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.max(25, Math.trunc(n)) : fallback;
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label}_${timeoutMs}ms`)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+function buildPass1Result(
+  parsedItems: any[] | null,
+  streamed: Pass1StreamItem[],
+  startedAt: number,
+  ttfiMs: number | null,
+  pass1Ms: number,
+  modelId: string,
+): LiveCompareScanResult {
+  const rawItems = Array.isArray(parsedItems) && parsedItems.length > 0
+    ? parsedItems
+    : streamed;
+  const seen = new Set<string>();
+  const items: LiveCompareItem[] = [];
+  const ranked: LiveCompareRanked[] = [];
+  rawItems.forEach((raw: any, idx: number) => {
+    let id = String(raw?.id || `i${idx + 1}`).trim() || `i${idx + 1}`;
+    if (seen.has(id)) id = `${id}_${idx + 1}`;
+    seen.add(id);
+    items.push({
+      id,
+      label: String(raw?.label || raw?.name || `Item ${idx + 1}`).trim().slice(0, 120),
+      box_2d: normalizeBox2d(raw?.box_2d ?? raw?.box2d ?? raw?.boundingBox2D),
+      sourceImageIndex: clampInt(raw?.sourceImageIndex, 0, 10, 0),
+    });
+    ranked.push({
+      id,
+      rank: clampInt(raw?.rank, 1, 99, idx + 1),
+      level: normalizeLevel(raw?.level),
+      approxNutrients: {},
+      short_reason: '',
+    });
+  });
+  ranked.sort((a, b) => a.rank - b.rank);
+  const recommendedId = ranked.find((r) => r.rank === 1)?.id || items[0]?.id || '';
+  return {
+    items,
+    ranked,
+    summary: '',
+    recommendedId,
+    meta: {
+      latencyMs: Math.max(0, Date.now() - startedAt),
+      topN: 5,
+      worstCallouts: 0,
+      droppedRanked: 0,
+      ttfiMs,
+      pass1Ms: Math.max(0, pass1Ms),
+      model: modelId,
+    },
+  };
+}
+
+function mergePass2Enrichment(
+  pass1: LiveCompareScanResult,
+  parsed: any,
+  startedAt: number,
+  pass2Start: number,
+  modelId: string,
+  mode: 'text' | 'vision',
+): LiveCompareScanResult {
+  const itemIds = new Set(pass1.items.map((it) => it.id));
+  const rankedRaw = Array.isArray(parsed?.ranked) ? parsed.ranked : [];
+  const byId = new Map<string, LiveCompareRanked>();
+  for (const r of rankedRaw) {
+    const id = String(r?.id || '');
+    if (!itemIds.has(id) || byId.has(id)) continue;
+    byId.set(id, {
+      id,
+      rank: clampInt(r?.rank, 1, 99, byId.size + 1),
+      level: normalizeLevel(r?.level),
+      approxNutrients: normalizeApproxNutrients(r?.approxNutrients),
+      short_reason: String(r?.short_reason || r?.reason || '').trim().slice(0, 160),
+    });
+  }
+  const coarseById = new Map(pass1.ranked.map((r) => [r.id, r]));
+  const ranked: LiveCompareRanked[] = pass1.items.map((it, idx) => {
+    const enriched = byId.get(it.id);
+    if (enriched) return enriched;
+    const coarse = coarseById.get(it.id);
+    return {
+      id: it.id,
+      rank: coarse?.rank ?? idx + 1,
+      level: coarse?.level ?? 'neutral',
+      approxNutrients: normalizeApproxNutrients({}),
+      short_reason: '',
+    };
+  }).sort((a, b) => a.rank - b.rank);
+  const recommendedId = itemIds.has(String(parsed?.recommendedId))
+    ? String(parsed.recommendedId)
+    : (ranked.find((r) => r.rank === 1)?.id || pass1.items[0]?.id || '');
+  return {
+    items: pass1.items,
+    ranked,
+    summary: String(parsed?.summary || '').trim().slice(0, 600),
+    recommendedId,
+    meta: {
+      latencyMs: Math.max(0, Date.now() - startedAt),
+      topN: pass1.meta.topN,
+      worstCallouts: pass1.meta.worstCallouts,
+      droppedRanked: Math.max(0, rankedRaw.length - byId.size),
+      ttfiMs: pass1.meta.ttfiMs ?? null,
+      pass1Ms: pass1.meta.pass1Ms,
+      pass2Ms: Math.max(0, Date.now() - pass2Start),
+      totalMs: Math.max(0, Date.now() - startedAt),
+      model: modelId,
+      enrichedCount: byId.size,
+      mode,
+    },
+  };
+}
+
+/**
+ * One-call progressive single-pass scan (Contract #934 speed addendum).
+ * Preserves the daily RPD cap: ONE streamed call per section. The schema and
+ * prompt emit lean `items[]` first (each object emits `{type:'item'}` and
+ * `{type:'pass1_complete'}` as soon as the array closes), then `ranked[]` /
+ * approximate 10-key nutrients / short_reason / summary complete in the same
+ * stream and emit `{type:'pass2_complete'}` for a silent in-place patch.
+ */
+async function runLiveCompareScanSingleCallStream(
+  args: LiveCompareStreamScanArgs,
+): Promise<{ pass1: LiveCompareScanResult; pass2?: LiveCompareScanResult }> {
+  const startedAt = Date.now();
+  const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
+  if (imagePayloads.length === 0) throw new Error('runLiveCompareScanStream: at least one image payload is required');
+  if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScanStream: callUnifiedLLM is required');
+  const modelId = modelIdOf(args);
+  const systemInstruction = buildLiveCompareContext(args, foodCompareLiveSinglePassSystemInstruction);
+  const parser = new LiveCompareItemStreamParser();
+  const streamed: Pass1StreamItem[] = [];
+  let firstItemAt: number | null = null;
+  let pass1EmittedAt: number | null = null;
+  let pass1Emitted = false;
+  let pass1Result: LiveCompareScanResult | null = null;
+
+  const emitPass1 = (parsedItems: any[] | null): LiveCompareScanResult => {
+    if (pass1Result) return pass1Result;
+    pass1Emitted = true;
+    pass1EmittedAt = Date.now();
+    const ttfiMs = firstItemAt === null ? null : Math.max(0, firstItemAt - startedAt);
+    const pass1Ms = Math.max(0, pass1EmittedAt - startedAt);
+    const built = buildPass1Result(
+      streamed.length > 0 ? null : parsedItems,
+      streamed,
+      startedAt,
+      ttfiMs,
+      pass1Ms,
+      modelId,
+    );
+    // Single call carried the frame + will carry clinical enrichment.
+    built.meta.mode = 'vision';
+    built.meta.ttfiMs = ttfiMs;
+    built.meta.pass1Ms = pass1Ms;
+    pass1Result = built;
+    try {
+      args.onEvent({
+        type: 'pass1_complete',
+        manifest: liveCompareResultToManifest(built),
+        meta: {
+          ttfiMs,
+          pass1Ms,
+          latencyMs: built.meta.latencyMs,
+          itemCount: built.items.length,
+          model: modelId,
+        },
+      });
+    } catch { /* event delivery must never break the scan */ }
+    return built;
+  };
+
+  let raw: any = null;
+  let callError: any = null;
+  const singleTimeoutMs = positiveTimeout(
+    args.singleCallTimeoutMs ?? process.env.LIVE_COMPARE_SINGLE_CALL_TIMEOUT_MS,
+    30000,
+  );
+  try {
+    const callPromise = Promise.resolve().then(() => args.callUnifiedLLM({
+      modelId,
+      systemInstruction,
+      promptText: buildLiveCompareSinglePassPrompt({
+        imageCount: imagePayloads.length,
+        userMessage: args.userMessage,
+      }),
+      imagePayloads,
+      responseMimeType: 'application/json',
+      responseSchema: foodCompareLiveSinglePassResponseSchema,
+      maxOutputTokens: args.maxOutputTokens ?? 8192,
+      temperature: 0.1,
+      skipThinking: true,
+      logStagePrefix: 'compare_live_single',
+      onStream: (chunk: string, isThought?: boolean) => {
+        if (isThought || !chunk) return;
+        const items = parser.push(chunk);
+        for (const item of items) {
+          if (firstItemAt === null) firstItemAt = Date.now();
+          streamed.push(item);
+          try {
+            args.onEvent({
+              type: 'item',
+              item,
+              elapsedMs: Math.max(0, Date.now() - startedAt),
+            });
+          } catch { /* ignore */ }
+        }
+        // Emit the coarse manifest the instant items[] closes, while ranked[]
+        // is still streaming in the same response (single-call progressive).
+        if (!pass1Emitted && parser.itemsClosed) {
+          emitPass1(null);
+        }
+      },
+    }));
+    callPromise.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
+    raw = await withTimeout(callPromise, singleTimeoutMs, 'single_call_timeout');
+  } catch (err) {
+    callError = err;
+    // If complete items already streamed, still render the coarse manifest.
+    if (streamed.length === 0) throw err;
+  }
+
+  let parsed: any = null;
+  if (raw != null) {
+    try { parsed = parseModelJson(raw); } catch { parsed = null; }
+  }
+  const parsedItems = Array.isArray(parsed?.items) ? parsed.items : null;
+  const pass1 = emitPass1(parsedItems);
+
+  // Empty scene (or caller disabled enrichment): keep the lean pass1 event only.
+  if (args.runPass2 === false || pass1.items.length === 0) {
+    return { pass1 };
+  }
+
+  const emitDegradedPass2 = async (errorText: string): Promise<LiveCompareScanResult> => {
+    const now = Date.now();
+    const degraded: LiveCompareScanResult = {
+      ...pass1,
+      meta: {
+        ...pass1.meta,
+        ttfiMs: pass1.meta.ttfiMs ?? null,
+        pass1Ms: pass1.meta.pass1Ms,
+        pass2Ms: Math.max(0, now - (pass1EmittedAt || startedAt)),
+        totalMs: Math.max(0, now - startedAt),
+        degraded: true,
+        error: errorText.slice(0, 240),
+      },
+    };
+    await args.onEvent({
+      type: 'pass2_complete',
+      manifest: liveCompareResultToManifest(degraded),
+      meta: {
+        pass2Ms: degraded.meta.pass2Ms,
+        totalMs: degraded.meta.totalMs,
+        rankedCount: degraded.ranked.length,
+        model: modelId,
+        mode: 'vision',
+        degraded: true,
+        error: degraded.meta.error,
+      } as any,
+    });
+    return degraded;
+  };
+
+  if (!parsed) {
+    const degraded = await emitDegradedPass2(String((callError as any)?.message || callError || 'single_pass_enrichment_unparsed'));
+    return { pass1, pass2: degraded };
+  }
+
+  const pass2Start = pass1EmittedAt || startedAt;
+  const pass2 = mergePass2Enrichment(pass1, parsed, startedAt, pass2Start, modelId, 'vision');
+  const doneAt = Date.now();
+  pass2.meta.ttfiMs = pass1.meta.ttfiMs ?? null;
+  pass2.meta.pass1Ms = pass1.meta.pass1Ms;
+  pass2.meta.pass2Ms = Math.max(0, doneAt - pass2Start);
+  pass2.meta.totalMs = Math.max(0, doneAt - startedAt);
+  pass2.meta.latencyMs = pass2.meta.totalMs;
+  await args.onEvent({
+    type: 'pass2_complete',
+    manifest: liveCompareResultToManifest(pass2),
+    meta: {
+      pass2Ms: pass2.meta.pass2Ms,
+      totalMs: pass2.meta.totalMs,
+      rankedCount: pass2.ranked.length,
+      model: modelId,
+      mode: 'vision',
+      enrichmentMs: pass2.meta.pass2Ms,
+      ...(callError ? { degraded: true, error: String((callError as any)?.message || callError).slice(0, 240) } : {}),
+    } as any,
+  });
+  return { pass1, pass2 };
+}
+
+/**
+ * Two-pass progressive scan:
+ *   1. Lean Pass 1 streams through generateContentStream; each complete items[]
+ *      object emits `{type:'item'}` immediately, then `{type:'pass1_complete'}`
+ *      with the coarse manifest for instant canvas + Gemini Live highlight ids.
+ *   2. Pass 2 runs asynchronously right after Pass 1 (text-only by default;
+ *      optional vision+text) and emits `{type:'pass2_complete'}` with exact
+ *      10-key allowance nutrients, short_reason and re-ranked levels.
+ *
+ * Evaluation-only: no barcode / Open Food Facts / external catalog calls.
+ */
+export async function runLiveCompareScanStream(
+  args: LiveCompareStreamScanArgs,
+): Promise<{ pass1: LiveCompareScanResult; pass2?: LiveCompareScanResult }> {
+  const startedAt = Date.now();
+  const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
+  if (imagePayloads.length === 0) throw new Error('runLiveCompareScanStream: at least one image payload is required');
+  if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScanStream: callUnifiedLLM is required');
+  if (args.singleCall) {
+    return runLiveCompareScanSingleCallStream(args);
+  }
+  const modelId = modelIdOf(args);
+  const pass1SystemInstruction = buildLiveCompareContext(args, foodCompareLivePass1SystemInstruction);
+
+  const parser = new LiveCompareItemStreamParser();
+  const streamed: Pass1StreamItem[] = [];
+  let firstItemAt: number | null = null;
+  let raw: any;
+  const pass1TimeoutMs = positiveTimeout(
+    args.pass1TimeoutMs ?? process.env.LIVE_COMPARE_PASS1_TIMEOUT_MS,
+    25000,
+  );
+  try {
+    const callPromise = Promise.resolve().then(() => args.callUnifiedLLM({
+      modelId,
+      systemInstruction: pass1SystemInstruction,
+      promptText: buildLiveComparePass1Prompt({ imageCount: imagePayloads.length, userMessage: args.userMessage }),
+      imagePayloads,
+      responseMimeType: 'application/json',
+      responseSchema: foodCompareLivePass1ResponseSchema,
+      maxOutputTokens: args.maxOutputTokens ?? 2048,
+      temperature: 0.1,
+      skipThinking: true,
+      logStagePrefix: 'compare_live_pass1',
+      onStream: (chunk: string, isThought?: boolean) => {
+        if (isThought || !chunk) return;
+        const items = parser.push(chunk);
+        for (const item of items) {
+          if (firstItemAt === null) firstItemAt = Date.now();
+          streamed.push(item);
+          try {
+            args.onEvent({
+              type: 'item',
+              item,
+              elapsedMs: Math.max(0, Date.now() - startedAt),
+            });
+          } catch { /* event delivery must never break the scan */ }
+        }
+      },
+    }));
+    callPromise.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
+    raw = await withTimeout(callPromise, pass1TimeoutMs, 'pass1_timeout');
+  } catch (err) {
+    // If at least one complete item already streamed, keep the coarse manifest
+    // usable (Pass 2 enrichment can still finish) instead of dropping the scan.
+    if (streamed.length === 0) throw err;
+    raw = null;
+  }
+  const pass1DoneAt = Date.now();
+  const pass1Ms = Math.max(0, pass1DoneAt - startedAt);
+  const ttfiMs = firstItemAt === null ? null : Math.max(0, firstItemAt - startedAt);
+  let parsed: any = null;
+  try {
+    parsed = parseModelJson(raw);
+  } catch {
+    parsed = null;
+  }
+  const pass1 = buildPass1Result(
+    Array.isArray(parsed?.items) ? parsed.items : null,
+    streamed,
+    startedAt,
+    ttfiMs,
+    pass1Ms,
+    modelId,
+  );
+  pass1.meta.mode = args.pass2Vision ? 'vision' : 'text';
+  await args.onEvent({
+    type: 'pass1_complete',
+    manifest: liveCompareResultToManifest(pass1),
+    meta: {
+      ttfiMs,
+      pass1Ms,
+      latencyMs: pass1.meta.latencyMs,
+      itemCount: pass1.items.length,
+      model: modelId,
+    },
+  });
+
+  if (args.runPass2 === false || pass1.items.length === 0) {
+    return { pass1 };
+  }
+
+  const pass2Start = Date.now();
+  const pass2Vision = args.pass2Vision === true;
+  const pass2SystemInstruction = buildLiveCompareContext(args, foodCompareLivePass2SystemInstruction);
+  let pass2: LiveCompareScanResult | null = null;
+  const pass2TimeoutMs = positiveTimeout(
+    args.pass2TimeoutMs ?? process.env.LIVE_COMPARE_PASS2_TIMEOUT_MS,
+    12000,
+  );
+  try {
+    const pass2Call = Promise.resolve().then(() => args.callUnifiedLLM({
+      modelId,
+      systemInstruction: pass2SystemInstruction,
+      promptText: buildLiveComparePass2Prompt({
+        items: pass1.items.map((it) => ({ id: it.id, label: it.label })),
+        userMessage: args.userMessage,
+        withVision: pass2Vision,
+      }),
+      imagePayloads: pass2Vision ? imagePayloads : [],
+      responseMimeType: 'application/json',
+      responseSchema: foodCompareLivePass2ResponseSchema,
+      maxOutputTokens: args.maxOutputTokens ?? 4096,
+      temperature: 0.1,
+      skipThinking: true,
+      logStagePrefix: 'compare_live_pass2',
+    }));
+    pass2Call.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
+    const pass2Raw = await withTimeout(pass2Call, pass2TimeoutMs, 'pass2_timeout');
+    const parsed2 = parseModelJson(pass2Raw);
+    pass2 = mergePass2Enrichment(pass1, parsed2, startedAt, pass2Start, modelId, pass2Vision ? 'vision' : 'text');
+  } catch (err: any) {
+    // Pass 1 is already usable; report the degraded enrichment honestly and
+    // keep the coarse manifest on screen rather than dropping the scan.
+    pass2 = {
+      ...pass1,
+      meta: {
+        ...pass1.meta,
+        pass2Ms: Math.max(0, Date.now() - pass2Start),
+        totalMs: Math.max(0, Date.now() - startedAt),
+        degraded: true,
+        error: String(err?.message || err || 'pass2_failed').slice(0, 240),
+      },
+    };
+  }
+  await args.onEvent({
+    type: 'pass2_complete',
+    manifest: liveCompareResultToManifest(pass2),
+    meta: {
+      pass2Ms: pass2.meta.pass2Ms,
+      totalMs: pass2.meta.totalMs ?? Math.max(0, Date.now() - startedAt),
+      rankedCount: pass2.ranked.length,
+      model: modelId,
+      mode: pass2Vision ? 'vision' : 'text',
+      ...(pass2.meta.degraded ? { degraded: true, error: pass2.meta.error } : {}),
+    } as any,
+  });
+  return { pass1, pass2 };
 }

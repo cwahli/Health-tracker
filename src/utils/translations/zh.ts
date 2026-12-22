@@ -2042,6 +2042,7 @@ export const zh = {
   "liveCompareCameraLive": "\u6444\u50cf\u5934\u5b9e\u65f6",
   "liveCompareNewAreaPrompt": "\u65b0\u533a\u57df\u2014\u2014\u70b9\u6309\u91cd\u65b0\u626b\u63cf\u4ee5\u6bd4\u8f83\u8fd9\u4e2a\u8d27\u67b6",
   "liveCompareMappingShelf": "\u6b63\u5728\u7ed8\u5236\u8d27\u67b6\u2026\uff08{count} \u4ef6\u5546\u54c1\uff09",
+  "liveCompareRefining": "正在细化详情…",
   "liveCompareItemsMapped": "\u5df2\u7ed8\u5236 {count} \u4ef6\u5546\u54c1",
   "liveCompareInventoryTitle": "\u672c\u6b21\u6e05\u5355",
   "liveCompareInventoryClose": "\u5173\u95ed\u6e05\u5355",
