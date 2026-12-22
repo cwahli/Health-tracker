@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import LiveCompareOverlay from './LiveCompareOverlay';
+import LiveCompareOverlay, {
+  scanModelLabel,
+  shortVoiceEngineLabel,
+  summarizeInventoryItems,
+} from './LiveCompareOverlay';
 import { en } from '../../utils/translations/en';
 import { id } from '../../utils/translations/id';
 import { fr } from '../../utils/translations/fr';
@@ -344,5 +348,28 @@ describe('LiveCompareOverlay', () => {
       offScreenArrows: [arrow],
     })).not.toThrow();
     expect(texts).toContain('#1');
+  });
+
+  it('renders the debug toggle + model indicator attrs and derives HUD labels', () => {
+    const html = renderToStaticMarkup(
+      <LiveCompareOverlay isOpen={true} onClose={() => {}} language="en" />,
+    );
+    expect(html).toContain('data-testid="live-compare-debug-toggle"');
+    expect(html).toContain('data-testid="live-compare-voice-status"');
+    expect(html).toContain('data-scan-model="gemini-3.5-flash-lite"');
+    expect(html).toContain('data-voice-model=""');
+    expect(html).not.toContain('data-testid="live-compare-debug-drawer"');
+
+    expect(scanModelLabel('openkodo/glm-5.3-flash')).toBe('glm-5.3-flash');
+    expect(scanModelLabel('gemini-3.1-flash-lite')).toBe('gemini-3.1-flash-lite');
+    expect(shortVoiceEngineLabel('gemini-3.8-live')).toBe('3.8-live');
+    expect(shortVoiceEngineLabel('models/gemini-2.5-flash-native-audio-latest')).toBe('2.5-audio');
+
+    expect(summarizeInventoryItems([
+      { confidence: 'scanning' },
+      { confidence: 'coarse' },
+      { confidence: 'coarse' },
+      { confidence: 'confirmed' },
+    ] as any)).toEqual({ total: 4, scanning: 1, coarse: 2, confirmed: 1 });
   });
 });

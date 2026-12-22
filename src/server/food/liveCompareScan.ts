@@ -226,6 +226,8 @@ export interface LiveCompareScanResult {
     pass2Ms?: number;
     totalMs?: number;
     model?: string;
+    /** Requested model when a 429 quota failover moved the call. */
+    failoverFrom?: string | null;
     thinkingFallback?: string | null;
     enrichedCount?: number;
     mode?: 'text' | 'vision';
@@ -246,7 +248,115 @@ export interface LiveCompareScanArgs {
   worstCallouts?: number;
   engine?: any;
   maxOutputTokens?: number;
+  /** Optional route-supplied scan id shared by server trace + meta. */
+  scanId?: string;
   callUnifiedLLM: (args: any) => Promise<any>;
+}
+
+export interface LiveCompareScanTraceEntry {
+  scanId: string;
+  primaryModel: string;
+  answeredModel: string;
+  failoverFrom: string | null;
+  failoverReason: string | null;
+  ttfiMs: number | null;
+  pass1Ms: number | null;
+  pass2Ms: number | null;
+  totalMs: number;
+  itemCount: number;
+  payloadKb: number;
+  error: string | null;
+}
+
+interface LiveCompareTraceState {
+  scanId: string;
+  primaryModel: string;
+  answeredModel: string;
+  failoverFrom: string | null;
+  failoverReason: string | null;
+  payloadKb: number;
+  startedAt: number;
+}
+
+/** Approximate decoded payload size in KB from base64 data-URL lengths. */
+export function approxLiveComparePayloadKb(imagePayloads: unknown[]): number {
+  let chars = 0;
+  for (const payload of Array.isArray(imagePayloads) ? imagePayloads : []) {
+    if (typeof payload === 'string' && payload.length > 0) chars += payload.length;
+  }
+  if (chars <= 0) return 0;
+  const bytes = (chars * 3) / 4;
+  return Math.round((bytes / 1024) * 10) / 10;
+}
+
+/** Emit the compact single-line per-scan server trace. */
+export function emitLiveCompareScanTrace(entry: LiveCompareScanTraceEntry): void {
+  try {
+    console.log(`[LiveCompareScan:trace] ${JSON.stringify(entry)}`);
+  } catch { /* logging must never break a scan */ }
+}
+
+function makeTraceState(args: LiveCompareScanArgs, startedAt: number): LiveCompareTraceState {
+  const primaryModel = modelIdOf(args);
+  return {
+    scanId: args.scanId || `scan_${startedAt.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`,
+    primaryModel,
+    answeredModel: primaryModel,
+    failoverFrom: null,
+    failoverReason: null,
+    payloadKb: approxLiveComparePayloadKb(args.imagePayloads),
+    startedAt,
+  };
+}
+
+function traceFailover(
+  state: LiveCompareTraceState,
+  from: string,
+  _to: string,
+  error: any,
+): void {
+  state.failoverFrom = from;
+  const reason = String(error?.message || error || 'quota_exhausted');
+  state.failoverReason = reason.slice(0, 160);
+}
+
+function emitTraceFromMeta(
+  state: LiveCompareTraceState,
+  meta: Partial<LiveCompareScanResult['meta']> | null | undefined,
+  overrides: { itemCount?: number; error?: string | null; totalMs?: number } = {},
+): void {
+  const totalMs = overrides.totalMs ?? meta?.totalMs ?? Math.max(0, Date.now() - state.startedAt);
+  emitLiveCompareScanTrace({
+    scanId: state.scanId,
+    primaryModel: state.primaryModel,
+    answeredModel: meta?.model || state.answeredModel,
+    failoverFrom: state.failoverFrom,
+    failoverReason: state.failoverReason,
+    ttfiMs: meta?.ttfiMs ?? null,
+    pass1Ms: meta?.pass1Ms ?? null,
+    pass2Ms: meta?.pass2Ms ?? null,
+    totalMs: Math.max(0, Math.round(totalMs)),
+    itemCount: overrides.itemCount ?? 0,
+    payloadKb: state.payloadKb,
+    error: (overrides.error ?? meta?.error ?? null) as string | null,
+  });
+}
+
+function emitTraceError(state: LiveCompareTraceState, err: any): void {
+  emitLiveCompareScanTrace({
+    scanId: state.scanId,
+    primaryModel: state.primaryModel,
+    answeredModel: state.answeredModel,
+    failoverFrom: state.failoverFrom,
+    failoverReason: state.failoverReason,
+    ttfiMs: null,
+    pass1Ms: null,
+    pass2Ms: null,
+    totalMs: Math.max(0, Date.now() - state.startedAt),
+    itemCount: 0,
+    payloadKb: state.payloadKb,
+    error: String(err?.message || err || 'live_compare_scan_failed').slice(0, 240),
+  });
 }
 
 function clampInt(v: any, min: number, max: number, fallback: number): number {
@@ -434,29 +544,41 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
   const worstCallouts = clampInt(args.worstCallouts, 0, 5, 2);
   const systemInstruction = buildLiveCompareContext(args, foodCompareLiveSystemInstruction);
   const requestedModel = modelIdOf(args);
+  const traceState = makeTraceState(args, started);
   let usedModel = requestedModel;
 
-  const raw = await callScanWithQuotaFailover({
-    primaryModel: requestedModel,
-    onModelUsed: (model) => { usedModel = model; },
-    call: (modelId) => args.callUnifiedLLM({
-      modelId,
-      systemInstruction,
-      promptText: buildLiveComparePrompt({
-        imageCount: imagePayloads.length,
-        topN,
-        worstCallouts,
-        userMessage: args.userMessage,
+  let raw: any;
+  try {
+    raw = await callScanWithQuotaFailover({
+      primaryModel: requestedModel,
+      onModelUsed: (model) => {
+        usedModel = model;
+        traceState.answeredModel = model;
+      },
+      onFailover: (from, to, error) => traceFailover(traceState, from, to, error),
+      call: (modelId) => args.callUnifiedLLM({
+        modelId,
+        systemInstruction,
+        promptText: buildLiveComparePrompt({
+          imageCount: imagePayloads.length,
+          topN,
+          worstCallouts,
+          userMessage: args.userMessage,
+        }),
+        imagePayloads,
+        responseMimeType: 'application/json',
+        responseSchema: foodCompareLiveResponseSchema,
+        maxOutputTokens: args.maxOutputTokens ?? 8192,
+        temperature: 0.1,
+        skipThinking: true,
+        logStagePrefix: 'compare_live',
       }),
-      imagePayloads,
-      responseMimeType: 'application/json',
-      responseSchema: foodCompareLiveResponseSchema,
-      maxOutputTokens: args.maxOutputTokens ?? 8192,
-      temperature: 0.1,
-      skipThinking: true,
-      logStagePrefix: 'compare_live',
-    }),
-  });
+    });
+  } catch (err) {
+    traceState.answeredModel = usedModel;
+    emitTraceError(traceState, err);
+    throw err;
+  }
 
   const parsed = parseModelJson(raw);
 
@@ -499,23 +621,30 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
   const rawRecommendedId = itemsById.has(String(parsed?.recommendedId))
     ? String(parsed.recommendedId)
     : ranked[0]?.id || items[0]?.id || '';
+  const totalMs = Math.max(0, Date.now() - started);
   const guarded = enforceRealFoodRecommendation(items, ranked, rawRecommendedId);
-
-  return {
+  const result: LiveCompareScanResult = {
     items,
     ranked: guarded.ranked,
     summary: String(parsed?.summary || '').trim().slice(0, 600),
     recommendedId: guarded.recommendedId,
     meta: {
-      latencyMs: Date.now() - started,
+      latencyMs: totalMs,
       topN,
       worstCallouts,
       droppedRanked,
+      ttfiMs: null,
+      pass1Ms: totalMs,
+      totalMs,
       // Honest label: the bucket that actually answered, which is not the
       // requested one when 429 failover moved the call.
       model: usedModel,
+      failoverFrom: traceState.failoverFrom,
     },
   };
+  traceState.answeredModel = usedModel;
+  emitTraceFromMeta(traceState, result.meta, { totalMs, itemCount: result.items.length });
+  return result;
 }
 
 
@@ -680,6 +809,7 @@ function mergePass2Enrichment(
  */
 async function runLiveCompareScanSingleCallStream(
   args: LiveCompareStreamScanArgs,
+  traceState: LiveCompareTraceState,
 ): Promise<{ pass1: LiveCompareScanResult; pass2?: LiveCompareScanResult }> {
   const startedAt = Date.now();
   const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
@@ -712,6 +842,8 @@ async function runLiveCompareScanSingleCallStream(
     built.meta.mode = 'vision';
     built.meta.ttfiMs = ttfiMs;
     built.meta.pass1Ms = pass1Ms;
+    built.meta.totalMs = pass1Ms;
+    built.meta.failoverFrom = traceState.failoverFrom;
     pass1Result = built;
     try {
       args.onEvent({
@@ -723,6 +855,8 @@ async function runLiveCompareScanSingleCallStream(
           latencyMs: built.meta.latencyMs,
           itemCount: built.items.length,
           model: modelId,
+          failoverFrom: traceState.failoverFrom,
+          totalMs: pass1Ms,
         },
       });
     } catch { /* event delivery must never break the scan */ }
@@ -741,7 +875,11 @@ async function runLiveCompareScanSingleCallStream(
       // Once an item has streamed a second stream would duplicate it, so a
       // quota failover is only allowed before the first item lands.
       canRetry: () => streamed.length === 0,
-      onModelUsed: (model) => { modelId = model; },
+      onModelUsed: (model) => {
+        modelId = model;
+        traceState.answeredModel = model;
+      },
+      onFailover: (from, to, error) => traceFailover(traceState, from, to, error),
       call: (failoverModel) => args.callUnifiedLLM({
       modelId: failoverModel,
       systemInstruction,
@@ -795,6 +933,8 @@ async function runLiveCompareScanSingleCallStream(
 
   // Empty scene (or caller disabled enrichment): keep the lean pass1 event only.
   if (args.runPass2 === false || pass1.items.length === 0) {
+    traceState.answeredModel = modelId;
+    emitTraceFromMeta(traceState, pass1.meta, { itemCount: pass1.items.length });
     return { pass1 };
   }
 
@@ -808,6 +948,7 @@ async function runLiveCompareScanSingleCallStream(
         pass1Ms: pass1.meta.pass1Ms,
         pass2Ms: Math.max(0, now - (pass1EmittedAt || startedAt)),
         totalMs: Math.max(0, now - startedAt),
+        failoverFrom: traceState.failoverFrom,
         degraded: true,
         error: errorText.slice(0, 240),
       },
@@ -821,9 +962,17 @@ async function runLiveCompareScanSingleCallStream(
         rankedCount: degraded.ranked.length,
         model: modelId,
         mode: 'vision',
+        failoverFrom: traceState.failoverFrom,
+        ttfiMs: degraded.meta.ttfiMs ?? null,
+        pass1Ms: degraded.meta.pass1Ms ?? null,
         degraded: true,
         error: degraded.meta.error,
       } as any,
+    });
+    traceState.answeredModel = modelId;
+    emitTraceFromMeta(traceState, degraded.meta, {
+      itemCount: degraded.items.length,
+      error: degraded.meta.error,
     });
     return degraded;
   };
@@ -841,6 +990,7 @@ async function runLiveCompareScanSingleCallStream(
   pass2.meta.pass2Ms = Math.max(0, doneAt - pass2Start);
   pass2.meta.totalMs = Math.max(0, doneAt - startedAt);
   pass2.meta.latencyMs = pass2.meta.totalMs;
+  pass2.meta.failoverFrom = traceState.failoverFrom;
   await args.onEvent({
     type: 'pass2_complete',
     manifest: liveCompareResultToManifest(pass2),
@@ -850,10 +1000,18 @@ async function runLiveCompareScanSingleCallStream(
       rankedCount: pass2.ranked.length,
       model: modelId,
       mode: 'vision',
+      failoverFrom: traceState.failoverFrom,
+      ttfiMs: pass2.meta.ttfiMs ?? null,
+      pass1Ms: pass2.meta.pass1Ms ?? null,
       enrichmentMs: pass2.meta.pass2Ms,
       ...(callError ? { degraded: true, error: String((callError as any)?.message || callError).slice(0, 240) } : {}),
     } as any,
   });
+  traceState.answeredModel = modelId;
+  emitTraceFromMeta(traceState, {
+    ...pass2.meta,
+    ...(callError ? { error: String((callError as any)?.message || callError).slice(0, 240) } : {}),
+  }, { itemCount: pass2.items.length });
   return { pass1, pass2 };
 }
 
@@ -875,8 +1033,14 @@ export async function runLiveCompareScanStream(
   const imagePayloads = (Array.isArray(args.imagePayloads) ? args.imagePayloads : []).filter(Boolean);
   if (imagePayloads.length === 0) throw new Error('runLiveCompareScanStream: at least one image payload is required');
   if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScanStream: callUnifiedLLM is required');
+  const traceState = makeTraceState(args, startedAt);
   if (args.singleCall) {
-    return runLiveCompareScanSingleCallStream(args);
+    try {
+      return await runLiveCompareScanSingleCallStream(args, traceState);
+    } catch (err) {
+      emitTraceError(traceState, err);
+      throw err;
+    }
   }
   let modelId = modelIdOf(args);
   const pass1SystemInstruction = buildLiveCompareContext(args, foodCompareLivePass1SystemInstruction);
@@ -893,7 +1057,11 @@ export async function runLiveCompareScanStream(
     const callPromise = Promise.resolve().then(() => callScanWithQuotaFailover({
       primaryModel: modelId,
       canRetry: () => streamed.length === 0,
-      onModelUsed: (model) => { modelId = model; },
+      onModelUsed: (model) => {
+        modelId = model;
+        traceState.answeredModel = model;
+      },
+      onFailover: (from, to, error) => traceFailover(traceState, from, to, error),
       call: (failoverModel) => args.callUnifiedLLM({
       modelId: failoverModel,
       systemInstruction: pass1SystemInstruction,
@@ -927,7 +1095,10 @@ export async function runLiveCompareScanStream(
   } catch (err) {
     // If at least one complete item already streamed, keep the coarse manifest
     // usable (Pass 2 enrichment can still finish) instead of dropping the scan.
-    if (streamed.length === 0) throw err;
+    if (streamed.length === 0) {
+      emitTraceError(traceState, err);
+      throw err;
+    }
     raw = null;
   }
   const pass1DoneAt = Date.now();
@@ -948,19 +1119,27 @@ export async function runLiveCompareScanStream(
     modelId,
   );
   pass1.meta.mode = args.pass2Vision ? 'vision' : 'text';
+  pass1.meta.failoverFrom = traceState.failoverFrom;
   await args.onEvent({
     type: 'pass1_complete',
     manifest: liveCompareResultToManifest(pass1),
     meta: {
       ttfiMs,
       pass1Ms,
+      totalMs: pass1Ms,
       latencyMs: pass1.meta.latencyMs,
       itemCount: pass1.items.length,
       model: modelId,
+      failoverFrom: traceState.failoverFrom,
     },
   });
 
   if (args.runPass2 === false || pass1.items.length === 0) {
+    traceState.answeredModel = modelId;
+    emitTraceFromMeta(traceState, pass1.meta, {
+      itemCount: pass1.items.length,
+      totalMs: pass1Ms,
+    });
     return { pass1 };
   }
 
@@ -975,7 +1154,11 @@ export async function runLiveCompareScanStream(
   try {
     const pass2Call = Promise.resolve().then(() => callScanWithQuotaFailover({
       primaryModel: modelId,
-      onModelUsed: (model) => { modelId = model; },
+      onModelUsed: (model) => {
+        modelId = model;
+        traceState.answeredModel = model;
+      },
+      onFailover: (from, to, error) => traceFailover(traceState, from, to, error),
       call: (failoverModel) => args.callUnifiedLLM({
       modelId: failoverModel,
       systemInstruction: pass2SystemInstruction,
@@ -1011,6 +1194,7 @@ export async function runLiveCompareScanStream(
       },
     };
   }
+  pass2.meta.failoverFrom = traceState.failoverFrom;
   await args.onEvent({
     type: 'pass2_complete',
     manifest: liveCompareResultToManifest(pass2),
@@ -1020,8 +1204,13 @@ export async function runLiveCompareScanStream(
       rankedCount: pass2.ranked.length,
       model: modelId,
       mode: pass2Vision ? 'vision' : 'text',
+      failoverFrom: traceState.failoverFrom,
+      ttfiMs: pass1.meta.ttfiMs ?? null,
+      pass1Ms: pass1.meta.pass1Ms ?? null,
       ...(pass2.meta.degraded ? { degraded: true, error: pass2.meta.error } : {}),
     } as any,
   });
+  traceState.answeredModel = modelId;
+  emitTraceFromMeta(traceState, pass2.meta, { itemCount: pass2.items.length });
   return { pass1, pass2 };
 }

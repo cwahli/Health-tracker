@@ -9,6 +9,7 @@
 // keeps token burn far under the 65K TPM live quota). Server-side barge-in
 // arrives as an `interrupted` frame; local barge-in cancels scheduled speaker
 // buffers the moment the user starts talking.
+import { recordLiveDebug } from '../liveCompare/liveDebugTrace.js';
 
 export type LiveVoicePersona = 'Aoede' | 'Charon' | 'Kore';
 
@@ -42,7 +43,7 @@ export interface LiveAudioClientEvents {
   onToolCall?: (calls: LiveToolCall[]) => void;
   onMicLevel?: (level: number) => void;
   onSpeakerLevel?: (level: number) => void;
-  onError?: (message: string) => void;
+  onError?: (message: string, info?: { fatal?: boolean; reason?: string }) => void;
   onClosed?: () => void;
   onAutoSleep?: () => void;
   onStatus?: (message: string) => void;
@@ -235,6 +236,12 @@ export class GeminiLiveAudioClient {
     this.wantConnection = true;
     this.retryAttempt = 0;
     this.resumeHandle = null;
+    recordLiveDebug('voice', 'connect', {
+      mode: setup.mode || 'receptionist',
+      language: setup.language || setup.profile?.language || 'en',
+      voice: setup.voice || 'Aoede',
+      hasCompareManifest: !!setup.compareManifest,
+    });
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
@@ -258,6 +265,7 @@ export class GeminiLiveAudioClient {
   private scheduleReconnect(why: string): void {
     if (!this.wantConnection || this.retryTimer) return;
     if (this.retryAttempt >= GeminiLiveAudioClient.MAX_RETRY_ATTEMPTS) {
+      recordLiveDebug('voice', 'reconnects-exhausted', { why, attempts: this.retryAttempt });
       this.giveUp(`reconnects-exhausted:${why}`);
       return;
     }
@@ -265,6 +273,12 @@ export class GeminiLiveAudioClient {
     const jittered = Math.round(delay * (0.75 + Math.random() * 0.5));
     this.retryAttempt += 1;
     this.touchActivity();
+    recordLiveDebug('voice', 'reconnecting', {
+      attempt: this.retryAttempt,
+      maxAttempts: GeminiLiveAudioClient.MAX_RETRY_ATTEMPTS,
+      why,
+      delayMs: jittered,
+    });
     try {
       this.events.onReconnecting?.(this.retryAttempt);
     } catch { /* ignore */ }
@@ -278,6 +292,7 @@ export class GeminiLiveAudioClient {
 
   private giveUp(reason: string): void {
     this.wantConnection = false;
+    recordLiveDebug('voice', 'give-up', { reason: reason.slice(0, 120) });
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
@@ -309,6 +324,7 @@ export class GeminiLiveAudioClient {
       ws.onopen = () => {
         if (gen !== this.socketGen) return;
         this.mark('ws-open');
+        recordLiveDebug('voice', 'socket-open', {});
         // Use the latest stored setup: a compare manifest can arrive while
         // the socket is still connecting (first sharp scan) and must ride
         // the setup frame / reconnect payload instead of being dropped.
@@ -345,9 +361,18 @@ export class GeminiLiveAudioClient {
         // Errors are almost always followed by close; let the close handler
         // drive a single retry decision instead of double-scheduling here.
         this.mark('socket-error');
+        recordLiveDebug('voice', 'socket-error', { wasConnected: this.connected });
       };
-      ws.onclose = () => {
+      ws.onclose = (ev?: CloseEvent) => {
         if (gen !== this.socketGen) return;
+        const code = typeof ev?.code === 'number' ? ev.code : null;
+        const reason = typeof ev?.reason === 'string' ? ev.reason.slice(0, 120) : '';
+        recordLiveDebug('voice', 'close', {
+          code,
+          reason,
+          wasConnected: this.connected,
+          wantConnection: this.wantConnection,
+        });
         if (!this.wantConnection) return;
         if (!this.connected) {
           this.scheduleReconnect('closed-before-ready');
@@ -371,6 +396,7 @@ export class GeminiLiveAudioClient {
     } else if (this.connected) {
       this.events.onError?.(err.message);
     }
+    recordLiveDebug('voice', 'fail', { reason: err.message.slice(0, 120), connected: this.connected });
     this.wantConnection = false;
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
@@ -406,6 +432,11 @@ export class GeminiLiveAudioClient {
         this.readyResolve?.();
         this.readyResolve = null;
         this.readyReject = null;
+        recordLiveDebug('voice', 'ready', {
+          model: frame.model || null,
+          voice: frame.voice || null,
+          resumed: !!frame.resumed,
+        });
         this.events.onReady?.({ model: frame.model, voice: frame.voice, resumed: !!frame.resumed });
         break;
       case 'sessionUpdate':
@@ -464,19 +495,55 @@ export class GeminiLiveAudioClient {
         break;
       case 'status':
         if (typeof frame.message === 'string' && frame.message) {
+          recordLiveDebug('voice', 'status', { message: frame.message.slice(0, 160) });
           this.events.onStatus?.(frame.message);
         }
         break;
-      case 'error':
+      case 'error': {
+        const message = typeof frame.message === 'string' && frame.message
+          ? frame.message
+          : 'Live voice error.';
+        const fatal = frame.fatal === true;
+        const reason = typeof frame.reason === 'string' ? frame.reason.slice(0, 80) : undefined;
+        recordLiveDebug('voice', 'error', {
+          message: message.slice(0, 200),
+          fatal,
+          reason,
+          connected: this.connected,
+          model: frame.model || null,
+        });
+        if (fatal) {
+          // Terminal server error: stop auto-reconnect instead of looping
+          // through the 6-attempt retry chain while the relay keeps closing.
+          if (!this.connected && this.readyReject) {
+            const reject = this.readyReject;
+            this.readyReject = null;
+            this.readyResolve = null;
+            if (this.readyTimer) {
+              clearTimeout(this.readyTimer);
+              this.readyTimer = null;
+            }
+            try { reject(new Error(message)); } catch { /* ignore */ }
+          }
+          try { this.events.onError?.(message, { fatal: true, reason }); } catch { /* ignore */ }
+          if (this.connected) {
+            this.giveUp(reason || 'server-fatal');
+          } else {
+            this.wantConnection = false;
+            void this.disconnect(`fatal:${reason || 'server'}`);
+          }
+          break;
+        }
         if (!this.connected) {
           // Transient pre-ready notices (fatal: false) must not kill a
           // session that is still handshaking — the ready frame follows.
-          if (frame.fatal === false) break;
-          this.fail(new Error(typeof frame.message === 'string' ? frame.message : 'Live voice error.'));
-        } else {
-          this.events.onError?.(typeof frame.message === 'string' ? frame.message : 'Live voice error.');
+          break;
         }
+        try {
+          this.events.onError?.(message, { fatal: false, reason });
+        } catch { /* ignore */ }
         break;
+      }
       default:
         break;
     }
@@ -674,6 +741,7 @@ export class GeminiLiveAudioClient {
 
   async disconnect(reason = 'unknown'): Promise<void> {
     if (this.closed && !this.ws && !this.audioCtx && !this.retryTimer && !this.wantConnection) return;
+    recordLiveDebug('voice', 'disconnect', { reason: String(reason).slice(0, 80) });
     this.closed = true;
     this.connected = false;
     this.wantConnection = false;

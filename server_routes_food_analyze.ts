@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
 import { buildFoodAnalyzeInstruction } from './agents/index.js';
 import { withGeminiRetry } from './server_gemini_retry.js';
 import {
@@ -423,7 +424,9 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
     if (!imagePayloads.length) {
       return res.status(400).json({ error: 'Missing image payload' });
     }
+    const scanId = `scan_${randomUUID()}`;
     const scanArgs = {
+      scanId,
       imagePayloads,
       userProfile: body.profile || body.userProfile || null,
       foodLogs: body.foodLogs || null,
@@ -441,6 +444,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
     };
     const acceptsNdjson = String(req.headers.accept || '').includes('application/x-ndjson');
     const wantsStream = body.stream === true || body.stream === 'true' || acceptsNdjson;
+    res.setHeader('X-Scan-Id', scanId);
     if (wantsStream) {
       // Two-pass progressive streaming (NDJSON): {type:'item'} as each Pass 1
       // object closes, {type:'pass1_complete'}, then background
@@ -489,7 +493,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         });
       } catch (err: any) {
         console.error('[FoodCompareLive] streaming scan failed:', err?.message || err);
-        writeEvent({ type: 'error', error: err?.message || 'Live compare streaming scan failed' });
+        writeEvent({ type: 'error', error: err?.message || 'Live compare streaming scan failed', scanId });
       }
       return res.end();
     }

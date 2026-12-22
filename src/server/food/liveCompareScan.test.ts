@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   runLiveCompareScan,
   runLiveCompareScanStream,
@@ -684,5 +684,127 @@ describe('live compare 429 quota failover (Contract #934 option 2)', () => {
     expect(events.map((e) => e.type)).toEqual(['pass1_complete', 'pass2_complete']);
     expect(out.pass1.meta.model).toBe('gemini-3.1-flash-lite');
     expect(out.pass2?.summary).toBe('ok');
+  });
+});
+
+describe('live compare server trace (Contract #934)', () => {
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  const parseTraces = (): any[] => logSpy.mock.calls
+    .map((c: any[]) => String(c[0]))
+    .filter((line: string) => line.startsWith('[LiveCompareScan:trace] '))
+    .map((line: string) => JSON.parse(line.slice('[LiveCompareScan:trace] '.length)));
+
+  beforeEach(() => {
+    resetQuotaCooldownState();
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+  });
+
+  it('emits one compact single-line trace + model/timing meta for a scan', async () => {
+    const out = await runLiveCompareScan({
+      scanId: 'scan_test_1',
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      callUnifiedLLM: fakeLLM(VALID_LLM_JSON),
+    });
+    expect(out.meta).toEqual(expect.objectContaining({
+      model: 'gemini-3.5-flash-lite',
+      failoverFrom: null,
+      ttfiMs: null,
+      pass1Ms: expect.any(Number),
+      totalMs: expect.any(Number),
+    }));
+    const traces = parseTraces();
+    expect(traces).toHaveLength(1);
+    expect(traces[0]).toEqual(expect.objectContaining({
+      scanId: 'scan_test_1',
+      primaryModel: 'gemini-3.5-flash-lite',
+      answeredModel: 'gemini-3.5-flash-lite',
+      failoverFrom: null,
+      failoverReason: null,
+      ttfiMs: null,
+      pass1Ms: expect.any(Number),
+      pass2Ms: null,
+      totalMs: expect.any(Number),
+      itemCount: 2,
+      payloadKb: expect.any(Number),
+      error: null,
+    }));
+    const traceLine = logSpy.mock.calls
+      .map((c: any[]) => String(c[0]))
+      .find((line: string) => line.startsWith('[LiveCompareScan:trace] ')) as string;
+    expect(traceLine).not.toContain('\n');
+  });
+
+  it('records the failover chain, reason and timing in progressive stream meta + trace', async () => {
+    const dailyQuotaError = () => Object.assign(
+      new Error('429 RESOURCE_EXHAUSTED: You exceeded your current quota for the day.'),
+      { status: 429 },
+    );
+    const PASS1 = '{"items":[{"id":"i1","label":"Oats / Oat","box_2d":[10,20,300,400],"rank":1,"level":"good"}]}';
+    const events: Array<{ type: string; meta?: any }> = [];
+    const out = await runLiveCompareScanStream({
+      scanId: 'scan_stream_1',
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      onEvent: (ev: any) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          if (args.modelId === 'gemini-3.5-flash-lite') throw dailyQuotaError();
+          args.onStream?.(PASS1, false);
+          return PASS1;
+        }
+        return JSON.stringify({
+          summary: 'ok',
+          recommendedId: 'i1',
+          ranked: [{ id: 'i1', rank: 1, level: 'good', approxNutrients: {}, short_reason: '' }],
+        });
+      },
+    });
+    const pass1 = events.find((e) => e.type === 'pass1_complete');
+    const pass2 = events.find((e) => e.type === 'pass2_complete');
+    expect(pass1?.meta).toEqual(expect.objectContaining({
+      model: 'gemini-3.1-flash-lite',
+      failoverFrom: 'gemini-3.5-flash-lite',
+      ttfiMs: expect.any(Number),
+      pass1Ms: expect.any(Number),
+      totalMs: expect.any(Number),
+    }));
+    expect(pass2?.meta).toEqual(expect.objectContaining({
+      model: 'gemini-3.1-flash-lite',
+      failoverFrom: 'gemini-3.5-flash-lite',
+      ttfiMs: expect.any(Number),
+      pass1Ms: expect.any(Number),
+      totalMs: expect.any(Number),
+    }));
+    expect(out.pass2?.meta.failoverFrom).toBe('gemini-3.5-flash-lite');
+    const trace = parseTraces().at(-1);
+    expect(trace).toEqual(expect.objectContaining({
+      scanId: 'scan_stream_1',
+      primaryModel: 'gemini-3.5-flash-lite',
+      answeredModel: 'gemini-3.1-flash-lite',
+      failoverFrom: 'gemini-3.5-flash-lite',
+      failoverReason: expect.stringContaining('429'),
+      error: null,
+    }));
+  });
+
+  it('emits an error trace carrying scanId + error when the scan fails', async () => {
+    await expect(runLiveCompareScan({
+      scanId: 'scan_err_1',
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      callUnifiedLLM: async () => { throw new Error('503 high demand'); },
+    })).rejects.toThrow('503');
+    const trace = parseTraces().at(-1);
+    expect(trace).toEqual(expect.objectContaining({
+      scanId: 'scan_err_1',
+      primaryModel: 'gemini-3.5-flash-lite',
+      itemCount: 0,
+      error: expect.stringContaining('503'),
+    }));
   });
 });
