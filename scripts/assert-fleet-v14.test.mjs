@@ -252,6 +252,13 @@ if (chromium) {
         agentsTitle: document.getElementById('agentsTitle').textContent,
         agents: document.getElementById('agentsBody').textContent,
       }));
+      check('chip buttons use a 5px gap',
+        /gap\s*:\s*5px/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'chip gap');
+      check('blocked stage uses an explicit pipeline count, including zero',
+        /realBlocked\s*=\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8'))
+          && /realBlocked\s*!==\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'blocked count');
       check('hero count equals needs_you length', values.hero === '3', values.hero);
       check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
         /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),

@@ -753,7 +753,52 @@
       return;
     }
     var p = u.pipeline;
-    var stages = Array.isArray(p.stages) ? p.stages : [];
+    var stages = Array.isArray(p.stages) ? p.stages.map(function (st) { return st; }) : [];
+    if (!stages.length && Array.isArray(p.summary)) {
+      stages = p.summary.map(function (row) {
+        return { id: row.key, count: row.count, items: row.items || [] };
+      });
+    }
+    var realBlocked = null;
+    if (p.counts && typeof p.counts === object) {
+      var bc = num(p.counts.blocked);
+      if (bc !== null) realBlocked = bc;
+    }
+    if (realBlocked === null && Array.isArray(p.summary)) {
+      var blockedRow = p.summary.find(function (row) { return row.key === blocked; });
+      if (blockedRow) realBlocked = num(blockedRow.count);
+    }
+    var blockedStage = stages.find(function (st) { return String(st.id || ).toLowerCase() === blocked; });
+    if (realBlocked !== null && blockedStage) blockedStage.count = realBlocked;
+    else if (realBlocked !== null && realBlocked > 0 && !blockedStage) {
+      var doneIndex = stages.findIndex(function (st) { return String(st.id || ).toLowerCase() === done; });
+      var row = { id: blocked, count: realBlocked, items: [] };
+      if (doneIndex >= 0) stages.splice(doneIndex, 0, row);
+      else stages.push(row);
+    }
+    var stages = Array.isArray(p.stages) ? p.stages.map(function (st) { return st; }) : [];
+    if (!stages.length && Array.isArray(p.summary)) {
+      stages = p.summary.map(function (row) {
+        return { id: row.key, count: row.count, items: row.items || [] };
+      });
+    }
+    var realBlocked = null;
+    if (p.counts && typeof p.counts === 'object') {
+      var bc = num(p.counts.blocked);
+      if (bc !== null) realBlocked = bc;
+    }
+    if (realBlocked === null && Array.isArray(p.summary)) {
+      var blockedRow = p.summary.find(function (row) { return row.key === 'blocked'; });
+      if (blockedRow) realBlocked = num(blockedRow.count);
+    }
+    var blockedStage = stages.find(function (st) { return String(st.id || '').toLowerCase() === 'blocked'; });
+    if (realBlocked !== null && blockedStage) blockedStage.count = realBlocked;
+    else if (realBlocked !== null && realBlocked > 0 && !blockedStage) {
+      var doneIndex = stages.findIndex(function (st) { return String(st.id || '').toLowerCase() === 'done'; });
+      var row = { id: 'blocked', count: realBlocked, items: [] };
+      if (doneIndex >= 0) stages.splice(doneIndex, 0, row);
+      else stages.push(row);
+    }
     // #1555 M9: the prototype's horizontal flow — a number above, a coloured
     // dot on the line, the stage name, then small waiting/blocked chips.
     // Hold codes are secondary (muted, small); the primary text is plain.
