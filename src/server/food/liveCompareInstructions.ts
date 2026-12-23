@@ -49,6 +49,30 @@ export interface LiveComparePromptArgs {
   topN: number;
   worstCallouts: number;
   userMessage?: string;
+  /** Labels already mapped in this session (Contract #934 Step 2). */
+  knownLabels?: string[];
+}
+
+/**
+ * Contract #934 Step 2 — compact "already mapped" list. Sending the labels the
+ * session has already named makes the model reuse the exact same string instead
+ * of inventing a new phrasing, which is what produced duplicate inventory rows
+ * ("Sausage / Saucisson" next to "Saucisson / Dry cured sausage").
+ */
+export function formatKnownLabels(labels: string[] | undefined, cap = 25): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of Array.isArray(labels) ? labels : []) {
+    const label = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!label || label.length > 60) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+    if (out.length >= cap) break;
+  }
+  if (!out.length) return '';
+  return `Already mapped this session (reuse the EXACT same label text for the same physical food; never invent a second phrase): ${JSON.stringify(out)}`;
 }
 
 /** User-turn prompt: carries only the per-run cap and the optional user note. */
@@ -61,6 +85,7 @@ export function buildLiveComparePrompt(args: LiveComparePromptArgs): string {
     `LIVE COMPARE SCAN across ${count} image${count === 1 ? '' : 's'}.`,
     `Detail cap: top N = ${topN}; worst/avoid callouts = ${worst}.`,
     'Return EVERY visible item in items[] with id + label + box_2d, then full detail only for the capped ranked[] set.',
+    formatKnownLabels(args.knownLabels),
     msg ? `User note: "${msg}"` : '',
   ].filter(Boolean).join('\n');
 }
@@ -103,12 +128,13 @@ export interface LiveComparePass2PromptArgs {
   withVision?: boolean;
 }
 
-export function buildLiveComparePass1Prompt(args: { imageCount: number; userMessage?: string }): string {
+export function buildLiveComparePass1Prompt(args: { imageCount: number; userMessage?: string; knownLabels?: string[] }): string {
   const count = Math.max(1, Number(args.imageCount) || 1);
   const msg = String(args.userMessage || '').trim();
   return [
     `LIVE COMPARE PASS 1 (coarse) across ${count} image${count === 1 ? '' : 's'}.`,
     'Return ONLY items[] entries with id + label + box_2d + rank + level. No summary, nutrients or reasons in this pass.',
+    formatKnownLabels(args.knownLabels),
     msg ? `User note: "${msg}"` : '',
   ].filter(Boolean).join('\n');
 }
@@ -153,6 +179,8 @@ CLINICAL INVARIANTS:
 export interface LiveCompareSinglePassPromptArgs {
   imageCount: number;
   userMessage?: string;
+  /** Labels already mapped in this session (Contract #934 Step 2). */
+  knownLabels?: string[];
 }
 
 export function buildLiveCompareSinglePassPrompt(args: LiveCompareSinglePassPromptArgs): string {
@@ -162,6 +190,7 @@ export function buildLiveCompareSinglePassPrompt(args: LiveCompareSinglePassProm
     `LIVE COMPARE single-pass streamed scan across ${count} image${count === 1 ? '' : 's'}.`,
     'Return JSON ONLY with keys in this order: items[] (id,label,box_2d,rank,level), ranked[] (full compact detail for EVERY item id), summary, recommendedId.',
     'Stream every item object as soon as it is known so boxes render before ranked[] finishes.',
+    formatKnownLabels(args.knownLabels),
     msg ? `User note: "${msg}"` : '',
   ].filter(Boolean).join('\n');
 }

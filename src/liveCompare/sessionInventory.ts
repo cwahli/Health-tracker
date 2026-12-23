@@ -65,6 +65,12 @@ export interface AddScanArgs {
   /** Per-scan override for the spatial overlap merge radius. */
   overlapRadius?: number;
   /**
+   * Contract #934 Step 2 — true when the tracker had lost lock for this scan,
+   * so an exact/bilingual label match may merge across a drifted pose. While
+   * the tracker holds lock the plain overlap radius still applies.
+   */
+  driftMerge?: boolean;
+  /**
    * Normalised sharpness of the captured frame (0..1). Omitted means the
    * frame was not graded, so items stay `coarse` until a sharp frame arrives.
    */
@@ -85,12 +91,16 @@ export interface AddScanningPlaceholderArgs {
 export interface SessionInventoryOptions {
   /** Max world-pose distance (viewport units) treated as the same physical item. */
   overlapRadius?: number;
+  /** Outer radius where a strong bilingual/exact label match may still merge. */
+  driftRadius?: number;
   /** Min token Jaccard similarity for fuzzy label matching. */
   labelJaccardThreshold?: number;
 }
 
 /** Default spatial overlap radius in viewport units. */
 export const DEFAULT_INVENTORY_OVERLAP_RADIUS = 0.85;
+/** Drift allowance for a strong label match when the tracker lost lock. */
+export const DEFAULT_DRIFT_MERGE_RADIUS = 2.5;
 /** Default fuzzy label token-Jaccard threshold. */
 export const DEFAULT_LABEL_JACCARD_THRESHOLD = 0.55;
 /** Cap on distinct keyframe views retained per item. */
@@ -152,19 +162,123 @@ function labelTokens(label: string): string[] {
     .filter(Boolean);
 }
 
-function labelMatchText(label: string): string {
-  let text = ` ${labelTokens(label).join(' ')} `;
-  for (const phrase of GENERIC_LABEL_PHRASES) {
-    text = text.split(phrase).join(' ');
+// ── Bilingual / synonym canonicalisation (Contract #934 Step 2) ────────────
+//
+// The fridge labels come back as `Local Name / English Translation`, so the
+// same jar can be named "Sausage / Saucisson" in one scan and "Saucisson / Dry
+// cured sausage" in the next. Comparing whole labels token-by-token would mint
+// a second row; instead each bilingual segment is canonicalised through a small
+// food-synonym table and then compared segment-to-segment.
+const SYNONYM_GROUPS: string[][] = [
+  ['peanut butter', 'beurre de cacahuete', 'pate a tartiner aux cacahuetes', 'cacahuete', 'arachide'],
+  ['jam', 'fruit spread', 'confiture de fruits', 'confiture', 'preserve', 'preserves', 'marmelade'],
+  ['sausage', 'saucisson', 'dry cured sausage', 'saucisson sec', 'saucisse'],
+  ['soy sauce', 'sauce soja', 'soja', 'soya sauce'],
+  ['mustard', 'moutarde'],
+  ['honey', 'miel'],
+  ['olive', 'olives', 'olivas', 'elies'],
+  ['yogurt', 'yoghurt', 'yaourt', 'yahourt'],
+  ['cheese', 'fromage', 'queso'],
+  ['butter', 'beurre'],
+  ['milk', 'lait', 'leche'],
+  ['shrimp', 'prawn', 'crevette', 'crevettes', 'gamba'],
+  ['fish', 'poisson', 'pescado'],
+  ['chicken', 'poulet', 'pollo'],
+  ['soup', 'soupe', 'sopa'],
+  ['mayonnaise', 'mayo', 'mayonnaise'],
+  ['ketchup', 'tomato sauce', 'sauce tomate'],
+];
+
+/** Canonical synonym token per normalised phrase (longest phrase wins). */
+const SYNONYM_TO_CANONICAL = (() => {
+  const table = new Map<string, string>();
+  for (const group of SYNONYM_GROUPS) {
+    const canonical = group[0];
+    for (const phrase of group) {
+      const key = stripDiacritics(phrase).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (key) table.set(key, canonical);
+    }
   }
-  return text
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token && !GENERIC_LABEL_WORDS.has(token))
-    .join(' ');
+  return table;
+})();
+
+const SYNONYM_PHRASES = [...SYNONYM_TO_CANONICAL.keys()].sort((a, b) => b.length - a.length);
+
+/**
+ * Split `Local / English (note)` into its independently comparable segments:
+ * "Sausage / Saucisson" -> ["Sausage", "Saucisson"].
+ */
+export function labelSegments(label: string): string[] {
+  return String(label || '')
+    .split(/\s*\/\s*|\s*\([^)]*\)\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 }
 
-/** Fuzzy label match used across overlapping views (Jaccard >= threshold or substring). */
+/**
+ * Canonicalise one label: diacritic-free, packaging words stripped, every
+ * known synonym phrase collapsed to one canonical entry.
+ *
+ * Synonyms are resolved in a single left-to-right pass over the tokens, so a
+ * canonical phrase is never re-scanned ("dry cured sausage" cannot cascade
+ * into "dry cured dry cured sausage").
+ */
+export function canonicalLabelText(label: string): string {
+  const normalized = stripDiacritics(label).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!normalized) return '';
+  const tokens = normalized.split(' ').filter(Boolean);
+  const canonical: string[] = [];
+  for (let i = 0; i < tokens.length;) {
+    let matched: string | null = null;
+    for (const phrase of SYNONYM_PHRASES) {
+      const parts = phrase.split(' ');
+      if (i + parts.length > tokens.length) continue;
+      let ok = true;
+      for (let k = 0; k < parts.length; k += 1) {
+        if (tokens[i + k] !== parts[k]) { ok = false; break; }
+      }
+      if (ok) { matched = phrase; break; }
+    }
+    if (matched) {
+      canonical.push(SYNONYM_TO_CANONICAL.get(matched) || matched);
+      i += matched.split(' ').length;
+    } else {
+      canonical.push(tokens[i]);
+      i += 1;
+    }
+  }
+  const out: string[] = [];
+  for (const token of canonical) {
+    if (!token || GENERIC_LABEL_WORDS.has(token)) continue;
+    if (out[out.length - 1] === token) continue; // collapse repeats ("soy sauce soy sauce")
+    out.push(token);
+  }
+  return out.join(' ');
+}
+
+/** Token-set comparison of two canonical strings (equality/substring/Jaccard). */
+function canonicalTextsMatch(a: string, b: string, minJaccard: number): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const paddedA = ` ${a} `;
+  const paddedB = ` ${b} `;
+  if (paddedA.includes(paddedB) || paddedB.includes(paddedA)) return true;
+  const setA = new Set(a.split(' '));
+  const setB = new Set(b.split(' '));
+  let intersection = 0;
+  for (const token of setA) if (setB.has(token)) intersection += 1;
+  const union = setA.size + setB.size - intersection;
+  return union > 0 && intersection / union >= minJaccard;
+}
+
+/**
+ * Fuzzy label match used across overlapping views. Whole labels are compared
+ * after canonicalisation, so the English half of one label meets the French
+ * half of another ("Sausage / Saucisson" ~ "Saucisson / Dry cured sausage",
+ * "Fruit Spread / Confiture de fruits" ~ "Jam / Confiture"). Deliberately not
+ * segment-to-segment: a shared translation tail ("… Oats / Oat" vs "… Oats /
+ * Oat") would otherwise merge two different shelves.
+ */
 export function labelsMatch(
   a: string,
   b: string,
@@ -174,19 +288,47 @@ export function labelsMatch(
   const rawB = labelTokens(b).join(' ');
   if (!rawA || !rawB) return false;
   if (rawA === rawB) return true;
-  const normA = labelMatchText(a);
-  const normB = labelMatchText(b);
-  if (!normA || !normB) return false;
-  if (normA === normB) return true;
-  const paddedA = ` ${normA} `;
-  const paddedB = ` ${normB} `;
-  if (paddedA.includes(paddedB) || paddedB.includes(paddedA)) return true;
-  const setA = new Set(normA.split(' '));
-  const setB = new Set(normB.split(' '));
-  let intersection = 0;
-  for (const token of setA) if (setB.has(token)) intersection += 1;
-  const union = setA.size + setB.size - intersection;
-  return union > 0 && intersection / union >= minJaccard;
+  return canonicalTextsMatch(canonicalLabelText(a), canonicalLabelText(b), minJaccard);
+}
+
+/**
+ * Bare category words are too weak to merge two detections on their own: two
+ * different yogurts are still two products. They may never win a drift merge.
+ */
+const AMBIGUOUS_CATEGORY_TOKENS = new Set([
+  'yogurt', 'yoghurt', 'yaourt', 'cheese', 'fromage', 'butter', 'beurre',
+  'milk', 'lait', 'bread', 'pain', 'water', 'eau', 'juice', 'jus', 'sauce',
+  'soup', 'soupe', 'oil', 'huile', 'rice', 'riz', 'pasta', 'meat', 'viande',
+  'fish', 'poisson', 'chicken', 'poulet', 'egg', 'eggs', 'oeuf', 'oeufs',
+  'chocolate', 'chocolat', 'coffee', 'cafe', 'tea', 'the', 'sugar', 'sucre',
+  'salt', 'sel', 'flour', 'farine', 'fruit', 'fruits', 'vegetable',
+  'vegetables', 'legume', 'legumes', 'snack', 'food', 'oat', 'oats', 'avoine',
+]);
+
+/**
+ * A canonical label specific enough to identify one product: a multi-token
+ * name, or a single token that is not a bare food category.
+ */
+export function isSpecificLabel(label: string): boolean {
+  const canonical = canonicalLabelText(label);
+  if (!canonical) return false;
+  const tokens = canonical.split(' ');
+  if (tokens.length >= 2) return true;
+  return !AMBIGUOUS_CATEGORY_TOKENS.has(tokens[0]);
+}
+
+/**
+ * A label match strong enough to survive tracker drift (Contract #934 Step 2):
+ * the canonical whole label must be *identical* and specific. Generic
+ * containers and bare categories ("Yogurt" vs "Yogurt") never merge on drift,
+ * so two different products stay two rows.
+ */
+export function isStrongLabelMatch(a: string, b: string): boolean {
+  if (isGenericConfidenceLabel(a) || isGenericConfidenceLabel(b)) return false;
+  const canonA = canonicalLabelText(a);
+  const canonB = canonicalLabelText(b);
+  if (!canonA || canonA !== canonB) return false;
+  return isSpecificLabel(a) && isSpecificLabel(b);
 }
 
 function poseDistance(a: { camX: number; camY: number }, b: { camX: number; camY: number }): number {
@@ -367,12 +509,16 @@ export class SessionInventory {
   private order: string[] = [];
   private overlapRadius: number;
   private labelJaccardThreshold: number;
+  /** Outer radius in which a strong bilingual/exact label match may still merge. */
+  private driftRadius: number = DEFAULT_DRIFT_MERGE_RADIUS;
 
   constructor(options: SessionInventoryOptions = {}) {
     const radius = Number(options.overlapRadius);
     this.overlapRadius = Number.isFinite(radius) && radius >= 0
       ? radius
       : DEFAULT_INVENTORY_OVERLAP_RADIUS;
+    const drift = Number(options.driftRadius);
+    if (Number.isFinite(drift) && drift >= 0) this.driftRadius = Math.max(this.overlapRadius, drift);
     const threshold = Number(options.labelJaccardThreshold);
     this.labelJaccardThreshold = Number.isFinite(threshold) && threshold >= 0 && threshold <= 1
       ? threshold
@@ -422,7 +568,7 @@ export class SessionInventory {
         if (!this.order.includes(merged.itemId)) this.order.push(merged.itemId);
         continue;
       }
-      const candidate = this.findMergeCandidate(next, keyframeId, radius);
+      const candidate = this.findMergeCandidate(next, keyframeId, radius, args.driftMerge === true);
       if (candidate) {
         this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
       } else {
@@ -470,6 +616,7 @@ export class SessionInventory {
     manifest: LiveCompareManifestData,
     section?: string,
     frameQuality?: number,
+    options: { driftMerge?: boolean } = {},
   ): KeyframeInventoryRecord | null {
     const existing = this.records.get(keyframeId);
     if (!existing) return null;
@@ -497,7 +644,7 @@ export class SessionInventory {
         this.items.set(next.itemId, this.mergeSameKeyframeItem(current, next));
         continue;
       }
-      const candidate = this.findMergeCandidate(next, keyframeId, this.overlapRadius);
+      const candidate = this.findMergeCandidate(next, keyframeId, this.overlapRadius, options.driftMerge === true);
       if (candidate) {
         this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
       } else {
@@ -514,16 +661,28 @@ export class SessionInventory {
     incoming: SessionInventoryItem,
     excludeKeyframeId: string,
     radius: number,
+    allowDrift = false,
   ): SessionInventoryItem | null {
     if (!incoming || incoming.confidence === 'scanning') return null;
+    // Contract #934 Step 2 — when the tracker was untracked/drifted between
+    // scans, the world pose can land far outside the overlap radius even though
+    // it is plainly the same jar. A *strong* bilingual/exact label match is
+    // allowed to merge out to MAX_DRIFT_RADIUS, while generic container words
+    // and distinct products stay separate.
+    const driftRadius = allowDrift ? Math.max(radius, this.driftRadius) : radius;
     let best: SessionInventoryItem | null = null;
     let bestDistance = Infinity;
     for (const candidate of this.items.values()) {
       if (!candidate || candidate.keyframeId === excludeKeyframeId) continue;
       if (candidate.confidence === 'scanning') continue;
       const distance = poseDistance(incoming, candidate);
-      if (distance > radius) continue;
-      if (!labelsMatch(incoming.label, candidate.label, this.labelJaccardThreshold)) continue;
+      if (distance > driftRadius) continue;
+      const drifted = distance > radius;
+      if (drifted) {
+        if (!isStrongLabelMatch(incoming.label, candidate.label)) continue;
+      } else if (!labelsMatch(incoming.label, candidate.label, this.labelJaccardThreshold)) {
+        continue;
+      }
       if (distance < bestDistance) {
         best = candidate;
         bestDistance = distance;

@@ -13,7 +13,12 @@ import {
   callUnifiedLLM,
 } from './server.js';
 import { runFoodAnalyze } from './server_food_analyze_run.js';
-import { runLiveCompareScan, runLiveCompareScanStream } from './src/server/food/liveCompareScan.js';
+import {
+  runLiveCompareScan,
+  runLiveCompareScanStream,
+  resolveLiveCompareScanModel,
+  LIVE_COMPARE_SCAN_MODEL_AUTO,
+} from './src/server/food/liveCompareScan.js';
 import {
   acceptLiveCompareDebugTrace,
   getLatestLiveCompareDebugTrace,
@@ -487,7 +492,15 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
       topN: body.topN,
       worstCallouts: body.worstCallouts,
-      engine: body.engine || (process.env.LIVE_COMPARE_SCAN_MODEL ? { model: process.env.LIVE_COMPARE_SCAN_MODEL } : undefined),
+      knownLabels: Array.isArray(body.knownLabels)
+        ? body.knownLabels.filter((l: unknown) => typeof l === 'string').slice(0, 25)
+        : undefined,
+      engine: resolveLiveCompareScanModel(
+        (typeof body.engine === 'object'
+          ? body.engine?.name || body.engine?.model
+          : body.engine) || process.env.LIVE_COMPARE_SCAN_MODEL || LIVE_COMPARE_SCAN_MODEL_AUTO,
+        { openKodoConfigured: Boolean(cleanEnvValue(process.env.OPENKODO_API_KEY)) },
+      ),
       maxOutputTokens: body.maxOutputTokens,
       callUnifiedLLM: (args: any) => callUnifiedLLM(args),
     };

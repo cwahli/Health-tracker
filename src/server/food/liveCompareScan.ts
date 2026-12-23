@@ -47,7 +47,16 @@ import {
 //   gemini-2.5-flash-lite  **20 RPD** — deliberately absent: it cannot carry a
 //                          hot path, one busy minute would exhaust the day.
 //   openkodo/*             only when OPENKODO_API_KEY is configured.
-export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/glm-5.3-flash';
+export const OPENKODO_LIVE_COMPARE_PRIMARY = 'openkodo/deepseek-v4.1-flash-1214';
+export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/deepseek-v4.1-flash-1214';
+
+/**
+ * `auto` means "let the server pick": an OpenKodo primary when
+ * OPENKODO_API_KEY is configured, the Gemini default otherwise. The client
+ * sends this instead of hard-coding a provider so prod and a keyless CI host
+ * share one code path.
+ */
+export const LIVE_COMPARE_SCAN_MODEL_AUTO = 'auto';
 
 /** Contract #934 — stall guards (env-overridable) so a dead bucket fails over fast. */
 export const LIVE_COMPARE_DEFAULT_PASS1_TIMEOUT_MS = 10000;
@@ -57,6 +66,12 @@ export const LIVE_COMPARE_DEFAULT_SINGLE_CALL_TIMEOUT_MS = 25000;
 export const LIVE_COMPARE_QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
 
 const GEMINI_SCAN_BUCKETS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+
+/**
+ * Contract #934 — when OpenKodo is primary, the lites follow in this order so
+ * the fallback the owner asked for (3.1 then 3.5) is what actually runs.
+ */
+const GEMINI_FAILOVER_AFTER_OPENKODO = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
 
 const quotaCooldownUntil = new Map<string, number>();
 
@@ -126,16 +141,33 @@ export function noteQuotaExhausted(
 
 /**
  * Ordered models to try for one scan: the requested model first, then the
- * other Gemini buckets, then OpenKodo when a key is configured. Models inside
- * a daily-quota cooldown are dropped, so a pan after an exhausted day costs
- * one call on a live bucket rather than one dead attempt per shelf.
+ * fallback buckets. When an OpenKodo model is primary the Gemini lites follow
+ * in the contract's order (3.1 then 3.5); a Gemini primary keeps today's
+ * order and appends OpenKodo when a key is configured. Models inside a daily
+ * quota cooldown are dropped, so a pan after an exhausted day costs one call
+ * on a live bucket rather than one dead attempt per shelf.
+ *
+ * `LIVE_COMPARE_DISABLE_GEMINI_BUCKETS=1` keeps live scans on OpenKodo only
+ * (0 Gemini RPD) — the owner's "0 Gemini RPD" goal, and what the live
+ * simulation uses so no Gemini call can leak into a proof run.
  */
+export function liveCompareGeminiBucketsDisabled(): boolean {
+  const raw = String(process.env.LIVE_COMPARE_DISABLE_GEMINI_BUCKETS || '').trim().toLowerCase();
+  return raw === '1' || raw === 'true' || raw === 'on' || raw === 'yes';
+}
+
 export function liveCompareFailoverChain(
   primary: string,
-  options: { openKodoConfigured?: boolean; nowMs?: number } = {},
+  options: {
+    openKodoConfigured?: boolean;
+    geminiDisabled?: boolean;
+    nowMs?: number;
+  } = {},
 ): string[] {
   const now = Number.isFinite(options.nowMs) ? Number(options.nowMs) : Date.now();
   const openKodo = options.openKodoConfigured ?? Boolean(process.env.OPENKODO_API_KEY);
+  const geminiDisabled = options.geminiDisabled ?? liveCompareGeminiBucketsDisabled();
+  const primaryIsOpenKodo = /^openkodo\//i.test(String(primary || ''));
   const chain: string[] = [];
   const push = (model: string) => {
     const id = String(model || '').trim();
@@ -144,9 +176,32 @@ export function liveCompareFailoverChain(
     chain.push(id);
   };
   push(primary);
-  for (const model of GEMINI_SCAN_BUCKETS) push(model);
+  if (!geminiDisabled) {
+    for (const model of (primaryIsOpenKodo ? GEMINI_FAILOVER_AFTER_OPENKODO : GEMINI_SCAN_BUCKETS)) {
+      push(model);
+    }
+  }
   if (openKodo) push(OPENKODO_LIVE_COMPARE_FALLBACK);
   return chain;
+}
+
+/**
+ * `auto` (or nothing) = pick for the host: OpenKodo primary when a key is
+ * configured, the Gemini default otherwise. An explicit model is respected.
+ */
+export function resolveLiveCompareScanModel(
+  requested: string | null | undefined,
+  options: { openKodoConfigured?: boolean } = {},
+): string {
+  const raw = String(requested ?? '').trim();
+  const isAuto = !raw || raw.toLowerCase() === LIVE_COMPARE_SCAN_MODEL_AUTO;
+  if (!isAuto) return raw;
+  const openKodo = options.openKodoConfigured ?? Boolean(process.env.OPENKODO_API_KEY);
+  if (!openKodo) return GEMINI_SCAN_BUCKETS[0];
+  // Host override so a slower OpenKodo model can be swapped without a code
+  // change: LIVE_COMPARE_OPENKODO_MODEL=openkodo/glm-5.3-flash.
+  const override = String(process.env.LIVE_COMPARE_OPENKODO_MODEL || '').trim();
+  return override || OPENKODO_LIVE_COMPARE_PRIMARY;
 }
 
 /**
@@ -331,6 +386,8 @@ export interface LiveCompareScanArgs {
   todayStr?: string;
   topN?: number;
   worstCallouts?: number;
+  /** Labels already mapped in this session, reused verbatim by the model. */
+  knownLabels?: string[];
   engine?: any;
   maxOutputTokens?: number;
   /** Optional route-supplied scan id shared by server trace + meta. */
@@ -350,6 +407,8 @@ export interface LiveCompareScanTraceEntry {
   totalMs: number;
   itemCount: number;
   payloadKb: number;
+  /** Reused session labels sent with this scan (Contract #934 Step 2). */
+  knownLabels?: number;
   error: string | null;
 }
 
@@ -360,6 +419,7 @@ interface LiveCompareTraceState {
   failoverFrom: string | null;
   failoverReason: string | null;
   payloadKb: number;
+  knownLabels: number;
   startedAt: number;
 }
 
@@ -390,6 +450,7 @@ function makeTraceState(args: LiveCompareScanArgs, startedAt: number): LiveCompa
     failoverFrom: null,
     failoverReason: null,
     payloadKb: approxLiveComparePayloadKb(args.imagePayloads),
+    knownLabels: Array.isArray(args.knownLabels) ? args.knownLabels.length : 0,
     startedAt,
   };
 }
@@ -423,6 +484,7 @@ function emitTraceFromMeta(
     totalMs: Math.max(0, Math.round(totalMs)),
     itemCount: overrides.itemCount ?? 0,
     payloadKb: state.payloadKb,
+    knownLabels: state.knownLabels,
     error: (overrides.error ?? meta?.error ?? null) as string | null,
   });
 }
@@ -649,6 +711,7 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
           topN,
           worstCallouts,
           userMessage: args.userMessage,
+          knownLabels: args.knownLabels,
         }),
         imagePayloads,
         responseMimeType: 'application/json',
@@ -985,6 +1048,7 @@ async function runLiveCompareScanSingleCallStream(
       promptText: buildLiveCompareSinglePassPrompt({
         imageCount: imagePayloads.length,
         userMessage: args.userMessage,
+        knownLabels: args.knownLabels,
       }),
       imagePayloads,
       responseMimeType: 'application/json',
@@ -1174,7 +1238,11 @@ export async function runLiveCompareScanStream(
         return args.callUnifiedLLM({
       modelId: failoverModel,
       systemInstruction: pass1SystemInstruction,
-      promptText: buildLiveComparePass1Prompt({ imageCount: imagePayloads.length, userMessage: args.userMessage }),
+      promptText: buildLiveComparePass1Prompt({
+        imageCount: imagePayloads.length,
+        userMessage: args.userMessage,
+        knownLabels: args.knownLabels,
+      }),
       imagePayloads,
       responseMimeType: 'application/json',
       responseSchema: foodCompareLivePass1ResponseSchema,
