@@ -259,6 +259,9 @@ if (chromium) {
         /realBlocked\s*=\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8'))
           && /realBlocked\s*!==\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
         'blocked count');
+      check('the pipeline grid has eight columns for eight stages',
+        /repeat\(8,\s*minmax\(0,\s*1fr\)\)/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'grid columns');
       check('hero count equals needs_you length', values.hero === '3', values.hero);
       check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
         /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),
