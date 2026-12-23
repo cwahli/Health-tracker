@@ -103,9 +103,10 @@ const FIXTURE = {
       { id: 'review', count: 0, items: [] },
       { id: 'landing', count: 0, items: [] },
       { id: 'verify', count: 0, items: [] },
+      { id: 'blocked', count: 2, items: [{ number: 1749, title: 'Needs owner', hold: 'NEEDS_OWNER' }] },
       { id: 'done', count: 7, items: [] },
     ],
-    counts: { ready: 2, 'in-progress': 1, done: 7, 'not-work': 40 },
+    counts: { ready: 2, 'in-progress': 1, blocked: 2, done: 7, 'not-work': 40 },
     moves: { merged_today: 3, done_24h: 5 },
     excluded: { not_work: 40, types: ['Trackers', 'Status & digests', 'Owner queue', 'Batches', 'Lanes', 'Contracts'] },
     ready_by_hold: { NEXT_IN_LINE: 1, STALE_SESSION: 1 },
@@ -161,6 +162,24 @@ if (chromium) {
       }
       if (u.pathname === '/fleet/api/state') {
         res.writeHead(200, { 'content-type': 'application/json' });
+        if (u.searchParams.get('zero') === '1') {
+          const zero = JSON.parse(JSON.stringify(state));
+          const legacyStages = [
+            { id: 'intake', count: 0, items: [] },
+            { id: 'ready', count: 2, items: [] },
+            { id: 'doing', count: 1, items: [] },
+            { id: 'review', count: 0, items: [] },
+            { id: 'landing', count: 0, items: [] },
+            { id: 'verify', count: 0, items: [] },
+            { id: 'done', count: 7, items: [] },
+          ];
+          zero.unified.pipeline = {
+            ...zero.unified.pipeline,
+            stages: legacyStages,
+            counts: { ...zero.unified.pipeline.counts, blocked: 0 },
+          };
+          return res.end(JSON.stringify(zero));
+        }
         return res.end(JSON.stringify(state));
       }
       if (u.pathname === '/fleet/api/events') {
@@ -252,6 +271,36 @@ if (chromium) {
         agentsTitle: document.getElementById('agentsTitle').textContent,
         agents: document.getElementById('agentsBody').textContent,
       }));
+      check('chip buttons use a 5px gap',
+        /gap\s*:\s*5px/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'chip gap');
+      check('blocked stage uses an explicit pipeline count, including zero',
+        /realBlocked\s*=\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8'))
+          && /realBlocked\s*!==\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'blocked count');
+      check('the pipeline grid has eight columns for eight stages',
+        /repeat\(8,\s*minmax\(0,\s*1fr\)\)/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'grid columns');
+      check('dispatcher summary fallback normalizes to eight v14 stages',
+        /combineSummary\(\['awaiting', 'needs_frontier_review'\]\)/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8'))
+          && /id:\s*'blocked'/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'summary fallback');
+      const zeroPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await zeroPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await zeroPage.goto(`${base}/fleet/v14?zero=1`);
+      await zeroPage.waitForFunction(() => document.querySelectorAll('#pipeStages .stage').length >= 8);
+      const zeroBlocked = await zeroPage.evaluate(() => {
+        const stages = Array.from(document.querySelectorAll('#pipeStages .stage'));
+        const blocked = stages.find((s) => s.getAttribute('data-stage') === 'blocked');
+        return {
+          ok: stages.length === 8 && !!blocked && blocked.querySelector('.n')?.textContent === '0',
+          stages: stages.length,
+          blocked: blocked ? blocked.querySelector('.n')?.textContent : null,
+        };
+      });
+      await zeroPage.close();
+      check('zero pipeline blocked count adds an eighth zero stage', zeroBlocked.ok,
+        JSON.stringify(zeroBlocked));
       check('hero count equals needs_you length', values.hero === '3', values.hero);
       check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
         /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),
@@ -261,17 +310,18 @@ if (chromium) {
       check('hero tip names the highest-impact item in words (no raw marker)',
         values.tip.includes('#1641') && /Approve|review/i.test(values.tip)
         && !values.tip.includes('FRONTIER-REVIEW'), values.tip);
-      check('pipeline renders all 7 stages with the fixture counts',
-        values.stages.length === 7
+      check('pipeline renders all 8 stages with the fixture counts',
+        values.stages.length === 8
         && values.stages.find((s) => s.id === 'ready')?.n === '2'
         && values.stages.find((s) => s.id === 'doing')?.n === '1'
+        && values.stages.find((s) => s.id === 'blocked')?.n === '2'
         && values.stages.find((s) => s.id === 'done')?.n === '7',
         JSON.stringify(values.stages.map((s) => [s.id, s.n])));
       check('stage pills carry the real hold codes',
         values.stages.find((s) => s.id === 'ready')?.pills.includes('NEXT_IN_LINE')
         && values.stages.find((s) => s.id === 'ready')?.pills.includes('STALE_SESSION'));
       check('moves come from pipeline.moves',
-        values.moves.includes('+3 merged today') && values.moves.includes('5 done in 24h'), values.moves);
+        values.moves.includes('+3 PRs merged today') && values.moves.includes('5 PRs landed in 24h'), values.moves);
       check('excluded drawer shows the not-work count',
         values.excluded.includes('+40 not work'), values.excluded);
       check('machines render one card per host',
