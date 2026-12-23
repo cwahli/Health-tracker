@@ -67,15 +67,27 @@ const SWEEP = [
   { key: 'freezer', start: 40, dur: 2.5, repeats: 1, pingPong: false },
   hold(42.3),
 ];
-const SEGMENTS = [
-  // Warm-up on a food-rich shelf frame (not the empty opening pan).
-  { key: 'intro', start: 13.5, dur: 1, repeats: 20, pingPong: false },
-  ...SWEEP,
-  { key: 'diff', start: 45, dur: 2.8, repeats: 5 },
-  // Revisit the same jars shelf the scene-1 target was captured on.
-  { key: 'return', start: 13.5, dur: 2.5, repeats: 1, pingPong: false },
-  hold(15.8),
-];
+// Stage 0: honest 1x playback of the EXACT unmodified 66.4s video. The phase
+// split below is only a time window over one uninterrupted playthrough (no
+// pause, no hold, no repeat); the intro warm-up frame sits before t = 0 and is
+// the only addition allowed by the benchmark rule.
+const RAW_1X = Boolean(arg('raw-1x', false));
+const SEGMENTS = RAW_1X
+  ? [
+      { key: 'intro', start: 13.5, dur: 1, repeats: 20, pingPong: false },
+      { key: 'tour', start: 0, dur: 58, repeats: 1, pingPong: false },
+      { key: 'diff', start: 58, dur: 3, repeats: 1, pingPong: false },
+      { key: 'return', start: 61, dur: 5.4, repeats: 1, pingPong: false },
+    ]
+  : [
+      // Warm-up on a food-rich shelf frame (not the empty opening pan).
+      { key: 'intro', start: 13.5, dur: 1, repeats: 20, pingPong: false },
+      ...SWEEP,
+      { key: 'diff', start: 45, dur: 2.8, repeats: 5 },
+      // Revisit the same jars shelf the scene-1 target was captured on.
+      { key: 'return', start: 13.5, dur: 2.5, repeats: 1, pingPong: false },
+      hold(15.8),
+    ];
 
 function buildTimeline() {
   let cursor = 0;
@@ -1078,12 +1090,18 @@ async function main() {
     // Wait until multiple moving-video background scans have completed and the
     // cumulative session inventory spans multiple real keyframes/sections.
     const mappingStart = Date.now();
-    await waitUntil(async () => {
-      const invCount = Number(await overlay.getAttribute('data-inventory-count') || 0);
-      const okScans = scanResponses.filter((s) => s.status === 200 && (s.items || 0) > 0).length;
-      const mt = cycleOf(await mediaTime());
-      return okScans >= 2 && invCount >= 6 && mt < DIFF_PHASE.endSec - 3;
-    }, { timeoutMs: 110000, intervalMs: 250, label: 'multi-section moving-video background scans mapped' });
+    try {
+      await waitUntil(async () => {
+        const invCount = Number(await overlay.getAttribute('data-inventory-count') || 0);
+        const okScans = scanResponses.filter((s) => s.status === 200 && (s.items || 0) > 0).length;
+        const mt = cycleOf(await mediaTime());
+        return okScans >= 2 && invCount >= 6 && mt < DIFF_PHASE.endSec - 3;
+      }, { timeoutMs: 110000, intervalMs: 250, label: 'multi-section moving-video background scans mapped' });
+    } catch (err) {
+      // Stage 0 is a baseline: record the shortfall and keep playing the 1x tour.
+      if (!RAW_1X) throw err;
+      log(`raw-1x: mapping window ended early (${String(err?.message || err).slice(0, 120)}); recording the baseline`);
+    }
     clearInterval(mappingWatch);
     if (!capturedMapping) {
       await shoot('02_mapping_progress.png').catch(() => {});
@@ -1157,7 +1175,7 @@ async function main() {
     await sendLiveText(SCENE1_QUESTION);
     await waitUntil(() => ws.highlightToolCalls.length > s1HighlightsBefore || ws.turnCompletes.length > s1TurnsBefore, {
       timeoutMs: 45000, label: 'real Gemini Live Scene 1 answer / highlight',
-    });
+    }).catch((err) => { if (!RAW_1X) throw err; log(`raw-1x: scene 1 voice wait ended early (${String(err?.message || err).slice(0, 100)})`); });
     // The Live model occasionally answers without calling highlight; bounded
     // follow-ups (max 2) instead of aborting the whole tour on one flaky turn.
     let highlightFollowUps = 0;
@@ -1198,6 +1216,7 @@ async function main() {
     };
     log(`scene 1 real answer chars=${scene1Answer.length} highlighted=${JSON.stringify(s1RawIds)} mentioned=${mentioned.length} across ${mentionedKfs.size} keyframes`);
 
+    if (!RAW_1X) {
     // Scene 2: ensure the camera is on the different section, request the
     // Scene 1 target from the real Live agent, capture the directional arrow.
     // Cycle-aware: the y4m loops, so wait for the next different-section
@@ -1366,6 +1385,7 @@ async function main() {
     };
     log(`relocked target ${target.keyframeId}: track=${relockAttrs?.trackKeyframe} active=${relockAttrs?.activeKeyframe} highlighted=${relockAttrs?.highlightedIds} accepted ${acceptedBeforeRelock}->${relockAfter?.acceptedRelocks} wrong=${relockAfter?.wrongRelocks} media=${r2(relockMedia)}s`);
 
+    }
     clearInterval(tourWatch);
     clearInterval(boxWatch);
 
@@ -1387,8 +1407,8 @@ async function main() {
       };
     } catch { /* final inventory is best-effort evidence */ }
 
-    // Freeze & Photo Compare handoff on the relocked frame.
-    const overlayStillOpen = (await overlay.count()) > 0;
+    // Freeze & Photo Compare handoff on the relocked frame (not in baseline).
+    const overlayStillOpen = !RAW_1X && (await overlay.count()) > 0;
     if (overlayStillOpen) {
       await page.locator('#live-compare-freeze').click();
       await waitUntil(async () => (await overlay.getAttribute('data-frozen')) === 'true', {

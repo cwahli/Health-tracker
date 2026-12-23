@@ -2550,6 +2550,10 @@ export default function LiveCompareOverlay({
           needsNewScan: needsScanNow,
           displaced: displacedNow,
           steadyWindowMs: 400,
+          // Hand-held 1x playback never reaches the synthetic-hold noise
+          // floor (MAD ~3): a natural pause sits around 8-12 while a pan is
+          // ~60. 12 keeps pans out and lets real dwells capture.
+          maxMotion: 12,
         });
         const bgDecision = evaluateBackgroundScanPolicy({
           nowMs: now,

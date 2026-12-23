@@ -2203,8 +2203,11 @@ async function callUnifiedLLMInternal({
         model: okApiModel,
         messages: okMessages,
         stream: Boolean(onStream),
-        thinking: { type: "disabled" },
       };
+      // DeepSeek defaults to thinking mode on OpenKodo; disabling it keeps
+      // first-token latency low. Other models (glm-5.3-flash) reject the
+      // parameter outright with a 400 invalid_request, so scope it.
+      if (/deepseek/i.test(String(okApiModel))) okBody.thinking = { type: "disabled" };
       if (isJson) okBody.response_format = { type: "json_object" };
       if (typeof maxOutputTokens === "number") okBody.max_tokens = maxOutputTokens;
       if (typeof temperature === "number") okBody.temperature = temperature;
