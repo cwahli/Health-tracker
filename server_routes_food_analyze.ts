@@ -14,6 +14,12 @@ import {
 } from './server.js';
 import { runFoodAnalyze } from './server_food_analyze_run.js';
 import { runLiveCompareScan, runLiveCompareScanStream } from './src/server/food/liveCompareScan.js';
+import {
+  acceptLiveCompareDebugTrace,
+  getLatestLiveCompareDebugTrace,
+  getLiveCompareDebugTrace,
+  liveCompareDebugGuard,
+} from './src/server/food/liveCompareDebugStore.js';
 import { cleanEnvValue } from './src/utils/envKey.js';
 
 export const foodAnalyzeRouter = Router();
@@ -409,6 +415,49 @@ foodAnalyzeRouter.post("/api/gemini/voice-transcribe", async (req, res) => {
   } catch (err: any) {
     console.error("[VoiceTranscribe] Error:", err);
     return res.status(500).json({ error: err.message || "Failed to transcribe audio" });
+  }
+});
+
+// Contract #934 — auto-shared Live Compare debug traces.
+// POST accepts { sessionId, userAgent, summary, events[] }, strips accidental
+// base64 image blobs, caps the payload at 150 KB and persists the latest 20
+// sessions (/tmp/live-compare-debug-traces/). GET /latest returns the newest
+// trace + recent index; GET /:sessionId returns one session by id.
+foodAnalyzeRouter.post("/api/live-compare/debug-trace", liveCompareDebugGuard, (req, res) => {
+  try {
+    const stored = acceptLiveCompareDebugTrace(req.body);
+    return res.json({
+      ok: true,
+      sessionId: stored.sessionId,
+      receivedAt: stored.receivedAt,
+      bytes: stored.bytes,
+      eventCount: stored.eventCount,
+      truncated: stored.truncated,
+      droppedEvents: stored.droppedEvents,
+    });
+  } catch (err: any) {
+    console.error('[LiveCompareDebug] accept failed:', err?.message || err);
+    return res.status(400).json({ error: err?.message || 'invalid debug trace payload' });
+  }
+});
+
+foodAnalyzeRouter.get("/api/live-compare/debug-trace/latest", liveCompareDebugGuard, (_req, res) => {
+  try {
+    return res.json(getLatestLiveCompareDebugTrace());
+  } catch (err: any) {
+    console.error('[LiveCompareDebug] latest failed:', err?.message || err);
+    return res.status(500).json({ error: 'failed to read latest debug trace' });
+  }
+});
+
+foodAnalyzeRouter.get("/api/live-compare/debug-trace/:sessionId", liveCompareDebugGuard, (req, res) => {
+  try {
+    const trace = getLiveCompareDebugTrace(req.params?.sessionId);
+    if (!trace) return res.status(404).json({ error: 'debug trace not found' });
+    return res.json(trace);
+  } catch (err: any) {
+    console.error('[LiveCompareDebug] read failed:', err?.message || err);
+    return res.status(500).json({ error: 'failed to read debug trace' });
   }
 });
 

@@ -149,4 +149,26 @@ describe('shouldActivateScanResult — late scans never paint cross-section labe
       hasActiveManifest: false,
     })).toBe(true);
   });
+
+  it('activates kf_2 when the tracker is untracked (trackedKeyframeId = null) despite a stale active keyframe', () => {
+    // Overlay call sites now pass trackedKeyframeId directly instead of
+    // `trackedKeyframeId || activeKeyframeId`: after lost tracking, the new
+    // shelf kf_2 must activate and render its own bounding boxes.
+    const trackedKeyframeId: string | null = null;
+    expect(shouldActivateScanResult({
+      scanKeyframeId: 'kf_2',
+      activeKeyframeId: trackedKeyframeId,
+      scanPose: { camX: 0.1, camY: 0 },
+      currentPose: { camX: 0.15, camY: 0 },
+      hasActiveManifest: true,
+    })).toBe(true);
+    // The stale rendered keyframe id would have blocked activation.
+    expect(shouldActivateScanResult({
+      scanKeyframeId: 'kf_2',
+      activeKeyframeId: 'kf_1',
+      scanPose: { camX: 0.1, camY: 0 },
+      currentPose: { camX: 0.15, camY: 0 },
+      hasActiveManifest: true,
+    })).toBe(false);
+  });
 });

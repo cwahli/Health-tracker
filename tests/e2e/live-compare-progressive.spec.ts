@@ -233,6 +233,19 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     });
   });
 
+  const debugSyncs: any[] = [];
+  await page.route('**/api/live-compare/debug-trace', async (route) => {
+    const req = route.request();
+    if (req.method() === 'POST') {
+      try { debugSyncs.push(JSON.parse(req.postData() || '{}')); } catch { debugSyncs.push(null); }
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true }),
+    });
+  });
+
   try {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#demo-login-btn, #nav-tab-home', { timeout: 30000 });
@@ -320,6 +333,20 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     const debugDrawer = page.locator('[data-testid="live-compare-debug-drawer"]');
     await expect(debugDrawer).toBeVisible();
     const debugSummary = page.locator('[data-testid="live-compare-debug-summary"]');
+    // Auto-shared debug trace: stable session id, auto-sync status and Sync Now.
+    const debugSession = page.locator('[data-testid="live-compare-debug-session"]');
+    await expect(debugSession).toContainText('lc_');
+    const sessionId = await debugSession.getAttribute('data-session-id');
+    expect(String(sessionId || '')).toMatch(/^lc_\d+_[a-z0-9]+$/);
+    const debugSyncStatus = page.locator('[data-testid="live-compare-debug-sync-status"]');
+    await expect(debugSyncStatus).toBeVisible();
+    await expect(page.locator('[data-testid="live-compare-debug-sync-now"]')).toContainText('Sync Now');
+    await expect.poll(() => debugSyncs.length, { timeout: 12000 }).toBeGreaterThanOrEqual(1);
+    const autoSync = debugSyncs[debugSyncs.length - 1];
+    expect(autoSync.sessionId).toBe(sessionId);
+    expect(Array.isArray(autoSync.events)).toBe(true);
+    expect(autoSync.events.some((e: any) => e.cat === 'scan' && e.ev === 'pass2_complete')).toBe(true);
+    expect(autoSync.summary.scanCount).toBeGreaterThanOrEqual(1);
     await expect(debugSummary).toContainText('Active scan model');
     await expect(debugSummary).toContainText('mock-pass1');
     await expect(debugSummary).toContainText('TTFI 25ms');
@@ -334,6 +361,12 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     await expect(debugEvents).toContainText('[scan] pass1_complete');
     await expect(debugEvents).toContainText('[scan] pass2_complete');
     await expect(debugEvents).toContainText('[inventory] sync');
+    // Sync Now posts immediately and flips the status to Synced HH:MM:SS.
+    const syncsBefore = debugSyncs.length;
+    await page.locator('[data-testid="live-compare-debug-sync-now"]').click();
+    await expect.poll(() => debugSyncs.length, { timeout: 10000 }).toBeGreaterThan(syncsBefore);
+    await expect(debugSyncStatus).toContainText(/Synced \d{2}:\d{2}:\d{2}/);
+    await expect(debugSyncStatus).toHaveAttribute('data-sync-state', 'synced');
     await page.locator('[data-testid="live-compare-debug-copy"]').click();
     await expect(page.locator('[data-testid="live-compare-debug-copy"]')).toContainText('Copied');
     const clipText = await page.evaluate(async () => {
@@ -415,6 +448,16 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     await expect(sheet).toContainText('Soto Ayam');
     await expect(sheet).toContainText('260 kcal');
     await expect(sheet).toContainText('High protein and lower sodium');
+
+    // Closing the overlay flushes the debug trace immediately (sendBeacon /
+    // keepalive fetch) with the same stable sessionId.
+    const syncsBeforeClose = debugSyncs.length;
+    await page.locator('#live-compare-close').click();
+    await expect(overlay).toHaveCount(0, { timeout: 5000 });
+    await expect.poll(() => debugSyncs.length, { timeout: 8000 }).toBeGreaterThan(syncsBeforeClose);
+    const closeSync = debugSyncs[debugSyncs.length - 1];
+    expect(closeSync.sessionId).toBe(sessionId);
+    expect(Array.isArray(closeSync.events)).toBe(true);
 
     expect(catalogRequests).toEqual([]);
     expect(consoleErrors).toEqual([]);

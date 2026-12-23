@@ -28,6 +28,7 @@ import {
   computeCaptureDimensions,
 } from './liveCompareHandoff';
 import { computePercentile, summarizeHighlightLatency } from './liveCompareMetrics';
+import { shouldActivateScanResult } from '../../liveCompare/movingScan';
 
 const esc = (value: string) => value.replace(/&/g, '&amp;');
 
@@ -371,5 +372,41 @@ describe('LiveCompareOverlay', () => {
       { confidence: 'coarse' },
       { confidence: 'confirmed' },
     ] as any)).toEqual({ total: 4, scanning: 1, coarse: 2, confirmed: 1 });
+  });
+
+  it('activates and renders kf_2 bounding boxes when trackedKeyframeId is null (multi-shelf regression)', () => {
+    const trackedKeyframeId: string | null = null;
+    const active = shouldActivateScanResult({
+      scanKeyframeId: 'kf_2',
+      activeKeyframeId: trackedKeyframeId,
+      scanPose: { camX: 0.2, camY: 0.1 },
+      currentPose: { camX: 0.22, camY: 0.1 },
+      hasActiveManifest: true,
+    });
+    expect(active).toBe(true);
+    const kf2Manifest = normalizeLiveCompareManifest({
+      items: [
+        { id: 's1', label: 'Shelf Two Oats', box_2d: [80, 60, 360, 340], sourceImageIndex: 0 },
+        { id: 's2', label: 'Shelf Two Milk', box_2d: [420, 200, 880, 700], sourceImageIndex: 0 },
+      ],
+      ranked: [
+        { id: 's1', rank: 1, level: 'good', approxNutrients: { calories: 150 }, short_reason: 'Oats' },
+        { id: 's2', rank: 2, level: 'warning', approxNutrients: { calories: 220 }, short_reason: 'Milk' },
+      ],
+      summary: 'Shelf two',
+      recommendedId: 's1',
+    });
+    const projected = kf2Manifest.items.map((it) => {
+      const b = { id: it.id, x: it.box_2d![1] / 1000, y: it.box_2d![0] / 1000, w: (it.box_2d![3] - it.box_2d![1]) / 1000, h: (it.box_2d![2] - it.box_2d![0]) / 1000, visible: true };
+      return b;
+    });
+    const boxes = buildOverlayDisplayBoxes({
+      manifest: kf2Manifest,
+      projected,
+      highlightedIds: ['s1'],
+    });
+    expect(boxes.map((b) => b.id)).toEqual(expect.arrayContaining(['s1', 's2']));
+    expect(boxes.find((b) => b.id === 's1')?.label).toContain('Shelf Two Oats');
+    expect(boxes.find((b) => b.id === 's2')?.w).toBeGreaterThan(0);
   });
 });

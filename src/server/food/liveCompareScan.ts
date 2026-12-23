@@ -48,6 +48,11 @@ import {
 //                          hot path, one busy minute would exhaust the day.
 //   openkodo/*             only when OPENKODO_API_KEY is configured.
 export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/glm-5.3-flash';
+
+/** Contract #934 — stall guards (env-overridable) so a dead bucket fails over fast. */
+export const LIVE_COMPARE_DEFAULT_PASS1_TIMEOUT_MS = 10000;
+export const LIVE_COMPARE_DEFAULT_FIRST_ITEM_TIMEOUT_MS = 10000;
+export const LIVE_COMPARE_DEFAULT_SINGLE_CALL_TIMEOUT_MS = 25000;
 /** How long a model that reported a daily 429 is skipped before retrying it. */
 export const LIVE_COMPARE_QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
 
@@ -151,15 +156,51 @@ export function liveCompareFailoverChain(
  * quota problem. `canRetry` lets a streaming call refuse a fresh attempt once
  * it has already emitted items (a second stream would duplicate them).
  */
+export interface ScanAttemptContext {
+  model: string;
+  /** Clear the first-progress timer once a chunk/item arrives. */
+  markProgress: () => void;
+  /** False once this attempt timed out/failed and the chain moved on. */
+  isActive: () => boolean;
+}
+
+export function isScanTimeoutError(err: any): boolean {
+  if (!err) return false;
+  const code = String(err?.code || err?.name || '');
+  if (code === 'LIVE_COMPARE_TIMEOUT' || code === 'ScanAttemptTimeoutError') return true;
+  const message = String(err?.message || err || '');
+  return /(?:^|\b)(?:pass1_timeout|single_call_timeout|single_first_item_timeout)_\d+ms\b/i.test(message)
+    || /scan attempt timed out/i.test(message);
+}
+
+class ScanAttemptTimeoutError extends Error {
+  readonly code = 'LIVE_COMPARE_TIMEOUT';
+  readonly timeoutMs: number;
+  constructor(label: string, timeoutMs: number) {
+    super(`${label}_${timeoutMs}ms`);
+    this.name = 'ScanAttemptTimeoutError';
+    this.timeoutMs = timeoutMs;
+  }
+}
+
 export async function callScanWithQuotaFailover<T>(args: {
   primaryModel: string;
-  call: (modelId: string) => Promise<T>;
+  call: (modelId: string, attempt?: ScanAttemptContext) => Promise<T>;
   canRetry?: () => boolean;
   cooldownMs?: number;
   nowMs?: number;
   openKodoConfigured?: boolean;
   onFailover?: (from: string, to: string, error: any) => void;
   onModelUsed?: (modelId: string) => void;
+  /**
+   * Bound each attempt and let a timeout/stall before any output (`canRetry`
+   * still true) fail over to the next bucket just like a 429. Deadline is
+   * cleared when the attempt calls `attempt.markProgress()` if
+   * `clearAttemptTimeoutOnProgress` is true.
+   */
+  attemptTimeoutMs?: number;
+  attemptTimeoutLabel?: string;
+  clearAttemptTimeoutOnProgress?: boolean;
 }): Promise<T> {
   const chain = liveCompareFailoverChain(args.primaryModel, {
     openKodoConfigured: args.openKodoConfigured,
@@ -173,16 +214,60 @@ export async function callScanWithQuotaFailover<T>(args: {
       if (args.canRetry && !args.canRetry()) throw lastError;
       try { args.onFailover?.(models[i - 1], model, lastError); } catch { /* tracing */ }
     }
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let markProgress = () => {};
+    const attempt: ScanAttemptContext = {
+      model,
+      markProgress: () => markProgress(),
+      isActive: () => active,
+    };
     try {
-      const value = await args.call(model);
+      const callPromise = Promise.resolve().then(() => args.call(model, attempt));
+      let value: T;
+      const timeoutMs = Number(args.attemptTimeoutMs);
+      if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+        const label = args.attemptTimeoutLabel || 'scan_attempt_timeout';
+        let rejectTimeout: (err: any) => void = () => {};
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          rejectTimeout = reject;
+        });
+        const arm = () => {
+          if (timer !== null) clearTimeout(timer);
+          timer = setTimeout(() => {
+            rejectTimeout(new ScanAttemptTimeoutError(label, Math.max(25, Math.trunc(timeoutMs))));
+          }, Math.max(25, Math.trunc(timeoutMs)));
+          // Do not hold the Node event loop open for a dangling attempt timer.
+          try { (timer as any)?.unref?.(); } catch { /* browser tests */ }
+        };
+        if (args.clearAttemptTimeoutOnProgress) {
+          markProgress = () => {
+            if (timer !== null) {
+              clearTimeout(timer);
+              timer = null;
+            }
+          };
+        }
+        arm();
+        callPromise.catch(() => { /* raced below / timeout may win */ });
+        value = await Promise.race([callPromise, timeoutPromise]);
+      } else {
+        value = await callPromise;
+      }
+      active = true;
       try { args.onModelUsed?.(model); } catch { /* tracing */ }
       return value;
     } catch (err) {
+      active = false;
       lastError = err;
-      if (!isQuotaExhaustedError(err)) throw err;
+      const timeout = isScanTimeoutError(err);
+      if (!isQuotaExhaustedError(err) && !timeout) throw err;
       if (isDailyQuotaExhausted(err)) {
         noteQuotaExhausted(model, { cooldownMs: args.cooldownMs, nowMs: args.nowMs });
       }
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+      active = false;
     }
   }
   throw lastError ?? new Error('scan_quota_failover_exhausted');
@@ -670,6 +755,8 @@ export interface LiveCompareStreamScanArgs extends LiveCompareScanArgs {
   pass2TimeoutMs?: number;
   /** Bound a single-call stream; on timeout salvage streamed items / degrade. */
   singleCallTimeoutMs?: number;
+  /** First-item/first-chunk stall guard for a single-call stream (default 10s). */
+  singleCallFirstItemTimeoutMs?: number;
 }
 
 function positiveTimeout(value: unknown, fallback: number): number {
@@ -680,7 +767,8 @@ function positiveTimeout(value: unknown, fallback: number): number {
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label}_${timeoutMs}ms`)), timeoutMs);
+    timer = setTimeout(() => reject(new ScanAttemptTimeoutError(label, timeoutMs)), timeoutMs);
+    try { (timer as any)?.unref?.(); } catch { /* browser tests */ }
   });
   return Promise.race([promise, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
@@ -817,7 +905,6 @@ async function runLiveCompareScanSingleCallStream(
   if (typeof args.callUnifiedLLM !== 'function') throw new Error('runLiveCompareScanStream: callUnifiedLLM is required');
   let modelId = modelIdOf(args);
   const systemInstruction = buildLiveCompareContext(args, foodCompareLiveSinglePassSystemInstruction);
-  const parser = new LiveCompareItemStreamParser();
   const streamed: Pass1StreamItem[] = [];
   let firstItemAt: number | null = null;
   let pass1EmittedAt: number | null = null;
@@ -865,22 +952,34 @@ async function runLiveCompareScanSingleCallStream(
 
   let raw: any = null;
   let callError: any = null;
+  // Single-call stall guards: fail over the bucket if the first item has not
+  // landed within 10s (env-overridable), and bound the whole call at 25s so a
+  // stream that stalls after items can still be salvaged/degraded.
   const singleTimeoutMs = positiveTimeout(
     args.singleCallTimeoutMs ?? process.env.LIVE_COMPARE_SINGLE_CALL_TIMEOUT_MS,
-    30000,
+    LIVE_COMPARE_DEFAULT_SINGLE_CALL_TIMEOUT_MS,
+  );
+  const singleFirstItemTimeoutMs = positiveTimeout(
+    args.singleCallFirstItemTimeoutMs ?? process.env.LIVE_COMPARE_FIRST_ITEM_TIMEOUT_MS,
+    LIVE_COMPARE_DEFAULT_FIRST_ITEM_TIMEOUT_MS,
   );
   try {
     const callPromise = Promise.resolve().then(() => callScanWithQuotaFailover({
       primaryModel: modelId,
       // Once an item has streamed a second stream would duplicate it, so a
-      // quota failover is only allowed before the first item lands.
+      // stall failover is only allowed before the first item lands.
       canRetry: () => streamed.length === 0,
+      attemptTimeoutMs: singleFirstItemTimeoutMs,
+      attemptTimeoutLabel: 'single_first_item_timeout',
+      clearAttemptTimeoutOnProgress: true,
       onModelUsed: (model) => {
         modelId = model;
         traceState.answeredModel = model;
       },
       onFailover: (from, to, error) => traceFailover(traceState, from, to, error),
-      call: (failoverModel) => args.callUnifiedLLM({
+      call: (failoverModel, attempt) => {
+        const parser = new LiveCompareItemStreamParser();
+        return args.callUnifiedLLM({
       modelId: failoverModel,
       systemInstruction,
       promptText: buildLiveCompareSinglePassPrompt({
@@ -896,9 +995,13 @@ async function runLiveCompareScanSingleCallStream(
       logStagePrefix: 'compare_live_single',
       onStream: (chunk: string, isThought?: boolean) => {
         if (isThought || !chunk) return;
+        if (attempt && !attempt.isActive()) return;
         const items = parser.push(chunk);
         for (const item of items) {
           if (firstItemAt === null) firstItemAt = Date.now();
+          // First complete item landed: clear the first-item stall timer; the
+          // outer total deadline still bounds enrichment.
+          attempt?.markProgress();
           streamed.push(item);
           try {
             args.onEvent({
@@ -914,7 +1017,8 @@ async function runLiveCompareScanSingleCallStream(
           emitPass1(null);
         }
       },
-      }),
+        });
+      },
     }));
     callPromise.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
     raw = await withTimeout(callPromise, singleTimeoutMs, 'single_call_timeout');
@@ -1045,24 +1149,29 @@ export async function runLiveCompareScanStream(
   let modelId = modelIdOf(args);
   const pass1SystemInstruction = buildLiveCompareContext(args, foodCompareLivePass1SystemInstruction);
 
-  const parser = new LiveCompareItemStreamParser();
   const streamed: Pass1StreamItem[] = [];
   let firstItemAt: number | null = null;
   let raw: any;
   const pass1TimeoutMs = positiveTimeout(
     args.pass1TimeoutMs ?? process.env.LIVE_COMPARE_PASS1_TIMEOUT_MS,
-    25000,
+    LIVE_COMPARE_DEFAULT_PASS1_TIMEOUT_MS,
   );
   try {
     const callPromise = Promise.resolve().then(() => callScanWithQuotaFailover({
       primaryModel: modelId,
       canRetry: () => streamed.length === 0,
+      // A Pass-1 call that stalls before the first item advances to the next
+      // available bucket instead of wedging the shelf scan.
+      attemptTimeoutMs: pass1TimeoutMs,
+      attemptTimeoutLabel: 'pass1_timeout',
       onModelUsed: (model) => {
         modelId = model;
         traceState.answeredModel = model;
       },
       onFailover: (from, to, error) => traceFailover(traceState, from, to, error),
-      call: (failoverModel) => args.callUnifiedLLM({
+      call: (failoverModel, attempt) => {
+        const parser = new LiveCompareItemStreamParser();
+        return args.callUnifiedLLM({
       modelId: failoverModel,
       systemInstruction: pass1SystemInstruction,
       promptText: buildLiveComparePass1Prompt({ imageCount: imagePayloads.length, userMessage: args.userMessage }),
@@ -1075,6 +1184,7 @@ export async function runLiveCompareScanStream(
       logStagePrefix: 'compare_live_pass1',
       onStream: (chunk: string, isThought?: boolean) => {
         if (isThought || !chunk) return;
+        if (attempt && !attempt.isActive()) return;
         const items = parser.push(chunk);
         for (const item of items) {
           if (firstItemAt === null) firstItemAt = Date.now();
@@ -1088,10 +1198,11 @@ export async function runLiveCompareScanStream(
           } catch { /* event delivery must never break the scan */ }
         }
       },
-      }),
+        });
+      },
     }));
     callPromise.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
-    raw = await withTimeout(callPromise, pass1TimeoutMs, 'pass1_timeout');
+    raw = await callPromise;
   } catch (err) {
     // If at least one complete item already streamed, keep the coarse manifest
     // usable (Pass 2 enrichment can still finish) instead of dropping the scan.

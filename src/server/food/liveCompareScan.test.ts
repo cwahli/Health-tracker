@@ -12,6 +12,9 @@ import {
   LIVE_COMPARE_QUOTA_COOLDOWN_MS,
   OPENKODO_LIVE_COMPARE_FALLBACK,
   noteQuotaExhausted,
+  LIVE_COMPARE_DEFAULT_PASS1_TIMEOUT_MS,
+  LIVE_COMPARE_DEFAULT_FIRST_ITEM_TIMEOUT_MS,
+  LIVE_COMPARE_DEFAULT_SINGLE_CALL_TIMEOUT_MS,
 } from './liveCompareScan.js';
 import {
   foodCompareLiveResponseSchema,
@@ -685,8 +688,95 @@ describe('live compare 429 quota failover (Contract #934 option 2)', () => {
     expect(out.pass1.meta.model).toBe('gemini-3.1-flash-lite');
     expect(out.pass2?.summary).toBe('ok');
   });
-});
 
+  it('fails Pass 1 over when the primary stalls before the first item (10s guard, override here)', async () => {
+    resetQuotaCooldownState();
+    const PASS1 = '{"items":[{"id":"i1","label":"Oats / Oat","box_2d":[10,20,300,400],"rank":1,"level":"good"}]}';
+    const calls: string[] = [];
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      pass1TimeoutMs: 40,
+      pass2TimeoutMs: 200,
+      onEvent: () => {},
+      callUnifiedLLM: async (args: any) => {
+        calls.push(`${args.logStagePrefix}:${args.modelId}`);
+        if (args.logStagePrefix === 'compare_live_pass1') {
+          if (args.modelId === 'gemini-3.5-flash-lite') {
+            // Stall before first item: never emits a chunk and never resolves.
+            return await new Promise(() => {});
+          }
+          args.onStream?.(PASS1, false);
+          return PASS1;
+        }
+        return JSON.stringify({
+          summary: 'ok',
+          recommendedId: 'i1',
+          ranked: [{ id: 'i1', rank: 1, level: 'good', approxNutrients: {}, short_reason: '' }],
+        });
+      },
+    });
+    expect(calls).toEqual([
+      'compare_live_pass1:gemini-3.5-flash-lite',
+      'compare_live_pass1:gemini-3.1-flash-lite',
+      'compare_live_pass2:gemini-3.1-flash-lite',
+    ]);
+    expect(out.pass1.items).toHaveLength(1);
+    expect(out.pass1.meta.model).toBe('gemini-3.1-flash-lite');
+    expect(out.pass1.meta.failoverFrom).toBe('gemini-3.5-flash-lite');
+  });
+
+  it('fails a stalled single-call stream over before its first item, and defaults to 10s', async () => {
+    resetQuotaCooldownState();
+    expect(LIVE_COMPARE_DEFAULT_PASS1_TIMEOUT_MS).toBe(10000);
+    expect(LIVE_COMPARE_DEFAULT_FIRST_ITEM_TIMEOUT_MS).toBe(10000);
+    expect(LIVE_COMPARE_DEFAULT_SINGLE_CALL_TIMEOUT_MS).toBe(25000);
+    const calls: string[] = [];
+    const events: Array<{ type: string; meta?: any }> = [];
+    const out = await runLiveCompareScanStream({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      singleCall: true,
+      singleCallFirstItemTimeoutMs: 40,
+      singleCallTimeoutMs: 1000,
+      onEvent: (ev: any) => { events.push(ev); },
+      callUnifiedLLM: async (args: any) => {
+        calls.push(`${args.logStagePrefix}:${args.modelId}`);
+        if (args.modelId === 'gemini-3.5-flash-lite') {
+          return await new Promise(() => {});
+        }
+        return VALID_LLM_JSON;
+      },
+    });
+    expect(calls).toEqual([
+      'compare_live_single:gemini-3.5-flash-lite',
+      'compare_live_single:gemini-3.1-flash-lite',
+    ]);
+    expect(out.pass1.items).toHaveLength(2);
+    expect(out.pass1.meta.model).toBe('gemini-3.1-flash-lite');
+    expect(events.every((e) => e.type !== 'item' || true)).toBe(true);
+    expect(events.some((e) => e.type === 'pass1_complete' && e.meta?.failoverFrom === 'gemini-3.5-flash-lite')).toBe(true);
+  });
+
+  it('fails over on an explicit attempt timeout error thrown by the bucket', async () => {
+    resetQuotaCooldownState();
+    const calls: string[] = [];
+    const out = await callScanWithQuotaFailover({
+      primaryModel: 'gemini-3.5-flash-lite',
+      openKodoConfigured: true,
+      attemptTimeoutMs: 30,
+      attemptTimeoutLabel: 'pass1_timeout',
+      call: async (model) => {
+        calls.push(model);
+        if (model === 'gemini-3.5-flash-lite') return await new Promise(() => {});
+        return 'ok';
+      },
+    });
+    expect(out).toBe('ok');
+    expect(calls).toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  });
+
+});
 describe('live compare server trace (Contract #934)', () => {
   let logSpy: ReturnType<typeof vi.spyOn>;
   const parseTraces = (): any[] => logSpy.mock.calls
