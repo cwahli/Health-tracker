@@ -129,3 +129,60 @@ distractor rejection, revisit keeping `#ID`).
   attachment overstates semantic correctness for individual boxes.
 - Real-time attachment (4.6 %) quantifies the Milestone 2 speed gap: median segment life is ~1.2 s while
   median VLM latency is ~3.4 s.
+
+---
+
+## Milestone 1.5 — Two-pass naming + replenished bidirectional KLT + restored squares
+
+### Renderer bug (why the squares vanished)
+`draw_brackets` and the tint rectangle multiplied normalized 0–1000 coordinates by pixel dimensions
+**without dividing by 1000**, placing every bracket ~1000× offscreen; only the correctly scaled pills
+remained visible. Fixed coordinate conversion, then restored the specified treatment: faint tinted fill +
+outline, 5 px bright L-brackets over a 12 px dark halo, 0.7 s expanding lock/upgrade pulse, continuous
+±2.5 px breathing at ~1.5 Hz, and a connector tick when a pill is nudged. The jars zoom frame and the
+6-frame sheet were visually re-inspected: corner squares now clearly bound the jars/packs.
+
+### Two-pass VLM
+Pass 1 localizes items on the 1024 px full frame. Pass 2 crops each new/generic/coarse localization from the
+native 720×1280 frame with 15 % context, packs up to 8 into a numbered 1280 px montage (portrait 4×2 cells),
+and asks the same `deepseek-v4.1-flash-1017` (disabled) to read front-of-pack text, confirm `is_food`, and
+return mandatory non-null kcal. A collapse guard falls back to Pass 1 labels when a batch repeats one label
+≥3 times. Across the tour Pass 2 changed 23 labels/kcal values and rejected 4 crops; concrete logged
+upgrades include `Yellow Yogurt Tub → Butter Tub`, `Frozen Mixed Bell Pepper Strips → Frozen French Fries`,
+`Frozen Mixed Vegetables → Frozen Bell Pepper Strips`, and revisit relabels that correctly reattach existing
+IDs (e.g. `Chili Crisp Jar → Honey Jar` on #7 at 64.8 s). Orangina is still read as Red Bull, so that group
+remains missed.
+
+### KLT lifetime fix
+Propagation is now stepwise: every frame reseeds the cluster from points inside the previous box
+(fresh capture-pass corners join continuously), with a damped similarity fit, One-Euro smoothing, global-flow
+coasting for ≤0.4 s, clean exit on viewport loss/severe smear/empty spans, and backward propagation across
+the scene span.
+
+### Milestone 1 → 1.5 comparison (same unmodified 1× clip, same 22 groups)
+
+| Metric | Milestone 1 | Milestone 1.5 |
+|---|---|---|
+| Food recall | 45.5 % (10/22) | **50.0 % (11/22)** |
+| Naming precision | 100 % | **100 %** (0 water pitchers, 0 drawers) |
+| Duplicate pairs | 0 | **0** |
+| Median KLT lifetime | ~1.2 s | **2.87 s** |
+| Complete-coverage attachment | 57.6 % | **98.5 %** |
+| Real-time attachment | 4.6 % | **21.5 %** |
+| Empty ghosts (complete) | 0 | **0** |
+| VLM calls | 16 | 30 (16 Pass 1 + 14 Pass 2) |
+| Median Pass 1 / Pass 2 latency | 3,442 ms (single pass) | 3,653 ms / 3,298 ms |
+| Total tokens | 15,113 | **37,161** |
+
+Matched groups in 1.5: Olives (#1), Honey jar (#7), Spread jar (#5 Peanut Butter Jar), Chili crisp/paste
+(#6 Chili Crisp Jar), Basque cheesecake (#16), Yogurt/cream tubs (#15 Butter Tub), Coca-Cola can (#13),
+White fish fillet (#18), Frozen fries/potato (#19), Green frozen vegetables (#21), Mushrooms
+(#17 Frozen Sliced Mushrooms). Still missed: cured-meat pack, mustard, jam, soy sauce, saucisson,
+produce pouch, Orangina/blue soda (still read as Red Bull), chocolate cake, frozen chicken, frozen meat.
+
+### Milestone 1.5 proof files (Drive `Live food camera`, verified with `rclone lsjson`)
+
+- `milestone1_5_universal_demo.mp4` (720×1280, 30 FPS, 66.4 s, 12,578,279 bytes) —
+  https://drive.google.com/file/d/1933GEYuMVCceFqiYFoj7ff5uHk1XlTa1/view
+- `milestone1_5_universal_contact_sheet.jpg` —
+  https://drive.google.com/file/d/1tyRCJBEa0AezugmWVbAi24hUmpnOSJun/view

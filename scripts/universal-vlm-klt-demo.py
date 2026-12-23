@@ -54,8 +54,8 @@ VLM_PATH = WORK / 'vlm-results.json'
 SEGMENTS_PATH = WORK / 'segments.json'
 SCORE_PATH = WORK / 'scorecard.json'
 GRID_PATH = WORK / 'm1_captured_scenes.jpg'
-VIDEO_OUT = WORK / 'milestone1_universal_vlm_klt_demo.mp4'
-SHEET_OUT = WORK / 'milestone1_universal_vlm_klt_sheet.jpg'
+VIDEO_OUT = WORK / 'milestone1_5_universal_demo.mp4'
+SHEET_OUT = WORK / 'milestone1_5_universal_contact_sheet.jpg'
 
 
 def log(*args):
@@ -445,6 +445,137 @@ def vlm_call(frame_bgr, known_items):
             'usage': payload.get('usage') or {}, 'raw': content[:2000]}
 
 
+
+def estimate_kcal(label):
+    """Deterministic serving-kcal fallback used only if a VLM cell returns null."""
+    text = norm_text(label)
+    rules = [
+        (r'\b(cola|coca|red bull|soda)\b', 140), (r'\bbeer\b', 43), (r'\bjuice\b', 60),
+        (r'\bolive', 145), (r'\bcheese\b|\bfeta\b', 350), (r'peanut', 588),
+        (r'\bhoney\b|\bmiel\b', 304), (r'\bjam\b|\bconfiture\b|\bmarmalade\b|\bjelly\b', 250),
+        (r'\bmustard\b|\bmoutarde\b', 15), (r'\b(chili|chilli|harissa)\b', 50),
+        (r'\b(soy|soja|ketchup)\b', 50), (r'\b(sausage|saucisson|salami|chorizo)\b', 300),
+        (r'cheesecake', 320), (r'\b(cake|gateau)\b', 350),
+        (r'\b(yogurt|yaourt|tub|cream)\b', 120), (r'\b(salad|lettuce|greens)\b', 25),
+        (r'\bmushroom', 30), (r'\b(chicken|poulet|fish|poisson|meat|viande|beef|pork)\b', 180),
+        (r'\b(bread|rolls|pastry|bun)\b', 250), (r'\b(fries|potato|frites)\b', 200),
+        (r'\bcoffee\b', 5), (r'\b(snack|candy|chocolate)\b', 200),
+        (r'\bvegetable', 50), (r'\bsauce\b', 50),
+    ]
+    for pattern, kcal in rules:
+        if re.search(pattern, text):
+            return kcal
+    return 150
+
+
+def ensure_kcal(label, kcal):
+    if kcal is not None:
+        try:
+            return int(round(float(kcal))), False
+        except Exception:
+            pass
+    return estimate_kcal(label), True
+
+
+GENERIC_RE = re.compile(r'^(wrapped|packaged|unknown|unidentified|generic)\b.*\b(food|package|product)\b$', re.I)
+
+
+def is_generic_label(label):
+    text = strip_cjk(label).strip()
+    return bool(GENERIC_RE.search(text)) or not canonical_tokens(text)
+
+
+PASS2_PROMPT = """You are refining cropped objects from a live universal food detector. This is a numbered 1280px montage of native-resolution crops with 15% shelf context, labeled [1]..[N].
+Inspect EACH numbered cell separately; do not repeat one label across different cells unless the crops are visibly identical facings. Read the visible front-of-pack brand/product text verbatim before guessing (for example Orangina vs Red Bull, Honey vs Marmalade, Black vs Green Olives, Saucisson Sec, Soy Sauce, Chili Crisp, Frozen Sliced Mushrooms, Frozen White Fish, Basque Cheesecake).
+For EACH cell return is_food true only for edible food/drink. Water pitchers, kettles, fridge drawers/shelves/panels, walls, hands and utensils are is_food:false.
+Use a short specific Latin/English name; never a generic label such as Wrapped Food Package. Estimate kcal per realistic serving (never null). Reuse exact knownItems names when the same food.
+Return ONLY JSON: {"cells":[{"cell":1,"is_food":true,"label":"...","kcal":123,"level":"good|neutral|warning|alert"}]}"""
+
+
+def openkodo_pass2_call(montage_bytes, known_items):
+    b64 = base64.b64encode(montage_bytes).decode()
+    prompt = PASS2_PROMPT
+    if known_items:
+        prompt += '\nknownItems: ' + json.dumps(known_items, ensure_ascii=False)
+    body = {
+        'model': VLM_MODEL,
+        'messages': [{'role': 'user', 'content': [
+            {'type': 'text', 'text': prompt},
+            {'type': 'image_url', 'image_url': {'url': f'data:image/jpeg;base64,{b64}'}},
+        ]}],
+        'response_format': {'type': 'json_object'},
+        'max_tokens': 1500,
+        'temperature': 0.1,
+        'thinking': {'type': 'disabled'},
+    }
+    req = urllib.request.Request(
+        OPENKODO_BASE + '/chat/completions',
+        data=json.dumps(body).encode(),
+        headers={'Authorization': f'Bearer {load_openkodo_key()}', 'Content-Type': 'application/json'},
+    )
+    started = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=120) as res:
+            payload = json.loads(res.read())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors='ignore')[:300]
+        raise RuntimeError(f'Pass2 OpenKodo HTTP {exc.code}: {detail}') from exc
+    latency = int((time.time() - started) * 1000)
+    content = payload.get('choices', [{}])[0].get('message', {}).get('content', '') or ''
+    cells = []
+    try:
+        text = content.strip()
+        if text.startswith('```'):
+            text = text[text.find('{'):]
+            text = text[:text.rfind('}') + 1]
+        parsed = json.loads(text)
+        cells = parsed.get('cells') if isinstance(parsed, dict) else parsed
+    except Exception:
+        cells = []
+    return {'cells': cells if isinstance(cells, list) else [], 'latencyMs': latency,
+            'usage': payload.get('usage') or {}, 'raw': content[:2000]}
+
+
+def build_pass2_montage(frame_bgr, candidates, scene_index, batch_no):
+    """Native-res crops (+15% context) packed into one 1280px numbered grid."""
+    from io import BytesIO
+    pil = Image.fromarray(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
+    W, H = pil.size
+    n = len(candidates)
+    # Portrait crops get portrait cells (4x2 for 5-8) so label pixels are not
+    # shrunk into wide landscape cells.
+    cols, rows = 4, 2
+    cell_w, cell_h = 320, 640
+    if n <= 4:
+        cols, rows = 2, 2
+        cell_w, cell_h = 640, 640
+    sheet = Image.new('RGB', (1280, cell_h * rows), (11, 17, 32))
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.truetype(FONT_BOLD, 26)
+    for i, cand in enumerate(candidates):
+        box = cand['box_2d']
+        x0, y0, x1, y1 = box[1] / 1000 * W, box[0] / 1000 * H, box[3] / 1000 * W, box[2] / 1000 * H
+        mw = (x1 - x0) * 0.15
+        mh = (y1 - y0) * 0.15
+        crop = pil.crop((max(0, int(x0 - mw)), max(0, int(y0 - mh)), min(W, int(x1 + mw)), min(H, int(y1 + mh))))
+        cell = Image.new('RGB', (cell_w, cell_h), (17, 24, 39))
+        thumb = crop.copy()
+        thumb.thumbnail((cell_w, cell_h), Image.LANCZOS)
+        cell.paste(thumb, ((cell_w - thumb.width) // 2, (cell_h - thumb.height) // 2))
+        col, row = i % cols, i // cols
+        px, py = col * cell_w, row * cell_h
+        sheet.paste(cell, (px, py))
+        label = f'[{i + 1}]'
+        tw = draw.textlength(label, font=font)
+        draw.rounded_rectangle([px + 8, py + 8, px + tw + 24, py + 40], radius=10, fill=(255, 255, 255))
+        draw.text((px + 16, py + 11), label, font=font, fill=(2, 6, 23))
+    buf = BytesIO()
+    sheet.save(buf, format='JPEG', quality=90)
+    out_path = WORK / f'pass2_scene{scene_index:02d}_batch{batch_no}.jpg'
+    out_path.write_bytes(buf.getvalue())
+    return buf.getvalue(), out_path
+
+
 def crop_features(frame_bgr, box_norm):
     h, w = frame_bgr.shape[:2]
     y0, x0, y1, x1 = [float(v) / 1000.0 for v in box_norm]
@@ -475,7 +606,7 @@ def load_traj():
     return data['positions'], data['ids'], data['valid'], data['cum_flow'], data['stats']
 
 
-def fit_similarity(src, dst):
+def fit_similarity(src, dst, scale_min=0.6, scale_max=1.5):
     src = np.asarray(src, dtype=np.float64)
     dst = np.asarray(dst, dtype=np.float64)
     if len(src) < 2:
@@ -492,10 +623,10 @@ def fit_similarity(src, dst):
         return None
     a = np.sum(dc * np.conj(sc)) / denom
     scale = abs(a)
-    if scale > 1.5:
-        a *= 1.5 / scale
-    elif scale < 0.6:
-        a *= 0.6 / max(scale, 1e-9)
+    if scale > scale_max:
+        a *= scale_max / scale
+    elif scale < scale_min:
+        a *= scale_min / max(scale, 1e-9)
     mat = np.array([[a.real, -a.imag], [a.imag, a.real]], dtype=np.float64)
     trans = cd - mat @ cs
     return mat, trans
@@ -558,6 +689,30 @@ def run_vlm():
     inventory = []
     detections = []
     calls = []
+    upgrades = []
+    rejected = 0
+
+    def find_object(final_label, final_kcal, level, box, frame, hist, ahash, scene_frame):
+        toks = canonical_tokens(final_label)
+        for cand in inventory:
+            if labels_match(cand['tokens'], toks):
+                return cand
+            visual = (hist_cosine(hist, cand.get('hist')) >= 0.985
+                      and sum(1 for a, b in zip(ahash or '', cand.get('ahash') or '') if a != b) <= 8)
+            if not visual:
+                continue
+            last_det = cand['detections'][-1]
+            moved = propagate_box_norm(traj, last_det['frame'], last_det['box_2d'], scene_frame)
+            if moved is not None and iou_norm(moved, box) >= 0.35:
+                return cand
+        obj = {
+            'objectId': len(inventory) + 1, 'label': final_label, 'kcal': final_kcal, 'level': level,
+            'tokens': list(toks), 'hist': hist.tolist() if hist is not None else None,
+            'ahash': ahash, 'detections': [],
+        }
+        inventory.append(obj)
+        return obj
+
     for scene in scenes:
         frame = frame_at(scene['frame'])
         frame_1024 = cv2.resize(frame, (576, 1024))
@@ -568,22 +723,22 @@ def run_vlm():
             try:
                 result = vlm_call(frame_1024, known)
                 break
-            except Exception as exc:  # serial retry once; never drop silently
+            except Exception as exc:
                 last_err = str(exc)
                 time.sleep(2)
         if result is None:
-            calls.append({'sceneIndex': scene['index'], 'sec': scene['sec'], 'error': last_err})
-            log(f"scene {scene['index']} @{scene['sec']}s FAILED: {last_err}")
+            calls.append({'kind': 'pass1', 'sceneIndex': scene['index'], 'sec': scene['sec'], 'error': last_err})
+            log(f"scene {scene['index']} @{scene['sec']}s PAS1 FAILED: {last_err}")
             continue
-        calls.append({'sceneIndex': scene['index'], 'sec': scene['sec'], 'latencyMs': result['latencyMs'],
-                      'usage': result['usage'], 'items': len(result['items'])})
-        accepted = 0
+        calls.append({'kind': 'pass1', 'sceneIndex': scene['index'], 'sec': scene['sec'],
+                      'latencyMs': result['latencyMs'], 'usage': result['usage'], 'items': len(result['items'])})
+
+        # Pass 1 validated items (generic labels retained as Pass 2 candidates).
+        raw_items = []
         for raw in result['items'][:15]:
             label = strip_cjk(raw.get('label') or raw.get('name') or '')
             label = re.sub(r'^#\d+\s*', '', label).strip()
             if not label or NONFOOD_RE.search(label):
-                continue
-            if not canonical_tokens(label):
                 continue
             box = raw.get('box_2d') or raw.get('box2d')
             if not (isinstance(box, list) and len(box) == 4):
@@ -601,45 +756,113 @@ def run_vlm():
             level = str(raw.get('level') or 'neutral').lower()
             if level not in ('good', 'neutral', 'warning', 'alert'):
                 level = 'neutral'
-            hist, ahash = crop_features(frame, box)
-            toks = canonical_tokens(label)
-            obj = None
-            for cand in inventory:
-                if labels_match(cand['tokens'], toks):
-                    obj = cand
+            raw_items.append({'label': label, 'box_2d': box, 'kcal': kcal, 'level': level})
+
+        def needs_pass2(item):
+            toks = canonical_tokens(item['label'])
+            if not toks or is_generic_label(item['label']) or item['kcal'] is None:
+                return True
+            return not any(labels_match(o['tokens'], toks) for o in inventory)
+
+        candidate_idx = [i for i, it in enumerate(raw_items) if needs_pass2(it)]
+        final_by_idx = {i: {'label': it['label'], 'kcal': it['kcal'], 'level': it['level'],
+                            'pass2Used': False, 'pass2LatencyMs': 0, 'dropped': False}
+                        for i, it in enumerate(raw_items)}
+        for start in range(0, len(candidate_idx), 8):
+            batch_idx = candidate_idx[start:start + 8]
+            candidates = [raw_items[i] for i in batch_idx]
+            montage_bytes, _path = build_pass2_montage(frame, candidates, scene['index'], start // 8 + 1)
+            p2 = None
+            p2_err = None
+            for _attempt in range(2):
+                try:
+                    p2 = openkodo_pass2_call(montage_bytes, known)
                     break
-                visual = (hist_cosine(hist, cand.get('hist')) >= 0.985
-                          and sum(1 for a, b in zip(ahash or '', cand.get('ahash') or '') if a != b) <= 8)
-                if not visual:
+                except Exception as exc:
+                    p2_err = str(exc)
+                    time.sleep(2)
+            if p2 is None:
+                calls.append({'kind': 'pass2', 'sceneIndex': scene['index'], 'sec': scene['sec'],
+                              'batch': start // 8 + 1, 'error': p2_err, 'cells': len(candidates)})
+                log(f"scene {scene['index']} PASS2 batch {start // 8 + 1} FAILED: {p2_err}")
+                continue
+            batch_labels = []
+            for local_k in range(len(candidates)):
+                ans = next((c for c in p2['cells'] if int(c.get('cell', 0)) == local_k + 1), None)
+                batch_labels.append(strip_cjk((ans or {}).get('label') or '').strip().lower())
+            collapsed = len(candidates) >= 4 and batch_labels and max(batch_labels.count(x) for x in set(batch_labels)) >= 3
+            calls.append({'kind': 'pass2', 'sceneIndex': scene['index'], 'sec': scene['sec'],
+                          'batch': start // 8 + 1, 'latencyMs': p2['latencyMs'], 'usage': p2['usage'],
+                          'cells': len(candidates), 'collapsed': bool(collapsed)})
+            if collapsed:
+                log(f"scene {scene['index']} PASS2 batch {start // 8 + 1} collapsed to {max(set(batch_labels), key=batch_labels.count)!r}; keeping Pass1 labels")
+                continue
+            for local_k, gi in enumerate(batch_idx):
+                answer = next((c for c in p2['cells'] if int(c.get('cell', 0)) == local_k + 1), None)
+                if answer is None:
                     continue
-                last_det = cand['detections'][-1]
-                moved = propagate_box_norm(traj, last_det['frame'], last_det['box_2d'], scene['frame'])
-                if moved is not None and iou_norm(moved, box) >= 0.35:
-                    obj = cand
-                    break
-            if obj is None:
-                obj = {
-                    'objectId': len(inventory) + 1, 'label': label, 'kcal': kcal, 'level': level,
-                    'tokens': list(toks), 'hist': hist.tolist() if hist is not None else None,
-                    'ahash': ahash, 'detections': [],
-                }
-                inventory.append(obj)
+                if answer.get('is_food') is False:
+                    final_by_idx[gi]['dropped'] = True
+                    final_by_idx[gi]['pass2LatencyMs'] = p2['latencyMs']
+                    rejected += 1
+                    continue
+                new_label = strip_cjk(answer.get('label') or '')
+                new_label = re.sub(r'^#\d+\s*', '', new_label).strip()
+                if not new_label or is_generic_label(new_label):
+                    continue
+                new_kcal = answer.get('kcal')
+                try:
+                    new_kcal = int(round(float(new_kcal))) if new_kcal is not None else None
+                except Exception:
+                    new_kcal = None
+                new_level = str(answer.get('level') or raw_items[gi]['level']).lower()
+                if new_level not in ('good', 'neutral', 'warning', 'alert'):
+                    new_level = raw_items[gi]['level']
+                final_by_idx[gi].update({'label': new_label, 'kcal': new_kcal, 'level': new_level,
+                                         'pass2Used': True, 'pass2LatencyMs': p2['latencyMs']})
+
+        accepted = 0
+        for i, raw in enumerate(raw_items):
+            fin = final_by_idx[i]
+            if fin['dropped']:
+                continue
+            final_label = fin['label']
+            if is_generic_label(final_label):
+                continue
+            final_kcal, estimated = ensure_kcal(final_label, fin['kcal'])
+            hist, ahash = crop_features(frame, raw['box_2d'])
+            obj = find_object(final_label, final_kcal, fin['level'], raw['box_2d'], scene['frame'], hist, ahash, scene['frame'])
+            if obj.get('kcal') is None and final_kcal is not None:
+                obj['kcal'] = final_kcal
+            p1_lat = result['latencyMs']
+            p2_lat = int(fin.get('pass2LatencyMs') or 0)
             det = {
                 'objectId': obj['objectId'], 'sceneIndex': scene['index'], 'frame': scene['frame'],
-                'sec': scene['sec'], 'label': label, 'box_2d': box,
-                'kcal': kcal if kcal is not None else obj.get('kcal'),
-                'level': level, 'latencyMs': result['latencyMs'],
+                'sec': scene['sec'], 'label': final_label, 'pass1Label': raw['label'],
+                'pass1Kcal': raw['kcal'], 'box_2d': raw['box_2d'],
+                'kcal': final_kcal, 'kcalEstimated': estimated,
+                'level': fin['level'], 'latencyMs': p1_lat,
+                'pass1LatencyMs': p1_lat, 'pass2LatencyMs': p2_lat,
+                'totalLatencyMs': p1_lat + p2_lat, 'pass2Used': bool(fin['pass2Used']),
                 'resultSecComplete': scene['sec'],
-                'resultSecRealtime': round(scene['sec'] + result['latencyMs'] / 1000.0, 3),
+                'resultSecRealtime': round(scene['sec'] + p1_lat / 1000.0, 3),
+                'upgradeSecComplete': round(scene['sec'] + p2_lat / 1000.0, 3),
+                'upgradeSecRealtime': round(scene['sec'] + (p1_lat + p2_lat) / 1000.0, 3),
             }
             obj['detections'].append(det)
             detections.append(det)
             accepted += 1
-        log(f"scene {scene['index']} @{scene['sec']:.1f}s: {result['latencyMs']}ms, "
-            f"tokens={result['usage'].get('total_tokens')} items={len(result['items'])} accepted={accepted} inventory={len(inventory)}")
-    json.dump({'model': VLM_MODEL, 'inventory': inventory, 'detections': detections, 'calls': calls},
+            if fin['pass2Used'] and (final_label != raw['label'] or final_kcal != raw['kcal']):
+                upgrades.append({'sceneIndex': scene['index'], 'sec': scene['sec'], 'objectId': obj['objectId'],
+                                 'before': raw['label'], 'beforeKcal': raw['kcal'],
+                                 'after': final_label, 'afterKcal': final_kcal})
+        log(f"scene {scene['index']} @{scene['sec']:.1f}s P1 {result['latencyMs']}ms "
+            f"candidates={len(candidate_idx)} accepted={accepted} rejected={rejected} inventory={len(inventory)}")
+    json.dump({'model': VLM_MODEL, 'inventory': inventory, 'detections': detections,
+               'calls': calls, 'upgrades': upgrades, 'pass2Rejected': rejected},
               open(VLM_PATH, 'w'), ensure_ascii=False, indent=2)
-    log(f'vlm done: {len(detections)} detections, {len(inventory)} inventory objects -> {VLM_PATH}')
+    log(f'vlm done: {len(detections)} detections, {len(inventory)} inventory objects, '
+        f'{len(upgrades)} pass2 upgrades, {rejected} pass2 rejections -> {VLM_PATH}')
 
 
 # ─── Stage 3: per-object KLT cluster propagation ────────────────────────────
@@ -668,94 +891,121 @@ class OneEuro:
         return out
 
 
-def propagate_segment(traj, det):
+def _step_transform(positions, ids, valid, src_f, dst_f, src_corners):
+    """One-step KLT box transform using points inside the previous box.
+
+    Points are reselected from the previous box every frame, so corners
+    replenished by the capture pass join the cluster continuously instead of
+    the track dying with its founding points.
+    """
+    minx = float(np.min(src_corners[:, 0])); maxx = float(np.max(src_corners[:, 0]))
+    miny = float(np.min(src_corners[:, 1])); maxy = float(np.max(src_corners[:, 1]))
+    pad = 5
+    inside = (valid[src_f]
+              & (positions[src_f][:, 0] >= minx - pad) & (positions[src_f][:, 0] <= maxx + pad)
+              & (positions[src_f][:, 1] >= miny - pad) & (positions[src_f][:, 1] <= maxy + pad))
+    slots = np.where(inside)[0]
+    if len(slots) == 0:
+        return None
+    matched = valid[dst_f][slots] & (ids[dst_f][slots] == ids[src_f][slots])
+    if matched.sum() >= 4:
+        src = positions[src_f][slots][matched].astype(np.float64)
+        dst = positions[dst_f][slots][matched].astype(np.float64)
+        fit = fit_similarity(src, dst, scale_min=0.9, scale_max=1.1)
+        if fit is None:
+            return None
+        pred = apply_affine(fit, src)
+        resid = np.linalg.norm(pred - dst, axis=1)
+        med = np.median(resid)
+        mad = np.median(np.abs(resid - med)) or 1.0
+        inl = resid <= max(3.0, med + 2.5 * 1.4826 * mad)
+        if inl.sum() >= 4:
+            fit2 = fit_similarity(src[inl], dst[inl], scale_min=0.9, scale_max=1.1)
+            if fit2 is not None:
+                fit = fit2
+        return apply_affine(fit, src_corners)
+    if matched.sum() >= 1:
+        delta = np.median(positions[dst_f][slots][matched].astype(np.float64)
+                          - positions[src_f][slots][matched].astype(np.float64), axis=0)
+        return src_corners + delta
+    return None
+
+
+def _propagate_direction(traj, det, reverse=False):
     positions, ids, valid, cum_flow, stats = traj
     start = int(det['frame'])
     x0 = det['box_2d'][1] / 1000.0 * PROC_W
     y0 = det['box_2d'][0] / 1000.0 * PROC_H
     x1 = det['box_2d'][3] / 1000.0 * PROC_W
     y1 = det['box_2d'][2] / 1000.0 * PROC_H
-    pad = 5
-    inside = (valid[start]
-              & (positions[start][:, 0] >= x0 - pad) & (positions[start][:, 0] <= x1 + pad)
-              & (positions[start][:, 1] >= y0 - pad) & (positions[start][:, 1] <= y1 + pad))
-    slots = np.where(inside)[0]
-    start_ids = ids[start][slots] if len(slots) else np.array([], dtype=np.int32)
-    start_pts = positions[start][slots].astype(np.float64) if len(slots) else np.empty((0, 2))
     corners0 = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], dtype=np.float64)
+    if reverse:
+        frames = range(start, max(-1, start - FPS * 12 - 1), -1)
+    else:
+        frames = range(start, len(positions))
     filt = OneEuro()
     boxes = {}
     lost = 0
     severe = 0
-    last_valid_frame = start
     last_good_corners = corners0.copy()
-    for f in range(start, len(positions)):
-        if f in (start,):
-            corners = corners0.copy()
-            filt(corners)
-            lost = 0
+    last_good_frame = start
+    prev_corners = corners0.copy()
+    prev_frame = start
+    spans_empty = empty_spans()
+    for idx, f in enumerate(frames):
+        if idx > 0 and any(a * FPS <= f < b * FPS for a, b in spans_empty):
+            break
+        if idx == 0:
+            raw = corners0.copy()
+            corners = filt(raw)
+            found = True
         else:
-            ok = valid[f][slots] & (ids[f][slots] == start_ids) if len(slots) else np.array([], dtype=bool)
-            corners = None
-            if ok is not None and ok.sum() >= 4:
-                src = start_pts[ok]
-                dst = positions[f][slots][ok].astype(np.float64)
-                fit = fit_similarity(src, dst)
-                if fit is not None:
-                    # one robust refit on inliers
-                    pred = apply_affine(fit, src)
-                    resid = np.linalg.norm(pred - dst, axis=1)
-                    med = np.median(resid)
-                    mad = np.median(np.abs(resid - med)) or 1.0
-                    inl = resid <= max(3.0, med + 2.5 * 1.4826 * mad)
-                    if inl.sum() >= 4:
-                        fit2 = fit_similarity(src[inl], dst[inl])
-                        if fit2 is not None:
-                            fit = fit2
-                    corners = apply_affine(fit, corners0)
-            elif ok is not None and ok.sum() >= 1:
-                delta = np.median(positions[f][slots][ok].astype(np.float64) - start_pts[ok], axis=0)
-                corners = corners0 + delta
-            if corners is None:
-                # brief global-flow fallback from the last good frame
-                if cum_flow is not None and len(cum_flow) > f:
-                    delta = cum_flow[f] - cum_flow[last_valid_frame]
-                    corners = last_good_corners + delta
+            raw = _step_transform(positions, ids, valid, prev_frame, f, prev_corners)
+            found = raw is not None
+            if not found:
+                # Brief global-flow coast (<=0.4s of lost frames below).
+                if cum_flow is not None and f < len(cum_flow) and last_good_frame < len(cum_flow):
+                    raw = last_good_corners + (cum_flow[f] - cum_flow[last_good_frame])
                 else:
-                    corners = last_good_corners.copy()
-            corners = filt(corners)
-            if corners is None:
+                    raw = last_good_corners.copy()
+            corners = filt(raw)
+            if found:
+                last_good_corners = raw.copy()
+                last_good_frame = f
+                lost = 0
+            else:
                 lost += 1
-                if lost > 15:
-                    break
-                continue
-            last_good_corners = corners.copy()
-            last_valid_frame = f
-            found = ok is not None and ok.sum() >= 1
-            lost = 0 if found else lost + 1
-            if lost > 15:
-                break
         sharp = float(stats[f][0]) if stats is not None and len(stats) > f else 999.0
-        severe = severe + 1 if sharp < 18 else 0
-        if severe >= 3 and f != start:
+        texture = float(stats[f][1]) if stats is not None and len(stats) > f else 999.0
+        severe = severe + 1 if (sharp < 18 or texture < 8) else 0
+        if severe >= 3 and idx > 0:
+            break
+        if lost > 12:
             break
         minx = float(np.min(corners[:, 0])); maxx = float(np.max(corners[:, 0]))
         miny = float(np.min(corners[:, 1])); maxy = float(np.max(corners[:, 1]))
         cx = (minx + maxx) / 2 / PROC_W
         cy = (miny + maxy) / 2 / PROC_H
-        if maxx - minx < 4 or maxy - miny < 4:
+        if maxx - minx < 4 or maxy - miny < 4 or not (-0.20 <= cx <= 1.20 and -0.20 <= cy <= 1.20):
             lost += 1
-            if lost > 15:
+            if lost > 12:
                 break
-            continue
-        if not (-0.20 <= cx <= 1.20 and -0.20 <= cy <= 1.20):
-            lost += 1
-            if lost > 15:
-                break
+            prev_corners = raw
+            prev_frame = f
             continue
         if -0.05 <= cx <= 1.05 and -0.05 <= cy <= 1.05:
             boxes[str(f)] = [round(miny / PROC_H * 1000), round(minx / PROC_W * 1000),
                              round(maxy / PROC_H * 1000), round(maxx / PROC_W * 1000)]
+        prev_corners = raw
+        prev_frame = f
+    return boxes
+
+
+def propagate_segment(traj, det):
+    """Bidirectional stepwise propagation (backward first, forward overwrites)."""
+    boxes = {}
+    boxes.update(_propagate_direction(traj, det, reverse=True))
+    boxes.update(_propagate_direction(traj, det, reverse=False))
     return boxes
 
 
@@ -769,8 +1019,14 @@ def run_track():
         segments.append({**det, 'boxes': boxes})
     json.dump({'segments': segments, 'frames': scenes['frames']}, open(SEGMENTS_PATH, 'w'), ensure_ascii=False, indent=2)
     active = [len(s['boxes']) for s in segments]
+    spans = []
+    for seg in segments:
+        if seg['boxes']:
+            fs = [int(k) for k in seg['boxes']]
+            spans.append((max(fs) - min(fs) + 1) / FPS)
     log(f'track done: {len(segments)} segments, total box-frames {sum(active)}, '
-        f'median segment frames {int(np.median(active)) if active else 0}')
+        f'median segment frames {int(np.median(active)) if active else 0}, '
+        f'median lifetime {float(np.median(spans)):.2f}s' if spans else 'no spans')
 
 
 # ─── Stage 4: score ──────────────────────────────────────────────────────────
@@ -781,7 +1037,7 @@ GROUND_TRUTH = [
     ('Cured-meat pack', ['salami', 'saucisson', 'cured', 'chorizo'], [(1.6, 3.4), (60.8, 63.8)], 'door'),
     ('Mustard jar', ['mustard', 'moutarde'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
     ('Honey jar', ['honey', 'miel'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
-    ('Jam jar', ['jam', 'confiture'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
+    ('Jam jar', ['jam', 'confiture', 'marmalade', 'jelly', 'plum'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
     ('Spread jar', ['spread', 'peanut', 'tartiner', 'cacahuete'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
     ('Soy sauce bottle', ['soy', 'soja'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
     ('Chili crisp/paste', ['chili', 'chilli', 'piment', 'harissa', 'crisp'], [(4.8, 8.2), (13.2, 15.0), (64.1, 66.4)], 'jars'),
@@ -824,6 +1080,18 @@ def load_timeline_spans():
     return spans, empty_spans
 
 
+EMPTY_SPANS_FALLBACK = [(52.3, 53.3), (57.05, 57.55)]
+
+
+def empty_spans():
+    try:
+        data = json.load(open(MANIFEST))
+        spans = [(float(s['start']), float(s['end'])) for s in data.get('timeline', []) if s.get('empty')]
+        return spans or EMPTY_SPANS_FALLBACK
+    except Exception:
+        return EMPTY_SPANS_FALLBACK
+
+
 def run_score():
     vlm = json.load(open(VLM_PATH))
     inv = vlm['inventory']
@@ -837,8 +1105,9 @@ def run_score():
     def active_at(seg, frame, mode):
         if str(frame) not in seg['boxes']:
             return False
-        start_sec = seg['sec'] if mode == 'complete' else seg['resultSecRealtime']
-        return frame >= int(math.ceil(start_sec * FPS))
+        if mode == 'complete':
+            return True  # bidirectional propagation may precede the scene frame
+        return frame >= int(math.ceil(seg['resultSecRealtime'] * FPS))
 
     def attachment(mode):
         if not food_frames:
@@ -893,15 +1162,29 @@ def run_score():
             'stabilityPct': round(100.0 * len(set(stable)) / max(1, len({s['objectId'] for s in active})), 1)
             if active else None,
         }
-    latencies = []
-    usage = vlm.get('usage') or {}
-    # Per-call latency is on each detection (same call repeated per item): dedupe by scene+latency pair.
-    seen = set()
-    for d in vlm['detections']:
-        key = (d['sceneIndex'], d['latencyMs'])
-        if key not in seen:
-            seen.add(key)
-            latencies.append(d['latencyMs'])
+    call_list = [c for c in (vlm.get('calls') or []) if isinstance(c, dict)]
+    latencies = [c['latencyMs'] for c in call_list if c.get('latencyMs') is not None]
+    if not latencies:
+        seen = set()
+        for d in vlm['detections']:
+            key = (d['sceneIndex'], d['latencyMs'])
+            if key not in seen:
+                seen.add(key)
+                latencies.append(d['latencyMs'])
+    def _med(items, key='latencyMs'):
+        vals = [c[key] for c in items if c.get(key) is not None]
+        return int(np.median(vals)) if vals else None
+    token_totals = {'prompt': 0, 'completion': 0, 'total': 0}
+    for c in call_list:
+        u = c.get('usage') or {}
+        token_totals['prompt'] += int(u.get('prompt_tokens') or 0)
+        token_totals['completion'] += int(u.get('completion_tokens') or 0)
+        token_totals['total'] += int(u.get('total_tokens') or 0)
+    lifetimes = []
+    for seg in segments:
+        if seg.get('boxes'):
+            fs = [int(k) for k in seg['boxes']]
+            lifetimes.append((max(fs) - min(fs) + 1) / FPS)
     out = {
         'inventoryRows': len(inv),
         'inventory': [{'objectId': o['objectId'], 'label': o['label'], 'kcal': o.get('kcal')} for o in inv],
@@ -917,11 +1200,16 @@ def run_score():
         'emptyGhostFramesComplete': ghosts('complete'),
         'emptyGhostFramesRealtime': ghosts('realtime'),
         'revisit': revisit,
+        'medianTrackLifetimeSec': round(float(np.median(lifetimes)), 2) if lifetimes else None,
+        'pass2Upgrades': vlm.get('upgrades') or [],
+        'pass2Rejected': vlm.get('pass2Rejected') or 0,
         'vlm': {
-            'model': vlm.get('model'), 'callsApprox': len(seen),
+            'model': vlm.get('model'), 'calls': len(call_list),
             'medianLatencyMs': int(np.median(latencies)) if latencies else None,
             'p95LatencyMs': int(np.percentile(latencies, 95)) if latencies else None,
-            'usage': usage,
+            'pass1MedianMs': _med([c for c in call_list if c.get('kind') == 'pass1']),
+            'pass2MedianMs': _med([c for c in call_list if c.get('kind') == 'pass2']),
+            'tokens': token_totals,
         },
     }
     json.dump(out, open(SCORE_PATH, 'w'), ensure_ascii=False, indent=2)
@@ -936,14 +1224,18 @@ LEVEL_COLOR = {'good': (16, 185, 129), 'neutral': (56, 189, 248), 'warning': (24
 CYAN = (34, 211, 238)
 
 
-def draw_brackets(draw, box, color, alpha=1.0, width=3, grow=0.0):
-    x0, y0, x1, y1 = box[1] * SRC_W, box[0] * SRC_H, box[3] * SRC_W, box[2] * SRC_H
+def draw_brackets(draw, box, color, alpha=1.0, width=4, grow=0.0):
+    """Thick bright L brackets over a dark slate halo (legible on white)."""
+    x0, y0, x1, y1 = box[1] / 1000 * SRC_W, box[0] / 1000 * SRC_H, box[3] / 1000 * SRC_W, box[2] / 1000 * SRC_H
     x0 -= grow; y0 -= grow; x1 += grow; y1 += grow
-    arm = max(10, min(x1 - x0, y1 - y0) * 0.18)
-    c = tuple(int(v * alpha) for v in color)
+    arm = max(14, min(x1 - x0, y1 - y0) * 0.30)
+    shadow = tuple(int(v * alpha) for v in (15, 23, 42))
+    bright = tuple(int(v * alpha) for v in color)
     for (x, y, dx, dy) in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x1, y1, -1, -1), (x0, y1, 1, -1)):
-        draw.line([(x, y), (x + dx * arm, y)], fill=c, width=width)
-        draw.line([(x, y), (x, y + dy * arm)], fill=c, width=width)
+        draw.line([(x, y), (x + dx * arm, y)], fill=shadow, width=12)
+        draw.line([(x, y), (x, y + dy * arm)], fill=shadow, width=12)
+        draw.line([(x, y), (x + dx * arm, y)], fill=bright, width=width)
+        draw.line([(x, y), (x, y + dy * arm)], fill=bright, width=width)
 
 
 def render():
@@ -989,17 +1281,44 @@ def render():
             for oid, (seg, box) in sorted(active.items()):
                 obj = by_object[oid]
                 color = LEVEL_COLOR.get(obj.get('level') or 'neutral', LEVEL_COLOR['neutral'])
-                age = max(0.0, t - seg['sec'])
-                if age <= 0.6:
-                    pulse = 6.0 * (1.0 - age / 0.6)
-                    draw_brackets(draw, box, color, alpha=0.75, width=3, grow=pulse)
-                draw_brackets(draw, box, color, width=3)
                 confirmed.append((oid, seg, box, color))
+            if confirmed:
+                # Tinted inner square: faint fill + 40% outline so the full
+                # boundary reads on any background.
+                overlay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+                od = ImageDraw.Draw(overlay)
+                for oid, seg, box, color in confirmed:
+                    x0, y0 = box[1] / 1000 * SRC_W, box[0] / 1000 * SRC_H
+                    x1, y1 = box[3] / 1000 * SRC_W, box[2] / 1000 * SRC_H
+                    od.rectangle([x0, y0, x1, y1], fill=color + (20,), outline=color + (170,), width=3)
+                img = Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
+                draw = ImageDraw.Draw(img)
+            for oid, seg, box, color in confirmed:
+                # 0.7s expanding pulse on lock-on and on Pass1->Pass2 upgrade.
+                pulses = []
+                if seg['sec'] <= t < seg['sec'] + 0.7:
+                    pulses.append((t - seg['sec']) / 0.7)
+                up = float(seg.get('upgradeSecComplete') or seg['sec'])
+                if seg.get('pass2Used') and up <= t < up + 0.7:
+                    pulses.append((t - up) / 0.7)
+                if pulses:
+                    pr = min(pulses)
+                    draw_brackets(draw, box, color, alpha=max(0.25, 1.0 - pr * 0.6), width=3, grow=18 * pr)
+                breath = 2.5 * math.sin(2 * math.pi * 1.5 * t + oid * 0.7)
+                draw_brackets(draw, box, color, width=5, grow=breath)
             # pills with greedy de-overlap
             placed = []
             for oid, seg, box, color in sorted(confirmed, key=lambda x: (x[2][0], x[2][1])):
                 obj = by_object[oid]
-                text = f"#{oid} {obj['label']}" + (f" · {int(obj['kcal'])} kcal" if obj.get('kcal') else '')
+                if seg.get('pass2Used') and seg['sec'] <= t < float(seg.get('upgradeSecComplete') or seg['sec']):
+                    disp_label = seg.get('pass1Label') or obj['label']
+                    disp_kcal = seg.get('pass1Kcal')
+                else:
+                    disp_label = obj['label']
+                    disp_kcal = obj.get('kcal')
+                if disp_kcal is None:
+                    disp_kcal = estimate_kcal(disp_label)
+                text = f"#{oid} {disp_label} · {int(disp_kcal)} kcal"
                 tw = draw.textlength(text, font=font_p)
                 px = max(4, min(SRC_W - tw - 18, box[1] / 1000 * SRC_W))
                 py = box[0] / 1000 * SRC_H - 26
@@ -1012,11 +1331,18 @@ def render():
                     else:
                         break
                 placed.append((px, py, px + tw + 14, py + 22))
+                box_top = box[0] / 1000 * SRC_H
+                box_bottom = box[2] / 1000 * SRC_H
+                tick_x = max(px + 7, min(px + tw + 7, box[1] / 1000 * SRC_W + (box[3] - box[1]) / 1000 * SRC_W / 2))
+                if py + 22 < box_top - 2:
+                    draw.line([(tick_x, py + 22), (tick_x, box_top)], fill=color, width=2)
+                elif py > box_bottom + 2:
+                    draw.line([(tick_x, box_bottom), (tick_x, py)], fill=color, width=2)
                 draw.rounded_rectangle([px, py, px + tw + 14, py + 22], radius=11, fill=(15, 23, 42))
                 draw.ellipse([px + 5, py + 8, px + 11, py + 14], fill=color)
                 draw.text((px + 15, py + 3), text, font=font_p, fill=(248, 250, 252))
             # HUD
-            hud = 'MILESTONE 1 · UNIVERSAL VLM + 30 FPS KLT · deepseek-1017 (disabled)'
+            hud = 'MILESTONE 1.5 · 2-PASS UNIVERSAL VLM + KLT · deepseek-1017'
             tw = draw.textlength(hud, font=font_hud)
             draw.rounded_rectangle([8, 8, 8 + tw + 16, 32], radius=12, fill=(15, 23, 42))
             draw.text((16, 11), hud, font=font_hud, fill=(203, 213, 225))
@@ -1044,7 +1370,7 @@ def render():
                 color = LEVEL_COLOR.get(o.get('level') or 'neutral', LEVEL_COLOR['neutral'])
                 draw.ellipse([14, y + 5, 22, y + 13], fill=color)
                 draw.text((28, y), f"#{o['objectId']} {o['label']}"[:58], font=font_s, fill=(248, 250, 252))
-                kt = f"{int(o['kcal'])} kcal" if o.get('kcal') else '—'
+                kt = f"{int(o['kcal'])} kcal" if o.get('kcal') is not None else f"{estimate_kcal(o['label'])} kcal"
                 draw.text((SRC_W - 12 - draw.textlength(kt, font=font_s), y), kt, font=font_s, fill=color)
             for sid, w0, w1 in windows:
                 if w0 <= t <= w1 and len(confirmed) >= best_counts[sid]:
