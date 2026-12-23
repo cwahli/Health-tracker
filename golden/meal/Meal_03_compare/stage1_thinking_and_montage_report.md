@@ -39,13 +39,35 @@ Honest notes:
 parsed. Accuracy-aware runner-up: `deepseek-v4.1-flash-1214` + `medium` (86 % but 15.8 s / 2.9k tokens).
 glm is eliminated (timeouts).
 
-## Part B — Working montage demo video
+## Part B — Working montage demo (66.4 s, 1×, rebuilt standalone)
 
-**Not delivered in this pass.** The recognition half exists in
-`scripts/bench-stage1-recognition-bakeoff.mjs` (Pipeline B: detect → crop montage → per-cell
-`food`/`not_food`), but the full contract asks for a 30 FPS local lock, asynchronous two-stage visibility in
-the live Path B v2 UI (unlabeled dim brackets → confirmed pills/dock), and a rendered 66.4 s annotated
-proof video. That is a product feature, not a benchmark tweak, and it was not completed here.
+The old `pathb_v2` scripts had been deleted, so the pipeline was rebuilt from the surviving ONNX spotter
+(`scripts/pathb-v2-stage1-demo.py`, staged `--track/--vlm/--render/--score`):
 
-No recall / precision / latency / token numbers are claimed for Part B, and no demo MP4 or contact sheet was
-uploaded (there is no working video to prove).
+- YOLOE-26n spotter at 15 Hz over the unmodified 1× clip + IoU/velocity tracker on the 30 fps timeline
+  (174 merged tracks), 18 % context margin crops, numbered 2×4 1024 px montages, **serial** OpenKodo
+  `deepseek-v4.1-flash-1017` (`thinking:disabled`, `max_tokens 1500`, `temperature 0.1`, JSON mode),
+  real-latency scheduling (`t_result = t_send + measured latency`), bilingual token dedupe.
+- Two-stage visibility in the render: pending tracks get **only dim cyan brackets**; confirmed foods get
+  colour-coded L brackets, a 0.6 s lock-on pulse, `#ID label · kcal` pills and dock rows; non-food is
+  silently dropped and never gets an ID or a dock row.
+
+| Metric | Result |
+|---|---|
+| Food recall | **13.6 %** (3/22: Jam jar, Yogurt/cream tub, Mixed vegetables) |
+| Naming precision | **100 %** (0 water pitchers, 0 fridge drawers) |
+| Duplicate pairs | **0** |
+| Live confirmed-box attachment | **15.2 %** of 1 s bins (270/1,994 rendered frames = 13.5 %) |
+| Revisit ID stability | 60.8 s: 0 active; 64.1 s: 6 active, 5 stable (**83.3 %**) |
+| VLM calls / latency / tokens | 8 batches · median **2,810 ms** (1,950–3,400) · **5,545** tokens |
+| Video | 720×1280, 30 fps, 66.4 s, H.264 yuv420p +faststart, **12.6 MB** |
+
+Honest limits: the broad spotter boxes are mostly fridge structure (drawer fronts, frames, handles) and the
+VLM correctly rejects them, so recall is far below the 85–90 % target. Boxes are detector-broad, not tight
+segmentations, and the async queue still runs past the tour end for later batches. The mechanism (two-stage
+pruning, persistent IDs, clean dock) works; the detector is the bottleneck.
+
+Drive (`Live food camera`), verified with `rclone lsf`:
+- `stage1_montage_working_demo.mp4`
+- `stage1_montage_contact_sheet.jpg` (6 frames: door packs, jars, cans/cheesecake/miso, freezer, distractor
+  rejection, revisit keeping `#ID`)
