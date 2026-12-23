@@ -1,42 +1,45 @@
 # Contract #934 — Stage 0 (1× baseline) + Stage 1 (recognition bake-off)
 
-**Date:** 2026-12-24 · **Branch:** `task/934-bg-refine-90pct-gates` · **Model mandated:** `openkodo/glm-5.3-flash`
-**Video:** unmodified `live_food_720p.mp4` (66.4 s), played 0→66.4 s at 1× (480×854 @ 15 fps y4m, intro warm-up frame only, `.y4m` always deleted).
+**Date:** 2026-12-24 · **Branch:** `task/934-bg-refine-90pct-gates` (not merged) · **Model mandated:** `openkodo/glm-5.3-flash`
+**Video:** unmodified `live_food_720p.mp4` (66.4 s) played 0→66.4 s at 1× (480×854 @ 15 fps y4m; intro warm-up frame only; `.y4m` always deleted). No pause, hold, loop or slowdown.
 
-## Blockers found (in order)
+## What was fixed this pass
 
-1. **App 400 on glm.** The OpenKodo key *does* expose `glm-5.3-flash` (verified with `/v1/models`), but every app scan returned HTTP 400. Direct probes isolated the cause: `glm-5.3-flash` accepts vision, JSON mode and streaming, but **rejects `thinking: {type:"disabled"}`** (deepseek accepts it). Fixed in `server.ts`: the `thinking` parameter is now sent only for deepseek models. `glm-5.3-flash` now reaches the app's OpenKodo path.
-2. **First-item timeout.** Through the full Live Compare prompt glm needs more than the 10 s `single_first_item_timeout`; the request is aborted (`Error connecting to OpenKodo: terminated`). No clean scan body is produced.
-3. **Concurrency limit.** OpenKodo answered `429 concurrency_limit` ("This plan's in-flight request limit is reached") even with the route's single-flight queue, indicating account-wide concurrency shared with other work on this host.
-4. **Steady-shelf gate vs 1× playback.** On unmodified 1× video the camera is almost always moving; the ~400 ms steady window (even at maxMotion 12) allows very few captures. The tracker also stays unlocked during continuous motion: 1 of 96 sampled frames was tracked in the r3 attempt.
+1. **glm 400 root cause (real app bug).** The key exposes `glm-5.3-flash` (verified via `/v1/models`), and it supports vision, JSON mode and streaming. But `glm-5.3-flash` **rejects `thinking: {type:"disabled"}`** (deepseek accepts it). `server.ts` now sends that parameter only for deepseek models.
+2. **Timeouts.** glm needs more than the default 10 s first-item timeout: the env knobs `LIVE_COMPARE_FIRST_ITEM_TIMEOUT_MS`, `LIVE_COMPARE_PASS1_TIMEOUT_MS`, `LIVE_COMPARE_SINGLE_CALL_TIMEOUT_MS` were raised for the runs (no code change needed).
+3. **Portrait stretch.** The y4m was stretching the landscape clip into 480×854; it now letterboxes (`force_original_aspect_ratio=decrease` + `pad`), same 1× timeline.
 
-## Stage 0 result (honest baseline) — NO VALID BASELINE
+## Stage 0 result — NO VALID BASELINE
 
-| Attempt | Outcome |
-|---|---|
-| r2 (glm, 640 px) | mapping timeout (no second successful scan) |
-| r3 (glm, 640 px, maxMotion 12) | mapping timeout: 8 scan responses, 2 with items, initial scan 4 items, 96 box samples / 1 tracked |
-| r4 (glm, 640 px, baseline-tolerant mode) | initial scan never produced a manifest: OpenKodo terminated by the 10 s first-item timeout, then `429 concurrency_limit` |
+| Attempt | Configuration | Outcome |
+|---|---|---|
+| r2 | glm 640 px | mapping timeout |
+| r3 | glm 640 px, steady maxMotion 12 | mapping timeout: 8 scan responses, 2 with items, initial scan 4 items, **1/96 sampled frames tracked** |
+| r4 | glm 640 px, baseline-tolerant mode | initial scan never produced a manifest (`terminated`, then `429 concurrency_limit`) |
+| r5 | + first-item 25 s / single-call 60 s | every scan 0 items; 25 s first-item timeouts |
+| r6 | + letterboxed frames, first-item 45 s / single-call 90 s | every scan 0 items or immediate failure; initial scan timed out |
 
-**Food Recognition:** not measurable (no completed pass) · **Responsiveness:** not measurable (no successful full scan) · **Live Locking:** 1/96 sampled frames tracked in r3 (≈1 %).
+**Food Recall & Precision:** not measurable (no inventory was ever produced). **Responsiveness:** TTFI not measurable; scans either returned an empty manifest (~10 s) or hit the 25/45 s first-item timeout. **Live box attachment:** only measurable in r3 at ≈1 % (1/96 frames). Natural revisit at ~60.8 s / ~64.1 s was not reached in any completed run.
+
+Server traces for the empty scans show `itemCount: 0` with `error: null` (glm answered, but the app's strict manifest JSON yielded no items) and repeated `429 concurrency_limit` from the shared OpenKodo account.
 
 ## Stage 1 result — script delivered, bake-off NOT scored
 
-`scripts/bench-live-compare-stage1-bakeoff.mjs` implements:
-- **A:** full-frame 640 px scans over novel-shelf snapshots drained from a 6-slot buffer, `knownLabels` reuse, bilingual dedupe;
-- **B:** two-stage visibility (detect boxes → 2×4 object-crop montage via `sharp` → per-cell `food`/`not_food` classification, only confirmed food mints rows);
-- **C:** A plus idle-only 1280 px `mode:'refine'` per shelf.
+`scripts/bench-stage1-recognition-bakeoff.mjs` implements:
+- **A:** full-frame 640 px scans over novel-shelf snapshots (6-slot local buffer, live shelf first), `knownLabels` reuse, bilingual dedupe;
+- **B:** two-stage visibility (detect boxes → 2×4 object-crop montage via `sharp` → per-cell `food`/`not_food`; only confirmed food mints rows);
+- **C:** A plus idle-only 1280 px `mode:'refine'` on shelves with coarse items.
 
-It is syntax-checked (`node --check`) but **could not be scored**: the mandated model cannot complete scans through the app on this host (blockers 2–3). No recall/precision/latency numbers are claimed.
+It passes `node --check` but could not be scored: the mandated model cannot complete a scan through the app on this host. No recall / precision / latency numbers are claimed for A, B or C.
 
-## Recommendation for Stage 2 (from the measured facts)
+## Honest verdict
 
-- Recognition on this host must first get a **working OpenKodo scan budget**: raise the single/first-item timeouts for glm, and confirm the account's in-flight limit (queue is not enough if it is shared).
-- For **Live Locking on continuous 1× motion**, the ORB relocker is the weak link (1 % tracked); pairing recognition with a WebGPU `YOLO26n` detector is the better bet than Native ARCore for box stability, since the failure is appearance matching under motion, not pose.
-- Keep the 66.4 s 1× no-holds rule: any tuning must be measured on it, not on synthetic holds.
+There is **no data-backed winner** yet. The blocker is not the benchmark rule (1× playback is correct) but the OpenKodo integration on this host: glm-5.3-flash answers empty manifests for the Live Compare prompt, and the account's in-flight limit produces 429s. WebGPU `YOLO26n` (Stage 2) remains a plausible next step for box attachment on continuous motion, but it cannot be justified from these numbers.
 
 ## Not done (blocked, not skipped)
 
-- Stage 0 MP4 + contact sheet upload (no passing recording to label as baseline).
-- Stage 1 apples-to-apples table (no runnable pipeline).
-- No merge: the contract says STOP before merging, and no gate passed.
+- Stage 0 MP4 + 6-frame sheet in Drive `Live food camera` (no passing recording to label as a baseline).
+- Stage 1 side-by-side table (no runnable pipeline).
+- No merge: the contract says STOP, and no gate passed.
+
+Evidence: Drive “Work done” → `live-compare-934-stage0-1x-glm640-20261224/` (r3/r4) and the r5/r6 folders.

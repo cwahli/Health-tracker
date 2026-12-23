@@ -238,10 +238,10 @@ function buildY4m(clip, wav) {
     const pingPongFrames = frames * 2;
     const parts = seg.pingPong === false
       ? [
-          `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:flags=lanczos,trim=end_frame=${frames},setpts=PTS-STARTPTS${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${frames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
+          `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2,trim=end_frame=${frames},setpts=PTS-STARTPTS${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${frames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
         ]
       : [
-          `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:flags=lanczos,trim=end_frame=${frames},setpts=PTS-STARTPTS,split=2[s${i}a][s${i}b]`,
+          `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2,trim=end_frame=${frames},setpts=PTS-STARTPTS,split=2[s${i}a][s${i}b]`,
           `[s${i}b]reverse[s${i}r]`,
           `[s${i}a][s${i}r]concat=n=2:v=1:a=0${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${pingPongFrames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
         ];
