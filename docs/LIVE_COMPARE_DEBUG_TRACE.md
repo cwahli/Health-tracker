@@ -71,3 +71,9 @@ snapshots.
 The top HUD is a single absolute flex column (`top-3`, `z-30`): scan/refining/
 last-scan badges on the left and the `items mapped` toggle on the right, with
 retry/voice-error/voice-reconnect pills stacked below so they never overlap.
+
+## Merge record
+
+Landed in PR #963 (squash recovery after the merge commit omitted the branch
+body declarations): multi-shelf activation fix, 15 s/25 s client scan
+watchdog, 10 s server Pass-1 stall failover and auto-shared debug trace.
