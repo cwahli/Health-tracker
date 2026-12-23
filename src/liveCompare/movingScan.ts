@@ -82,6 +82,51 @@ export class RollingSharpFrameBuffer<T extends RollingFrameEntry = RollingFrameE
   }
 }
 
+/**
+ * "Sweep & Pause" steady-shelf gate: a new shelf is scanned only after a
+ * brief low-motion window on a sharp frame, never mid-pan across a blurry
+ * transition (the source of whole-drawer hallucinations).
+ */
+export interface SteadyShelfSample {
+  atMs: number;
+  /** Mean abs luma difference vs the previous processing frame. */
+  motion: number;
+}
+
+export interface SteadyShelfDecision {
+  steady: boolean;
+  steadyForMs: number;
+  reason: 'steady' | 'moving' | 'blurred' | 'not_new_shelf';
+}
+
+export function evaluateSteadyShelfWindow(input: {
+  nowMs: number;
+  motionSamples: SteadyShelfSample[];
+  sharp: boolean;
+  needsNewScan?: boolean;
+  displaced?: boolean;
+  maxMotion?: number;
+  steadyWindowMs?: number;
+}): SteadyShelfDecision {
+  if (!input.needsNewScan && !input.displaced) {
+    return { steady: false, steadyForMs: 0, reason: 'not_new_shelf' };
+  }
+  if (!input.sharp) return { steady: false, steadyForMs: 0, reason: 'blurred' };
+  const maxMotion = Number.isFinite(Number(input.maxMotion)) ? Number(input.maxMotion) : 3;
+  const windowMs = Math.max(200, Number(input.steadyWindowMs) || 400);
+  const samples = (input.motionSamples || [])
+    .filter((s) => s && Number.isFinite(s.atMs) && input.nowMs - s.atMs <= windowMs)
+    .sort((a, b) => a.atMs - b.atMs);
+  if (samples.length < 2) return { steady: false, steadyForMs: 0, reason: 'moving' };
+  if (samples.some((s) => Number(s.motion) > maxMotion)) {
+    return { steady: false, steadyForMs: 0, reason: 'moving' };
+  }
+  const steadyForMs = input.nowMs - samples[0].atMs;
+  return steadyForMs >= windowMs * 0.8
+    ? { steady: true, steadyForMs, reason: 'steady' }
+    : { steady: false, steadyForMs, reason: 'moving' };
+}
+
 export interface BackgroundScanPolicyInput {
   nowMs: number;
   lastScanAtMs: number | null | undefined;
@@ -97,11 +142,14 @@ export interface BackgroundScanPolicyInput {
   hasSharpFrame?: boolean;
   enabled?: boolean;
   hasManifest?: boolean;
+  /** Sweep & Pause: require a steady low-motion window before scanning. */
+  requireSteady?: boolean;
+  steady?: boolean;
 }
 
 export interface BackgroundScanPolicyDecision {
   shouldScan: boolean;
-  reason: 'cooldown' | 'max_in_flight' | 'frozen' | 'offline' | 'disabled' | 'no_sharp_frame' | 'needs_new_scan' | 'displaced' | 'idle';
+  reason: 'cooldown' | 'max_in_flight' | 'frozen' | 'offline' | 'disabled' | 'no_sharp_frame' | 'unsteady' | 'needs_new_scan' | 'displaced' | 'idle';
 }
 
 /**
@@ -138,6 +186,8 @@ export function evaluateBackgroundScanPolicy(input: BackgroundScanPolicyInput): 
     return { shouldScan: false, reason: 'cooldown' };
   }
   if (input.hasSharpFrame === false) return { shouldScan: false, reason: 'no_sharp_frame' };
+  // Sweep & Pause: fire only after the camera settles on the new shelf.
+  if (input.requireSteady && input.steady !== true) return { shouldScan: false, reason: 'unsteady' };
   const displaced = Number(input.displacementFromKeyframe) >= minDisplacement;
   if (input.needsNewScan) return { shouldScan: true, reason: 'needs_new_scan' };
   if (displaced) return { shouldScan: true, reason: 'displaced' };

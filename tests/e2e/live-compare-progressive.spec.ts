@@ -392,15 +392,18 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     await page.locator('[data-testid="live-compare-debug-toggle"]').click();
     await expect(debugDrawer).toHaveCount(0);
 
-    // Gradual inventory drawer shows the confidence pill + view count per item.
-    await invToggle.click();
-    await expect(page.locator('[data-testid="live-compare-inventory-drawer"]')).toBeVisible();
-    const invItem = page.locator('[data-testid="live-compare-inventory-item-kf_1_i2"]');
+    // One clean inventory surface: the bottom LIVE INVENTORY dock (the old
+    // popup drawer is gone), collapsible from its header.
+    const dock = page.locator('[data-testid="live-compare-inventory-dock"]');
+    const dockHeader = page.locator('[data-testid="live-compare-inventory-dock-header"]');
+    await expect(dock).toHaveAttribute('data-dock-open', 'true');
+    const invItem = page.locator('[data-testid="live-compare-dock-item-kf_1_i2"]');
     await expect(invItem).toHaveAttribute('data-view-count', '1');
     expect(['coarse', 'confirmed']).toContain(await invItem.getAttribute('data-confidence'));
-    await expect(page.locator('[data-testid="live-compare-inventory-confidence-kf_1_i2"]'))
-      .toHaveText(/Coarse|Confirmed/);
-    await invToggle.click();
+    await dockHeader.click();
+    await expect(dock).toHaveAttribute('data-dock-open', 'false');
+    await dockHeader.click();
+    await expect(dock).toHaveAttribute('data-dock-open', 'true');
 
     // Simulated phone gyroscope: the overlay subscribes to orientation events
     // and exposes the relative aim used for blank-wall guidance.

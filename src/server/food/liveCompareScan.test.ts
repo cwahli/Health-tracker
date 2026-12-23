@@ -3,6 +3,8 @@ import {
   runLiveCompareScan,
   runLiveCompareScanStream,
   isGenericContainerLabel,
+  isFridgeStructureLabel,
+  dropFridgeStructureItems,
   callScanWithQuotaFailover,
   isQuotaExhaustedError,
   isDailyQuotaExhausted,
@@ -896,5 +898,38 @@ describe('live compare server trace (Contract #934)', () => {
       itemCount: 0,
       error: expect.stringContaining('503'),
     }));
+  });
+});
+
+describe('whole-fridge-drawer exclusion (#934 Option 1)', () => {
+  it('rejects drawer structure labels but keeps real foods found inside drawers', () => {
+    for (const label of [
+      'Fresh Zone Drawer / Packaged Meat',
+      'Lower Drawer / Wrapped Products',
+      'Bottom Drawer / Paper-Wrapped Products',
+      'Vegetable Drawer',
+      'Drawer / Tiroir',
+      'Crisper Bin',
+    ]) {
+      expect(isFridgeStructureLabel(label), label).toBe(true);
+    }
+    for (const label of [
+      'Greek Yogurt / Yogurt',
+      'Mustard / Moutarde',
+      'Frozen Fish / Poisson congelé',
+      'Egg Carton / Eggs',
+    ]) {
+      expect(isFridgeStructureLabel(label), label).toBe(false);
+    }
+  });
+
+  it('drops drawer rows in place so ids and ranks cannot reference them', () => {
+    const items = [
+      { id: 'i1', label: 'Fresh Zone Drawer / Packaged Meat', box_2d: [0, 0, 900, 1000], sourceImageIndex: 0 },
+      { id: 'i2', label: 'Mustard / Moutarde', box_2d: [100, 100, 300, 300], sourceImageIndex: 0 },
+      { id: 'i3', label: 'Bottom Drawer / Paper-Wrapped Products', box_2d: [500, 0, 1000, 1000], sourceImageIndex: 0 },
+    ] as any;
+    expect(dropFridgeStructureItems(items)).toBe(2);
+    expect(items.map((it: any) => it.id)).toEqual(['i2']);
   });
 });

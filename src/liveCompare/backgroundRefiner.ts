@@ -341,17 +341,38 @@ export class BackgroundRefiner {
       merged.totalMs = Math.max(0, this.now() - started);
       try { this.onResult?.(merged); } catch { /* callback must not break */ }
     } catch (err: any) {
-      const info: RefineErrorInfo = {
-        keyframeId: target.keyframeId,
-        error: String(err?.message || err).slice(0, 180),
-        latencyMs: Math.max(0, this.now() - started),
-        ...(Number.isFinite(Number(err?.status)) ? { status: Number(err.status) } : {}),
-      };
-      try { this.onError?.(info); } catch { /* callback must not break */ }
+      // A cancelled pass (foreground scan or dispose) is intentional: no error UI.
+      const intentional = this.inFlightController !== controller;
+      if (!intentional) {
+        const info: RefineErrorInfo = {
+          keyframeId: target.keyframeId,
+          error: String(err?.message || err).slice(0, 180),
+          latencyMs: Math.max(0, this.now() - started),
+          ...(Number.isFinite(Number(err?.status)) ? { status: Number(err.status) } : {}),
+        };
+        try { this.onError?.(info); } catch { /* callback must not break */ }
+      }
     } finally {
       if (timer) clearTimeout(timer);
       if (this.inFlightController === controller) this.inFlightController = null;
     }
+  }
+
+  /**
+   * Abort the in-flight pass and drop every queued one. Called when a
+   * foreground scan starts so OpenKodo's single slot is 100% free for it.
+   * Intentional aborts do not surface through onError.
+   */
+  cancelAll(reason = 'foreground_scan'): number {
+    const dropped = this.queue.length + (this.inFlight ? 1 : 0);
+    this.queue = [];
+    const controller = this.inFlightController;
+    // Null first: the run's catch treats a detached controller as intentional.
+    this.inFlightController = null;
+    if (controller) {
+      try { controller.abort(new Error(reason)); } catch { /* ignore */ }
+    }
+    return dropped;
   }
 
   dispose(): void {

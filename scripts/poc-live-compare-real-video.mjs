@@ -43,13 +43,37 @@ const WIDTH = 480;
 const HEIGHT = 854;
 const FPS = 15;
 
-// The first segment is the TRUE full 66s fridge tour played once (door packs ->
-// jars/cheesecake shelf -> freezer fish/veg -> back to the door). The last two
-// keep the off-screen finder + return-relock scenario on real frames.
+// Sweep & Pause: a short intro frame warms up Vite/app/camera before the tour
+// timeline starts, then each of the four fridge zones is swept (2.5s pan) and
+// held (~3s gentle sway) so the steady-shelf gate can capture clean frontal
+// keyframes. The finder visits the freezer, then the revisit returns to the
+// door shelf.
+// A real hold repeats ONE frame (zero motion), so the steady-shelf gate can
+// open; a 0.75s ping-pong still moves the camera as much as a pan (MAD ~60).
+const HOLD_SECONDS = 3;
+const hold = (start) => ({
+  key: `hold_${start}`,
+  start,
+  dur: 1 / FPS,
+  repeats: Math.round((HOLD_SECONDS * FPS) / 2),
+});
+const SWEEP = [
+  { key: 'door', start: 4.8, dur: 2.5, repeats: 1, pingPong: false },
+  hold(7.0),
+  { key: 'jars', start: 13.5, dur: 2.5, repeats: 1, pingPong: false },
+  hold(15.8),
+  { key: 'cans', start: 22.5, dur: 2.5, repeats: 1, pingPong: false },
+  hold(24.8),
+  { key: 'freezer', start: 40, dur: 2.5, repeats: 1, pingPong: false },
+  hold(42.3),
+];
 const SEGMENTS = [
-  { key: 'tour', start: 0, dur: 66, repeats: 1, pingPong: false },
-  { key: 'diff', start: 0.8, dur: 2.8, repeats: 5 },
-  { key: 'return', start: 4.8, dur: 10.2, repeats: 1 },
+  // Warm-up on a food-rich shelf frame (not the empty opening pan).
+  { key: 'intro', start: 13.5, dur: 1, repeats: 20, pingPong: false },
+  ...SWEEP,
+  { key: 'diff', start: 45, dur: 2.8, repeats: 5 },
+  { key: 'return', start: 4.8, dur: 2.5, repeats: 1, pingPong: false },
+  hold(7.0),
 ];
 
 function buildTimeline() {
@@ -64,9 +88,11 @@ function buildTimeline() {
 }
 
 const TIMELINE = buildTimeline();
-const TOUR_PHASE = TIMELINE.find((seg) => seg.key === 'tour');
+const INTRO_PHASE = TIMELINE.find((seg) => seg.key === 'intro');
 const DIFF_PHASE = TIMELINE.find((seg) => seg.key === 'diff');
 const RETURN_PHASE = TIMELINE.find((seg) => seg.key === 'return');
+// The tour is everything between the warm-up intro and the finder phase.
+const TOUR_PHASE = { startSec: INTRO_PHASE.endSec, endSec: DIFF_PHASE.startSec };
 const TOTAL_SECONDS = TIMELINE[TIMELINE.length - 1].endSec;
 
 function arg(name, fallback) {
@@ -264,7 +290,7 @@ const GENERIC_LABEL_TOKENS = new Set(['frozen', 'fresh', 'pack', 'packet', 'bag'
 
 function inventoryItemsFromDom(page) {
   return page.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll('[data-testid="live-compare-inventory-drawer"] [data-testid^="live-compare-inventory-item-"]'));
+    const buttons = Array.from(document.querySelectorAll('[data-testid^="live-compare-dock-item-"]'));
     return buttons.map((b) => {
       const text = (b.innerText || '').replace(/\s+/g, ' ').trim();
       const label = (b.querySelector('span.font-semibold')?.textContent || '').trim();
@@ -714,9 +740,10 @@ async function main() {
           const pass1 = events.find((e) => e.type === 'pass1_complete');
           const manifest = pass2?.manifest || pass1?.manifest || null;
           const streamed = events.filter((e) => e.type === 'item' && e.item).map((e) => e.item);
+          const streamError = events.find((e) => e.type === 'error')?.error || null;
           body = manifest
-            ? { ...manifest, meta: pass2?.meta || pass1?.meta || null }
-            : { items: streamed, ranked: [], meta: null };
+            ? { ...manifest, meta: { ...(pass2?.meta || pass1?.meta || {}), ...(streamError ? { error: streamError } : {}) } }
+            : { items: streamed, ranked: [], meta: streamError ? { error: streamError } : null };
         }
       } catch { /* ignore unreadable body */ }
       const entry = {
@@ -1066,17 +1093,16 @@ async function main() {
 
     // Open cumulative inventory drawer, record every mapped item and pick the
     // real-food #1 target from the first mapped keyframe for Scene 2.
-    await page.locator('#live-compare-inventory-toggle').click();
-    await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'visible', timeout: 5000 });
+    if ((await page.locator('[data-testid="live-compare-inventory-dock"]').getAttribute('data-dock-open')) !== 'true') {
+      await page.locator('[data-testid="live-compare-inventory-dock-header"]').click();
+    }
     await sleep(250);
     const inventoryItems = await inventoryItemsFromDom(page);
-    await shoot('03_inventory_drawer.png');
+    await shoot('03_inventory_dock.png');
     const target = pickTargetItem(inventoryItems);
     if (!target) throw new Error('no mapped inventory item to target in Scene 2');
     const targetKeyframe = target.keyframeId;
     log(`inventory: ${inventoryItems.length} items across ${new Set(inventoryItems.map((i) => i.keyframeId)).size} keyframes; target=${target.itemId} ${target.label}`);
-    await page.locator('[data-testid="live-compare-inventory-drawer"] button[aria-label]').first().click();
-    await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     result.inventory = {
       items: inventoryItems.length,
       uniqueKeyframes: new Set(inventoryItems.map((i) => i.keyframeId)).size,
@@ -1344,8 +1370,9 @@ async function main() {
     // Final cumulative inventory (foreground + 1280px refine) for the G3
     // recall/duplicate score, captured after the full tour and revisit.
     try {
-      await page.locator('#live-compare-inventory-toggle').click();
-      await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'visible', timeout: 5000 });
+      if ((await page.locator('[data-testid="live-compare-inventory-dock"]').getAttribute('data-dock-open')) !== 'true') {
+        await page.locator('[data-testid="live-compare-inventory-dock-header"]').click();
+      }
       await sleep(200);
       const finalInventoryItems = await inventoryItemsFromDom(page);
       await shoot('09_final_inventory.png');
@@ -1356,8 +1383,6 @@ async function main() {
           itemId: i.itemId, keyframeId: i.keyframeId, label: i.label, rank: i.rank,
         })),
       };
-      await page.locator('[data-testid="live-compare-inventory-drawer"] button[aria-label]').first().click();
-      await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     } catch { /* final inventory is best-effort evidence */ }
 
     // Freeze & Photo Compare handoff on the relocked frame.

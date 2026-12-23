@@ -58,9 +58,11 @@ import { buildBiomarkersNeedingImprovementPayload } from '../../liveCompare/biom
 import {
   RollingSharpFrameBuffer,
   evaluateBackgroundScanPolicy,
+  evaluateSteadyShelfWindow,
   resolveBackgroundScanSpacingMs,
   shouldActivateScanResult,
   type RollingFrameEntry,
+  type SteadyShelfSample,
 } from '../../liveCompare/movingScan';
 import {
   MIN_CONFIRMED_FRAME_QUALITY,
@@ -456,7 +458,6 @@ export default function LiveCompareOverlay({
     count: 0,
   });
   const [inventoryItems, setInventoryItems] = useState<SessionInventoryItem[]>([]);
-  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [inventoryDockOpen, setInventoryDockOpen] = useState(true);
   const [offline, setOffline] = useState(false);
   const [refineStatus, setRefineStatus] = useState<{ active: boolean; complete: boolean }>({ active: false, complete: false });
@@ -492,6 +493,7 @@ export default function LiveCompareOverlay({
   const scanCountRef = useRef(0);
   const cameraReadyRef = useRef(false);
   const initialScanDoneRef = useRef(false);
+  const initialScanAttemptsRef = useRef(0);
   const lastSharpAtRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
   const scanWatchdogsRef = useRef<Set<ScanWatchdog>>(new Set());
@@ -529,6 +531,8 @@ export default function LiveCompareOverlay({
   const scanningSeenRef = useRef<Map<string, boolean>>(new Map());
   const scanStateRef = useRef<ScanState>('idle');
   const severeBlurFramesRef = useRef(0);
+  /** Recent mean-abs-diff samples for the Sweep & Pause steady-window gate. */
+  const motionSamplesRef = useRef<SteadyShelfSample[]>([]);
   /** Latest processing frame kept for the live anchor after a scan lands. */
   const latestGrayRef = useRef<{ gray: Uint8Array; width: number; height: number; atMs: number } | null>(null);
   /** In-flight scans: G_0 -> G_now homography accumulated by the tracker. */
@@ -635,6 +639,19 @@ export default function LiveCompareOverlay({
         lockOnAt,
       };
     });
+  }, []);
+
+  /**
+   * OpenKodo is benchmarked at 640px (Option 1), Gemini at 1024px. The model
+   * that answered the last scan decides the default; an explicit smaller
+   * localStorage/prop override still wins.
+   */
+  const effectiveScanLongEdge = useCallback((): number => {
+    const configured = scanLongEdgeRef.current;
+    if (/^openkodo\//i.test(String(scanModelRef.current || ''))) {
+      return Math.min(configured, 640);
+    }
+    return configured;
   }, []);
 
   const buildDisplayBoxes = useCallback((containerW: number, containerH: number): OverlayDisplayBox[] => {
@@ -868,7 +885,7 @@ export default function LiveCompareOverlay({
           scanCanvas = document.createElement('canvas');
           scanCanvasRef.current = scanCanvas;
         }
-        const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
+        const scanDims = computeCaptureDimensions(vw, vh, effectiveScanLongEdge());
         if (scanDims) {
           scanCanvas.width = scanDims.width;
           scanCanvas.height = scanDims.height;
@@ -890,10 +907,13 @@ export default function LiveCompareOverlay({
       ...(dataUrl ? { dataUrl } : {}),
     };
     rolling.push(entry);
-  }, []);
+  }, [effectiveScanLongEdge]);
 
   const triggerScan = useCallback(async (reason: string = 'manual') => {
     if (frozenRef.current) return;
+    // Foreground always wins the OpenKodo slot: abort any in-flight refine and
+    // drop queued ones before capturing.
+    backgroundRefinerRef.current?.cancelAll('foreground_scan');
     // Allow at most 2 concurrent background scans (initial/manual/retry also
     // count) so moving-video mapping never stalls the camera loop.
     if (inFlightScansRef.current >= 2) return;
@@ -965,7 +985,7 @@ export default function LiveCompareOverlay({
           scanCanvas = document.createElement('canvas');
           scanCanvasRef.current = scanCanvas;
         }
-        const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
+        const scanDims = computeCaptureDimensions(vw, vh, effectiveScanLongEdge());
         if (!scanDims) throw new Error('frame_capture_failed');
         const { width: sw, height: sh } = scanDims;
         scanCanvas.width = sw;
@@ -1085,6 +1105,10 @@ export default function LiveCompareOverlay({
         if (!refiner || !invNow || !refineSnapshot) return;
         if (scanFrameQuality < MIN_CONFIRMED_FRAME_QUALITY) return;
         if (!activeManifest || activeManifest.items.length < 1) return;
+        // Strictly idle-only: never overlap another foreground scan, and only
+        // refine a shelf that still has coarse items (max 1 pass per shelf).
+        if (inFlightScansRef.current > 1) return;
+        if (invNow.countCoarseItems(kfId) === 0) return;
         const queued = enqueueShelfRefinement({
           refiner,
           inventory: invNow,
@@ -1602,6 +1626,14 @@ export default function LiveCompareOverlay({
       scheduleDebugSyncRef.current?.();
     } finally {
       if (kfId) pendingCaptureRef.current.delete(kfId);
+      // An empty initial scan (model saw no food) must not dead-end the
+      // overlay: allow a bounded retry on the next sharp frame.
+      if (
+        (manifestRef.current === null || manifestRef.current.items.length === 0)
+        && initialScanAttemptsRef.current < 3
+      ) {
+        initialScanDoneRef.current = false;
+      }
       if (watchdog) {
         watchdog.dispose();
         scanWatchdogsRef.current.delete(watchdog);
@@ -1614,7 +1646,7 @@ export default function LiveCompareOverlay({
         }
       }
     }
-  }, [t, activateKeyframeManifest, sendCompareManifest, syncInventoryState]);
+  }, [t, activateKeyframeManifest, sendCompareManifest, syncInventoryState, effectiveScanLongEdge]);
 
   const triggerScanRef = useRef(triggerScan);
   triggerScanRef.current = triggerScan;
@@ -1829,6 +1861,7 @@ export default function LiveCompareOverlay({
     trackerKeyframeCountRef.current = 0;
     cameraReadyRef.current = false;
     initialScanDoneRef.current = false;
+    initialScanAttemptsRef.current = 0;
     busyRef.current = false;
     scanningRef.current = false;
     prevGrayRef.current = null;
@@ -1866,7 +1899,6 @@ export default function LiveCompareOverlay({
     // Session-wide state resets for a fresh overlay session.
     inventoryRef.current = new SessionInventory();
     setInventoryItems([]);
-    setInventoryOpen(false);
     setActiveKeyframeId(null);
     activeKeyframeIdRef.current = null;
     trackedKeyframeIdRef.current = null;
@@ -1893,6 +1925,7 @@ export default function LiveCompareOverlay({
     latestGrayRef.current = null;
     coastRef.current = { eligible: false, lastTrackedAt: 0, boxes: [], keyframeId: null };
     severeBlurFramesRef.current = 0;
+    motionSamplesRef.current = [];
     setRefineStatus({ active: false, complete: false });
     setInventoryDockOpen(true);
     setOffline(typeof navigator !== 'undefined' && navigator.onLine === false);
@@ -2209,6 +2242,7 @@ export default function LiveCompareOverlay({
           initialScanTimerRef.current = window.setTimeout(() => {
             if (cancelled || initialScanDoneRef.current || frozenRef.current) return;
             initialScanDoneRef.current = true;
+            initialScanAttemptsRef.current += 1;
             void triggerScanRef.current('initial');
           }, 450);
         }
@@ -2443,6 +2477,13 @@ export default function LiveCompareOverlay({
           overlayBlurredRef.current = blurredForOverlay;
           setOverlayBlurred(blurredForOverlay);
         }
+        // Sweep & Pause motion window: mean abs luma diff vs the previous
+        // processing frame (10fps), newest last.
+        motionSamplesRef.current.push({
+          atMs: now,
+          motion: Number.isFinite(Number(quality.meanAbsDiff)) ? Number(quality.meanAbsDiff) : 999,
+        });
+        if (motionSamplesRef.current.length > 12) motionSamplesRef.current.shift();
         prevGrayRef.current = { width: pw, height: ph, data: gray.slice() };
         pushRollingFrame(video, gray, pw, ph, now, quality.sharp, vw, vh);
         if (now - lastSharpAtRef.current > 350) {
@@ -2455,9 +2496,12 @@ export default function LiveCompareOverlay({
           !initialScanDoneRef.current &&
           cameraReadyRef.current &&
           !scanningRef.current &&
-          manifestRef.current === null
+          (manifestRef.current === null || manifestRef.current.items.length === 0) &&
+          initialScanAttemptsRef.current < 3 &&
+          (lastScanStartedAtRef.current === null || now - lastScanStartedAtRef.current > 4000)
         ) {
           initialScanDoneRef.current = true;
+          initialScanAttemptsRef.current += 1;
           void triggerScanRef.current('initial-sharp');
         }
 
@@ -2497,6 +2541,16 @@ export default function LiveCompareOverlay({
           needsNewScan: needsScanNow,
           displaced: displacedNow,
         });
+        // Sweep & Pause: hold ~350-450ms of low motion + a sharp frame on the
+        // new shelf before capturing, so the keyframe is frontal and clean.
+        const steadyDecision = evaluateSteadyShelfWindow({
+          nowMs: now,
+          motionSamples: motionSamplesRef.current,
+          sharp: quality.sharp,
+          needsNewScan: needsScanNow,
+          displaced: displacedNow,
+          steadyWindowMs: 400,
+        });
         const bgDecision = evaluateBackgroundScanPolicy({
           nowMs: now,
           lastScanAtMs: lastScanStartedAtRef.current,
@@ -2514,6 +2568,8 @@ export default function LiveCompareOverlay({
           // that a later revisit cannot relock.
           hasSharpFrame: quality.sharp && !!(rollingRef.current && rollingRef.current.length > 0),
           hasManifest: manifestRef.current !== null && trackerKeyframeCountRef.current > 0,
+          requireSteady: true,
+          steady: steadyDecision.steady,
         });
         if (bgDecision.shouldScan) {
           let reason = bgDecision.reason === 'needs_new_scan' ? 'needs-new-scan' : 'displaced';
@@ -2594,12 +2650,12 @@ export default function LiveCompareOverlay({
           if (!scanCanvasRef.current) scanCanvasRef.current = document.createElement('canvas');
           return scanCanvasRef.current as any;
         },
-        scanLongEdgeRef.current,
+        effectiveScanLongEdge(),
       );
     } catch {
       return null;
     }
-  }, []);
+  }, [effectiveScanLongEdge]);
 
   const resolveHandoffFrame = useCallback((): string | undefined => {
     let captured = frozenRef.current ? frozenFrameUrlRef.current : null;
@@ -2666,7 +2722,6 @@ export default function LiveCompareOverlay({
   const handleInventoryItemTap = useCallback((item: SessionInventoryItem) => {
     targetItemIdRef.current = item.itemId;
     setTargetItemId(item.itemId);
-    setInventoryOpen(false);
     const activeManifest = manifestRef.current;
     const activeKf = activeKeyframeIdRef.current;
     if (activeManifest && item.keyframeId === activeKf
@@ -3064,8 +3119,9 @@ export default function LiveCompareOverlay({
                 type="button"
                 id="live-compare-inventory-toggle"
                 data-testid="live-compare-inventory-toggle"
-                aria-expanded={inventoryOpen}
-                onClick={() => setInventoryOpen((v) => !v)}
+                aria-expanded={inventoryDockOpen}
+                aria-controls="live-compare-inventory-dock"
+                onClick={() => setInventoryDockOpen((v) => !v)}
                 className="pointer-events-auto shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-white/20 text-[10px] font-bold text-slate-100 hover:bg-slate-900"
               >
                 <List className="w-3 h-3" />
@@ -3122,70 +3178,6 @@ export default function LiveCompareOverlay({
           </div>
         )}
 
-        {inventoryOpen && (
-          <div
-            data-testid="live-compare-inventory-drawer"
-            className="absolute right-2 top-16 bottom-2 z-30 w-64 max-w-[84%] rounded-2xl bg-slate-900/96 border border-white/15 shadow-2xl flex flex-col overflow-hidden"
-          >
-            <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
-              <span className="text-[11px] font-bold">
-                {t.liveCompareInventoryTitle || 'Session inventory'}
-              </span>
-              <button
-                type="button"
-                aria-label={t.liveCompareInventoryClose || 'Close inventory'}
-                onClick={() => setInventoryOpen(false)}
-                className="p-1 rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
-              {inventoryItems.map((item) => (
-                <button
-                  key={item.itemId}
-                  type="button"
-                  data-testid={`live-compare-inventory-item-${item.itemId}`}
-                  data-item-id={item.itemId}
-                  data-keyframe-id={item.keyframeId}
-                  data-confidence={item.confidence}
-                  data-view-count={item.viewCount}
-                  data-target-active={item.keyframeId === activeKeyframeId ? 'true' : 'false'}
-                  onClick={() => handleInventoryItemTap(item)}
-                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-[10px] transition-colors ${
-                    targetItemId === item.itemId ? 'bg-emerald-500/20 ring-1 ring-emerald-300/60' : 'bg-white/5 hover:bg-white/10'
-                  }`}
-                >
-                  <span
-                    className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full text-[9px] font-bold text-slate-950 shrink-0"
-                    style={{ background: levelColor(item.level) }}
-                  >
-                    {item.rank ? `#${item.rank}` : '•'}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{item.label}</span>
-                  <span
-                    data-testid={`live-compare-inventory-confidence-${item.itemId}`}
-                    className={`shrink-0 text-[8px] font-bold px-1.5 py-0.5 rounded-full border ${
-                      item.confidence === 'confirmed'
-                        ? 'bg-emerald-500/15 text-emerald-200 border-emerald-300/30'
-                        : item.confidence === 'coarse'
-                          ? 'bg-amber-500/15 text-amber-200 border-amber-300/30'
-                          : 'bg-sky-500/15 text-sky-200 border-sky-300/30'
-                    }`}
-                  >
-                    {item.confidence === 'confirmed'
-                      ? (t.liveCompareConfidenceConfirmed || 'Confirmed')
-                      : item.confidence === 'coarse'
-                        ? (t.liveCompareConfidenceCoarse || 'Coarse')
-                        : (t.liveCompareConfidenceScanning || 'Scanning')}
-                  </span>
-                  <span className="text-[8px] text-slate-400 shrink-0">{item.keyframeId}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {offscreenArrow?.show && (
           <div
             data-testid="live-compare-offscreen-arrow"
@@ -3217,7 +3209,7 @@ export default function LiveCompareOverlay({
           </div>
         )}
 
-        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && !inventoryOpen && scanState !== 'scanning' && (!autoScan || offline) && (
+        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && scanState !== 'scanning' && (!autoScan || offline) && (
           <div
             data-testid="live-compare-new-scan-prompt"
             className="absolute left-1/2 bottom-4 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-900/92 border border-amber-300/40 px-3 py-2 rounded-xl text-[11px] font-medium shadow-lg"
@@ -3549,14 +3541,18 @@ export default function LiveCompareOverlay({
                     key={item.itemId}
                     type="button"
                     data-testid={`live-compare-dock-item-${item.itemId}`}
+                    data-item-id={item.itemId}
+                    data-keyframe-id={item.keyframeId}
                     data-object-id={item.objectId}
                     data-confidence={item.confidence}
+                    data-view-count={item.viewCount}
+                    data-target-active={item.keyframeId === activeKeyframeId ? 'true' : 'false'}
                     onClick={() => handleInventoryItemTap(item)}
                     className="w-full flex items-center gap-2 px-2.5 py-1 text-left text-[10px] hover:bg-white/5"
                   >
                     <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} />
                     <span className="shrink-0 font-bold text-slate-300 tabular-nums">#{item.objectId}</span>
-                    <span className="min-w-0 flex-1 truncate text-slate-100">{item.label}</span>
+                    <span className="min-w-0 flex-1 truncate font-semibold text-slate-100">{item.label}</span>
                     <span className="shrink-0 font-semibold tabular-nums" style={{ color }}>
                       {kcalText}
                     </span>

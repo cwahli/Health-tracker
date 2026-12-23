@@ -3,6 +3,7 @@ import {
   RollingSharpFrameBuffer,
   evaluateBackgroundScanPolicy,
   resolveBackgroundScanSpacingMs,
+  evaluateSteadyShelfWindow,
   shouldActivateScanResult,
   type RollingFrameEntry,
 } from './movingScan.js';
@@ -187,5 +188,28 @@ describe('resolveBackgroundScanSpacingMs (#934 Step 2 auto-scan cadence)', () =>
     expect(resolveBackgroundScanSpacingMs({ gyroSpacingMs: 4000, needsNewScan: true })).toBe(2500);
     // Explicit override for tests/tuning.
     expect(resolveBackgroundScanSpacingMs({ needsNewScan: true, newShelfSpacingMs: 1200 })).toBe(1200);
+  });
+});
+
+describe('evaluateSteadyShelfWindow (#934 Option 1 Sweep & Pause)', () => {
+  const samples = (motions: number[], nowMs = 1000) => motions.map((m, i) => ({
+    atMs: nowMs - (motions.length - 1 - i) * 100,
+    motion: m,
+  }));
+
+  it('requires a new shelf, a sharp frame and ~400ms of low motion', () => {
+    expect(evaluateSteadyShelfWindow({ nowMs: 1000, motionSamples: samples([1, 1, 1, 1, 1]), sharp: true }).reason)
+      .toBe('not_new_shelf');
+    expect(evaluateSteadyShelfWindow({ nowMs: 1000, motionSamples: samples([1, 1, 1, 1, 1]), sharp: false, needsNewScan: true }).reason)
+      .toBe('blurred');
+    // One mid-pan spike inside the window blocks the capture.
+    expect(evaluateSteadyShelfWindow({ nowMs: 1000, motionSamples: samples([1, 1, 8, 1, 1]), sharp: true, needsNewScan: true }).steady)
+      .toBe(false);
+    const steady = evaluateSteadyShelfWindow({ nowMs: 1000, motionSamples: samples([1, 1, 1, 1, 1]), sharp: true, needsNewScan: true });
+    expect(steady.steady).toBe(true);
+    expect(steady.steadyForMs).toBeGreaterThanOrEqual(320);
+    // Displacement alone also counts as a new shelf.
+    expect(evaluateSteadyShelfWindow({ nowMs: 1000, motionSamples: samples([1, 1, 1, 1, 1]), sharp: true, displaced: true }).steady)
+      .toBe(true);
   });
 });

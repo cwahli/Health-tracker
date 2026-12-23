@@ -39,6 +39,18 @@ describe('OpenKodo work/.env fallback (#934)', () => {
     expect(env.OPENKODO_API_KEY).toBe(secret);
   });
 
+  it('falls back to $HOME/src/work/.env where the key actually lives', () => {
+    const env: NodeJS.ProcessEnv = {};
+    const result = applyOpenKodoEnvFallback({
+      env,
+      cwd: '/elsewhere/repo',
+      homeDir: '/home/agentuser',
+      readFile: (file) => file === '/home/agentuser/src/work/.env' ? 'openkodo=home_src_secret\n' : null,
+    });
+    expect(result).toEqual({ loaded: true, source: '/home/agentuser/src/work/.env' });
+    expect(env.OPENKODO_API_KEY).toBe('home_src_secret');
+  });
+
   it('finds work/.env in a parent directory (repo checked out at <base>/<area>)', () => {
     const env: NodeJS.ProcessEnv = {};
     const result = applyOpenKodoEnvFallback({

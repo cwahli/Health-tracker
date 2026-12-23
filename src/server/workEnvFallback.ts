@@ -87,6 +87,8 @@ export function applyOpenKodoEnvFallback(options: OpenKodoFallbackOptions = {}):
     dir = parent;
   }
   candidates.push(path.resolve(home, 'work/.env'));
+  // On this host the credential actually lives in ~/src/work/.env.
+  candidates.push(path.resolve(home, 'src/work/.env'));
   const read = options.readFile || defaultReadFile;
   const seen = new Set<string>();
   for (const file of candidates) {

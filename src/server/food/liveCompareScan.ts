@@ -47,8 +47,10 @@ import {
 //   gemini-2.5-flash-lite  **20 RPD** — deliberately absent: it cannot carry a
 //                          hot path, one busy minute would exhaust the day.
 //   openkodo/*             only when OPENKODO_API_KEY is configured.
-export const OPENKODO_LIVE_COMPARE_PRIMARY = 'openkodo/deepseek-v4.1-flash-1214';
-export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/deepseek-v4.1-flash-1214';
+// Contract #934 Option 1 benchmark winner: 2.24s TTFI, 4.12s full, 267 tok/s,
+// 86% recall, 100% tight boxes at 640px.
+export const OPENKODO_LIVE_COMPARE_PRIMARY = 'openkodo/glm-5.3-flash';
+export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/glm-5.3-flash';
 
 /**
  * `auto` means "let the server pick": an OpenKodo primary when
@@ -555,6 +557,33 @@ function normalisedLabelTokens(label: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Whole-fridge-drawer / shelf structure is never a food object. The model has
+ * boxed the entire crisper ("Fresh Zone Drawer / Packaged Meat", "Bottom
+ * Drawer / Paper-Wrapped Products") even though invariant 7 forbids it.
+ */
+const FRIDGE_DRAWER_RE = /\b(drawer|drawers|tiroir|tiroirs|crisper|bin)\b/i;
+const FRIDGE_STRUCTURE_FRAMING_RE = /\b(fresh|lower|upper|bottom|top|middle|zone|compartment|freezer|fridge|refrigerator|vegetable|veggie|produce|dairy|meat|packaged|wrapped|paper)\b/i;
+
+export function isFridgeStructureLabel(label: string): boolean {
+  const text = String(label || '').trim();
+  if (!text || !FRIDGE_DRAWER_RE.test(text)) return false;
+  return FRIDGE_STRUCTURE_FRAMING_RE.test(text) || text.split(/\s+/).length <= 4;
+}
+
+/** Drop whole-drawer structure entries in place (id + rank references go too). */
+export function dropFridgeStructureItems(items: LiveCompareItem[]): number {
+  if (!Array.isArray(items)) return 0;
+  let dropped = 0;
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (isFridgeStructureLabel(items[i]?.label || '')) {
+      items.splice(i, 1);
+      dropped += 1;
+    }
+  }
+  return dropped;
+}
+
 /** True when a label names only a generic container/utensil and no food identity. */
 export function isGenericContainerLabel(label: string): boolean {
   const tokens = normalisedLabelTokens(label);
@@ -748,6 +777,8 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
     };
   });
 
+  // Whole drawers/shelves are structure, never food: drop them (and their ranks).
+  dropFridgeStructureItems(items);
   const itemsById = new Set(items.map((i) => i.id));
   let droppedRanked = 0;
   const rankedRaw = (Array.isArray(parsed?.ranked) ? parsed.ranked : []).filter((r: any) => {
@@ -875,6 +906,7 @@ function buildPass1Result(
       short_reason: '',
     });
   });
+  dropFridgeStructureItems(items);
   ranked.sort((a, b) => a.rank - b.rank);
   const rawRecommendedId = ranked.find((r) => r.rank === 1)?.id || items[0]?.id || '';
   const guarded = enforceRealFoodRecommendation(items, ranked, rawRecommendedId);
@@ -933,6 +965,7 @@ function mergePass2Enrichment(
   const rawRecommendedId = itemIds.has(String(parsed?.recommendedId))
     ? String(parsed.recommendedId)
     : (ranked.find((r) => r.rank === 1)?.id || pass1.items[0]?.id || '');
+  dropFridgeStructureItems(pass1.items);
   const guarded = enforceRealFoodRecommendation(pass1.items, ranked, rawRecommendedId);
   return {
     items: pass1.items,
