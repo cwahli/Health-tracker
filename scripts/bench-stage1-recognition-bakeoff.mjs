@@ -34,6 +34,8 @@ const OUT_DIR = path.resolve(String(arg('out', '/tmp/opencode/stage1-bakeoff')))
 const MODEL = String(arg('model', 'openkodo/glm-5.3-flash'));
 const FRAME_STEP_SEC = Number(arg('frame-step', 2));
 const MAX_SNAPSHOTS = Number(arg('max-snapshots', 10));
+const LONG_EDGE = Math.max(320, Number(arg('long-edge', 640)) || 640);
+const SERVER_LOG = arg('server-log', null) ? path.resolve(String(arg('server-log'))) : null;
 const PIPELINES = String(arg('pipelines', 'a,b,c')).split(',').map((s) => s.trim().toLowerCase());
 const OPENKODO_BASE = (process.env.OPENKODO_BASE_URL || 'https://api.openkodo.dev/v1').replace(/\/+$/, '');
 const API_KEY = String(process.env.OPENKODO_API_KEY || '').trim();
@@ -47,7 +49,7 @@ if (!fs.existsSync(CLIP)) {
   process.exit(2);
 }
 
-const FRAMES_640 = path.join(OUT_DIR, 'frames640');
+const FRAMES_640 = path.join(OUT_DIR, `frames${LONG_EDGE}`);
 const FRAMES_1280 = path.join(OUT_DIR, 'frames1280');
 const CROPS = path.join(OUT_DIR, 'crops');
 
@@ -99,7 +101,7 @@ function extractFrames() {
   fs.mkdirSync(FRAMES_1280, { recursive: true });
   fs.mkdirSync(CROPS, { recursive: true });
   const filter = (longEdge) => `fps=1/${FRAME_STEP_SEC},scale=${longEdge}:-2`;
-  for (const [dir, edge] of [[FRAMES_640, 640], [FRAMES_1280, 1280]]) {
+  for (const [dir, edge] of [[FRAMES_640, LONG_EDGE], [FRAMES_1280, 1280]]) {
     for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { force: true });
     sh('ffmpeg', ['-y', '-v', 'error', '-i', CLIP, '-vf', filter(edge), path.join(dir, 'f_%03d.jpg')]);
   }
@@ -331,16 +333,32 @@ function scoreInventory(rows) {
   };
 }
 
+function usageSinceLine(logFile, fromLine) {
+  if (!logFile || !fs.existsSync(logFile)) return { prompt: 0, completion: 0, total: 0 };
+  const lines = fs.readFileSync(logFile, 'utf8').split('\n').slice(fromLine);
+  let prompt = 0;
+  let completion = 0;
+  for (const line of lines) {
+    const m = line.match(/\[UnifiedLLM-Usage:[^\]]*\] prompt=(\d+) completion=(\d+)/);
+    if (m) { prompt += Number(m[1]); completion += Number(m[2]); }
+  }
+  return { prompt, completion, total: prompt + completion };
+}
+
 async function runPipeline(name, snapshots) {
   const inv = makeInventory();
   const calls = [];
+  const returnedBoxes = [];
   let tokens = 0;
+  const logStart = SERVER_LOG && fs.existsSync(SERVER_LOG)
+    ? fs.readFileSync(SERVER_LOG, 'utf8').split('\n').length
+    : 0;
   if (name === 'a' || name === 'c') {
     const perShelf = [];
     for (const snap of snapshots) {
       const res = await scan(snap.file, inv.labels());
       calls.push({ kind: 'scan', status: res.status, latencyMs: res.latencyMs, ttfiMs: res.ttfiMs, error: res.error });
-      for (const it of res.items) inv.add(it.label, it.kcal);
+      for (const it of res.items) { inv.add(it.label, it.kcal); if (Array.isArray(it.box_2d)) returnedBoxes.push(it.box_2d); }
       perShelf.push({ snap, items: res.items });
     }
     if (name === 'c') {
@@ -360,6 +378,7 @@ async function runPipeline(name, snapshots) {
     for (const snap of snapshots) {
       const det = await scan(snap.file, inv.labels());
       calls.push({ kind: 'detect', status: det.status, latencyMs: det.latencyMs, ttfiMs: det.ttfiMs, error: det.error });
+      for (const it of det.items) if (Array.isArray(it.box_2d)) returnedBoxes.push(it.box_2d);
       if (!det.items.length) continue;
       const montage = await buildMontage(snap.file, det.items);
       if (!montage) continue;
@@ -374,6 +393,11 @@ async function runPipeline(name, snapshots) {
   }
   const latencies = calls.map((c) => c.latencyMs);
   const ttfis = calls.map((c) => c.ttfiMs);
+  const validBoxes = returnedBoxes.filter((b) => Array.isArray(b) && b.length === 4
+    && b.every((v) => Number.isFinite(Number(v)))
+    && Number(b[2]) > Number(b[0]) && Number(b[3]) > Number(b[1])
+    && Number(b[0]) >= 0 && Number(b[2]) <= 1000 && Number(b[1]) >= 0 && Number(b[3]) <= 1000);
+  const serverUsage = usageSinceLine(SERVER_LOG, logStart);
   return {
     pipeline: name.toUpperCase(),
     ...scoreInventory(inv.list()),
@@ -382,7 +406,13 @@ async function runPipeline(name, snapshots) {
     callErrors: calls.filter((c) => c.status !== 200 || c.error).length,
     ttfiMedianMs: median(ttfis),
     fullCallMedianMs: median(latencies),
+    boxValidityPct: returnedBoxes.length
+      ? Math.round((validBoxes.length / returnedBoxes.length) * 1000) / 10
+      : null,
+    boxes: returnedBoxes.length,
+    serverTokens: serverUsage,
     directTokens: tokens,
+    totalTokens: serverUsage.total + tokens,
   };
 }
 
@@ -409,7 +439,7 @@ async function main() {
   };
   fs.writeFileSync(path.join(OUT_DIR, 'bakeoff-result.json'), JSON.stringify(report, null, 2));
   for (const r of results) {
-    console.log(`[bakeoff] ${r.pipeline}: recall=${r.recallPct}% precision=${r.namingPrecisionPct}% dup=${r.duplicatePairs} rows=${r.rows} calls=${r.calls} ttfiMed=${r.ttfiMedianMs} fullMed=${r.fullCallMedianMs} errors=${r.callErrors}`);
+    console.log(`[bakeoff] ${r.pipeline}: recall=${r.recallPct}% precision=${r.namingPrecisionPct}% dup=${r.duplicatePairs} rows=${r.rows} calls=${r.calls} ttfiMed=${r.ttfiMedianMs} fullMed=${r.fullCallMedianMs} boxValid=${r.boxValidityPct}% tokens=${r.totalTokens} errors=${r.callErrors}`);
   }
   console.log(`[bakeoff] result: ${path.join(OUT_DIR, 'bakeoff-result.json')}`);
 }
