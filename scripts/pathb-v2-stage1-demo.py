@@ -71,6 +71,27 @@ def frames_gray(w, h, fps):
         proc.kill()
 
 
+
+def structural_ok(box):
+    """Reject fridge walls / drawer fronts / shelf ledges before tracking."""
+    w = box[2] - box[0]
+    h = box[3] - box[1]
+    if w <= 0 or h <= 0:
+        return False
+    area = w * h
+    if area > 0.22:                                   # oversized structural panel
+        return False
+    if w > 0.78 and h < 0.30:                         # full-width horizontal bar
+        return False
+    ar = w / h
+    if ar > 5.5 or ar < 0.18:                         # extreme strip
+        return False
+    edge = box[0] < 0.02 or box[1] < 0.02 or box[2] > 0.98 or box[3] > 0.98
+    if edge and (ar > 3.5 or ar < 0.28):              # edge-hugging thin strip
+        return False
+    return True
+
+
 def nms(dets, iou_thr=NMS_IOU):
     dets = sorted(dets, key=lambda d: -d['score'])
     kept = []
@@ -109,6 +130,8 @@ def run_track():
                 continue
             box = [max(0.0, x1) / 512, max(0.0, y1) / 512, min(512.0, x2) / 512, min(512.0, y2) / 512]
             if box[2] - box[0] < 0.02 or box[3] - box[1] < 0.02:
+                continue
+            if not structural_ok(box):
                 continue
             dets.append({'box': box, 'score': score})
         dets = nms(dets)
@@ -305,68 +328,150 @@ def run_vlm():
     if not OPENKODO_KEY:
         raise SystemExit('OPENKODO_API_KEY missing')
     data = json.load(open(TRACKS_PATH))
-    tracks = data['tracks']
-    # Collapse near-identical overlapping tracks so montage cells stay distinct.
-    kept_tracks = []
-    for tr in tracks:
-        if any(iou(tr['bestBox'], k['bestBox']) > 0.5 and abs(tr['firstSec'] - k['firstSec']) < 2.0 for k in kept_tracks):
-            continue
-        kept_tracks.append(tr)
-    # Prioritise the most informative tracks: a smaller queue keeps the serial
-    # VLM inside the tour so confirmations land while the shelf is on screen.
-    def food_priority(t):
-        b = t['bestBox']
+    all_tracks = data['tracks']
+    frame_cache = {}
+
+    def crop_for(tr):
+        sec = round(tr['firstSec'], 2)
+        if sec not in frame_cache:
+            frame_cache[sec] = extract_frame(sec)
+        return context_crop(frame_cache[sec], tr['bestBox'])
+
+    def a_hash(crop):
+        g = crop.convert('L').resize((8, 8), Image.LANCZOS)
+        px = list(g.getdata())
+        avg = sum(px) / len(px)
+        return ''.join('1' if p >= avg else '0' for p in px)
+
+    def hist_of(crop):
+        h = crop.convert('RGB').resize((32, 32)).histogram()
+        out = []
+        for ch in range(3):
+            for b in range(4):
+                out.append(sum(h[ch * 256 + b * 64:ch * 256 + (b + 1) * 64]))
+        total = sum(out) or 1
+        return [v / total for v in out]
+
+    def hist_cos(a, b):
+        return sum(x * y for x, y in zip(a, b))
+
+    def hash_dist(a, b):
+        return sum(1 for x, y in zip(a, b) if x != y)
+
+    def meta_for(tr):
+        if 'crop' not in tr:
+            crop = crop_for(tr)
+            tr['crop'] = crop
+            tr['ahash'] = a_hash(crop)
+            tr['hist'] = hist_of(crop)
+            hsv = crop.convert('HSV').resize((32, 32))
+            px = list(hsv.getdata())
+            tr['sat'] = sum(p[1] for p in px) / len(px)
+            gp = list(crop.convert('L').resize((32, 32)).getdata())
+            edges = 0
+            for y in range(31):
+                for x in range(31):
+                    i = y * 32 + x
+                    edges += abs(gp[i] - gp[i + 1]) + abs(gp[i] - gp[i + 32])
+            tr['edge'] = edges / (31 * 31 * 2)
+        return tr
+
+    def food_priority(tr):
+        m = meta_for(tr)
+        b = tr['bestBox']
         area = max(0.0, (b[2] - b[0]) * (b[3] - b[1]))
-        # Big white panels are fridge structure; small/medium colorful packs are food.
         size_penalty = 0.15 if area > 0.18 else 1.0
-        return t['durationSec'] * (t['bestScore'] or 0.1) * size_penalty
-    kept_tracks.sort(key=lambda t: -food_priority(t))
-    tracks = kept_tracks[:int(os.environ.get('PATHB_MAX_TRACKS', '48'))]
-    tracks.sort(key=lambda t: t['firstSec'])
-    log(f'batched tracks after collapse/cap: {len(tracks)}')
-    inventory = []          # {objectId, label, kcal, level, tokens, firstResultSec}
-    out_tracks = []
-    batch = 0
-    prev_result_sec = 0.0
-    for i in range(0, len(tracks), 6):
-        batch += 1
-        group = tracks[i:i + 6]
-        cells = []
-        for j, tr in enumerate(group):
-            sec = tr['firstSec']
-            img = extract_frame(sec)
-            cells.append({'batch': batch, 'trackId': tr['trackId'], 'crop': context_crop(img, tr['bestBox']), 'sec': sec})
+        colour = max(0.1, min(2.0, m['sat'] / 40.0))
+        texture = max(0.1, min(1.5, m['edge'] / 12.0))
+        return tr['durationSec'] * (tr['bestScore'] or 0.1) * size_penalty * colour * texture
+
+    def is_flat_structure(tr):
+        m = meta_for(tr)
+        return m['sat'] < 28 and m['edge'] < 9
+
+    pending = [t for t in all_tracks if not is_flat_structure(t)]
+    pending.sort(key=lambda tr: tr['firstSec'])
+    log(f'pending tracks after structural+colour filter: {len(pending)} / {len(all_tracks)}')
+
+    rows = []
+    inventory = []
+    confirmed = []
+    t = 0.0
+    batches = 0
+    while pending:
+        pending_ids = {tr['trackId'] for tr in pending}
+        visible = [tr for tr in pending if tr['firstSec'] <= t + 0.01 and tr['lastSec'] >= t - 0.5]
+        visible_ids = {tr['trackId'] for tr in visible}
+        recent = [tr for tr in pending
+                  if tr['trackId'] in pending_ids and tr['trackId'] not in visible_ids
+                  and tr['firstSec'] <= t + 0.01 and t - tr['firstSec'] <= 8]
+        pool = sorted(visible, key=lambda tr: -food_priority(tr)) + sorted(recent, key=lambda tr: -food_priority(tr))
+        batch = []
+        for tr in pool:
+            m = meta_for(tr)
+            dup = None
+            for c in confirmed:
+                if hash_dist(m['ahash'], c['ahash']) <= 8 or hist_cos(m['hist'], c['hist']) >= 0.985:
+                    if iou(tr['bestBox'], c['box']) >= 0.25 or abs(tr['firstSec'] - c['firstSec']) <= 6.0:
+                        dup = c
+                        break
+            if dup:
+                rows.append({'trackId': tr['trackId'], 'sec': round(tr['firstSec'], 2), 'tSend': round(t, 2),
+                             'tResult': round(t, 2), 'isFood': True, 'label': dup['label'], 'kcal': dup['kcal'],
+                             'level': dup['level'], 'objectId': dup['objectId'], 'preDeduped': True})
+                pending.remove(tr)
+                continue
+            if any(hash_dist(m['ahash'], meta_for(q)['ahash']) <= 6 for q in batch):
+                pending.remove(tr)
+                continue
+            batch.append(tr)
+            if len(batch) >= 8:
+                break
+        if not batch:
+            if not pending:
+                break
+            nxt = min(tr['firstSec'] for tr in pending)
+            if nxt > t:
+                t = nxt
+            else:
+                t += 0.5
+            if t > 200:
+                break
+            continue
+        t_send = max(t, max(tr['firstSec'] for tr in batch))
+        cells = [{'batch': batches + 1, 'trackId': tr['trackId'], 'crop': meta_for(tr)['crop'], 'sec': tr['firstSec']}
+                 for tr in batch]
+        batches += 1
         montage = build_montage(cells)
-        t_ready = max(c['sec'] for c in cells)
-        t_send = max(t_ready, prev_result_sec)
-        res = openkodo_call(montage, [inv['label'] for inv in inventory][:20])
-        t_result = t_send + res['latencyMs'] / 1000.0
-        prev_result_sec = t_result
-        log(f'batch {batch}: {len(cells)} cells, latency {res["latencyMs"]}ms, t_send {t_send:.1f}s -> t_result {t_result:.1f}s, tokens {res["usage"].get("total_tokens")}')
+        res = openkodo_call(montage, [o['label'] for o in inventory][:20])
+        t = t_send + res['latencyMs'] / 1000.0
+        log(f'batch {batches}: {len(cells)} cells, latency {res["latencyMs"]}ms, t_send {t_send:.1f}s -> t_result {t:.1f}s, tokens {res["usage"].get("total_tokens")}, pending {len(pending)}')
         for k, cell in enumerate(cells):
+            tr = next(x for x in batch if x['trackId'] == cell['trackId'])
             answer = next((c for c in res['cells'] if int(c.get('cell', 0)) == k + 1), None)
-            row = {'trackId': cell['trackId'], 'sec': round(cell['sec'], 2), 'tSend': round(t_send, 2), 'tResult': round(t_result, 2),
+            row = {'trackId': tr['trackId'], 'sec': round(cell['sec'], 2), 'tSend': round(t_send, 2), 'tResult': round(t, 2),
                    'isFood': bool(answer and answer.get('is_food')), 'label': (answer or {}).get('label') or '',
-                   'kcal': (answer or {}).get('calories'), 'level': (answer or {}).get('level') or 'neutral',
-                   'objectId': None}
+                   'kcal': (answer or {}).get('calories'), 'level': (answer or {}).get('level') or 'neutral', 'objectId': None}
             if row['isFood'] and row['label']:
                 toks = canonical(row['label'])
                 hit = next((inv for inv in inventory if same_item(inv['tokens'], toks)), None)
                 if hit:
                     row['objectId'] = hit['objectId']
-                    # Already confirmed earlier: reuse #ID immediately on revisit.
                     row['tResult'] = round(t_send, 2)
-                    hit['lastResultSec'] = t_result
+                    hit['lastResultSec'] = t
                 else:
-                    obj = {'objectId': len(inventory) + 1, 'label': row['label'], 'kcal': row['kcal'],
-                           'level': row['level'], 'tokens': sorted(toks), 'firstResultSec': t_result, 'lastResultSec': t_result}
+                    m = meta_for(tr)
+                    obj = {'objectId': len(inventory) + 1, 'label': row['label'], 'kcal': row['kcal'], 'level': row['level'],
+                           'tokens': sorted(toks), 'firstResultSec': t, 'lastResultSec': t,
+                           'ahash': m['ahash'], 'hist': m['hist'], 'box': tr['bestBox'], 'firstSec': tr['firstSec']}
                     inventory.append(obj)
+                    confirmed.append(obj)
                     row['objectId'] = obj['objectId']
-            out_tracks.append(row)
-    json.dump({'tracks': out_tracks, 'inventory': inventory, 'model': VLM_MODEL,
-               'usage': {'calls': (len(tracks) + 5) // 6}}, open(VLM_PATH, 'w'), ensure_ascii=False, indent=2)
-    log(f'vlm done: {len(inventory)} confirmed foods from {len(tracks)} tracks -> {VLM_PATH}')
-
+            rows.append(row)
+            pending.remove(tr)
+    json.dump({'tracks': rows, 'inventory': inventory, 'model': VLM_MODEL, 'usage': {'calls': batches}},
+              open(VLM_PATH, 'w'), ensure_ascii=False, indent=2)
+    log(f'vlm done: {len(inventory)} confirmed foods from {batches} batches -> {VLM_PATH}')
 
 
 # ─── Stage: render (two-stage visibility + Path B v2 HUD/dock) ──────────────

@@ -52,20 +52,39 @@ The old `pathb_v2` scripts had been deleted, so the pipeline was rebuilt from th
   colour-coded L brackets, a 0.6 s lock-on pulse, `#ID label · kcal` pills and dock rows; non-food is
   silently dropped and never gets an ID or a dock row.
 
-| Metric | Result |
-|---|---|
-| Food recall | **13.6 %** (3/22: Jam jar, Yogurt/cream tub, Mixed vegetables) |
-| Naming precision | **100 %** (0 water pitchers, 0 fridge drawers) |
-| Duplicate pairs | **0** |
-| Live confirmed-box attachment | **15.2 %** of 1 s bins (270/1,994 rendered frames = 13.5 %) |
-| Revisit ID stability | 60.8 s: 0 active; 64.1 s: 6 active, 5 stable (**83.3 %**) |
-| VLM calls / latency / tokens | 8 batches · median **2,810 ms** (1,950–3,400) · **5,545** tokens |
-| Video | 720×1280, 30 fps, 66.4 s, H.264 yuv420p +faststart, **12.6 MB** |
+3-part fix applied (`structural_ok` pre-track rejection, live-first scheduler, visual pre-dedupe +
+post-VLM canonical dedupe), scored on the same unmodified 1× clip with the same 22-group ground truth:
 
-Honest limits: the broad spotter boxes are mostly fridge structure (drawer fronts, frames, handles) and the
-VLM correctly rejects them, so recall is far below the 85–90 % target. Boxes are detector-broad, not tight
-segmentations, and the async queue still runs past the tour end for later batches. The mechanism (two-stage
-pruning, persistent IDs, clean dock) works; the detector is the bottleneck.
+| Metric | Before | After (tuning run 2/2) |
+|---|---|---|
+| Food recall | 13.6 % (3/22) | **27.3 %** (6/22: Jam jar, Mayonnaise jar, Mixed vegetables, Butter, Condiment jar, Green salad bag) |
+| Naming precision | 100 % | **100 %** (0 water pitchers, 0 fridge drawers) |
+| Duplicate pairs | 0 | **0** |
+| Confirmed-box attachment | 15.2 % | **19.7 %** |
+| Revisit ID stability | 64.1 s: 83.3 % | 60.8 s: 0 %; 64.1 s: no active track |
+| VLM calls | 8 | 17 |
+| Median batch latency | 2,810 ms | 4,640 ms (2,440–8,960) |
+
+The 3 fixes roughly doubled recall and lifted attachment, but recall is still far from the 70–90 % target and
+the contract's 2-run budget is spent. The surviving bottleneck is the detector's class set: the 14 broad
+prompts fire on appliance parts and panel edges, and the VLM correctly rejects those crops as non-food.
+Montage cells remain a mix of real packs and grey structure; boxes are detector-broad, not tight
+segmentations. Two-stage pruning, persistent IDs and the clean dock all work.
+
+## Dual-Mode Architecture (Objects vs. Text Menus)
+
+The same VLM + `SessionInventory` + Path B v2 HUD serves two input modes without conflating them:
+
+- **Object Mode (fridge / supermarket):** local food/packaging detector + structural filter + visual
+  pre-dedupe + 30 fps tracker → cropped montages → `deepseek-v4.1-flash-1017` (`disabled`). Needed because
+  packaged goods are 3D objects with parallax, repeated facings and clutter.
+- **Menu / Text Mode (restaurant menus, boards):** flat 2D text has no 3D packaging boxes for YOLO, so it
+  routes to a full-frame 1024 px VLM scan plus the existing 2D ORB homography tracker, which excels on flat
+  high-contrast text with zero 3D parallax. It feeds the exact same `SessionInventory`, corner-bracket/pill
+  HUD and `gemini-3.8-live` voice Q&A.
+- **Switching:** auto-detect (no locked 3D objects but high text-line density/sharp text edges) or a quick
+  toggle. Both modes emit the same inventory rows and HUD events, so downstream code never branches on the
+  source being a jar or a menu line.
 
 Drive (`Live food camera`), verified with `rclone lsf`:
 - `stage1_montage_working_demo.mp4`
