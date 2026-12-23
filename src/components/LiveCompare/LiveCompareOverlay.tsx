@@ -37,6 +37,7 @@ import {
   enqueueShelfRefinement,
   type RefineResultInfo,
 } from '../../liveCompare/backgroundRefiner';
+import { applyHomography, warpManifestToNow } from '../../liveCompare/forwardPropagation';
 import {
   DEFAULT_SCAN_LONG_EDGE,
   captureVideoFrameDataUrl,
@@ -124,10 +125,13 @@ import {
 
 // Blur gate for tracked projections: on motion-blurred transitions (e.g. a
 // fast pan across an empty door/drawer panel) the async tracker result can lag
-// one frame and stale boxes would ghost over the new view. Hide projections on
-// frames below this Laplacian variance (the same 10fps processing frame the
-// tracker consumes) and restore them on the next sharp frame.
-const MIN_TRACK_OVERLAY_LAPLACIAN_VAR = 50;
+// one frame and stale boxes would ghost over the new view. A single blurred
+// frame no longer wipes the boxes: only severe smear (< 18 Laplacian) held for
+// >= 3 consecutive processing frames hides projections, so a brief pan
+// transition coasts while a genuinely unusable view blanks. Empty/flat frames
+// are still reported by the tracker itself (flat_frame_empty) and draw nothing.
+const SEVERE_OVERLAY_LAPLACIAN_VAR = 18;
+const SEVERE_BLUR_FRAMES_TO_HIDE = 3;
 
 export interface LiveCompareOverlayProps {
   isOpen: boolean;
@@ -524,6 +528,24 @@ export default function LiveCompareOverlay({
   const lockOnAtRef = useRef<Map<string, number>>(new Map());
   const scanningSeenRef = useRef<Map<string, boolean>>(new Map());
   const scanStateRef = useRef<ScanState>('idle');
+  const severeBlurFramesRef = useRef(0);
+  /** Latest processing frame kept for the live anchor after a scan lands. */
+  const latestGrayRef = useRef<{ gray: Uint8Array; width: number; height: number; atMs: number } | null>(null);
+  /** In-flight scans: G_0 -> G_now homography accumulated by the tracker. */
+  const pendingCaptureRef = useRef<Map<string, {
+    startedAtMs: number;
+    homography: number[] | null;
+    refWidth: number;
+    refHeight: number;
+    updatedAtMs: number;
+  }>>(new Map());
+  /** Short-term box coasting across a single missed tracker frame. */
+  const coastRef = useRef<{
+    eligible: boolean;
+    lastTrackedAt: number;
+    boxes: ProjectedNorm[];
+    keyframeId: string | null;
+  }>({ eligible: false, lastTrackedAt: 0, boxes: [], keyframeId: null });
   const rollingRef = useRef<RollingSharpFrameBuffer<MovingFrameEntry> | null>(null);
   if (!rollingRef.current) rollingRef.current = new RollingSharpFrameBuffer<MovingFrameEntry>(4, 400);
   const activeKeyframeIdRef = useRef<string | null>(null);
@@ -988,6 +1010,53 @@ export default function LiveCompareOverlay({
       // measured from the frame that produced this scan.
       poseTrackerRef.current?.anchorKeyframe(kfId, capturePose);
 
+      // Provisional capture keyframe (no boxes yet): while the scan is in
+      // flight the tracker keeps matching G_0 against live frames, so the
+      // arriving boxes can be forward-propagated to t_now. It is replaced by
+      // the live anchor (same id) when the response lands.
+      const provisional: KeyframeInput = {
+        id: kfId,
+        section: '',
+        label: `pending-${kfId}`,
+        gray: gray.slice(),
+        width: pw,
+        height: ph,
+        boxes: [],
+      };
+      trackerKeyframeInputsRef.current.set(kfId, provisional);
+      trackerRef.current?.addKeyframe(provisional);
+      pendingCaptureRef.current.set(kfId, {
+        startedAtMs: startMs,
+        homography: null,
+        refWidth: pw,
+        refHeight: ph,
+        updatedAtMs: 0,
+      });
+      // Warp a manifest captured at G_0 onto the live frame (identity when the
+      // tracker never matched the capture keyframe).
+      const warpCaptureManifest = (capturedManifest: LiveCompareManifestData): LiveCompareManifestData => {
+        const pending = pendingCaptureRef.current.get(kfId);
+        const live = latestGrayRef.current;
+        if (!pending?.homography || !live) return capturedManifest;
+        const warped = warpManifestToNow(capturedManifest, {
+          homography: pending.homography,
+          refWidth: pending.refWidth,
+          refHeight: pending.refHeight,
+          width: live.width,
+          height: live.height,
+        });
+        const before = capturedManifest.items[0]?.box_2d;
+        const after = warped.items[0]?.box_2d;
+        recordLiveDebug('scan', 'forward_propagated', {
+          keyframeId: kfId,
+          items: warped.items.length,
+          dx: before && after ? Math.round(((after[1] + after[3]) - (before[1] + before[3])) / 2) : 0,
+          dy: before && after ? Math.round(((after[0] + after[2]) - (before[0] + before[2])) / 2) : 0,
+          ageMs: Math.max(0, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - pending.updatedAtMs)),
+        });
+        return warped;
+      };
+
       // Capture-frame sharpness (0..1) grades each item's confidence tier:
       // sharp + close + clearly-named -> confirmed, otherwise coarse.
       const scanFrameQuality = normalisedFrameSharpness(
@@ -1166,19 +1235,25 @@ export default function LiveCompareOverlay({
         const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData) => {
           if (trackerRegistered) return;
           trackerRegistered = true;
+          // The live anchor uses the current frame (not G_0) with the already
+          // forward-propagated boxes, replacing the provisional capture ref in
+          // place so the id graph never double-registers.
+          const live = latestGrayRef.current;
           const kfInput: KeyframeInput = {
             id: kfId,
             section: shelfSectionKey(nextManifest),
             label: nextManifest.summary
               ? nextManifest.summary.slice(0, 60)
               : `live-scan-${scanCountRef.current}`,
-            gray: gray.slice(),
-            width: pw,
-            height: ph,
+            gray: live ? live.gray : gray.slice(),
+            width: live ? live.width : pw,
+            height: live ? live.height : ph,
             boxes: nextManifest.items.map(box2dToTrackedBox),
           };
+          const existed = trackerKeyframeInputsRef.current.has(kfId);
           trackerKeyframeInputsRef.current.set(kfId, kfInput);
-          trackerRef.current?.addKeyframe(kfInput);
+          if (existed) trackerRef.current?.replaceKeyframe(kfInput);
+          else trackerRef.current?.addKeyframe(kfInput);
           trackerKeyframeCountRef.current += 1;
           setKeyframeCount(trackerKeyframeCountRef.current);
           needsNewScanRef.current = false;
@@ -1202,7 +1277,7 @@ export default function LiveCompareOverlay({
             }
             streamedItems.push(ev.item);
             if (!pass1Manifest) {
-              const partial = buildCoarseManifestFromPass1Items(streamedItems);
+              const partial = warpCaptureManifest(buildCoarseManifestFromPass1Items(streamedItems));
               if (partial.items.length > 0) {
                 applyProgressiveManifest(partial);
                 setRefining(true);
@@ -1210,11 +1285,11 @@ export default function LiveCompareOverlay({
               }
             }
           } else if (ev.type === 'pass1_complete' && ev.manifest) {
-            const coarse = normalizeLiveCompareManifest(
+            const coarse = warpCaptureManifest(normalizeLiveCompareManifest(
               ev.manifest.items?.length || streamedItems.length === 0
                 ? ev.manifest
                 : { ...ev.manifest, items: streamedItems },
-            );
+            ));
             pass1Manifest = coarse;
             pass1Seen = true;
             applyProgressiveManifest(coarse);
@@ -1331,7 +1406,7 @@ export default function LiveCompareOverlay({
         }
         if (!pass1Seen) {
           if (streamedItems.length > 0) {
-            const coarse = buildCoarseManifestFromPass1Items(streamedItems);
+            const coarse = warpCaptureManifest(buildCoarseManifestFromPass1Items(streamedItems));
             pass1Manifest = coarse;
             applyProgressiveManifest(coarse);
             registerTrackerKeyframe(coarse);
@@ -1353,7 +1428,7 @@ export default function LiveCompareOverlay({
       }
       watchdog.touch();
       const json = await raceWithAbort(res.json(), watchdog.signal);
-      const next = normalizeLiveCompareManifest(json);
+      const next = warpCaptureManifest(normalizeLiveCompareManifest(json));
       const section = shelfSectionKey(next);
       if (inv) {
         inv.addScan({
@@ -1396,17 +1471,20 @@ export default function LiveCompareOverlay({
       // Register this scan frame as a multi-keyframe tracker reference (with
       // One-Euro smoothing). Stable manifest labels group rescans of the same
       // shelf into one section while a different shelf becomes a new section.
+      const liveAnchor = latestGrayRef.current;
       const kfInput: KeyframeInput = {
         id: kfId,
         section,
         label: next.summary ? next.summary.slice(0, 60) : `live-scan-${scanCountRef.current}`,
-        gray: gray.slice(),
-        width: pw,
-        height: ph,
+        gray: liveAnchor ? liveAnchor.gray : gray.slice(),
+        width: liveAnchor ? liveAnchor.width : pw,
+        height: liveAnchor ? liveAnchor.height : ph,
         boxes: next.items.map(box2dToTrackedBox),
       };
+      const hadProvisional = trackerKeyframeInputsRef.current.has(kfId);
       trackerKeyframeInputsRef.current.set(kfId, kfInput);
-      trackerRef.current?.addKeyframe(kfInput);
+      if (hadProvisional) trackerRef.current?.replaceKeyframe(kfInput);
+      else trackerRef.current?.addKeyframe(kfInput);
       trackerKeyframeCountRef.current += 1;
       setKeyframeCount(trackerKeyframeCountRef.current);
       needsNewScanRef.current = false;
@@ -1509,6 +1587,7 @@ export default function LiveCompareOverlay({
       }
       scheduleDebugSyncRef.current?.();
     } finally {
+      if (kfId) pendingCaptureRef.current.delete(kfId);
       if (watchdog) {
         watchdog.dispose();
         scanWatchdogsRef.current.delete(watchdog);
@@ -1796,6 +1875,10 @@ export default function LiveCompareOverlay({
     lockOnAtRef.current.clear();
     scanningSeenRef.current.clear();
     trackerKeyframeInputsRef.current.clear();
+    pendingCaptureRef.current.clear();
+    latestGrayRef.current = null;
+    coastRef.current = { eligible: false, lastTrackedAt: 0, boxes: [], keyframeId: null };
+    severeBlurFramesRef.current = 0;
     setRefineStatus({ active: false, complete: false });
     setInventoryDockOpen(true);
     setOffline(typeof navigator !== 'undefined' && navigator.onLine === false);
@@ -1885,6 +1968,37 @@ export default function LiveCompareOverlay({
       if (cancelled) return;
       const { width, height } = lastProcDimsRef.current;
       if (!width || !height) return;
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      // Forward propagation: a scan in flight has a provisional keyframe whose
+      // only job is to keep measuring G_0 -> G_now. It must never hijack the
+      // active section, the highlight or the rendered boxes.
+      const pendingCapture = result.keyframeId ? pendingCaptureRef.current.get(result.keyframeId) : null;
+      if (pendingCapture) {
+        if (Array.isArray(result.homography) && result.homography.length === 9) {
+          pendingCapture.homography = result.homography;
+          pendingCapture.updatedAtMs = nowMs;
+        }
+        // Hold the last boxes only while the view is still essentially the
+        // same (near-identity G_0 -> G_now); a real pan wipes them rather than
+        // ghosting the previous shelf across the scan delay.
+        const H = pendingCapture.homography;
+        const centre = H ? applyHomography(H, width / 2, height / 2) : null;
+        const det2 = H ? H[0] * H[4] - H[1] * H[3] : 0;
+        const nearSame = !!centre
+          && Math.hypot(centre.x - width / 2, centre.y - height / 2) < width * 0.12
+          && det2 > 0.7 && det2 < 1.4;
+        const held = nearSame ? coastRef.current.boxes : [];
+        if (held.length > 0) {
+          setProjected(held);
+          projectedRef.current = held;
+        } else if (projectedRef.current !== null) {
+          // Nothing to hold: fall back to the manifest boxes (projected null)
+          // instead of an empty list, which would hide every item chip.
+          setProjected(null);
+          projectedRef.current = null;
+        }
+        return;
+      }
       let next: ProjectedNorm[] = [];
       if (result.tracked && result.boxes.length > 0) {
         // Tracked VLM food boxes arrive after the worker's anti-blink coasting
@@ -1921,13 +2035,32 @@ export default function LiveCompareOverlay({
           };
         });
       }
+      // Short-term coasting: on a single missed frame during motion/parallax
+      // keep the last projection for up to 500 ms instead of wiping to [].
+      // A real loss/empty frame disarms it immediately (no empty-panel ghosts).
+      const coast = coastRef.current;
+      if (result.tracked && next.length > 0) {
+        coast.eligible = true;
+        coast.lastTrackedAt = nowMs;
+        coast.boxes = next;
+        coast.keyframeId = result.keyframeId;
+      } else if (
+        coast.eligible
+        && coast.boxes.length > 0
+        && nowMs - coast.lastTrackedAt <= 500
+        && !/lost|empty|flat|low_texture|no_texture/i.test(String(result.reason || ''))
+      ) {
+        next = coast.boxes;
+      } else {
+        coast.eligible = false;
+      }
       // Real invariant guard: an accepted relock below the strict floor would
       // be a wrong-item snap. The manager rejects those before display, so
-      // this counter must stay at 0.
+      // this counter must stay at 0 (floor mirrors DEFAULT_STRICT).
       if (
         result.acceptedRelock &&
         result.boxes.some((b) => b.visible) &&
-        (result.confidence < 0.55 || result.inliers < 18)
+        (result.confidence < 0.45 || result.inliers < 12)
       ) {
         wrongRelocksRef.current += 1;
       }
@@ -2279,6 +2412,9 @@ export default function LiveCompareOverlay({
         const image = pctx.getImageData(0, 0, pw, ph);
         const gray = rgbaToGray(image.data, pw, ph);
         lastProcDimsRef.current = { width: pw, height: ph };
+        // Kept for the live anchor when a scan response lands (no copy: the
+        // next tick allocates a fresh array).
+        latestGrayRef.current = { gray, width: pw, height: ph, atMs: now };
 
         // Sharp-frame gate drives the first scan + rescan affordance.
         const quality = evaluateSharpFrame(
@@ -2286,7 +2422,9 @@ export default function LiveCompareOverlay({
           { minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 },
           prevGrayRef.current,
         );
-        const blurredForOverlay = quality.laplacianVar < MIN_TRACK_OVERLAY_LAPLACIAN_VAR;
+        const severeSmear = quality.laplacianVar < SEVERE_OVERLAY_LAPLACIAN_VAR;
+        severeBlurFramesRef.current = severeSmear ? severeBlurFramesRef.current + 1 : 0;
+        const blurredForOverlay = severeBlurFramesRef.current >= SEVERE_BLUR_FRAMES_TO_HIDE;
         if (blurredForOverlay !== overlayBlurredRef.current) {
           overlayBlurredRef.current = blurredForOverlay;
           setOverlayBlurred(blurredForOverlay);

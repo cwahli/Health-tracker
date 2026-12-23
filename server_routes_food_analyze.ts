@@ -20,6 +20,7 @@ import {
   LIVE_COMPARE_SCAN_MODEL_AUTO,
 } from './src/server/food/liveCompareScan.js';
 import { runLiveCompareRefine } from './src/server/food/liveCompareRefine.js';
+import { OpenKodoSingleFlight } from './src/server/openKodoQueue.js';
 import {
   acceptLiveCompareDebugTrace,
   getLatestLiveCompareDebugTrace,
@@ -467,6 +468,16 @@ foodAnalyzeRouter.get("/api/live-compare/debug-trace/:sessionId", liveCompareDeb
   }
 });
 
+// Contract #934 follow-up — OpenKodo serialises to max 1 in-flight call;
+// foreground scans jump ahead of background 1280px refine passes.
+const openKodoQueue = new OpenKodoSingleFlight();
+function isOpenKodoEngine(engine: unknown): boolean {
+  const model = typeof engine === 'object'
+    ? String((engine as any)?.name || (engine as any)?.model || '')
+    : String(engine || '');
+  return model.toLowerCase().startsWith('openkodo/') && Boolean(cleanEnvValue(process.env.OPENKODO_API_KEY));
+}
+
 // Contract #934 / M1 #937 — capped live Compare scan for LiveCompareOverlay.
 // Evaluation only: never logs meals, never persists raw camera frames, and
 // makes zero barcode / Open Food Facts / external catalog calls.
@@ -516,11 +527,15 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
           box_2d: Array.isArray(it.box_2d) ? it.box_2d.slice(0, 4).map((n: any) => Number(n) || 0) : undefined,
           confidence: typeof it.confidence === 'string' ? it.confidence.slice(0, 12) : undefined,
         }));
-      const refineResult = await runLiveCompareRefine({
+      const runRefine = () => runLiveCompareRefine({
         ...scanArgs,
         alreadyFoundOnShelf,
         timeoutMs: body.timeoutMs,
       });
+      // Background refine yields the single OpenKodo slot to foreground scans.
+      const refineResult = await (isOpenKodoEngine(scanArgs.engine)
+        ? openKodoQueue.run('background', runRefine)
+        : runRefine());
       return res.json(refineResult);
     }
     const acceptsNdjson = String(req.headers.accept || '').includes('application/x-ndjson');
@@ -555,7 +570,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         const openKodoSingleCall = openKodoSelected
           && body.singleCall !== false
           && body.twoPass !== true;
-        await runLiveCompareScanStream({
+        const runStream = () => runLiveCompareScanStream({
           ...scanArgs,
           runPass2: body.pass2 !== false,
           pass2Vision: body.pass2Vision === true,
@@ -571,13 +586,19 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
             || process.env.LIVE_COMPARE_TWO_PASS === '0',
           onEvent: writeEvent,
         });
+        await (openKodoSelected
+          ? openKodoQueue.run('foreground', runStream)
+          : runStream());
       } catch (err: any) {
         console.error('[FoodCompareLive] streaming scan failed:', err?.message || err);
         writeEvent({ type: 'error', error: err?.message || 'Live compare streaming scan failed', scanId });
       }
       return res.end();
     }
-    const result = await withGeminiRetry(() => runLiveCompareScan(scanArgs), { label: 'compare-live' });
+    const runScan = () => withGeminiRetry(() => runLiveCompareScan(scanArgs), { label: 'compare-live' });
+    const result = await (isOpenKodoEngine(scanArgs.engine)
+      ? openKodoQueue.run('foreground', runScan)
+      : runScan());
     return res.json(result);
   } catch (err: any) {
     console.error('[FoodCompareLive] scan failed:', err?.message || err);

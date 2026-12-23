@@ -37,36 +37,36 @@ const SCENE1_FOLLOWUP =
 const SCENE2_FALLBACK_PREFIX =
   'Use highlight(ids=[ID]) for that off-screen inventory item.';
 
-const WIDTH = 576;
-const HEIGHT = 1024;
-const FPS = 30;
+// 480x854 @ 15fps keeps the y4m ~3x smaller than the old 576x1024 @30fps
+// capture while preserving every real tour frame the tracker consumes.
+const WIDTH = 480;
+const HEIGHT = 854;
+const FPS = 15;
 
-// Each real source segment is played forward then reversed (ping-pong) so the
-// camera keeps moving continuously across real frames. All durations in sec.
+// The first segment is the TRUE full 66s fridge tour played once (door packs ->
+// jars/cheesecake shelf -> freezer fish/veg -> back to the door). The last two
+// keep the off-screen finder + return-relock scenario on real frames.
 const SEGMENTS = [
-  { key: 'fridge', start: 4.8, dur: 10.2, repeats: 1 },        // top shelf -> buns/cans -> top shelf
-  { key: 'fish', start: 21.2, dur: 10.6, repeats: 1 },         // freezer fish -> red bag
-  { key: 'green', start: 39.2, dur: 9.8, repeats: 1 },         // freezer green packs -> shrimp/meat
-  { key: 'diff', start: 0.8, dur: 2.8, repeats: 10 },          // different section: fridge door packs
-  { key: 'fridge', start: 4.8, dur: 10.2, repeats: 2 },        // return pan back through mapped sections
-  { key: 'fish', start: 21.2, dur: 10.6, repeats: 1 },
-  { key: 'green', start: 39.2, dur: 9.8, repeats: 1 },
+  { key: 'tour', start: 0, dur: 66, repeats: 1, pingPong: false },
+  { key: 'diff', start: 0.8, dur: 2.8, repeats: 5 },
+  { key: 'return', start: 4.8, dur: 10.2, repeats: 1 },
 ];
 
 function buildTimeline() {
   let cursor = 0;
   return SEGMENTS.map((seg) => {
-    const pingPong = seg.dur * 2;
-    const duration = pingPong * seg.repeats;
+    const perRepeat = seg.pingPong === false ? seg.dur : seg.dur * 2;
+    const duration = perRepeat * seg.repeats;
     const startSec = cursor;
     cursor += duration;
-    return { ...seg, pingPong, duration, startSec, endSec: cursor };
+    return { ...seg, pingPong: perRepeat, duration, startSec, endSec: cursor };
   });
 }
 
 const TIMELINE = buildTimeline();
-const DIFF_PHASE = TIMELINE[3];
-const RETURN_PHASE = TIMELINE[4];
+const TOUR_PHASE = TIMELINE.find((seg) => seg.key === 'tour');
+const DIFF_PHASE = TIMELINE.find((seg) => seg.key === 'diff');
+const RETURN_PHASE = TIMELINE.find((seg) => seg.key === 'return');
 const TOTAL_SECONDS = TIMELINE[TIMELINE.length - 1].endSec;
 
 function arg(name, fallback) {
@@ -194,11 +194,15 @@ function buildY4m(clip, wav) {
     const seg = SEGMENTS[i];
     const frames = Math.round(seg.dur * FPS);
     const pingPongFrames = frames * 2;
-    const parts = [
-      `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:flags=lanczos,trim=end_frame=${frames},setpts=PTS-STARTPTS,split=2[s${i}a][s${i}b]`,
-      `[s${i}b]reverse[s${i}r]`,
-      `[s${i}a][s${i}r]concat=n=2:v=1:a=0${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${pingPongFrames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
-    ];
+    const parts = seg.pingPong === false
+      ? [
+          `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:flags=lanczos,trim=end_frame=${frames},setpts=PTS-STARTPTS${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${frames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
+        ]
+      : [
+          `[${i}:v]fps=${FPS},scale=${WIDTH}:${HEIGHT}:flags=lanczos,trim=end_frame=${frames},setpts=PTS-STARTPTS,split=2[s${i}a][s${i}b]`,
+          `[s${i}b]reverse[s${i}r]`,
+          `[s${i}a][s${i}r]concat=n=2:v=1:a=0${seg.repeats > 1 ? `,loop=loop=${seg.repeats - 1}:size=${pingPongFrames}:start=0` : ''},setpts=N/(${FPS}*TB)[p${i}]`,
+        ];
     filters.push(parts.join(';'));
     labels.push(`[p${i}]`);
   }
@@ -227,6 +231,36 @@ function buildY4m(clip, wav) {
 }
 
 const WATER_RE = /carafe|pitcher|water|jug|tap\b|verre d['’]?eau|bouteille d['’]?eau/i;
+
+// Clearly visible food groups across the 66s fridge tour (derived from the
+// extracted contact sheet: door condiments -> jars/cheesecake shelf -> freezer
+// fish/veg -> door again). Bilingual tokens; a group matches when any inventory
+// label contains one.
+const TOUR_GROUND_TRUTH = [
+  { name: 'Mustard jar', tokens: ['mustard', 'moutarde'] },
+  { name: 'Chili sauce jar', tokens: ['chili', 'chilli', 'harissa', 'piment'] },
+  { name: 'Jam jar', tokens: ['jam', 'confiture'] },
+  { name: 'Honey jar', tokens: ['honey', 'miel'] },
+  { name: 'Mayonnaise jar', tokens: ['mayonnaise', 'mayo', 'aioli', 'aïoli'] },
+  { name: 'Cured sausage', tokens: ['sausage', 'saucisson', 'salami', 'chorizo'] },
+  { name: 'Cheese pack', tokens: ['cheddar', 'cheese', 'fromage'] },
+  { name: 'Blue cheese', tokens: ['blue cheese', 'roquefort', 'bleu'] },
+  { name: 'Cheesecake', tokens: ['cheesecake', 'gateau', 'gâteau'] },
+  { name: 'Yogurt / cream tub', tokens: ['yogurt', 'yaourt', 'tofu', 'creme', 'crème', 'fromage blanc'] },
+  { name: 'Frozen fish', tokens: ['fish', 'poisson'] },
+  { name: 'Frozen meat', tokens: ['meat', 'viande', 'beef', 'bœuf', 'pork', 'porc'] },
+  { name: 'Frozen peppers', tokens: ['pepper', 'poivron'] },
+  { name: 'Frozen peas / green veg', tokens: ['peas', 'petits pois', 'épinard', 'spinach', 'green'] },
+  { name: 'Dumplings / mochi', tokens: ['dumpling', 'mochi', 'gyoza', 'ravioli'] },
+  { name: 'Shrimp', tokens: ['shrimp', 'crevette', 'prawn'] },
+  { name: 'Mixed vegetables', tokens: ['vegetable', 'légume', 'legume', 'ragoût'] },
+  { name: 'Cauliflower / rice mix', tokens: ['cauliflower', 'chou-fleur', 'rice', 'riz'] },
+  { name: 'Butter', tokens: ['butter', 'beurre'] },
+  { name: 'Sauce bottle', tokens: ['sauce', 'ketchup', 'soy'] },
+  { name: 'Condiment jar', tokens: ['condiment', 'pickle', 'cornichon', 'olive'] },
+  { name: 'Green salad bag', tokens: ['salad', 'salade', 'lettuce', 'laitue'] },
+];
+const GENERIC_LABEL_TOKENS = new Set(['frozen', 'fresh', 'pack', 'packet', 'bag', 'bags', 'container', 'food', 'foods', 'item', 'product', 'with', 'and', 'the']);
 
 function inventoryItemsFromDom(page) {
   return page.evaluate(() => {
@@ -382,6 +416,120 @@ export function computeChecks(result) {
     catalogRequestsZero: (result.catalogRequests || []).length === 0,
   };
   return { checks, rank1Labels, initialTopLabel };
+}
+
+/** G5 evidence: the auto-synced debug trace for THIS session. */
+export function summarizeDebugTrace(sessionId, dir = '/tmp/live-compare-debug-traces') {
+  try {
+    if (!sessionId) return { error: 'no session id' };
+    const file = path.join(dir, `${sessionId}.json`);
+    if (!fs.existsSync(file)) return { error: `trace not found: ${sessionId}` };
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const events = Array.isArray(data.events) ? data.events : [];
+    const has = (cat, ev) => events.some((e) => e.cat === cat && e.ev === ev);
+    return {
+      file,
+      events: events.length,
+      categories: [...new Set(events.map((e) => e.cat))],
+      refine: has('scan', 'refine_start') && has('scan', 'refine_complete'),
+      forwardPropagation: has('scan', 'forward_propagated'),
+      relock: events.some((e) => e.cat === 'relock'),
+      inventory: events.some((e) => e.cat === 'inventory'),
+    };
+  } catch (err) {
+    return { error: String(err?.message || err) };
+  }
+}
+
+/** Six-gate metrics for the true full-tour run (G6 is added after Drive upload). */
+export function computeGateMetrics(result) {
+  const scans = (result.scanResponses || []).filter((s) => s.status === 200 && (s.items || 0) > 0);
+  const nums = (arr) => arr
+    .map((v) => (Number.isFinite(Number(v)) ? Number(v) : null))
+    .filter((v) => v != null)
+    .sort((a, b) => a - b);
+  const median = (arr) => (arr.length ? arr[Math.floor((arr.length - 1) / 2)] : null);
+  const ttfi = nums(scans.map((s) => s.ttfiMs));
+  const totals = nums(scans.map((s) => s.totalMs ?? s.latencyMs));
+  const timeouts = (result.scanResponses || [])
+    .filter((s) => /timeout/i.test(String(s.metaError || s.meta?.error || ''))).length;
+
+  const samples = result.steps?.boxSamples || [];
+  const withManifest = samples.filter((s) => Number(s.manifestItems) > 0);
+  const withBoxes = withManifest.filter((s) => s.trackVisible);
+
+  const inventory = result.inventoryFinal?.entries || result.inventory?.entries || [];
+  const matchedGroups = TOUR_GROUND_TRUTH.filter((g) => inventory.some((it) => (
+    g.tokens.some((tok) => String(it.label || '').toLowerCase().includes(tok))
+  )));
+  const tokensOf = (label) => new Set(
+    String(label || '').toLowerCase()
+      .split(/[^a-z0-9à-ÿ]+/)
+      .filter((w) => w.length >= 3 && !GENERIC_LABEL_TOKENS.has(w)),
+  );
+  let duplicatePairs = 0;
+  const duplicateExamples = [];
+  for (let i = 0; i < inventory.length; i++) {
+    for (let j = i + 1; j < inventory.length; j++) {
+      const a = tokensOf(inventory[i].label);
+      const b = tokensOf(inventory[j].label);
+      if (!a.size || !b.size) continue;
+      let inter = 0;
+      for (const x of a) if (b.has(x)) inter += 1;
+      const jaccard = inter / (a.size + b.size - inter);
+      const containment = inter / Math.min(a.size, b.size);
+      if (jaccard >= 0.5 || containment >= 0.8) {
+        duplicatePairs += 1;
+        if (duplicateExamples.length < 5) duplicateExamples.push([inventory[i].label, inventory[j].label]);
+      }
+    }
+  }
+  const recallPct = matchedGroups.length / TOUR_GROUND_TRUTH.length;
+  const ttfiMedianMs = median(ttfi);
+  const totalMedianMs = median(totals);
+  return {
+    G1_speed: {
+      scans: scans.length,
+      ttfiMedianMs,
+      totalMedianMs,
+      ttfiSamples: ttfi.slice(0, 30),
+      totalSamples: totals.slice(0, 30),
+      timeouts,
+      pass: ttfiMedianMs != null && ttfiMedianMs <= 3000
+        && totalMedianMs != null && totalMedianMs <= 5000
+        && timeouts === 0,
+    },
+    G2_visible: {
+      samples: samples.length,
+      withManifest: withManifest.length,
+      withBoxes: withBoxes.length,
+      ratio: withManifest.length ? Math.round((withBoxes.length / withManifest.length) * 1000) / 1000 : 0,
+      pass: withManifest.length > 0 && withBoxes.length / withManifest.length >= 0.7,
+    },
+    G3_recall: {
+      total: TOUR_GROUND_TRUTH.length,
+      matched: matchedGroups.map((g) => g.name),
+      missed: TOUR_GROUND_TRUTH.filter((g) => !matchedGroups.includes(g)).map((g) => g.name),
+      pct: Math.round(recallPct * 1000) / 10,
+      duplicatePairs,
+      duplicateExamples,
+      pass: recallPct >= 0.9 && duplicatePairs === 0,
+    },
+    G4_revisit: {
+      relockMs: result.steps?.relock?.elapsedMs ?? null,
+      wrongRelocks: Number(result.steps?.relock?.wrongRelocks || 0),
+      pass: !!(result.checks?.scene2RelockTarget && result.checks?.wrongRelocksZero),
+    },
+    G5_debug_stability: {
+      consoleErrors: (result.consoleErrors || []).length,
+      pageErrors: (result.pageErrors || []).length,
+      catalogRequests: (result.catalogRequests || []).length,
+      pass: (result.consoleErrors || []).length === 0
+        && (result.pageErrors || []).length === 0
+        && (result.catalogRequests || []).length === 0,
+    },
+    G6_visual_proof: { uploaded: false, pass: false },
+  };
 }
 
 async function main() {
@@ -577,6 +725,11 @@ async function main() {
           level: r.level,
         })),
         meta: body?.meta || null,
+        ttfiMs: Number.isFinite(Number(body?.meta?.ttfiMs)) ? Number(body.meta.ttfiMs) : null,
+        totalMs: Number.isFinite(Number(body?.meta?.totalMs))
+          ? Number(body.meta.totalMs)
+          : (Number.isFinite(Number(body?.meta?.pass1Ms)) ? Number(body.meta.pass1Ms) : null),
+        metaError: body?.meta?.error || null,
         body: body || null,
       };
       scanResponses.push(entry);
@@ -695,6 +848,7 @@ async function main() {
 
     const overlay = page.locator('[data-testid="live-compare-overlay"]');
     await overlay.waitFor({ state: 'visible', timeout: 10000 });
+    const debugSessionId = await overlay.getAttribute('data-debug-session-id').catch(() => null);
     await waitUntil(async () => (await overlay.getAttribute('data-camera-state')) === 'ready', {
       timeoutMs: 20000, label: 'camera ready',
     });
@@ -848,6 +1002,38 @@ async function main() {
         }
       } catch { /* ignore */ }
     }, 200);
+
+    // Visual proof of all four fridge zones during the true 66s tour: one
+    // screenshot every ~7s of media time (inspected manually before PASS).
+    const tourShots = [];
+    let tourShotIdx = 0;
+    result.steps.tourZones = tourShots;
+    const tourWatch = setInterval(async () => {
+      try {
+        const mt = await mediaTime();
+        if (mt < 0 || mt > TOUR_PHASE.endSec - 2) return;
+        const last = tourShots[tourShots.length - 1];
+        if (last && mt - last.mediaSec < 7) return;
+        const name = `tour_zone_${String(++tourShotIdx).padStart(2, '0')}.png`;
+        await shoot(name);
+        tourShots.push({ mediaSec: r2(mt), screenshot: name });
+      } catch { /* ignore */ }
+    }, 1500);
+    // Box-visibility sampling for G2 (tracked frames with a live manifest).
+    const boxSamples = [];
+    result.steps.boxSamples = boxSamples;
+    const boxWatch = setInterval(async () => {
+      try {
+        const mt = await mediaTime();
+        if (mt < 0 || mt > TOUR_PHASE.endSec) return;
+        const attrs = await sampleAttrs('box-sample');
+        boxSamples.push({
+          mediaSec: r2(mt),
+          manifestItems: Number(attrs?.manifestItems || 0),
+          trackVisible: attrs?.trackVisible === 'true',
+        });
+      } catch { /* ignore */ }
+    }, 700);
 
     // Wait until multiple moving-video background scans have completed and the
     // cumulative session inventory spans multiple real keyframes/sections.
@@ -1139,6 +1325,28 @@ async function main() {
     };
     log(`relocked target ${target.keyframeId}: track=${relockAttrs?.trackKeyframe} active=${relockAttrs?.activeKeyframe} highlighted=${relockAttrs?.highlightedIds} accepted ${acceptedBeforeRelock}->${relockAfter?.acceptedRelocks} wrong=${relockAfter?.wrongRelocks} media=${r2(relockMedia)}s`);
 
+    clearInterval(tourWatch);
+    clearInterval(boxWatch);
+
+    // Final cumulative inventory (foreground + 1280px refine) for the G3
+    // recall/duplicate score, captured after the full tour and revisit.
+    try {
+      await page.locator('#live-compare-inventory-toggle').click();
+      await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'visible', timeout: 5000 });
+      await sleep(200);
+      const finalInventoryItems = await inventoryItemsFromDom(page);
+      await shoot('09_final_inventory.png');
+      result.inventoryFinal = {
+        items: finalInventoryItems.length,
+        uniqueKeyframes: new Set(finalInventoryItems.map((i) => i.keyframeId)).size,
+        entries: finalInventoryItems.map((i) => ({
+          itemId: i.itemId, keyframeId: i.keyframeId, label: i.label, rank: i.rank,
+        })),
+      };
+      await page.locator('[data-testid="live-compare-inventory-drawer"] button[aria-label]').first().click();
+      await page.locator('[data-testid="live-compare-inventory-drawer"]').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    } catch { /* final inventory is best-effort evidence */ }
+
     // Freeze & Photo Compare handoff on the relocked frame.
     const overlayStillOpen = (await overlay.count()) > 0;
     if (overlayStillOpen) {
@@ -1213,6 +1421,18 @@ async function main() {
     result.initialTopLabel = initialTopLabel;
     result.checks = checks;
     result.passed = Object.values(checks).every(Boolean);
+    result.debugTrace = summarizeDebugTrace(debugSessionId);
+    result.gates = computeGateMetrics(result);
+    if (result.debugTrace && !result.debugTrace.error) {
+      const dt = result.debugTrace;
+      result.gates.G5_debug_stability.debugTrace = dt;
+      result.gates.G5_debug_stability.pass = result.gates.G5_debug_stability.pass
+        && !!(dt.refine && dt.forwardPropagation && dt.relock);
+    } else {
+      result.gates.G5_debug_stability.debugTrace = result.debugTrace;
+      result.gates.G5_debug_stability.pass = false;
+    }
+    log(`GATES: ${JSON.stringify(result.gates, null, 2)}`);
 
     result.scanResponses = scanResponses.map(({ body, ...rest }) => ({
       ...rest,

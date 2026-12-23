@@ -88,8 +88,11 @@ export interface RelockFrameResult {
 }
 
 const DEFAULT_STRICT = {
-  strictMinConfidence: 0.55,
-  strictMinInliers: 18,
+  // 3D fridge relock: a sharp shelf frame at an angle can land under the old
+  // 0.55/18 floor. 0.45/12 keeps the spatial-spread + ambiguity-margin guards
+  // (wrong relocks stay 0) while recovering legit angled revisits.
+  strictMinConfidence: 0.45,
+  strictMinInliers: 12,
   promptNewScanFrames: 4,
   // Let the camera settle on the new shelf for ~2s before prompting a scan.
   // Prompting during a fast transition captures a transient keyframe reference

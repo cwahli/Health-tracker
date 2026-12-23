@@ -39,6 +39,32 @@ describe('OpenKodo work/.env fallback (#934)', () => {
     expect(env.OPENKODO_API_KEY).toBe(secret);
   });
 
+  it('finds work/.env in a parent directory (repo checked out at <base>/<area>)', () => {
+    const env: NodeJS.ProcessEnv = {};
+    const result = applyOpenKodoEnvFallback({
+      env,
+      cwd: '/home/agentuser/.fleet/runtime-ht',
+      homeDir: '/home/agentuser',
+      readFile: (file) => file === '/home/agentuser/.fleet/work/.env' ? 'openkodo=parent_secret\n' : null,
+    });
+    expect(result).toEqual({ loaded: true, source: '/home/agentuser/.fleet/work/.env' });
+    expect(env.OPENKODO_API_KEY).toBe('parent_secret');
+  });
+
+  it('prefers cwd/work/.env over a parent work/.env', () => {
+    const env: NodeJS.ProcessEnv = {};
+    const result = applyOpenKodoEnvFallback({
+      env,
+      cwd: '/base/area',
+      homeDir: '/home',
+      readFile: (file) => (file === '/base/area/work/.env' || file === '/base/work/.env'
+        ? `openkodo=${file === '/base/area/work/.env' ? 'cwd_secret' : 'parent_secret'}\n`
+        : null),
+    });
+    expect(result.source).toBe('/base/area/work/.env');
+    expect(env.OPENKODO_API_KEY).toBe('cwd_secret');
+  });
+
   it('never overrides an existing OPENKODO_API_KEY', () => {
     const env: NodeJS.ProcessEnv = { OPENKODO_API_KEY: 'already_set' };
     const called: string[] = [];

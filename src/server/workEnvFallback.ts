@@ -75,10 +75,18 @@ export function applyOpenKodoEnvFallback(options: OpenKodoFallbackOptions = {}):
 
   const cwd = options.cwd || process.cwd();
   const home = options.homeDir || os.homedir();
-  const candidates = [
-    path.resolve(cwd, 'work/.env'),
-    path.resolve(home, 'work/.env'),
-  ];
+  // cwd first, then every parent directory's work/.env (a repo checked out at
+  // <base>/<area> finds <base>/work/.env), then $HOME/work/.env as a last
+  // resort when cwd is outside the home tree.
+  const candidates: string[] = [];
+  let dir = path.resolve(cwd);
+  while (true) {
+    candidates.push(path.join(dir, 'work/.env'));
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  candidates.push(path.resolve(home, 'work/.env'));
   const read = options.readFile || defaultReadFile;
   const seen = new Set<string>();
   for (const file of candidates) {
