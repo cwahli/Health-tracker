@@ -177,7 +177,7 @@
   button.chip-btn {
     background: none; border: 0; border-radius: 0; padding: 0 2px;
     font-size: 14px; color: var(--ink); cursor: pointer;
-    display: inline-flex; align-items: center;
+    display: inline-flex; align-items: center; gap: 5px;
     /* WCAG 2.2 AA 2.5.8: 44px minimum tap target. */
     min-height: 44px; min-width: 44px;
   }
@@ -286,7 +286,7 @@
   .hero .tip { border-left: 3px solid var(--warn); background: #ffb5470f;
     padding: 8px 10px; border-radius: 0 8px 8px 0; margin-top: 10px; font-size: 14px; }
   /* #1555 M9: the prototype's horizontal pipeline flow. */
-  .stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  .stages { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
     position: relative; margin-top: 6px; gap: 0; }
   .stages::before { content: ""; position: absolute; left: 7%; right: 7%; top: 33px;
     height: 3px; border-radius: 2px;
@@ -737,7 +737,7 @@
   // ---- pipeline -----------------------------------------------------------
   var STAGE_LABELS = {
     intake: 'Intake', ready: 'Ready', doing: 'Doing', review: 'Review',
-    landing: 'Landing', verify: 'Verify', done: 'Done'
+    landing: 'Landing', verify: 'Verify', blocked: 'Blocked', done: 'Done'
   };
   function renderPipeline(u) {
     var box = el('pipeStages');
@@ -753,13 +753,63 @@
       return;
     }
     var p = u.pipeline;
-    var stages = Array.isArray(p.stages) ? p.stages : [];
+    var stages = Array.isArray(p.stages) ? p.stages.map(function (st) { return st; }) : [];
+    if (!stages.length && Array.isArray(p.summary)) {
+      var summaryByKey = {};
+      p.summary.forEach(function (row) {
+        if (row && row.key) summaryByKey[String(row.key)] = row;
+      });
+      var combineSummary = function (keys) {
+        var count = 0, items = [];
+        keys.forEach(function (key) {
+          var row = summaryByKey[key];
+          if (!row) return;
+          count += num(row.count) || 0;
+          if (Array.isArray(row.items)) items = items.concat(row.items);
+        });
+        return { count: count, items: items };
+      };
+      var ready = combineSummary(['ready_to_dispatch']);
+      var doing = combineSummary(['in_progress']);
+      var review = combineSummary(['awaiting', 'needs_frontier_review']);
+      var landing = combineSummary(['landing']);
+      var verify = combineSummary(['qa']);
+      var blocked = combineSummary(['blocked']);
+      var done = combineSummary(['done_24h']);
+      stages = [
+        { id: 'intake', count: 0, items: [] },
+        { id: 'ready', count: ready.count, items: ready.items },
+        { id: 'doing', count: doing.count, items: doing.items },
+        { id: 'review', count: review.count, items: review.items },
+        { id: 'landing', count: landing.count, items: landing.items },
+        { id: 'verify', count: verify.count, items: verify.items },
+        { id: 'blocked', count: blocked.count, items: blocked.items },
+        { id: 'done', count: done.count, items: done.items },
+      ];
+    }
+    var realBlocked = null;
+    if (p.counts && typeof p.counts === 'object') {
+      var bc = num(p.counts.blocked);
+      if (bc !== null) realBlocked = bc;
+    }
+    if (realBlocked === null && Array.isArray(p.summary)) {
+      var blockedRow = p.summary.find(function (row) { return row.key === 'blocked'; });
+      if (blockedRow) realBlocked = num(blockedRow.count);
+    }
+    var blockedStage = stages.find(function (st) { return String(st.id || '').toLowerCase() === 'blocked'; });
+    if (realBlocked !== null && blockedStage) blockedStage.count = realBlocked;
+    else if (realBlocked !== null && !blockedStage) {
+      var doneIndex = stages.findIndex(function (st) { return String(st.id || '').toLowerCase() === 'done'; });
+      var row = { id: 'blocked', count: realBlocked, items: [] };
+      if (doneIndex >= 0) stages.splice(doneIndex, 0, row);
+      else stages.push(row);
+    }
     // #1555 M9: the prototype's horizontal flow — a number above, a coloured
     // dot on the line, the stage name, then small waiting/blocked chips.
     // Hold codes are secondary (muted, small); the primary text is plain.
     // #1555 M9: the prototype's dot colours — intake amber, landing amber.
     var TONE = { intake: 'wa', ready: 'wa', doing: 'ok', review: 'vi',
-                 landing: 'wa', verify: 'pa', done: 'al' };
+                 landing: 'wa', verify: 'pa', blocked: 'al', done: 'al' };
     if (!stages.length) {
       box.innerHTML = '<div class="empty">No stages reported</div>';
     } else {
@@ -776,7 +826,9 @@
         var wait = 0, stop = 0;
         Object.keys(holds).forEach(function (h) {
           var code = String(h).split(' ')[0].toUpperCase();
-          if (STOP_HOLDS[code]) stop += holds[h]; else wait += holds[h];
+          if (id === 'ready') wait += holds[h];
+          else if (STOP_HOLDS[code]) stop += holds[h];
+          else wait += holds[h];
         });
         // #1555 M9: the wide detail line is plain English first, the raw code
         // second (muted). One per line so a code never breaks mid-word.
