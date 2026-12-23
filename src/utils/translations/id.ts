@@ -2093,4 +2093,11 @@ export const id = {
   "liveCompareDebugEvents": "Peristiwa terbaru",
   "liveCompareDebugEmpty": "Belum ada peristiwa debug.",
   "liveCompareDebugClose": "Tutup debug",
+  "liveCompareDebugSession": "Sesi",
+  "liveCompareDebugSyncStatus": "Sinkron otomatis",
+  "liveCompareDebugSyncNow": "Sinkronkan Sekarang",
+  "liveCompareDebugSyncing": "Menyinkronkan…",
+  "liveCompareDebugSynced": "Tersinkron {time}",
+  "liveCompareDebugSyncFailed": "Sinkron gagal",
+  "liveCompareDebugSyncIdle": "Belum tersinkron",
 } as const;

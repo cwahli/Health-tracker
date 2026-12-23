@@ -2081,4 +2081,11 @@ export const zh = {
   "liveCompareDebugEvents": "最近事件",
   "liveCompareDebugEmpty": "暂无调试事件。",
   "liveCompareDebugClose": "关闭调试",
+  "liveCompareDebugSession": "会话",
+  "liveCompareDebugSyncStatus": "自动同步",
+  "liveCompareDebugSyncNow": "立即同步",
+  "liveCompareDebugSyncing": "同步中…",
+  "liveCompareDebugSynced": "已同步 {time}",
+  "liveCompareDebugSyncFailed": "同步失败",
+  "liveCompareDebugSyncIdle": "尚未同步",
 } as const;

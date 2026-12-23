@@ -2081,4 +2081,11 @@ export const fr = {
   "liveCompareDebugEvents": "Événements récents",
   "liveCompareDebugEmpty": "Aucun événement de débogage.",
   "liveCompareDebugClose": "Fermer le débogage",
+  "liveCompareDebugSession": "Session",
+  "liveCompareDebugSyncStatus": "Synchronisation auto",
+  "liveCompareDebugSyncNow": "Synchroniser",
+  "liveCompareDebugSyncing": "Synchronisation…",
+  "liveCompareDebugSynced": "Synchronisé {time}",
+  "liveCompareDebugSyncFailed": "Échec de synchronisation",
+  "liveCompareDebugSyncIdle": "Pas encore synchronisé",
 } as const;

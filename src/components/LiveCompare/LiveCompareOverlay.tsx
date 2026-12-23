@@ -87,6 +87,21 @@ import {
   subscribeLiveDebugTrace,
   type LiveDebugEvent,
 } from '../../liveCompare/liveDebugTrace';
+import {
+  createScanWatchdog,
+  isScanTimeoutError,
+  raceWithAbort,
+  releaseInFlightScanSlot,
+  type ScanWatchdog,
+} from '../../liveCompare/scanWatchdog';
+import {
+  LIVE_COMPARE_DEBUG_SYNC_DEBOUNCE_MS,
+  LIVE_COMPARE_DEBUG_SYNC_ENDPOINT,
+  buildLiveCompareDebugPayload,
+  createLiveCompareSessionId,
+  formatDebugSyncClock,
+  shortLiveCompareSessionId,
+} from '../../liveCompare/liveDebugSync';
 
 /**
  * Contract #934 / M1 #937 — Live Spatial Compare overlay (Demo A).
@@ -355,6 +370,12 @@ export default function LiveCompareOverlay({
   const [debugOpen, setDebugOpen] = useState(false);
   const [debugEvents, setDebugEvents] = useState<LiveDebugEvent[]>(() => liveDebugTrace.list());
   const [debugCopied, setDebugCopied] = useState(false);
+  const [debugSessionId, setDebugSessionId] = useState('');
+  const [debugSyncStatus, setDebugSyncStatus] = useState<{
+    state: 'idle' | 'syncing' | 'synced' | 'error';
+    at: number | null;
+    error: string;
+  }>({ state: 'idle', at: null, error: '' });
   const [sharp, setSharp] = useState(false);
   const [overlayBlurred, setOverlayBlurred] = useState(false);
   const [trackDebug, setTrackDebug] = useState({
@@ -416,6 +437,16 @@ export default function LiveCompareOverlay({
   const initialScanDoneRef = useRef(false);
   const lastSharpAtRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
+  const scanWatchdogsRef = useRef<Set<ScanWatchdog>>(new Set());
+  const debugSessionIdRef = useRef('');
+  const debugSyncTimerRef = useRef<number | null>(null);
+  const debugSyncDirtyRef = useRef(false);
+  const scheduleDebugSyncRef = useRef<(delayMs?: number) => void>(() => {});
+  const syncDebugTraceRef = useRef<(opts?: { beacon?: boolean; silent?: boolean }) => void>(() => {});
+  const scanErrorRef = useRef('');
+  const lastScanMetaRef = useRef<typeof lastScanMeta>(null);
+  const voiceStateRef = useRef<VoiceState>(voiceState);
+  const voiceErrorRef = useRef('');
   const retryAttemptRef = useRef(0);
   const wrongRelocksRef = useRef(0);
   const arrowKeyRef = useRef('');
@@ -478,6 +509,10 @@ export default function LiveCompareOverlay({
   languageRef.current = language;
   scanLongEdgeRef.current = scanLongEdge;
   frozenRef.current = frozen;
+  scanErrorRef.current = scanError;
+  lastScanMetaRef.current = lastScanMeta;
+  voiceStateRef.current = voiceState;
+  voiceErrorRef.current = voiceError;
   manifestRef.current = manifest;
   highlightedRef.current = highlightedIds;
   projectedRef.current = projected;
@@ -764,6 +799,7 @@ export default function LiveCompareOverlay({
     setScanError('');
     let heldSlot = true;
     let kfId = '';
+    let watchdog: ScanWatchdog | null = null;
     recordLiveDebug('scan', 'trigger', {
       reason,
       requestedModel: DEFAULT_LIVE_COMPARE_SCAN_MODEL,
@@ -892,17 +928,23 @@ export default function LiveCompareOverlay({
         setScanError('');
       };
 
+      // Per-scan watchdog: 15s idle/first-item timer resets on every chunk and
+      // a 25s total deadline, both wired to one AbortController so a stalled
+      // fetch/stream releases the in-flight slot instead of wedging Scan.
+      watchdog = createScanWatchdog();
+      scanWatchdogsRef.current.add(watchdog);
       // Non-blocking background POST: the camera loop + tracker keep running.
       // Request NDJSON progressive streaming (Pass 1 items -> pass1_complete ->
       // background Pass 2 enrichment); JSON fallback stays byte-compatible.
-      const res = await fetch(scanEndpointRef.current, {
+      const res = await raceWithAbort(fetch(scanEndpointRef.current, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/x-ndjson, application/json',
         },
         body: JSON.stringify({ ...payload, stream: true }),
-      });
+        signal: watchdog.signal,
+      }), watchdog.signal);
       const scanId = String(res.headers?.get?.('x-scan-id') || '');
       recordLiveDebug('scan', 'response', {
         scanId,
@@ -919,7 +961,7 @@ export default function LiveCompareOverlay({
         const releaseSlot = () => {
           if (!heldSlot) return;
           heldSlot = false;
-          inFlightScansRef.current = Math.max(0, inFlightScansRef.current - 1);
+          releaseInFlightScanSlot(inFlightScansRef);
           scanningRef.current = inFlightScansRef.current > 0;
           if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
             setScanState((prev) => (prev === 'scanning' ? 'ready' : prev));
@@ -946,7 +988,10 @@ export default function LiveCompareOverlay({
           syncInventoryState();
           const shouldActivate = shouldActivateScanResult({
             scanKeyframeId: kfId,
-            activeKeyframeId: trackedKeyframeIdRef.current || activeKeyframeIdRef.current,
+            // Only an active tracker relock blocks a new shelf's activation;
+            // the previously rendered keyframe id must not latch the view to
+            // the old shelf after the tracker loses lock (tracked = null).
+            activeKeyframeId: trackedKeyframeIdRef.current,
             scanPose: capturePose,
             currentPose: poseTrackerRef.current?.getPose() || capturePose,
             hasActiveManifest: !!manifestRef.current,
@@ -1101,18 +1146,25 @@ export default function LiveCompareOverlay({
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
-        while (true) {
-          const chunk = await reader.read();
-          if (chunk.done) break;
-          buffer += decoder.decode(chunk.value, { stream: true });
-          let nl = buffer.indexOf('\n');
-          while (nl >= 0) {
-            const line = buffer.slice(0, nl);
-            buffer = buffer.slice(nl + 1);
-            const ev = parseStreamEventLine(line);
-            if (ev) handleStreamEvent(ev);
-            nl = buffer.indexOf('\n');
+        try {
+          while (true) {
+            const chunk = await raceWithAbort(reader.read(), watchdog.signal);
+            if (chunk.done) break;
+            watchdog.touch();
+            buffer += decoder.decode(chunk.value, { stream: true });
+            let nl = buffer.indexOf('\n');
+            while (nl >= 0) {
+              const line = buffer.slice(0, nl);
+              buffer = buffer.slice(nl + 1);
+              const ev = parseStreamEventLine(line);
+              if (ev) handleStreamEvent(ev);
+              watchdog.touch();
+              nl = buffer.indexOf('\n');
+            }
           }
+        } catch (err) {
+          try { reader.cancel().catch(() => {}); } catch { /* ignore */ }
+          throw err;
         }
         buffer += decoder.decode();
         if (buffer.trim()) {
@@ -1136,9 +1188,11 @@ export default function LiveCompareOverlay({
           setRefining(false);
           setScanPhase('complete');
         }
+        scheduleDebugSyncRef.current?.();
         return;
       }
-      const json = await res.json();
+      watchdog.touch();
+      const json = await raceWithAbort(res.json(), watchdog.signal);
       const next = normalizeLiveCompareManifest(json);
       const section = shelfSectionKey(next);
       if (inv) {
@@ -1205,7 +1259,9 @@ export default function LiveCompareOverlay({
       // when the tracker actually relocks them (or when no manifest exists).
       const shouldActivate = shouldActivateScanResult({
         scanKeyframeId: kfId,
-        activeKeyframeId: trackedKeyframeIdRef.current || activeKeyframeIdRef.current,
+        // Same rule as the NDJSON path: a new shelf activates when the
+        // tracker is untracked instead of inheriting the stale keyframe id.
+        activeKeyframeId: trackedKeyframeIdRef.current,
         scanPose: capturePose,
         currentPose: poseTrackerRef.current?.getPose() || capturePose,
         hasActiveManifest: !!manifestRef.current,
@@ -1215,11 +1271,25 @@ export default function LiveCompareOverlay({
       }
       // Sync cumulative inventory + active visible items to the real Live guide.
       sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
+      scheduleDebugSyncRef.current?.();
     } catch (err: any) {
       // A scan that never produced a manifest must not leave its pending
       // placeholder behind in the inventory drawer.
       if (kfId && inventoryRef.current?.removeScanningPlaceholder(kfId)) {
         syncInventoryState();
+      }
+      if (isScanTimeoutError(err) || watchdog?.timeoutReason) {
+        const reason = watchdog?.timeoutReason || 'idle_timeout';
+        recordLiveDebug('scan', 'timeout', {
+          reason,
+          timeoutMs: Number.isFinite(Number(err?.timeoutMs)) ? Number(err?.timeoutMs) : null,
+          inFlight: inFlightScansRef.current,
+          hasManifest: !!manifestRef.current,
+          error: String(err?.message || err).slice(0, 180),
+        });
+        setRefining(false);
+        setScanError(formatScanErrorMessage(t, err));
+        setScanState(manifestRef.current ? 'ready' : 'error');
       }
       // Throttled / offline / flaky mobile network: keep the existing manifest,
       // highlights, tracked boxes and canvas; show a non-blocking retry pill
@@ -1273,12 +1343,17 @@ export default function LiveCompareOverlay({
           ? { ...prev, error: String(err?.message || err).slice(0, 180), updatedAt: Date.now() }
           : prev));
       }
+      scheduleDebugSyncRef.current?.();
     } finally {
+      if (watchdog) {
+        watchdog.dispose();
+        scanWatchdogsRef.current.delete(watchdog);
+      }
       if (heldSlot) {
-        inFlightScansRef.current = Math.max(0, inFlightScansRef.current - 1);
+        releaseInFlightScanSlot(inFlightScansRef);
         scanningRef.current = inFlightScansRef.current > 0;
-        if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
-          setScanState((prev) => (prev === 'scanning' ? 'ready' : prev));
+        if (inFlightScansRef.current === 0) {
+          setScanState((prev) => (prev === 'scanning' ? (manifestRef.current !== null ? 'ready' : 'idle') : prev));
         }
       }
     }
@@ -1286,6 +1361,88 @@ export default function LiveCompareOverlay({
 
   const triggerScanRef = useRef(triggerScan);
   triggerScanRef.current = triggerScan;
+
+  // Auto-shared debug trace: fire-and-forget POST (debounced ~4s after scan
+  // complete/error/timeout, voice drop, rejected relock) and immediate flush
+  // (sendBeacon / keepalive fetch) when the overlay closes or unmounts.
+  const syncDebugTraceNow = useCallback(async (opts: { beacon?: boolean; silent?: boolean } = {}) => {
+    if (typeof window === 'undefined') return;
+    const sid = debugSessionIdRef.current;
+    if (!sid) return;
+    if (debugSyncTimerRef.current !== null) {
+      window.clearTimeout(debugSyncTimerRef.current);
+      debugSyncTimerRef.current = null;
+    }
+    debugSyncDirtyRef.current = false;
+    const events = liveDebugTrace.list();
+    const lastErrorEvent = [...events].reverse().find((ev) => (
+      ev.cat === 'scan' && (ev.ev === 'failed' || ev.ev === 'timeout' || ev.ev === 'stream_error')
+    ));
+    const lastErrorMessage = lastErrorEvent?.data && typeof lastErrorEvent.data === 'object'
+      ? String((lastErrorEvent.data as any).error || (lastErrorEvent.data as any).reason || '')
+      : '';
+    const payload = buildLiveCompareDebugPayload({
+      sessionId: sid,
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+      summary: {
+        scanCount: scanCountRef.current,
+        acceptedRelocks: trackDebugRef.current.acceptedRelocks,
+        rejectedRelocks: trackDebugRef.current.rejectedRelocks,
+        lastError: scanErrorRef.current || lastScanMetaRef.current?.error || lastErrorMessage || null,
+        lastModel: scanModelRef.current,
+        lastTotalMs: lastScanMetaRef.current?.totalMs ?? null,
+        voiceState: voiceStateRef.current,
+        voiceError: voiceErrorRef.current || null,
+        keyframeCount: trackerKeyframeCountRef.current,
+        inventoryTotal: inventoryRef.current?.list().length ?? 0,
+      },
+      events,
+    });
+    let body = '';
+    try { body = JSON.stringify(payload); } catch { return; }
+    if (!opts.silent && !opts.beacon) {
+      setDebugSyncStatus({ state: 'syncing', at: null, error: '' });
+    }
+    if (opts.beacon) {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const blob = new Blob([body], { type: 'application/json' });
+          const sent = navigator.sendBeacon(LIVE_COMPARE_DEBUG_SYNC_ENDPOINT, blob);
+          if (sent) {
+            if (!opts.silent) setDebugSyncStatus({ state: 'synced', at: Date.now(), error: '' });
+            return;
+          }
+        }
+      } catch { /* fall back to keepalive fetch */ }
+    }
+    try {
+      if (typeof fetch !== 'function') throw new Error('fetch_unavailable');
+      const res = await fetch(LIVE_COMPARE_DEBUG_SYNC_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!opts.silent) setDebugSyncStatus({ state: 'synced', at: Date.now(), error: '' });
+    } catch (err: any) {
+      if (!opts.silent) {
+        setDebugSyncStatus({ state: 'error', at: null, error: String(err?.message || err).slice(0, 120) });
+      }
+    }
+  }, []);
+  syncDebugTraceRef.current = syncDebugTraceNow;
+
+  const scheduleDebugSync = useCallback((delayMs: number = LIVE_COMPARE_DEBUG_SYNC_DEBOUNCE_MS) => {
+    if (typeof window === 'undefined' || !debugSessionIdRef.current) return;
+    debugSyncDirtyRef.current = true;
+    if (debugSyncTimerRef.current !== null) window.clearTimeout(debugSyncTimerRef.current);
+    debugSyncTimerRef.current = window.setTimeout(() => {
+      debugSyncTimerRef.current = null;
+      void syncDebugTraceRef.current({});
+    }, Math.max(0, Number.isFinite(Number(delayMs)) ? Number(delayMs) : LIVE_COMPARE_DEBUG_SYNC_DEBOUNCE_MS));
+  }, []);
+  scheduleDebugSyncRef.current = scheduleDebugSync;
 
   const handleToolCalls = useCallback((calls: LiveToolCall[]) => {
     const inv = inventoryRef.current;
@@ -1377,6 +1534,15 @@ export default function LiveCompareOverlay({
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
     let cancelled = false;
+    const sessionId = createLiveCompareSessionId();
+    debugSessionIdRef.current = sessionId;
+    setDebugSessionId(sessionId);
+    debugSyncDirtyRef.current = false;
+    if (debugSyncTimerRef.current !== null) {
+      window.clearTimeout(debugSyncTimerRef.current);
+      debugSyncTimerRef.current = null;
+    }
+    setDebugSyncStatus({ state: 'idle', at: null, error: '' });
     setCameraState('starting');
     setCameraError('');
     setScanState('idle');
@@ -1582,6 +1748,7 @@ export default function LiveCompareOverlay({
             rejectedLowConfidence: result.stats.rejectedLowConfidence,
             rejectedAmbiguous: result.stats.rejectedAmbiguous,
           });
+          scheduleDebugSyncRef.current?.();
         }
       } else if (result.tracked && result.acceptedRelock && relockChanged) {
         recordLiveDebug('relock', 'accepted', {
@@ -1746,11 +1913,16 @@ export default function LiveCompareOverlay({
           setVoiceState('reconnecting');
           setVoiceStatus(`reconnecting:${attempt}`);
         },
-        onClosed: () => { if (!cancelled) setVoiceState('off'); },
+        onClosed: () => {
+          if (cancelled) return;
+          setVoiceState('off');
+          scheduleDebugSyncRef.current?.();
+        },
         onError: (message, info) => {
           if (cancelled) return;
           setVoiceError(message || info?.reason || 'voice_error');
           if (info?.fatal !== false) setVoiceState('off');
+          scheduleDebugSyncRef.current?.();
         },
         onStatus: (message) => {
           if (!cancelled && message) {
@@ -1783,6 +1955,7 @@ export default function LiveCompareOverlay({
         if (cancelled) return;
         setVoiceState('off');
         setVoiceError(String(err?.message || err || 'voice_connect_failed').slice(0, 180));
+        scheduleDebugSyncRef.current?.();
       });
     } else if (voiceEnabled) {
       setVoiceState('unsupported');
@@ -1957,6 +2130,21 @@ export default function LiveCompareOverlay({
       if (retryTimerRef.current !== null) {
         window.clearTimeout(retryTimerRef.current);
         retryTimerRef.current = null;
+      }
+      for (const wd of Array.from(scanWatchdogsRef.current)) {
+        try { wd.controller.abort(new Error('overlay_closed')); } catch { /* ignore */ }
+        wd.dispose();
+      }
+      scanWatchdogsRef.current.clear();
+      if (debugSyncTimerRef.current !== null) {
+        window.clearTimeout(debugSyncTimerRef.current);
+        debugSyncTimerRef.current = null;
+      }
+      if (debugSyncDirtyRef.current || liveDebugTrace.list().length > 0) {
+        // Immediate final sync on close/unmount: sendBeacon with keepalive
+        // fetch fallback so the last scan/voice/relock state reaches the server.
+        debugSyncDirtyRef.current = true;
+        syncDebugTraceRef.current({ beacon: true, silent: true });
       }
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('online', onOnline);
@@ -2254,6 +2442,14 @@ export default function LiveCompareOverlay({
     ? `${scanModelLabel(lastScanMeta.model)} · TTFI ${lastScanMeta.ttfiMs ?? '—'}ms · ${Math.round(lastScanMeta.totalMs)}ms${lastScanMeta.failoverFrom ? ` ↔ ${scanModelLabel(lastScanMeta.failoverFrom)}` : ''}${lastScanMeta.error ? ` · ${lastScanMeta.error}` : ''}`
     : '—';
   const rejectionCandidate = trackDebug.lastRejection || trackDebug.bestCandidate;
+  const debugSessionShort = shortLiveCompareSessionId(debugSessionId);
+  const debugSyncLabel = debugSyncStatus.state === 'syncing'
+    ? (t.liveCompareDebugSyncing || 'Syncing…')
+    : debugSyncStatus.state === 'synced' && debugSyncStatus.at
+      ? (t.liveCompareDebugSynced || 'Synced {time}').replace('{time}', formatDebugSyncClock(debugSyncStatus.at))
+      : debugSyncStatus.state === 'error'
+        ? `${t.liveCompareDebugSyncFailed || 'Sync failed'}${debugSyncStatus.error ? ` · ${debugSyncStatus.error}` : ''}`
+        : (t.liveCompareDebugSyncIdle || 'Not yet synced');
   const debugSummaryRows: Array<[string, string]> = [
     [t.liveCompareDebugActiveScanModel || 'Active scan model', scanModel || DEFAULT_LIVE_COMPARE_SCAN_MODEL],
     [t.liveCompareDebugLastScan || 'Last scan', lastScanValue],
@@ -2322,6 +2518,9 @@ export default function LiveCompareOverlay({
       data-target-item-id={targetItemId || ''}
       data-gyro-sensor={gyroSensor ? 'true' : 'false'}
       data-gyro-aim={gyroSensor && gyroPosition ? `${gyroPosition.yaw.toFixed(1)},${gyroPosition.pitch.toFixed(1)}` : ''}
+      data-debug-session-id={debugSessionId}
+      data-debug-sync-state={debugSyncStatus.state}
+      data-debug-sync-at={debugSyncStatus.at ?? ''}
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
@@ -2749,7 +2948,16 @@ export default function LiveCompareOverlay({
                 <Bug className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                 <span className="truncate">{t.liveCompareDebugTitle || 'Live debug trace'}</span>
               </span>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                <button
+                  type="button"
+                  data-testid="live-compare-debug-sync-now"
+                  onClick={() => { void syncDebugTraceRef.current({}); }}
+                  className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[9px] font-bold"
+                >
+                  <RefreshCw className={`w-3 h-3 ${debugSyncStatus.state === 'syncing' ? 'animate-spin' : ''}`} />
+                  {t.liveCompareDebugSyncNow || 'Sync Now'}
+                </button>
                 <button
                   type="button"
                   data-testid="live-compare-debug-copy"
@@ -2791,6 +2999,24 @@ export default function LiveCompareOverlay({
               </div>
             </div>
             <div data-testid="live-compare-debug-summary" className="px-3 py-2 border-b border-white/10 space-y-1 text-[10px]">
+              <div
+                data-testid="live-compare-debug-session"
+                data-session-id={debugSessionId}
+                title={debugSessionId}
+                className="flex items-start justify-between gap-2"
+              >
+                <span className="text-slate-400 shrink-0 max-w-[48%]">{t.liveCompareDebugSession || 'Session'}</span>
+                <span className="font-mono font-semibold text-slate-100 text-right break-all min-w-0">{debugSessionShort}</span>
+              </div>
+              <div
+                data-testid="live-compare-debug-sync-status"
+                data-sync-state={debugSyncStatus.state}
+                data-sync-at={debugSyncStatus.at ?? ''}
+                className="flex items-start justify-between gap-2"
+              >
+                <span className="text-slate-400 shrink-0 max-w-[48%]">{t.liveCompareDebugSyncStatus || 'Auto-sync'}</span>
+                <span className="font-semibold text-slate-100 text-right break-words min-w-0">{debugSyncLabel}</span>
+              </div>
               {debugSummaryRows.map(([label, value]) => (
                 <div key={label} className="flex items-start justify-between gap-2">
                   <span className="text-slate-400 shrink-0 max-w-[48%]">{label}</span>

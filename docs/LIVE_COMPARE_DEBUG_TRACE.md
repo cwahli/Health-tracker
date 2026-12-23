@@ -47,6 +47,25 @@ Server terminal error frames are emitted with `fatal: true` plus `reason` and
 client stops auto-reconnecting on fatal errors and shows
 `Voice stopped: <reason>` instead of looping `Reconnecting…`.
 
+## Auto-shared debug trace
+
+Each overlay open creates a stable session id (`lc_<timestamp>_<rand>`). The
+client fire-and-forget POSTs a sanitized trace (`{ sessionId, userAgent,
+summary, events }`) to `POST /api/live-compare/debug-trace` ~4 s after a scan
+completes/errors/times out, a voice drop or a rejected relock; closing the
+overlay flushes immediately with `keepalive`/`sendBeacon`. Base64/image blobs
+are stripped and payloads are capped at 150 KB (oldest events dropped).
+
+The debug drawer shows the short session id, the last auto-sync status
+(`Synced HH:MM:SS`) and a **Sync Now** button. The server keeps the last 20
+sessions in memory and persists them under `/tmp/live-compare-debug-traces/`
+(0600 files, pruned to 20), logs one compact
+`[LiveCompareDebug:sync] {sessionId,scanCount,acceptedRelocks,rejectedRelocks,lastError,lastModel,lastTotalMs}`
+line per sync, and exposes `GET /api/live-compare/debug-trace/latest` (latest
+trace + recent index) and `GET /api/live-compare/debug-trace/:sessionId`.
+All three routes use the same-origin/loopback/`X-Bug-Api-Token` guard as bug
+snapshots.
+
 ## HUD stacking
 
 The top HUD is a single absolute flex column (`top-3`, `z-30`): scan/refining/
