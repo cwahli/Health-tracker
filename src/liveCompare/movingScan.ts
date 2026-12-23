@@ -105,6 +105,23 @@ export interface BackgroundScanPolicyDecision {
 }
 
 /**
+ * Auto-scan cooldown for the current view. A brand-new shelf (latched
+ * `needsNewScan` or significant displacement from every keyframe) scans every
+ * 2.5 s so it is mapped before the user walks away; a steady view keeps the
+ * sensor-driven cadence (gyro turn/pause hint, else the 9 s free-tier fallback).
+ */
+export function resolveBackgroundScanSpacingMs(args: {
+  gyroSpacingMs?: number | null;
+  needsNewScan?: boolean;
+  displaced?: boolean;
+  newShelfSpacingMs?: number;
+}): number {
+  const sensorSpacing = Math.max(0, Number(args.gyroSpacingMs) || 9000);
+  const newShelfSpacing = Math.max(0, Number(args.newShelfSpacingMs) || 2500);
+  return args.needsNewScan || args.displaced ? newShelfSpacing : sensorSpacing;
+}
+
+/**
  * Decide whether to start a background moving-video scan. Requires >=3.5s
  * spacing, max 1-2 in-flight scans, camera live/online, and either a latched
  * `needsNewScan` or significant cumulative displacement from every keyframe.

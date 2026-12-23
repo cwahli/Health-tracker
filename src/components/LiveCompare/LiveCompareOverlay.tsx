@@ -17,6 +17,7 @@ import {
 } from '../../liveCompare/relockManager';
 import type { KeyframeInput, ProjectedBox } from '../../liveCompare/trackerWorker';
 import {
+  SCANNING_COLOR,
   box2dToTrackedBox,
   buildOverlayDisplayBoxes,
   computeOffscreenEdgeArrow,
@@ -30,6 +31,12 @@ import {
   type OffscreenEdgeArrow,
   type OverlayDisplayBox,
 } from './liveCompareCanvas';
+import {
+  BackgroundRefiner,
+  REFINE_SNAPSHOT_LONG_EDGE,
+  enqueueShelfRefinement,
+  type RefineResultInfo,
+} from '../../liveCompare/backgroundRefiner';
 import {
   DEFAULT_SCAN_LONG_EDGE,
   captureVideoFrameDataUrl,
@@ -50,10 +57,12 @@ import { buildBiomarkersNeedingImprovementPayload } from '../../liveCompare/biom
 import {
   RollingSharpFrameBuffer,
   evaluateBackgroundScanPolicy,
+  resolveBackgroundScanSpacingMs,
   shouldActivateScanResult,
   type RollingFrameEntry,
 } from '../../liveCompare/movingScan';
 import {
+  MIN_CONFIRMED_FRAME_QUALITY,
   SessionInventory,
   buildCumulativeCompareManifest,
   isGenericConfidenceLabel,
@@ -157,6 +166,8 @@ interface ProjectedNorm {
 
 interface TrackerBridge {
   addKeyframe(kf: KeyframeInput): void;
+  /** Refresh an existing keyframe's boxes after a background refine pass. */
+  replaceKeyframe(kf: KeyframeInput): void;
   sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number): void;
   dispose(): void;
 }
@@ -205,6 +216,18 @@ function createTrackerBridge(onResult: (result: RelockFrameResult) => void): Tra
       try {
         if (worker) worker.postMessage({ type: 'addKeyframe', keyframe: kf } satisfies RelockWorkerRequest);
         else getDirect()({ type: 'addKeyframe', keyframe: kf });
+      } catch {
+        fallbackToDirect();
+      }
+    },
+    replaceKeyframe(kf: KeyframeInput) {
+      if (disposed) return;
+      const idx = refs.findIndex((ref) => ref.id === kf.id);
+      if (idx < 0) return;
+      refs[idx] = kf;
+      try {
+        if (worker) worker.postMessage({ type: 'replaceKeyframe', keyframe: kf } satisfies RelockWorkerRequest);
+        else getDirect()({ type: 'replaceKeyframe', keyframe: kf });
       } catch {
         fallbackToDirect();
       }
@@ -430,6 +453,9 @@ export default function LiveCompareOverlay({
   });
   const [inventoryItems, setInventoryItems] = useState<SessionInventoryItem[]>([]);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [inventoryDockOpen, setInventoryDockOpen] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [refineStatus, setRefineStatus] = useState<{ active: boolean; complete: boolean }>({ active: false, complete: false });
   const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null);
   const [targetItemId, setTargetItemId] = useState<string | null>(null);
   const [poseSnapshot, setPoseSnapshot] = useState<{ camX: number; camY: number }>({ camX: 0, camY: 0 });
@@ -492,6 +518,12 @@ export default function LiveCompareOverlay({
   const languageRef = useRef(language);
   const inventoryRef = useRef<SessionInventory | null>(null);
   if (!inventoryRef.current) inventoryRef.current = new SessionInventory();
+  const backgroundRefinerRef = useRef<BackgroundRefiner | null>(null);
+  const refineCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** Last time an item flipped Scanning… -> identified (lock-on pulse). */
+  const lockOnAtRef = useRef<Map<string, number>>(new Map());
+  const scanningSeenRef = useRef<Map<string, boolean>>(new Map());
+  const scanStateRef = useRef<ScanState>('idle');
   const rollingRef = useRef<RollingSharpFrameBuffer<MovingFrameEntry> | null>(null);
   if (!rollingRef.current) rollingRef.current = new RollingSharpFrameBuffer<MovingFrameEntry>(4, 400);
   const activeKeyframeIdRef = useRef<string | null>(null);
@@ -504,6 +536,8 @@ export default function LiveCompareOverlay({
   const needsNewScanRef = useRef(false);
   const needsNewScanSinceRef = useRef<number | null>(null);
   const trackerKeyframeCountRef = useRef(0);
+  /** Keyframe inputs kept for in-place refresh after a background refine. */
+  const trackerKeyframeInputsRef = useRef<Map<string, KeyframeInput>>(new Map());
   const voiceManifestSignatureRef = useRef('');
   const gyroArbiterRef = useRef<GyroCaptureArbiter | null>(null);
   if (!gyroArbiterRef.current) gyroArbiterRef.current = new GyroCaptureArbiter();
@@ -545,10 +579,40 @@ export default function LiveCompareOverlay({
   projectedRef.current = projected;
   activeKeyframeIdRef.current = activeKeyframeId;
   targetItemIdRef.current = targetItemId;
+  scanStateRef.current = scanState;
 
   useEffect(() => {
     setDebugEvents(liveDebugTrace.list());
     return subscribeLiveDebugTrace(() => setDebugEvents(liveDebugTrace.list()));
+  }, []);
+
+  /**
+   * Path B v2 pill/dock metadata: attach the stable session #ID + kcal from the
+   * inventory, and stamp the lock-on pulse when an item flips from
+   * Scanning… (cyan) to identified (level colour).
+   */
+  const enrichDisplayBoxes = useCallback((boxes: OverlayDisplayBox[], nowMs: number): OverlayDisplayBox[] => {
+    const inv = inventoryRef.current;
+    const activeKf = activeKeyframeIdRef.current;
+    const scanningNow = scanStateRef.current === 'scanning';
+    return boxes.map((b) => {
+      const row = inv ? inv.findItem(activeKf, b.id) : null;
+      const wasScanning = scanningSeenRef.current.get(b.id) === true;
+      const isScanning = row ? row.confidence === 'scanning' : scanningNow;
+      let lockOnAt = lockOnAtRef.current.get(b.id) ?? null;
+      if (wasScanning && !isScanning) {
+        lockOnAt = nowMs;
+        lockOnAtRef.current.set(b.id, nowMs);
+      }
+      scanningSeenRef.current.set(b.id, isScanning);
+      return {
+        ...b,
+        objectId: row?.objectId ?? null,
+        calories: row?.calories ?? null,
+        scanning: isScanning,
+        lockOnAt,
+      };
+    });
   }, []);
 
   const buildDisplayBoxes = useCallback((containerW: number, containerH: number): OverlayDisplayBox[] => {
@@ -692,7 +756,9 @@ export default function LiveCompareOverlay({
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const boxes = overlayBlurredRef.current ? [] : buildDisplayBoxes(cssW, cssH);
+    const boxes = overlayBlurredRef.current
+      ? []
+      : enrichDisplayBoxes(buildDisplayBoxes(cssW, cssH), nowMs);
     displayBoxesRef.current = boxes;
     // Off-screen directional arrow for rank #1 when the tracked box leaves
     // the viewport (pan away from the shelf item).
@@ -727,6 +793,7 @@ export default function LiveCompareOverlay({
       height: ph,
       boxes,
       nowMs,
+      scanningLabel: t.liveCompareScanning || 'Scanning…',
       offScreenArrows: arrowCanvas && arrowCanvas.show ? [arrowCanvas] : [],
     });
 
@@ -755,7 +822,7 @@ export default function LiveCompareOverlay({
         });
       }
     }
-  }, [buildDisplayBoxes]);
+  }, [buildDisplayBoxes, enrichDisplayBoxes, t]);
 
   // Push a compact grayscale + JPEG frame into the rolling moving-video window
   // so background scans snapshot the sharpest recent frame (no stillness veto).
@@ -888,6 +955,30 @@ export default function LiveCompareOverlay({
       }
       if (!dataUrl || dataUrl.length < 64 || !gray) throw new Error('frame_capture_failed');
 
+      // 1280 px sharp snapshot for the low-priority background refiner. One
+      // extra encode per scan (not per frame); enqueued only after the
+      // foreground scan lands on a sharp frame with >= 1 item.
+      let refineSnapshot: string | null = null;
+      try {
+        let refineCanvas = refineCanvasRef.current;
+        if (!refineCanvas) {
+          refineCanvas = document.createElement('canvas');
+          refineCanvasRef.current = refineCanvas;
+        }
+        const refineDims = computeCaptureDimensions(vw, vh, REFINE_SNAPSHOT_LONG_EDGE);
+        if (refineDims) {
+          refineCanvas.width = refineDims.width;
+          refineCanvas.height = refineDims.height;
+          const rctx = refineCanvas.getContext('2d');
+          if (rctx) {
+            rctx.drawImage(video, 0, 0, refineDims.width, refineDims.height);
+            refineSnapshot = refineCanvas.toDataURL('image/jpeg', 0.86);
+          }
+        }
+      } catch {
+        refineSnapshot = null;
+      }
+
       scanCountRef.current += 1;
       kfId = `kf_${scanCountRef.current}`;
       const capturePose = poseTrackerRef.current
@@ -902,6 +993,32 @@ export default function LiveCompareOverlay({
       const scanFrameQuality = normalisedFrameSharpness(
         evaluateSharpFrame({ width: pw, height: ph, data: gray }).laplacianVar,
       );
+      // Enqueue the low-priority 1280 px refine pass once the foreground scan
+      // has landed on a sharp frame with >= 1 item. Fire-and-forget: the
+      // refiner is single-flight and never blocks the next scan or Rescan.
+      const maybeEnqueueRefine = (activeManifest: LiveCompareManifestData | null, section?: string) => {
+        const refiner = backgroundRefinerRef.current;
+        const invNow = inventoryRef.current;
+        if (!refiner || !invNow || !refineSnapshot) return;
+        if (scanFrameQuality < MIN_CONFIRMED_FRAME_QUALITY) return;
+        if (!activeManifest || activeManifest.items.length < 1) return;
+        const queued = enqueueShelfRefinement({
+          refiner,
+          inventory: invNow,
+          keyframeId: kfId,
+          manifest: invNow.getRecord(kfId)?.manifest || activeManifest,
+          imageDataUrl: refineSnapshot,
+          knownLabels: collectKnownLabels(invNow),
+          section,
+        });
+        if (queued) {
+          recordLiveDebug('scan', 'refine_enqueued', {
+            keyframeId: kfId,
+            items: activeManifest.items.length,
+            snapshotKb: approxDataUrlKb(refineSnapshot),
+          });
+        }
+      };
       // Relative gyro aim at capture: later relative deltas point off-screen
       // arrows back to this keyframe even across a blank wall.
       gyroArbiterRef.current?.noteCapture(startMs);
@@ -1049,7 +1166,7 @@ export default function LiveCompareOverlay({
         const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData) => {
           if (trackerRegistered) return;
           trackerRegistered = true;
-          trackerRef.current?.addKeyframe({
+          const kfInput: KeyframeInput = {
             id: kfId,
             section: shelfSectionKey(nextManifest),
             label: nextManifest.summary
@@ -1059,7 +1176,9 @@ export default function LiveCompareOverlay({
             width: pw,
             height: ph,
             boxes: nextManifest.items.map(box2dToTrackedBox),
-          });
+          };
+          trackerKeyframeInputsRef.current.set(kfId, kfInput);
+          trackerRef.current?.addKeyframe(kfInput);
           trackerKeyframeCountRef.current += 1;
           setKeyframeCount(trackerKeyframeCountRef.current);
           needsNewScanRef.current = false;
@@ -1143,6 +1262,7 @@ export default function LiveCompareOverlay({
             }
             pass2Seen = true;
             applyProgressiveManifest(enriched);
+            maybeEnqueueRefine(enriched, shelfSectionKey(enriched));
             setRefining(false);
             setScanPhase('complete');
             const meta = ev.meta || {};
@@ -1218,6 +1338,7 @@ export default function LiveCompareOverlay({
             finishCommon();
             releaseSlot();
             setScanState('ready');
+            maybeEnqueueRefine(coarse, shelfSectionKey(coarse));
           } else {
             throw new Error(streamError || 'stream_incomplete');
           }
@@ -1225,6 +1346,7 @@ export default function LiveCompareOverlay({
           // Pass 2 degraded/aborted after Pass 1: keep the coarse manifest.
           setRefining(false);
           setScanPhase('complete');
+          maybeEnqueueRefine(pass1Manifest, pass1Manifest ? shelfSectionKey(pass1Manifest) : undefined);
         }
         scheduleDebugSyncRef.current?.();
         return;
@@ -1274,7 +1396,7 @@ export default function LiveCompareOverlay({
       // Register this scan frame as a multi-keyframe tracker reference (with
       // One-Euro smoothing). Stable manifest labels group rescans of the same
       // shelf into one section while a different shelf becomes a new section.
-      trackerRef.current?.addKeyframe({
+      const kfInput: KeyframeInput = {
         id: kfId,
         section,
         label: next.summary ? next.summary.slice(0, 60) : `live-scan-${scanCountRef.current}`,
@@ -1282,11 +1404,14 @@ export default function LiveCompareOverlay({
         width: pw,
         height: ph,
         boxes: next.items.map(box2dToTrackedBox),
-      });
+      };
+      trackerKeyframeInputsRef.current.set(kfId, kfInput);
+      trackerRef.current?.addKeyframe(kfInput);
       trackerKeyframeCountRef.current += 1;
       setKeyframeCount(trackerKeyframeCountRef.current);
       needsNewScanRef.current = false;
       needsNewScanSinceRef.current = null;
+      maybeEnqueueRefine(next, section);
 
       finishCommon();
       setRefining(false);
@@ -1668,6 +1793,92 @@ export default function LiveCompareOverlay({
     pauseScanAllowedRef.current = true;
     setGyroSensor(false);
     setGyroPosition(null);
+    lockOnAtRef.current.clear();
+    scanningSeenRef.current.clear();
+    trackerKeyframeInputsRef.current.clear();
+    setRefineStatus({ active: false, complete: false });
+    setInventoryDockOpen(true);
+    setOffline(typeof navigator !== 'undefined' && navigator.onLine === false);
+
+    // Contract #934 Step 2 — low-priority 1280px background shelf refiner.
+    // Single-flight, coalesced per shelf and non-fatal: it never blocks the
+    // foreground scan or a manual Rescan, and a completed shelf is never
+    // refined again (revisits cost 0 API calls).
+    const refinerInventory = inventoryRef.current;
+    const refiner = new BackgroundRefiner({
+      inventory: refinerInventory,
+      endpoint: scanEndpointRef.current,
+      profile: profileRef.current,
+      onStart: (keyframeId) => {
+        setRefineStatus((prev) => ({ ...prev, active: true }));
+        recordLiveDebug('scan', 'refine_start', { keyframeId });
+      },
+      onResult: (info: RefineResultInfo) => {
+        const invNow = inventoryRef.current;
+        const record = invNow?.getRecord(info.keyframeId);
+        if (record && activeKeyframeIdRef.current === info.keyframeId) {
+          manifestRef.current = record.manifest;
+          setManifest(record.manifest);
+        }
+        // Refresh the tracker reference in place so backfilled items are
+        // tracked too (never a duplicate keyframe id).
+        if (record) {
+          const input = trackerKeyframeInputsRef.current.get(info.keyframeId);
+          if (input) {
+            const next: KeyframeInput = {
+              ...input,
+              boxes: record.manifest.items.map(box2dToTrackedBox),
+            };
+            trackerKeyframeInputsRef.current.set(info.keyframeId, next);
+            trackerRef.current?.replaceKeyframe(next);
+          }
+        }
+        syncInventoryState();
+        sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
+        const complete = !!(invNow && invNow.isShelfComplete(info.keyframeId));
+        setRefineStatus({ active: true, complete });
+        // The single-flight slot clears right after this callback returns.
+        setTimeout(() => {
+          const refinerNow = backgroundRefinerRef.current;
+          setRefineStatus((prev) => ({
+            ...prev,
+            active: !!(refinerNow && (refinerNow.busy || refinerNow.queuedCount > 0)),
+          }));
+        }, 0);
+        recordLiveDebug('scan', 'refine_complete', {
+          keyframeId: info.keyframeId,
+          backfilled: info.backfilledCount,
+          upgraded: info.upgradedCount,
+          deduped: info.dedupedCount,
+          remainingCoarse: info.remainingCoarseCount,
+          latencyMs: Math.round(info.latencyMs),
+          totalMs: Math.round(info.totalMs),
+          model: info.model,
+          failoverFrom: info.failoverFrom,
+          complete: info.complete,
+          addedItemIds: info.addedItemIds,
+          upgradedItemIds: info.upgradedItemIds,
+        });
+        scheduleDebugSyncRef.current?.();
+      },
+      onError: (info) => {
+        setTimeout(() => {
+          const refinerNow = backgroundRefinerRef.current;
+          setRefineStatus((prev) => ({
+            ...prev,
+            active: !!(refinerNow && (refinerNow.busy || refinerNow.queuedCount > 0)),
+          }));
+        }, 0);
+        recordLiveDebug('scan', 'refine_error', {
+          keyframeId: info.keyframeId,
+          error: info.error,
+          status: info.status ?? null,
+          latencyMs: Math.round(info.latencyMs),
+        });
+        scheduleDebugSyncRef.current?.();
+      },
+    });
+    backgroundRefinerRef.current = refiner;
 
     trackerRef.current = createTrackerBridge((result: RelockFrameResult) => {
       busyRef.current = false;
@@ -1874,6 +2085,7 @@ export default function LiveCompareOverlay({
     const onOffline = () => {
       if (cancelled) return;
       wasOfflineRef.current = true;
+      setOffline(true);
       if (retryTimerRef.current !== null) {
         window.clearTimeout(retryTimerRef.current);
         retryTimerRef.current = null;
@@ -1881,7 +2093,9 @@ export default function LiveCompareOverlay({
       setRetryState((prev) => prev || { active: true, attempt: Math.max(1, retryAttemptRef.current) });
     };
     const onOnline = () => {
-      if (cancelled || !wasOfflineRef.current) return;
+      if (cancelled) return;
+      setOffline(false);
+      if (!wasOfflineRef.current) return;
       wasOfflineRef.current = false;
       if (retryTimerRef.current !== null) {
         window.clearTimeout(retryTimerRef.current);
@@ -2121,19 +2335,26 @@ export default function LiveCompareOverlay({
         let gyroTrigger = gyroHint.triggerScan;
         // One pause-capture per stationary spell per side of the shelf.
         if (gyroHint.reason === 'pause' && !pauseScanAllowedRef.current) gyroTrigger = false;
+        const needsScanNow = needsNewScanRef.current || gyroTrigger;
+        const displacedNow = Number.isFinite(displacement) && displacement >= 0.22;
+        // New shelf (needs-new-scan or displacement): 2.5 s cadence so the
+        // shelf is mapped before the user walks away. A steady view keeps
+        // the sensor cadence (gyro hint, else the 9 s free-tier fallback).
+        const minSpacingMs = resolveBackgroundScanSpacingMs({
+          gyroSpacingMs: gyroHint.suggestedSpacingMs,
+          needsNewScan: needsScanNow,
+          displaced: displacedNow,
+        });
         const bgDecision = evaluateBackgroundScanPolicy({
           nowMs: now,
           lastScanAtMs: lastScanStartedAtRef.current,
           inFlight: inFlightScansRef.current,
           maxInFlight: 2,
-          // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping
-          // safely below the free-tier RPM. A gyro turn or pause may scan
-          // sooner (2.5s) but still obeys all the shared gates below.
-          minSpacingMs: gyroHint.suggestedSpacingMs,
+          minSpacingMs,
           frozen: frozenRef.current,
           online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
           enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
-          needsNewScan: needsNewScanRef.current || gyroTrigger,
+          needsNewScan: needsScanNow,
           displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
           minDisplacement: 0.22,
           // Only trigger a background scan when the CURRENT frame is sharp:
@@ -2202,6 +2423,8 @@ export default function LiveCompareOverlay({
       }
       trackerRef.current?.dispose();
       trackerRef.current = null;
+      try { refiner.dispose(); } catch { /* ignore */ }
+      if (backgroundRefinerRef.current === refiner) backgroundRefinerRef.current = null;
       cameraReadyRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2431,6 +2654,8 @@ export default function LiveCompareOverlay({
     ? Number(voiceStatus.split(':')[1] || 0)
     : 0;
   const inventoryCounts = summarizeInventoryItems(inventoryItems);
+  // Completion is per active shelf and sticky once refined (0 missed / 0 coarse).
+  const activeShelfComplete = !!(activeKeyframeId && inventoryRef.current?.isShelfComplete(activeKeyframeId));
 
   const handleCopyDebug = async () => {
     const json = exportLiveDebugJson();
@@ -2840,7 +3065,7 @@ export default function LiveCompareOverlay({
           </div>
         )}
 
-        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && !inventoryOpen && scanState !== 'scanning' && (
+        {trackDebug.needsNewScan && cameraState === 'ready' && !frozen && !inventoryOpen && scanState !== 'scanning' && (!autoScan || offline) && (
           <div
             data-testid="live-compare-new-scan-prompt"
             className="absolute left-1/2 bottom-4 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-900/92 border border-amber-300/40 px-3 py-2 rounded-xl text-[11px] font-medium shadow-lg"
@@ -3111,6 +3336,85 @@ export default function LiveCompareOverlay({
             {trackDebug.visible ? 'tracked' : 'untracked'} {trackDebug.confidence.toFixed(2)}
           </span>
         </div>
+
+        {/* Path B v2: always-visible translucent LIVE INVENTORY dock. Collapses
+            on header tap; Rescan / Freeze / Photo Compare stay reachable below. */}
+        <div
+          data-testid="live-compare-inventory-dock"
+          data-dock-open={inventoryDockOpen ? 'true' : 'false'}
+          className="rounded-xl border border-white/10 bg-slate-950/60 backdrop-blur overflow-hidden"
+        >
+          <button
+            type="button"
+            data-testid="live-compare-inventory-dock-header"
+            aria-expanded={inventoryDockOpen}
+            aria-label={inventoryDockOpen
+              ? (t.liveCompareInventoryCollapse || 'Collapse inventory')
+              : (t.liveCompareInventoryExpand || 'Expand inventory')}
+            onClick={() => setInventoryDockOpen((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-white/5"
+          >
+            <span className="inline-flex items-center gap-1.5 min-w-0 text-[10px] font-bold tracking-wider text-slate-200">
+              <List className="w-3 h-3 shrink-0" />
+              <span className="truncate">{t.liveCompareInventoryDockTitle || 'LIVE INVENTORY'}</span>
+            </span>
+            <span className="inline-flex items-center gap-2 shrink-0 text-[9px]">
+              <span data-testid="live-compare-inventory-dock-count" className="text-slate-400 font-semibold">
+                {(t.liveCompareInventoryItems || '{count} items').replace('{count}', String(inventoryItems.length))}
+              </span>
+              {refineStatus.active ? (
+                <span data-testid="live-compare-inventory-dock-refine" data-refine-state="active" className="text-sky-300 font-semibold inline-flex items-center gap-1">
+                  <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                  {t.liveCompareInventoryRefining || 'refining…'}
+                </span>
+              ) : activeShelfComplete ? (
+                <span data-testid="live-compare-inventory-dock-refine" data-refine-state="complete" className="text-emerald-300 font-semibold">
+                  {t.liveCompareInventoryComplete || '✓ complete'}
+                </span>
+              ) : null}
+              <span aria-hidden="true" className="text-slate-400">{inventoryDockOpen ? '▾' : '▸'}</span>
+            </span>
+          </button>
+          {inventoryDockOpen && (
+            <div
+              data-testid="live-compare-inventory-dock-rows"
+              className="max-h-28 overflow-y-auto border-t border-white/10 divide-y divide-white/5"
+            >
+              {inventoryItems.length === 0 ? (
+                <p className="px-2.5 py-2 text-[10px] text-slate-400">
+                  {t.liveCompareInventoryEmpty || 'No mapped items yet.'}
+                </p>
+              ) : inventoryItems.map((item) => {
+                const scanning = item.confidence === 'scanning';
+                const color = scanning ? SCANNING_COLOR : levelColor(item.level);
+                const kcalText = scanning
+                  ? (t.liveCompareScanning || 'Scanning…')
+                  : item.calories != null
+                    ? `${Math.round(item.calories)} kcal`
+                    : '—';
+                return (
+                  <button
+                    key={item.itemId}
+                    type="button"
+                    data-testid={`live-compare-dock-item-${item.itemId}`}
+                    data-object-id={item.objectId}
+                    data-confidence={item.confidence}
+                    onClick={() => handleInventoryItemTap(item)}
+                    className="w-full flex items-center gap-2 px-2.5 py-1 text-left text-[10px] hover:bg-white/5"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} />
+                    <span className="shrink-0 font-bold text-slate-300 tabular-nums">#{item.objectId}</span>
+                    <span className="min-w-0 flex-1 truncate text-slate-100">{item.label}</span>
+                    <span className="shrink-0 font-semibold tabular-nums" style={{ color }}>
+                      {kcalText}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div className="flex items-center gap-2">
           <button
             type="button"

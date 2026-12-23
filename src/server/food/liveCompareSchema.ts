@@ -306,3 +306,55 @@ export const foodCompareLiveSinglePassResponseSchema = {
   },
   required: ['items', 'ranked', 'summary', 'recommendedId'],
 };
+
+/**
+ * Contract #934 90% recall — background second-look refinement schema.
+ * Returns ONLY missed items, label upgrades for existing coarse ids and the
+ * remaining unresolved coarse ids (so a shelf can be marked complete).
+ */
+export const foodCompareLiveRefineResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    newItems: {
+      type: Type.ARRAY,
+      description:
+        'Missed clearly visible edible food/beverage products not present in alreadyFoundOnShelf. Empty when nothing was missed.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING, description: 'New id: n1, n2 …' },
+          label: { type: Type.STRING, description: "Item name as 'Local Name / English Translation'." },
+          box_2d: {
+            type: Type.ARRAY,
+            items: { type: Type.INTEGER },
+            description: 'Tight box [ymin, xmin, ymax, xmax] normalized 0-1000.',
+          },
+          rank: { type: Type.INTEGER, description: '1 = most suitable for this patient.' },
+          level: { type: Type.STRING, enum: ['good', 'neutral', 'warning', 'alert'] },
+          calories: { type: Type.NUMBER, description: 'Approximate kcal per serving.' },
+          short_reason: { type: Type.STRING, description: '<= 18 words.' },
+        },
+        required: ['id', 'label', 'box_2d', 'rank', 'level', 'calories', 'short_reason'],
+      },
+    },
+    upgrades: {
+      type: Type.ARRAY,
+      description: 'Existing alreadyFoundOnShelf ids whose label is more specific at 1280px.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING, description: 'Exact existing id from alreadyFoundOnShelf.' },
+          label: { type: Type.STRING, description: "Upgraded specific label 'Local Name / English Translation'." },
+        },
+        required: ['id', 'label'],
+      },
+    },
+    unresolvedIds: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Existing coarse ids that remain unreadable/generic even at 1280px. Empty when all are resolved.',
+    },
+    summary: { type: Type.STRING, description: 'Short summary of what refinement found.' },
+  },
+  required: ['newItems', 'upgrades', 'unresolvedIds', 'summary'],
+};

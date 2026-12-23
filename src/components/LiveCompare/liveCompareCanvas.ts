@@ -46,6 +46,14 @@ export interface OverlayDisplayBox {
   approxNutrients: Record<string, number> | null;
   short_reason: string;
   highlighted: boolean;
+  /** Stable session object number shown as `#ID` in the pill/dock. */
+  objectId?: number | null;
+  /** Estimated kcal for the pill (null while still scanning). */
+  calories?: number | null;
+  /** True while the item has no identified label/nutrients yet. */
+  scanning?: boolean;
+  /** performance.now() when this item flipped scanning -> identified. */
+  lockOnAt?: number | null;
 }
 
 export interface CompareLiveToolCall {
@@ -448,9 +456,18 @@ export interface DrawOverlayArgs {
   nowMs: number;
   devicePixelRatio?: number;
   language?: string;
+  /** Localized "Scanning…" pill text (defaults to English). */
+  scanningLabel?: string;
   /** Directional edge arrows for off-screen items (#1 when panned away). */
   offScreenArrows?: OffscreenEdgeArrow[];
 }
+
+/** Cyan used while an object is still being identified (Scanning…). */
+export const SCANNING_COLOR = '#22d3ee';
+/** How long the lock-on reticle pulse plays after a scanning -> identified flip. */
+export const LOCK_ON_PULSE_MS = 700;
+const BRACKET_MIN_ARM = 10;
+const BRACKET_MAX_ARM = 26;
 
 function roundRectPath(ctx: any, x: number, y: number, w: number, h: number, r: number): void {
   const radius = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -463,12 +480,106 @@ function roundRectPath(ctx: any, x: number, y: number, w: number, h: number, r: 
   ctx.closePath();
 }
 
-/** Draw boxes, rank badges, nutrition chips and highlight pulse onto a 2D context. */
+/**
+ * Path B v2 object reticle: four crisp L-shaped corner brackets instead of a
+ * heavy full rectangle. Uses moveTo/lineTo only, so a minimal test context
+ * without a full canvas implementation still renders.
+ */
+function drawCornerBrackets(ctx: any, x: number, y: number, w: number, h: number, arm: number): void {
+  const a = Math.max(2, Math.min(arm, w / 2, h / 2));
+  const lineTo = typeof ctx.lineTo === 'function' ? ctx.lineTo.bind(ctx) : () => {};
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(x, y + a); lineTo(x, y); lineTo(x + a, y);
+  // Top-right
+  ctx.moveTo(x + w - a, y); lineTo(x + w, y); lineTo(x + w, y + a);
+  // Bottom-right
+  ctx.moveTo(x + w, y + h - a); lineTo(x + w, y + h); lineTo(x + w - a, y + h);
+  // Bottom-left
+  ctx.moveTo(x + a, y + h); lineTo(x, y + h); lineTo(x, y + h - a);
+  ctx.stroke();
+}
+
+/**
+ * Compact dark floating pill above (or below when clipped) an object:
+ * `[dot] #ID label · 260 kcal` while identified, `[cyan dot] #ID · Scanning…`
+ * while the label/nutrients are still streaming in.
+ */
+function drawItemPill(ctx: any, args: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  width: number;
+  height: number;
+  color: string;
+  label: string;
+  objectId?: number | null;
+  rank?: number | null;
+  calories?: number | null;
+  nutrients?: Record<string, number> | null;
+  scanning?: boolean;
+  scanningLabel?: string;
+  fontSize: number;
+}): void {
+  const idText = Number.isFinite(Number(args.objectId)) && Number(args.objectId) > 0
+    ? `#${Math.trunc(Number(args.objectId))}`
+    : args.rank
+      ? `#${args.rank}`
+      : '';
+  const kcalText = args.scanning
+    ? ''
+    : Number.isFinite(Number(args.calories)) && Number(args.calories) > 0
+      ? `${Math.round(Number(args.calories))} kcal`
+      : formatCompactNutrition(args.nutrients);
+  const core = args.scanning
+    ? [idText, args.scanningLabel || 'Scanning…'].filter(Boolean).join(' · ')
+    : `${idText ? `${idText} ` : ''}${args.label}`;
+  let text = kcalText ? `${core} · ${kcalText}` : core;
+  text = text.slice(0, 64);
+
+  const padX = 7;
+  const dotSpace = 8;
+  const maxW = Math.max(24, args.width - 8);
+  ctx.font = `600 ${args.fontSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
+  let textW = ctx.measureText(text).width;
+  if (textW + padX * 2 + dotSpace > maxW) {
+    while (text.length > 6) {
+      text = text.slice(0, -2);
+      textW = ctx.measureText(`${text}…`).width;
+      if (textW + padX * 2 + dotSpace <= maxW) { text = `${text}…`; break; }
+    }
+  }
+  const pillH = args.fontSize + 9;
+  const pillW = Math.min(maxW, textW + padX * 2 + dotSpace);
+  const pillX = Math.max(2, Math.min(args.width - pillW - 2, args.x + args.w / 2 - pillW / 2));
+  const pillY = args.y >= pillH + 4
+    ? args.y - pillH - 4
+    : Math.min(args.height - pillH - 2, args.y + 4);
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+  roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+  ctx.fill();
+
+  // Status dot: cyan while scanning, traffic-light once identified.
+  ctx.fillStyle = args.color;
+  ctx.beginPath();
+  ctx.ellipse(pillX + padX, pillY + pillH / 2, 3, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, pillX + padX + dotSpace, pillY + pillH / 2 + 0.5);
+}
+
+/** Draw Path B v2 reticles (corner brackets + floating pills) onto a 2D context. */
 export function drawLiveCompareOverlay(ctx: any, args: DrawOverlayArgs): void {
   const { width, height, boxes, nowMs } = args;
   if (!ctx || width <= 0 || height <= 0) return;
   ctx.clearRect(0, 0, width, height);
   const pulse = computePulseAlpha(nowMs);
+  const fontSize = Math.max(11, Math.min(15, Math.round(width / 48)));
 
   for (const b of boxes) {
     if (!b.visible) continue;
@@ -477,16 +588,21 @@ export function drawLiveCompareOverlay(ctx: any, args: DrawOverlayArgs): void {
     const w = Math.max(1, Math.min(width - x, b.w * width));
     const h = Math.max(1, Math.min(height - y, b.h * height));
     if (w <= 1 || h <= 1) continue;
-    const color = levelColor(b.level);
+    const scanning = b.scanning === true;
+    const color = scanning ? SCANNING_COLOR : levelColor(b.level);
+    const lockOnAt = Number.isFinite(Number(b.lockOnAt)) ? Number(b.lockOnAt) : null;
+    const lockProgress = lockOnAt != null
+      ? Math.max(0, Math.min(1, (nowMs - lockOnAt) / LOCK_ON_PULSE_MS))
+      : 1;
 
     ctx.save();
-    // Highlight glow / pulsing ring.
-    if (b.highlighted) {
+    // Highlight glow / pulsing lock-on ring.
+    if (b.highlighted || (lockOnAt != null && lockProgress < 1)) {
       const cx = x + w / 2;
       const cy = y + h / 2;
       const rx = w * 0.62 + 6 + pulse * 4;
       const ry = h * 0.62 + 6 + pulse * 4;
-      ctx.globalAlpha = 0.35 + 0.45 * pulse;
+      ctx.globalAlpha = b.highlighted ? 0.35 + 0.45 * pulse : 0.55 * (1 - lockProgress);
       ctx.strokeStyle = color;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -495,47 +611,41 @@ export function drawLiveCompareOverlay(ctx: any, args: DrawOverlayArgs): void {
       ctx.globalAlpha = 1;
     }
 
-    roundRectPath(ctx, x, y, w, h, Math.min(12, Math.max(6, Math.min(w, h) * 0.08)));
+    const arm = Math.max(BRACKET_MIN_ARM, Math.min(BRACKET_MAX_ARM, Math.min(w, h) * 0.22));
     ctx.strokeStyle = color;
-    ctx.lineWidth = b.highlighted ? 4.5 : (b.recommended ? 3.5 : 2.5);
-    ctx.globalAlpha = b.highlighted ? 0.75 + 0.25 * pulse : 0.95;
-    ctx.stroke();
+    ctx.lineWidth = b.highlighted ? 3.5 : (b.recommended ? 3 : 2.5);
+    ctx.globalAlpha = scanning
+      ? 0.55 + 0.4 * pulse
+      : b.highlighted
+        ? 0.75 + 0.25 * pulse
+        : 0.95;
+    drawCornerBrackets(ctx, x, y, w, h, arm);
     ctx.globalAlpha = 1;
 
-    if (b.recommended) {
-      ctx.fillStyle = `${color}22`;
-      ctx.fill();
+    // Lock-on: a second bracket set expands and fades once after the flip
+    // Scanning… (cyan) -> identified (level colour).
+    if (lockOnAt != null && lockProgress < 1) {
+      const grow = 6 * lockProgress;
+      ctx.globalAlpha = 0.5 * (1 - lockProgress);
+      ctx.lineWidth = 2;
+      drawCornerBrackets(ctx, x - grow, y - grow, w + grow * 2, h + grow * 2, arm * 0.8);
+      ctx.globalAlpha = 1;
     }
 
-    // Label + rank chip.
-    const fontSize = Math.max(11, Math.min(15, Math.round(width / 48)));
-    ctx.font = `600 ${fontSize}px system-ui, -apple-system, Segoe UI, sans-serif`;
-    const rankText = b.rank ? `#${b.rank} ` : '';
-    const title = `${rankText}${b.label}`.slice(0, 34);
-    const chipText = formatCompactNutrition(b.approxNutrients);
-    const textWidth = Math.max(
-      ctx.measureText(title).width,
-      chipText ? ctx.measureText(chipText).width : 0,
-    );
-    const padX = 7;
-    const chipH = chipText ? fontSize * 1.35 + 4 : 0;
-    const boxH = fontSize + 10 + chipH;
-    const boxW = Math.min(width - 4, textWidth + padX * 2);
-    const labelX = Math.max(2, Math.min(width - boxW - 2, x));
-    const labelY = y >= boxH + 4 ? y - boxH - 3 : Math.min(height - boxH - 2, y + 3);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-    roundRectPath(ctx, labelX, labelY, boxW, boxH, 6);
-    ctx.fill();
-    ctx.fillStyle = color;
-    ctx.fillRect(labelX, labelY, 3, boxH);
-    ctx.fillStyle = '#f8fafc';
-    ctx.textBaseline = 'top';
-    ctx.fillText(title, labelX + padX, labelY + 5);
-    if (chipText) {
-      ctx.font = `500 ${Math.max(10, fontSize - 2)}px system-ui, -apple-system, Segoe UI, sans-serif`;
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(chipText, labelX + padX, labelY + fontSize + 7);
-    }
+    drawItemPill(ctx, {
+      x, y, w, h,
+      width,
+      height,
+      color,
+      label: b.label,
+      objectId: b.objectId,
+      rank: b.rank,
+      calories: b.calories,
+      nutrients: b.approxNutrients,
+      scanning,
+      scanningLabel: args.scanningLabel,
+      fontSize,
+    });
     ctx.restore();
   }
 

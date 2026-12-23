@@ -569,6 +569,11 @@ export function isUsableWebNutritionHit(webItem: any): boolean {
 }
 
 dotenv.config();
+// Contract #934 — dotenv above loads the app's `.env`; if OPENKODO_API_KEY
+// is still unset, opt into `work/.env` (OPENKODO_API_KEY or lowercase
+// `openkodo`). Non-overriding and never logs the value.
+import { applyOpenKodoEnvFallback } from "./src/server/workEnvFallback.js";
+applyOpenKodoEnvFallback();
 // console.log("Maps Key status at server boot:", process.env.GOOGLE_MAPS_API_KEY ? "DEFINED" : "UNDEFINED");
 
 // Initialize Firebase Firestore for server-side calculations using Google Cloud Firestore Node.js SDK (bypasses security rules)

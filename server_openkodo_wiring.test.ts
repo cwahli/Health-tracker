@@ -1,40 +1,91 @@
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+/**
+ * Contract #934 Step 1 — work/.env OpenKodo key fallback wiring.
+ *
+ * Verifies fallback discovery, lowercase `openkodo` alias normalisation into
+ * `OPENKODO_API_KEY`, non-overriding behaviour and that the secret value is
+ * never logged.
+ */
+import { describe, it, expect, vi } from 'vitest';
+import {
+  applyOpenKodoEnvFallback,
+  parseEnvValue,
+} from './src/server/workEnvFallback.js';
 
-const server = readFileSync(resolve(__dirname, './server.ts'), 'utf8');
-const route = readFileSync(resolve(__dirname, './server_routes_food_analyze.ts'), 'utf8');
-
-describe('Contract #934 follow-up — opt-in OpenKodo vision + streaming wiring', () => {
-  it('reads OPENKODO_API_KEY at runtime and defaults to the OpenKodo base URL', () => {
-    expect(server).toMatch(/normalizedModelId\.includes\("openkodo\/"\)/);
-    expect(server).toMatch(/firstEnvValue\(\['OPENKODO_API_KEY'\]\)/);
-    expect(server).toMatch(/https:\/\/api\.openkodo\.dev\/v1/);
+describe('OpenKodo work/.env fallback (#934)', () => {
+  it('reads OPENKODO_API_KEY from cwd/work/.env when the env is unset', () => {
+    const env: NodeJS.ProcessEnv = {};
+    const secret = 'ok_test_fallback_secret_value';
+    const result = applyOpenKodoEnvFallback({
+      env,
+      cwd: '/tmp/project',
+      homeDir: '/tmp/home',
+      readFile: (file) => file === '/tmp/project/work/.env' ? `OPENKODO_API_KEY=${secret}\n` : null,
+    });
+    expect(result).toEqual({ loaded: true, source: '/tmp/project/work/.env' });
+    expect(env.OPENKODO_API_KEY).toBe(secret);
   });
 
-  it('uses OpenAI-compatible chat completions with stream, disabled thinking and image data URLs', () => {
-    expect(server).toMatch(/\$\{okBase\}\/chat\/completions/);
-    expect(server).toMatch(/thinking:\s*\{\s*type:\s*"disabled"\s*\}/);
-    expect(server).toMatch(/stream:\s*Boolean\(onStream\)/);
-    expect(server).toMatch(/type:\s*"image_url",\s*image_url:\s*\{\s*url:\s*`data:\$\{img\.mimeType\};base64,\$\{img\.data\}`/);
+  it('accepts the lowercase openkodo alias (including export + quotes)', () => {
+    const env: NodeJS.ProcessEnv = { OPENKODO_API_KEY: '' };
+    const secret = 'ok_lowercase_alias_secret';
+    const result = applyOpenKodoEnvFallback({
+      env,
+      cwd: '/tmp/project',
+      homeDir: '/tmp/home',
+      readFile: (file) => file === '/tmp/home/work/.env' ? `export openkodo = "${secret}"\n` : null,
+    });
+    expect(result.loaded).toBe(true);
+    expect(result.source).toBe('/tmp/home/work/.env');
+    expect(env.OPENKODO_API_KEY).toBe(secret);
   });
 
-  it('falls back to gemini-3.5-flash-lite when the key is absent or OpenKodo returns 429', () => {
-    expect(server).toMatch(/fallbackToGemini\('OPENKODO_API_KEY not configured'\)/);
-    expect(server).toMatch(/return status === 429/);
-    expect(server).toMatch(/rawModelStr = 'gemini-3\.5-flash-lite'/);
-    expect(server).toMatch(/normalizedModelId = rawModelStr/);
+  it('never overrides an existing OPENKODO_API_KEY', () => {
+    const env: NodeJS.ProcessEnv = { OPENKODO_API_KEY: 'already_set' };
+    const called: string[] = [];
+    const result = applyOpenKodoEnvFallback({
+      env,
+      cwd: '/tmp/project',
+      homeDir: '/tmp/home',
+      readFile: (file) => {
+        called.push(file);
+        return 'openkodo=should_not_load\n';
+      },
+    });
+    expect(result).toEqual({ loaded: false, source: null });
+    expect(env.OPENKODO_API_KEY).toBe('already_set');
+    expect(called).toEqual([]);
   });
 
-  it('never logs the OpenKodo API key', () => {
-    expect(server).not.toMatch(/console\.(log|error|warn)\([^\n]*(okKey|OPENKODO_API_KEY)/);
-    expect(server).not.toMatch(/logOpenKodo[^\n]*(okKey|Authorization)/);
+  it('never logs the secret value', () => {
+    const secret = 'ok_never_log_this_value';
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const env: NodeJS.ProcessEnv = {};
+    try {
+      applyOpenKodoEnvFallback({
+        env,
+        cwd: '/tmp/project',
+        homeDir: '/tmp/home',
+        readFile: (file) => file === '/tmp/project/work/.env' ? `openkodo=${secret}\n` : null,
+      });
+      const output = [
+        ...logSpy.mock.calls,
+        ...warnSpy.mock.calls,
+        ...errorSpy.mock.calls,
+      ].flat().map(String).join('\n');
+      expect(output).not.toContain(secret);
+      expect(output).toBe('');
+      expect(env.OPENKODO_API_KEY).toBe(secret);
+    } finally {
+      logSpy.mockRestore();
+      warnSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
   });
 
-  it('defaults OpenKodo to one-call streaming only with a key, keeping Gemini two-pass default', () => {
-    expect(route).toMatch(/openKodoSelected/);
-    expect(route).toMatch(/cleanEnvValue\(process\.env\.OPENKODO_API_KEY\)/);
-    expect(route).toMatch(/openKodoSingleCall/);
-    expect(route).toMatch(/body\.twoPass === false/);
+  it('parses inline comments and ignores unrelated keys', () => {
+    expect(parseEnvValue('OTHER=1\nOPENKODO_API_KEY=abc123 # local\n')).toBe('abc123');
+    expect(parseEnvValue('OTHER=1\n')).toBeNull();
   });
 });

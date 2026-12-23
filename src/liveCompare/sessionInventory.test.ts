@@ -395,3 +395,112 @@ describe('SessionInventory gradual confidence lifecycle (#934 option 2)', () => 
     expect(row.approxNutrients).toEqual({ protein: 10, calories: 90 });
   });
 });
+
+describe('SessionInventory background refinement (#934 Step 2)', () => {
+  it('backfills missed items and upgrades coarse -> confirmed with stable object ids', () => {
+    const inv = new SessionInventory();
+    inv.addScan({
+      keyframeId: 'kf_1',
+      section: 'shelf',
+      manifest: singleItemManifest('Greek Yogurt / Yogurt', [200, 200, 600, 600]),
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.4,
+    });
+    const before = inv.list()[0];
+    expect(before.confidence).toBe('coarse');
+    expect(before.objectId).toBe(1);
+    expect(inv.canRefineShelf('kf_1')).toBe(true);
+
+    const outcome = inv.applyRefinement({
+      keyframeId: 'kf_1',
+      newItems: [{
+        label: 'Olive Oil / Huile d’olive',
+        box_2d: [650, 650, 900, 900],
+        calories: 119,
+        approxNutrients: { calories: 119, fat: 13.5 },
+        level: 'good',
+        short_reason: 'Healthy fat.',
+      }],
+      upgrades: [{ id: 'i1', label: 'Greek Yogurt 2% / Yaourt grec' }],
+      missedCount: 0,
+      remainingCoarseCount: 0,
+      refinedAtMs: 1234,
+    });
+
+    expect(outcome.addedItemIds).toHaveLength(1);
+    expect(outcome.upgradedItemIds).toHaveLength(1);
+    expect(outcome.complete).toBe(true);
+    const rows = inv.list();
+    expect(rows).toHaveLength(2);
+
+    // Upgrade: coarse -> confirmed, locked, sharp label, same row/object id.
+    const yogurt = inv.findItem('kf_1', 'i1')!;
+    expect(yogurt.confidence).toBe('confirmed');
+    expect(yogurt.locked).toBe(true);
+    expect(yogurt.label).toBe('Greek Yogurt 2% / Yaourt grec');
+    expect(yogurt.objectId).toBe(before.objectId);
+
+    // Backfill: new row with the next persistent object number.
+    const oil = rows.find((r) => r.label.includes('Olive Oil'))!;
+    expect(oil.objectId).toBe(2);
+    expect(oil.confidence).toBe('confirmed');
+    expect(oil.locked).toBe(true);
+    expect(oil.calories).toBe(119);
+    expect(inv.getManifest('kf_1')!.items.map((it) => it.label)).toContain('Olive Oil / Huile d’olive');
+
+    // Completed shelf is sticky and never refined again.
+    expect(inv.isShelfComplete('kf_1')).toBe(true);
+    expect(inv.canRefineShelf('kf_1')).toBe(false);
+    expect(inv.getShelfRefinePasses('kf_1')).toBe(1);
+  });
+
+  it('keeps a shelf incomplete while coarse ids remain and allows only one refine pass', () => {
+    const inv = new SessionInventory();
+    inv.addScan({
+      keyframeId: 'kf_1',
+      section: 'shelf',
+      manifest: singleItemManifest('Greek Yogurt / Yogurt', [200, 200, 600, 600]),
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.4,
+    });
+    const outcome = inv.applyRefinement({
+      keyframeId: 'kf_1',
+      newItems: [],
+      upgrades: [],
+      missedCount: 0,
+      remainingCoarseCount: 2,
+      refinedAtMs: 1,
+    });
+    expect(outcome.complete).toBe(false);
+    expect(inv.isShelfComplete('kf_1')).toBe(false);
+    // One refine pass per shelf angle is the contract maximum.
+    expect(inv.getShelfRefinePasses('kf_1')).toBe(1);
+    expect(inv.canRefineShelf('kf_1')).toBe(false);
+    // Explicit completion (server reported 0 missed / 0 coarse) still wins.
+    expect(inv.markShelfComplete('kf_1')).toBe(true);
+    expect(inv.isShelfComplete('kf_1')).toBe(true);
+    expect(inv.canRefineShelf('kf_1')).toBe(false);
+  });
+
+  it('dedupes a refined item whose bilingual label matches an existing row', () => {
+    const inv = new SessionInventory();
+    inv.addScan({
+      keyframeId: 'kf_1',
+      section: 'shelf',
+      manifest: singleItemManifest('Greek Yogurt / Yogurt', [200, 200, 600, 600]),
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.9,
+    });
+    const outcome = inv.applyRefinement({
+      keyframeId: 'kf_1',
+      newItems: [{ label: 'Greek Yogurt / Yogurt', box_2d: [210, 210, 610, 610] }],
+      upgrades: [],
+      missedCount: 0,
+      remainingCoarseCount: 0,
+      refinedAtMs: 2,
+    });
+    expect(outcome.addedItemIds).toHaveLength(0);
+    expect(outcome.dedupedCount).toBe(1);
+    expect(inv.list()).toHaveLength(1);
+  });
+});

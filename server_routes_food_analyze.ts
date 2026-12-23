@@ -19,6 +19,7 @@ import {
   resolveLiveCompareScanModel,
   LIVE_COMPARE_SCAN_MODEL_AUTO,
 } from './src/server/food/liveCompareScan.js';
+import { runLiveCompareRefine } from './src/server/food/liveCompareRefine.js';
 import {
   acceptLiveCompareDebugTrace,
   getLatestLiveCompareDebugTrace,
@@ -504,9 +505,26 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       maxOutputTokens: body.maxOutputTokens,
       callUnifiedLLM: (args: any) => callUnifiedLLM(args),
     };
+    res.setHeader('X-Scan-Id', scanId);
+    if (body.mode === 'refine') {
+      const alreadyFoundOnShelf = (Array.isArray(body.alreadyFoundOnShelf) ? body.alreadyFoundOnShelf : [])
+        .filter((it: any) => it && typeof it.id === 'string' && typeof it.label === 'string')
+        .slice(0, 30)
+        .map((it: any) => ({
+          id: String(it.id).slice(0, 40),
+          label: String(it.label).slice(0, 120),
+          box_2d: Array.isArray(it.box_2d) ? it.box_2d.slice(0, 4).map((n: any) => Number(n) || 0) : undefined,
+          confidence: typeof it.confidence === 'string' ? it.confidence.slice(0, 12) : undefined,
+        }));
+      const refineResult = await runLiveCompareRefine({
+        ...scanArgs,
+        alreadyFoundOnShelf,
+        timeoutMs: body.timeoutMs,
+      });
+      return res.json(refineResult);
+    }
     const acceptsNdjson = String(req.headers.accept || '').includes('application/x-ndjson');
     const wantsStream = body.stream === true || body.stream === 'true' || acceptsNdjson;
-    res.setHeader('X-Scan-Id', scanId);
     if (wantsStream) {
       // Two-pass progressive streaming (NDJSON): {type:'item'} as each Pass 1
       // object closes, {type:'pass1_complete'}, then background

@@ -970,6 +970,20 @@ export class MultiKeyframeSceneTracker {
     return ref;
   }
 
+  /**
+   * Replace an existing keyframe's boxes (background refine backfill) without
+   * duplicating its id. Resets the lock when the active reference changed so
+   * the next frame relocks against the refined geometry.
+   */
+  replaceKeyframe(input: KeyframeInput): KeyframeReference | null {
+    const idx = this.refs.findIndex((ref) => ref.id === input.id);
+    if (idx < 0) return null;
+    const ref = buildKeyframeReference(input, this.orb);
+    this.refs[idx] = ref;
+    if (this.activeId === input.id) this.reset();
+    return ref;
+  }
+
   reset(): void {
     this.activeId = null;
     this.locked = false;
@@ -1206,6 +1220,7 @@ export class MultiKeyframeSceneTracker {
 export type TrackerWorkerRequest =
   | { type: 'init'; refs: KeyframeInput[]; options?: TrackerOptions }
   | { type: 'addKeyframe'; keyframe: KeyframeInput }
+  | { type: 'replaceKeyframe'; keyframe: KeyframeInput }
   | { type: 'frame'; gray: Uint8Array; width: number; height: number; timestampMs?: number }
   | { type: 'reset' };
 
@@ -1227,6 +1242,11 @@ export function createTrackerWorkerHandler(options: TrackerOptions = {}) {
         }
         case 'addKeyframe': {
           const ref = tracker.addKeyframe(msg.keyframe);
+          return { type: 'keyframeAdded', id: ref.id };
+        }
+        case 'replaceKeyframe': {
+          const ref = tracker.replaceKeyframe(msg.keyframe);
+          if (!ref) return { type: 'error', message: `unknown keyframe: ${msg.keyframe?.id}` };
           return { type: 'keyframeAdded', id: ref.id };
         }
         case 'frame': {

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   RollingSharpFrameBuffer,
   evaluateBackgroundScanPolicy,
+  resolveBackgroundScanSpacingMs,
   shouldActivateScanResult,
   type RollingFrameEntry,
 } from './movingScan.js';
@@ -170,5 +171,21 @@ describe('shouldActivateScanResult — late scans never paint cross-section labe
       currentPose: { camX: 0.15, camY: 0 },
       hasActiveManifest: true,
     })).toBe(false);
+  });
+});
+
+describe('resolveBackgroundScanSpacingMs (#934 Step 2 auto-scan cadence)', () => {
+  it('scans a new shelf every 2.5s instead of the 9s free-tier fallback', () => {
+    // Steady view: no sensor, no new-shelf signal -> 9s fallback.
+    expect(resolveBackgroundScanSpacingMs({ gyroSpacingMs: 9000 })).toBe(9000);
+    // Latched needs-new-scan -> 2.5s.
+    expect(resolveBackgroundScanSpacingMs({ gyroSpacingMs: 9000, needsNewScan: true })).toBe(2500);
+    // Displaced onto a new shelf -> 2.5s.
+    expect(resolveBackgroundScanSpacingMs({ gyroSpacingMs: 9000, displaced: true })).toBe(2500);
+    // A gyro cadence hint is respected on a steady view, overridden on a new shelf.
+    expect(resolveBackgroundScanSpacingMs({ gyroSpacingMs: 4000 })).toBe(4000);
+    expect(resolveBackgroundScanSpacingMs({ gyroSpacingMs: 4000, needsNewScan: true })).toBe(2500);
+    // Explicit override for tests/tuning.
+    expect(resolveBackgroundScanSpacingMs({ needsNewScan: true, newShelfSpacingMs: 1200 })).toBe(1200);
   });
 });

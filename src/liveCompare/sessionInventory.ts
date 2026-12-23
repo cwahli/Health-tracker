@@ -25,6 +25,8 @@ export type ItemConfidence = 'scanning' | 'coarse' | 'confirmed';
 export interface SessionInventoryItem {
   /** Session-unique id: `${keyframeId}_${localId}`. */
   itemId: string;
+  /** Persistent display number (#1, #2, …) assigned once on first discovery. */
+  objectId: number;
   /** Local id inside the owning keyframe manifest (e.g. i2). */
   localId: string;
   keyframeId: string;
@@ -34,6 +36,8 @@ export interface SessionInventoryItem {
   rank: number | null;
   level: CompareLevel;
   approxNutrients: Record<string, number>;
+  /** Calories (kcal) derived from approxNutrients; null when unknown. */
+  calories: number | null;
   short_reason: string;
   /** World position in viewport units (capture pose + box centre). */
   pose: Pose2D;
@@ -41,6 +45,10 @@ export interface SessionInventoryItem {
   camY: number;
   /** Confidence tier; confirmed items are locked from redundant re-scans. */
   confidence: ItemConfidence;
+  /** Contract alias for `confidence`: scanning | coarse | confirmed. */
+  status: ItemConfidence;
+  /** Auto-lock: true once confirmed (sharp view or 1280px refine verified). */
+  locked: boolean;
   /** Best combined sharpness + closeness score seen for this item (0..1). */
   bestQualityScore: number;
   /** Distinct keyframe angles/crops seen for this item, capped at 3. */
@@ -54,6 +62,11 @@ export interface KeyframeInventoryRecord {
   /** Capture pose of the camera when this keyframe was snapshotted. */
   pose: Pose2D;
   createdAtMs: number;
+  /** True once the shelf is fully mapped (refine returned 0 missed + 0 coarse). */
+  complete: boolean;
+  /** Background refine passes spent on this shelf angle (capped at 1). */
+  refinePasses: number;
+  refinedAtMs?: number;
 }
 
 export interface AddScanArgs {
@@ -95,6 +108,79 @@ export interface SessionInventoryOptions {
   driftRadius?: number;
   /** Min token Jaccard similarity for fuzzy label matching. */
   labelJaccardThreshold?: number;
+}
+
+// ── Contract #934 Step 2 — background refine merge types/helpers ────────────
+
+function normalizeRefinementBox(raw: unknown): [number, number, number, number] {
+  const src = Array.isArray(raw) ? raw : [0, 0, 0, 0];
+  const vals = [0, 1, 2, 3].map((i) => {
+    const n = Math.trunc(Number(src[i]));
+    return Number.isFinite(n) ? Math.min(1000, Math.max(0, n)) : 0;
+  });
+  let [ymin, xmin, ymax, xmax] = vals as [number, number, number, number];
+  if (ymin > ymax) [ymin, ymax] = [ymax, ymin];
+  if (xmin > xmax) [xmin, xmax] = [xmax, xmin];
+  return [ymin, xmin, ymax, xmax];
+}
+
+function normalizeRefinementLevel(raw: unknown): CompareLevel {
+  const v = String(raw || '').toLowerCase();
+  return v === 'good' || v === 'warning' || v === 'alert' ? v : 'neutral';
+}
+
+function mergeNutrients(
+  base: Record<string, number>,
+  extra: Record<string, number>,
+): Record<string, number> {
+  const out: Record<string, number> = { ...(base || {}) };
+  for (const [k, v] of Object.entries(extra || {})) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) continue;
+    if (!Number.isFinite(out[k]) || n > out[k]) out[k] = n;
+  }
+  return out;
+}
+
+export interface RefinementNewItem {
+  label: string;
+  box_2d: [number, number, number, number];
+  approxNutrients?: Record<string, number>;
+  calories?: number | null;
+  short_reason?: string;
+  level?: CompareLevel | string;
+  rank?: number | null;
+}
+
+export interface RefinementUpgrade {
+  id: string;
+  label?: string;
+  box_2d?: [number, number, number, number];
+  approxNutrients?: Record<string, number>;
+  calories?: number | null;
+  short_reason?: string;
+  level?: CompareLevel | string;
+}
+
+export interface ApplyRefinementArgs {
+  keyframeId: string;
+  newItems?: RefinementNewItem[];
+  upgrades?: RefinementUpgrade[];
+  /** Missed foods still reported by the refine pass (0 => complete). */
+  missedCount?: number;
+  /** Coarse items still remaining on the shelf after the merge (0 => complete). */
+  remainingCoarseCount?: number;
+  frameQuality?: number;
+  refinedAtMs?: number;
+}
+
+export interface RefinementOutcome {
+  keyframeId: string;
+  addedItemIds: string[];
+  upgradedItemIds: string[];
+  dedupedCount: number;
+  manifest: LiveCompareManifestData | null;
+  complete: boolean;
 }
 
 /** Default spatial overlap radius in viewport units. */
@@ -344,6 +430,15 @@ function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
+/** Calories (kcal) from a nutrients map; null when unavailable. */
+export function caloriesFromNutrients(nutrients: Record<string, number> | null | undefined): number | null {
+  if (!nutrients) return null;
+  const raw = nutrients.calories ?? (nutrients as any).kcal ?? (nutrients as any).energyKcal;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return Math.round(value);
+}
+
 /** Box area as a 0..1 fraction of the full frame. */
 export function normalisedBoxArea(box: [number, number, number, number]): number {
   return clamp01(boxArea(box) / 1_000_000);
@@ -440,8 +535,15 @@ function buildItem(
   const center = box2dCenter(item.box_2d);
   const camX = record.pose.camX + center.x;
   const camY = record.pose.camY + center.y;
+  const approxNutrients = { ...(ranked?.approxNutrients || {}) };
+  const confidence = classifyItemConfidence({
+    label: item.label,
+    box_2d: item.box_2d,
+    frameQuality,
+  });
   return {
     itemId: inventoryItemId(record.keyframeId, item.id),
+    objectId: 0,
     localId: item.id,
     keyframeId: record.keyframeId,
     label: item.label,
@@ -449,16 +551,15 @@ function buildItem(
     box_2d: [...item.box_2d] as [number, number, number, number],
     rank: ranked?.rank ?? null,
     level: ranked?.level ?? 'neutral',
-    approxNutrients: { ...(ranked?.approxNutrients || {}) },
+    approxNutrients,
+    calories: caloriesFromNutrients(approxNutrients),
     short_reason: ranked?.short_reason || '',
     pose: { camX, camY },
     camX,
     camY,
-    confidence: classifyItemConfidence({
-      label: item.label,
-      box_2d: item.box_2d,
-      frameQuality,
-    }),
+    confidence,
+    status: confidence,
+    locked: confidence === 'confirmed',
     bestQualityScore: computeItemQualityScore(item.box_2d, frameQuality),
     viewCount: 1,
   };
@@ -477,6 +578,7 @@ function buildScanningPlaceholder(args: AddScanningPlaceholderArgs): SessionInve
   const camY = pose.camY + center.y;
   return {
     itemId: inventoryItemId(args.keyframeId, SCANNING_PLACEHOLDER_LOCAL_ID),
+    objectId: 0,
     localId: SCANNING_PLACEHOLDER_LOCAL_ID,
     keyframeId: args.keyframeId,
     label: String(args.label || 'Scanning…'),
@@ -485,11 +587,14 @@ function buildScanningPlaceholder(args: AddScanningPlaceholderArgs): SessionInve
     rank: null,
     level: 'neutral',
     approxNutrients: {},
+    calories: null,
     short_reason: '',
     pose: { camX, camY },
     camX,
     camY,
     confidence: 'scanning',
+    status: 'scanning',
+    locked: false,
     bestQualityScore: 0,
     viewCount: 0,
   };
@@ -507,6 +612,8 @@ export class SessionInventory {
   /** Distinct keyframe views counted per inventory item (internal, capped on read). */
   private itemViews = new Map<string, Set<string>>();
   private order: string[] = [];
+  /** Next persistent object number (#1, #2, …). Never reused/decremented. */
+  private nextObjectId = 1;
   private overlapRadius: number;
   private labelJaccardThreshold: number;
   /** Outer radius in which a strong bilingual/exact label match may still merge. */
@@ -535,6 +642,8 @@ export class SessionInventory {
       manifest: args.manifest,
       pose: { camX: Number(args.pose?.camX) || 0, camY: Number(args.pose?.camY) || 0 },
       createdAtMs: Number.isFinite(args.createdAtMs) ? Number(args.createdAtMs) : Date.now(),
+      complete: false,
+      refinePasses: 0,
     };
     this.records.set(keyframeId, record);
 
@@ -572,9 +681,10 @@ export class SessionInventory {
       if (candidate) {
         this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
       } else {
-        this.items.set(next.itemId, next);
-        this.registerViews(next);
-        if (!this.order.includes(next.itemId)) this.order.push(next.itemId);
+        const stored = this.assignObjectId(next);
+        this.items.set(stored.itemId, stored);
+        this.registerViews(stored);
+        if (!this.order.includes(stored.itemId)) this.order.push(stored.itemId);
       }
     }
     return record;
@@ -590,10 +700,13 @@ export class SessionInventory {
     if (!args?.keyframeId) throw new Error('keyframeId required');
     const placeholder = buildScanningPlaceholder(args);
     const existed = this.items.has(placeholder.itemId);
-    this.items.set(placeholder.itemId, placeholder);
+    const stored = existed
+      ? placeholder
+      : this.assignObjectId(placeholder);
+    this.items.set(stored.itemId, stored);
     this.itemViews.set(placeholder.itemId, new Set());
     if (!existed && !this.order.includes(placeholder.itemId)) this.order.push(placeholder.itemId);
-    return placeholder;
+    return stored;
   }
 
   /** Remove a still-pending scanning placeholder (e.g. capture failed). */
@@ -649,9 +762,10 @@ export class SessionInventory {
         this.storeMerged(candidate.itemId, this.mergeItem(candidate, next));
       } else {
         const existed = this.items.has(next.itemId);
-        this.items.set(next.itemId, next);
-        this.registerViews(next);
-        if (!existed && !this.order.includes(next.itemId)) this.order.push(next.itemId);
+        const stored = this.assignObjectId(next);
+        this.items.set(stored.itemId, stored);
+        this.registerViews(stored);
+        if (!existed && !this.order.includes(stored.itemId)) this.order.push(stored.itemId);
       }
     }
     return record;
@@ -771,6 +885,7 @@ export class SessionInventory {
     return {
       ...existing,
       itemId: ref.itemId,
+      objectId: existing.objectId || ref.objectId || 0,
       localId: ref.localId,
       keyframeId: ref.keyframeId,
       label,
@@ -779,11 +894,14 @@ export class SessionInventory {
       rank,
       level,
       approxNutrients: nutrients,
+      calories: caloriesFromNutrients(nutrients),
       short_reason: shortReason,
       pose: { camX: ref.camX, camY: ref.camY },
       camX: ref.camX,
       camY: ref.camY,
       confidence,
+      status: confidence,
+      locked: confidence === 'confirmed',
       bestQualityScore,
       viewCount,
     };
@@ -799,6 +917,262 @@ export class SessionInventory {
     next: SessionInventoryItem,
   ): SessionInventoryItem {
     return this.mergeItem(previous, next, { countNewView: false });
+  }
+
+  private assignObjectId(item: SessionInventoryItem): SessionInventoryItem {
+    if (Number.isFinite(item.objectId) && item.objectId > 0) return item;
+    const objectId = this.nextObjectId;
+    this.nextObjectId += 1;
+    return { ...item, objectId };
+  }
+
+  /**
+   * Contract #934 Step 2 — silently merge a 1280px background refine pass into
+   * an existing keyframe: append missed foods (deduped through the bilingual /
+   * synonym canonicaliser), upgrade `coarse` labels to the sharp specific
+   * name (Coarse -> Confirmed, locked), never duplicate a row, and mark the
+   * shelf `complete` when nothing is missed and nothing remains coarse.
+   */
+  applyRefinement(args: ApplyRefinementArgs): RefinementOutcome {
+    const keyframeId = args?.keyframeId;
+    const record = keyframeId ? this.records.get(keyframeId) : null;
+    const outcome: RefinementOutcome = {
+      keyframeId: String(keyframeId || ''),
+      addedItemIds: [],
+      upgradedItemIds: [],
+      dedupedCount: 0,
+      manifest: record ? record.manifest : null,
+      complete: false,
+    };
+    if (!record) return outcome;
+
+    const manifestItems: LiveCompareBox2d[] = record.manifest.items.map((it) => ({
+      ...it,
+      box_2d: [...it.box_2d] as [number, number, number, number],
+    }));
+    const manifestRanked: LiveCompareRanked[] = record.manifest.ranked.map((r) => ({ ...r }));
+    const rankedById = new Map(manifestRanked.map((r) => [r.id, r]));
+
+    // 1) Upgrades: match by local manifest id first, then by label.
+    for (const upgrade of args.upgrades || []) {
+      const rawId = String(upgrade?.id || '').trim();
+      const nextLabel = String(upgrade?.label || '').trim();
+      if (!rawId && !nextLabel) continue;
+      const localId = rawId.includes('_') && rawId.startsWith(`${keyframeId}_`)
+        ? rawId.slice(keyframeId.length + 1)
+        : rawId;
+      let targetLocalId: string | null = null;
+      if (localId && manifestItems.some((it) => it.id === localId)) {
+        targetLocalId = localId;
+      } else if (nextLabel) {
+        const match = manifestItems.find((it) => labelsMatch(it.label, nextLabel, this.labelJaccardThreshold));
+        if (match) targetLocalId = match.id;
+      }
+      if (!targetLocalId) continue;
+      const mItem = manifestItems.find((it) => it.id === targetLocalId)!;
+      if (nextLabel && nextLabel.length >= 3 && !isGenericConfidenceLabel(nextLabel)) {
+        mItem.label = nextLabel.slice(0, 120);
+      }
+      if (Array.isArray(upgrade?.box_2d) && upgrade.box_2d.length === 4) {
+        mItem.box_2d = normalizeRefinementBox(upgrade.box_2d);
+      }
+      const ranked = rankedById.get(targetLocalId);
+      let approxNutrients = ranked?.approxNutrients || {};
+      if (upgrade?.approxNutrients && typeof upgrade.approxNutrients === 'object') {
+        approxNutrients = mergeNutrients(approxNutrients, upgrade.approxNutrients);
+        if (ranked) ranked.approxNutrients = approxNutrients;
+      }
+      if (upgrade?.calories != null) {
+        const cals = Number(upgrade.calories);
+        if (Number.isFinite(cals) && cals > 0) {
+          approxNutrients = { ...approxNutrients, calories: cals };
+          if (ranked) ranked.approxNutrients = approxNutrients;
+        }
+      }
+      if (upgrade?.short_reason && String(upgrade.short_reason).trim()) {
+        if (ranked) ranked.short_reason = String(upgrade.short_reason).trim().slice(0, 160);
+      }
+      if (upgrade?.level) {
+        const nextLevel = normalizeRefinementLevel(upgrade.level);
+        if (ranked) ranked.level = nextLevel;
+      }
+
+      const existingId = inventoryItemId(keyframeId, targetLocalId);
+      const existingRow = this.items.get(existingId);
+      const row = existingRow || buildItem(record, mItem, rankedById, args.frameQuality);
+      const upgraded: SessionInventoryItem = {
+        ...row,
+        label: mItem.label,
+        box_2d: [...mItem.box_2d] as [number, number, number, number],
+        approxNutrients: { ...approxNutrients },
+        calories: caloriesFromNutrients(approxNutrients),
+        short_reason: ranked?.short_reason || row.short_reason,
+        level: ranked?.level || row.level,
+        // A 1280px refine verification confirms the item and locks it.
+        confidence: 'confirmed',
+        status: 'confirmed',
+        locked: true,
+        bestQualityScore: Math.max(row.bestQualityScore, 0.9),
+      };
+      const stored = this.assignObjectId(upgraded);
+      this.storeMerged(existingId, stored);
+      const upgradedId = stored.itemId;
+      if (!this.order.includes(upgradedId)) this.order.push(upgradedId);
+      this.itemViews.set(upgradedId, this.itemViews.get(upgradedId) || new Set([keyframeId]));
+      outcome.upgradedItemIds.push(upgradedId);
+    }
+
+    // 2) New missed items: dedupe against the current manifest + inventory.
+    let nextLocalSeq = 1;
+    const usedLocalIds = new Set(manifestItems.map((it) => it.id));
+    const nextLocalId = (): string => {
+      while (usedLocalIds.has(`r${nextLocalSeq}`)) nextLocalSeq += 1;
+      const id = `r${nextLocalSeq}`;
+      usedLocalIds.add(id);
+      nextLocalSeq += 1;
+      return id;
+    };
+    for (const incoming of args.newItems || []) {
+      const label = String(incoming?.label || '').trim().slice(0, 120);
+      if (!label) continue;
+      const box = normalizeRefinementBox(incoming?.box_2d);
+      // Duplicate check against the whole inventory using the same bilingual/
+      // synonym matcher as foreground scans (specific + generic-safe).
+      const duplicate = this.findDuplicateForRefinement(label, box, keyframeId);
+      if (duplicate) {
+        outcome.dedupedCount += 1;
+        continue;
+      }
+      const localId = nextLocalId();
+      const nutrients = mergeNutrients({}, incoming?.approxNutrients || {});
+      if (incoming?.calories != null) {
+        const cals = Number(incoming.calories);
+        if (Number.isFinite(cals) && cals > 0) nutrients.calories = cals;
+      }
+      const newManifestItem: LiveCompareBox2d = { id: localId, label, box_2d: box };
+      manifestItems.push(newManifestItem);
+      const refined = String(incoming?.level || 'neutral');
+      const newRanked: LiveCompareRanked = {
+        id: localId,
+        rank: manifestRanked.length + 1,
+        level: normalizeRefinementLevel(refined),
+        approxNutrients: nutrients,
+        short_reason: String(incoming?.short_reason || '').trim().slice(0, 160),
+      };
+      manifestRanked.push(newRanked);
+      rankedById.set(localId, newRanked);
+      // Refine-verified findings are confirmed + locked.
+      const center = box2dCenter(box);
+      const row: SessionInventoryItem = {
+        itemId: inventoryItemId(keyframeId, localId),
+        objectId: 0, // assigned below
+        localId,
+        keyframeId,
+        label,
+        section: record.section,
+        box_2d: box,
+        rank: null,
+        level: newRanked.level,
+        approxNutrients: { ...nutrients },
+        calories: caloriesFromNutrients(nutrients),
+        short_reason: newRanked.short_reason,
+        pose: { camX: record.pose.camX + center.x, camY: record.pose.camY + center.y },
+        camX: record.pose.camX + center.x,
+        camY: record.pose.camY + center.y,
+        confidence: 'confirmed',
+        status: 'confirmed',
+        locked: true,
+        bestQualityScore: 0.9,
+        viewCount: 1,
+      };
+      const stored = this.assignObjectId(row);
+      this.items.set(stored.itemId, stored);
+      this.itemViews.set(stored.itemId, new Set([keyframeId]));
+      if (!this.order.includes(stored.itemId)) this.order.push(stored.itemId);
+      outcome.addedItemIds.push(stored.itemId);
+    }
+
+    const nextManifest = {
+      ...record.manifest,
+      items: manifestItems,
+      ranked: manifestRanked,
+    };
+    const refinePasses = record.refinePasses + 1;
+    const missedRemaining = Math.max(0, Number(args.missedCount) || 0);
+    const coarseRemaining = Math.max(0, Number(args.remainingCoarseCount) || 0);
+    // Trust the inventory over the server's claim: a row still `coarse` after
+    // the merge means the shelf is not complete even if unresolvedIds was [].
+    const coarseAfterMerge = this.countCoarseItems(keyframeId);
+    const complete = refinePasses >= 1 && missedRemaining === 0
+      && coarseRemaining === 0 && coarseAfterMerge === 0;
+    (record as KeyframeInventoryRecord).manifest = nextManifest;
+    record.refinePasses = refinePasses;
+    record.refinedAtMs = Number.isFinite(args.refinedAtMs) ? Number(args.refinedAtMs) : Date.now();
+    record.complete = record.complete || complete; // completion is sticky
+    outcome.manifest = nextManifest;
+    outcome.complete = record.complete;
+    return outcome;
+  }
+
+  private findDuplicateForRefinement(
+    label: string,
+    box: [number, number, number, number],
+    keyframeId: string,
+  ): SessionInventoryItem | null {
+    if (isGenericConfidenceLabel(label)) return null;
+    const center = { x: (box[1] + box[3]) / 2000, y: (box[0] + box[2]) / 2000 };
+    const record = this.records.get(keyframeId);
+    for (const candidate of this.items.values()) {
+      if (!candidate || candidate.confidence === 'scanning') continue;
+      if (!labelsMatch(label, candidate.label, this.labelJaccardThreshold)) continue;
+      // Same shelf: any canonical label match is the same item. Across shelves
+      // require a strong specific match (distinct products may share a category).
+      if (candidate.keyframeId === keyframeId) return candidate;
+      if (isStrongLabelMatch(label, candidate.label)) {
+        const incomingCam = record
+          ? { camX: record.pose.camX + center.x, camY: record.pose.camY + center.y }
+          : { camX: center.x, camY: center.y };
+        const distance = poseDistance(incomingCam, candidate);
+        if (distance <= this.driftRadius) return candidate;
+      }
+    }
+    return null;
+  }
+
+  /** True once the shelf was refined with 0 missed items + 0 remaining coarse. */
+  isShelfComplete(keyframeId: string | null | undefined): boolean {
+    if (!keyframeId) return false;
+    return !!this.records.get(keyframeId)?.complete;
+  }
+
+  getShelfRefinePasses(keyframeId: string | null | undefined): number {
+    if (!keyframeId) return 0;
+    return this.records.get(keyframeId)?.refinePasses || 0;
+  }
+
+  /** A shelf angle may be refined at most once (unless not yet complete). */
+  canRefineShelf(keyframeId: string | null | undefined): boolean {
+    const record = keyframeId ? this.records.get(keyframeId) : null;
+    if (!record) return false;
+    return !record.complete && record.refinePasses < 1;
+  }
+
+  /** Mark a shelf complete directly (e.g. refine returned 0/0). */
+  markShelfComplete(keyframeId: string | null | undefined, complete = true): boolean {
+    const record = keyframeId ? this.records.get(keyframeId) : null;
+    if (!record) return false;
+    record.complete = complete;
+    return true;
+  }
+
+  /** Count inventory items still awaiting a specific confirmed label. */
+  countCoarseItems(keyframeId: string | null | undefined): number {
+    if (!keyframeId) return 0;
+    let count = 0;
+    for (const it of this.items.values()) {
+      if (it.keyframeId === keyframeId && it.confidence === 'coarse') count += 1;
+    }
+    return count;
   }
 
   private registerViews(item: SessionInventoryItem, views?: Set<string>): void {
@@ -908,6 +1282,7 @@ export class SessionInventory {
     this.items.clear();
     this.itemViews.clear();
     this.order = [];
+    this.nextObjectId = 1;
   }
 }
 
@@ -915,6 +1290,7 @@ export class SessionInventory {
 export function serialiseInventory(inventory: SessionInventory): Array<Record<string, any>> {
   return inventory.list().map((it) => ({
     itemId: it.itemId,
+    objectId: it.objectId,
     localId: it.localId,
     keyframeId: it.keyframeId,
     label: it.label,
@@ -923,11 +1299,14 @@ export function serialiseInventory(inventory: SessionInventory): Array<Record<st
     rank: it.rank,
     level: it.level,
     approxNutrients: it.approxNutrients,
+    calories: it.calories,
     short_reason: it.short_reason,
     pose: it.pose,
     camX: it.camX,
     camY: it.camY,
     confidence: it.confidence,
+    status: it.status,
+    locked: it.locked,
     bestQualityScore: it.bestQualityScore,
     viewCount: it.viewCount,
   }));

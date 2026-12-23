@@ -409,6 +409,11 @@ export interface LiveCompareScanTraceEntry {
   payloadKb: number;
   /** Reused session labels sent with this scan (Contract #934 Step 2). */
   knownLabels?: number;
+  /** `refine` marks a background second-look pass (Contract #934 90% recall). */
+  mode?: 'scan' | 'refine';
+  backfilledCount?: number;
+  upgradedCount?: number;
+  remainingCoarseCount?: number;
   error: string | null;
 }
 
@@ -638,7 +643,7 @@ function parseModelJson(raw: any): any {
   }
 }
 
-function buildLiveCompareContext(args: LiveCompareScanArgs, baseInstruction: string): string {
+export function buildLiveCompareContext(args: LiveCompareScanArgs, baseInstruction: string): string {
   const todayStr = args.todayStr || getCurrentDateInTimezone(args.userProfile?.timezone);
   const nutritionTargetStatus = buildNutritionTargetStatus({
     logs: args.foodLogs,

@@ -42,7 +42,11 @@ CLINICAL INVARIANTS:
    - Shelves, fridge walls, doors, drawers, bins, empty panels, appliances, labels without a product, and hands are NOT items.
    - If a frame shows an empty fridge/drawer/panel or no edible product, return items: [], ranked: [], recommendedId: "".
    - Never invent an item or box the whole shelf/drawer/appliance to force a recommendation.
-   - GENERIC CONTAINERS / UTENSILS: do NOT emit or recommend generic containers/utensils (ramekin, small cup, bowl, plate, bottle, jar, container, package, tupperware) unless the edible food inside is clearly identifiable AND named in the label (e.g. "Mustard Jar" or "Soy Sauce Bottle" is valid; "Ramekin / Small Cup" or "Bouteille / Bottle" with no named food is NOT a food candidate).`;
+   - GENERIC CONTAINERS / UTENSILS: do NOT emit or recommend generic containers/utensils (ramekin, small cup, bowl, plate, bottle, jar, container, package, tupperware) unless the edible food inside is clearly identifiable AND named in the label (e.g. "Mustard Jar" or "Soy Sauce Bottle" is valid; "Ramekin / Small Cup" or "Bouteille / Bottle" with no named food is NOT a food candidate).
+8. EXHAUSTIVE DENSE-SHELF SWEEP (Contract #934 90% recall):
+   - Scan the frame systematically LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row/door bin.
+   - Emit EVERY clearly visible edible food or beverage product — up to 12 items per frame. Do NOT stop at 1-3 highlights: jars, cans, bottles, tubs, pouches, boxes, packs on back rows and dark corners all count when their food identity is readable or reasonably inferable from the package.
+   - Still exclude empty shelves/panels, fridge walls, drawers, appliances and water pitchers/carafes/plain tap water.`;
 
 export interface LiveComparePromptArgs {
   imageCount: number;
@@ -84,7 +88,8 @@ export function buildLiveComparePrompt(args: LiveComparePromptArgs): string {
   return [
     `LIVE COMPARE SCAN across ${count} image${count === 1 ? '' : 's'}.`,
     `Detail cap: top N = ${topN}; worst/avoid callouts = ${worst}.`,
-    'Return EVERY visible item in items[] with id + label + box_2d, then full detail only for the capped ranked[] set.',
+    'Sweep LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row: return EVERY clearly visible edible food or beverage product (up to 12 per frame) in items[] with id + label + box_2d. Do NOT stop at 1-3 highlights.',
+    'Return full detail only for the capped ranked[] set; exclude empty shelves/panels/water pitchers.',
     formatKnownLabels(args.knownLabels),
     msg ? `User note: "${msg}"` : '',
   ].filter(Boolean).join('\n');
@@ -107,7 +112,8 @@ CLINICAL INVARIANTS:
 3. TARGET-DRIVEN RANKING: use the NUTRITIONAL TARGET STATUS block below to rank candidates (rank 1 = most suitable) and assign traffic-light level: 'good' (best), 'neutral', 'warning', 'alert' (avoid). Use your clinical/culinary knowledge of each visible item.
 4. ZERO EXTERNAL LOOKUPS: never call a barcode scanner, Open Food Facts, or any external food catalog; make no tool calls.
 5. EMPTY / NON-FOOD SCENES: emit items[] entries ONLY for edible food or beverage products a person could choose; exclude electric kettles, water pitchers/carafes, empty jugs and plain tap water from candidates and ranking unless the user explicitly asks about water/drinks. Shelves, fridge walls, doors, drawers, bins, empty panels, appliances, labels without a product, and hands are NOT items. If a frame shows an empty fridge/drawer/panel or no edible product, return items: []. Never invent an item or box the whole shelf/drawer/appliance to force a recommendation.
-5. GENERIC CONTAINERS / UTENSILS: do NOT emit or recommend generic containers/utensils (ramekin, small cup, bowl, plate, bottle, jar, container, package, tupperware) unless the edible food inside is clearly identifiable AND named in the label (e.g. "Mustard Jar" or "Soy Sauce Bottle" is valid; "Ramekin / Small Cup" or "Bouteille / Bottle" with no named food is NOT a food candidate).`;
+5. GENERIC CONTAINERS / UTENSILS: do NOT emit or recommend generic containers/utensils (ramekin, small cup, bowl, plate, bottle, jar, container, package, tupperware) unless the edible food inside is clearly identifiable AND named in the label (e.g. "Mustard Jar" or "Soy Sauce Bottle" is valid; "Ramekin / Small Cup" or "Bouteille / Bottle" with no named food is NOT a food candidate).
+6. EXHAUSTIVE DENSE-SHELF SWEEP: scan LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row/door bin and emit EVERY clearly visible edible food or beverage product — up to 12 per frame. Do NOT stop at 1-3 highlights; include jars, cans, bottles, tubs, pouches, boxes and packs on back rows and dark corners when the food is readable or reasonably inferable. Exclude empty shelves/panels/water pitchers.`;
 
 export const foodCompareLivePass2SystemInstruction = `You are a Clinical Dietitian running LIVE camera Compare PASS 2 (background clinical enrichment).
 
@@ -133,6 +139,7 @@ export function buildLiveComparePass1Prompt(args: { imageCount: number; userMess
   const msg = String(args.userMessage || '').trim();
   return [
     `LIVE COMPARE PASS 1 (coarse) across ${count} image${count === 1 ? '' : 's'}.`,
+    'Sweep LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row and return EVERY clearly visible edible food or beverage product (up to 12 per frame) — do NOT stop at 1-3 highlights. Exclude empty shelves/panels/water pitchers.',
     'Return ONLY items[] entries with id + label + box_2d + rank + level. No summary, nutrients or reasons in this pass.',
     formatKnownLabels(args.knownLabels),
     msg ? `User note: "${msg}"` : '',
@@ -174,7 +181,8 @@ CLINICAL INVARIANTS:
 5. short_reason <= 18 words naming the surplus or deficit it moves.
 6. recommendedId must reference an emitted item id.
 7. EMPTY / NON-FOOD SCENES: emit items[] ONLY for edible food or beverage products a person could choose; exclude electric kettles, water pitchers/carafes, empty jugs and plain tap water from candidates and ranking unless the user explicitly asks about water/drinks. Shelves, fridge walls, doors, drawers, bins, empty panels, appliances, labels without a product, and hands are NOT items. If a frame shows an empty fridge/drawer/panel or no edible product, return items: [], ranked: [], summary: "", recommendedId: "". Never invent an item or box the whole shelf/drawer/appliance to force a recommendation.
-5. GENERIC CONTAINERS / UTENSILS: do NOT emit or recommend generic containers/utensils (ramekin, small cup, bowl, plate, bottle, jar, container, package, tupperware) unless the edible food inside is clearly identifiable AND named in the label (e.g. "Mustard Jar" or "Soy Sauce Bottle" is valid; "Ramekin / Small Cup" or "Bouteille / Bottle" with no named food is NOT a food candidate).`;
+5. GENERIC CONTAINERS / UTENSILS: do NOT emit or recommend generic containers/utensils (ramekin, small cup, bowl, plate, bottle, jar, container, package, tupperware) unless the edible food inside is clearly identifiable AND named in the label (e.g. "Mustard Jar" or "Soy Sauce Bottle" is valid; "Ramekin / Small Cup" or "Bouteille / Bottle" with no named food is NOT a food candidate).
+6. EXHAUSTIVE DENSE-SHELF SWEEP: scan LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row/door bin and emit EVERY clearly visible edible food or beverage product — up to 12 per frame. Do NOT stop at 1-3 highlights; include jars, cans, bottles, tubs, pouches, boxes and packs on back rows and dark corners when the food is readable or reasonably inferable. Exclude empty shelves/panels/water pitchers.`;
 
 export interface LiveCompareSinglePassPromptArgs {
   imageCount: number;
@@ -188,8 +196,58 @@ export function buildLiveCompareSinglePassPrompt(args: LiveCompareSinglePassProm
   const msg = String(args.userMessage || '').trim();
   return [
     `LIVE COMPARE single-pass streamed scan across ${count} image${count === 1 ? '' : 's'}.`,
+    'Sweep LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row and return EVERY clearly visible edible food or beverage product (up to 12 per frame) — do NOT stop at 1-3 highlights. Exclude empty shelves/panels/water pitchers.',
     'Return JSON ONLY with keys in this order: items[] (id,label,box_2d,rank,level), ranked[] (full compact detail for EVERY item id), summary, recommendedId.',
     'Stream every item object as soon as it is known so boxes render before ranked[] finishes.',
+    formatKnownLabels(args.knownLabels),
+    msg ? `User note: "${msg}"` : '',
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * Contract #934 90% recall — background 1280 px second-look refinement.
+ * Receives the shelf's already-mapped items plus known session labels and
+ * returns ONLY missed food/beverage items plus readable upgrades for coarse
+ * items; it never re-lists items already found.
+ */
+export const foodCompareLiveRefineSystemInstruction = `You are a Clinical Dietitian & Vision Scout running a SECOND-LOOK SHELF REFINEMENT pass on a 1280px sharp fridge frame.
+
+TASK:
+- Re-inspect the shelf at high resolution. Find edible food/beverage products the fast foreground pass MISSED, and upgrade generic/coarse labels whose brand or packaging is now readable.
+- Return ONLY: newItems[], upgrades[], unresolvedIds[], summary.
+  - newItems[]: missed clearly visible edible food/beverage products with id (n1, n2 …), label 'Local Name / English Translation', TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000, rank, level, calories, short_reason. Check back rows, dark bottles, side pouches, stacked tubs, cheesecake/miso packs.
+  - upgrades[]: for alreadyFoundOnShelf entries whose packaging/brand is now readable, return {id, label} keeping the SAME id with a more specific label (e.g. "Cola Original / Original Cola" -> "Coca-Cola Original / Coca-Cola Original").
+  - unresolvedIds[]: ids from alreadyFoundOnShelf that remain too generic/unreadable even at 1280px (return [] when every existing item is specific).
+- NEVER re-emit an item already in alreadyFoundOnShelf (same physical box) in newItems[]. Return newItems: [] when nothing was missed.
+- EXHAUSTIVE SWEEP: scan LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row/door bin, up to 12 new items. Do NOT stop at 1-3 highlights.
+- EXCLUDE empty shelves/panels, fridge walls, drawers, appliances, water pitchers/carafes/plain tap water, and generic containers unless the food inside is clearly named.
+- EVALUATION ONLY: never sum items into a meal, never log meals, never call barcode/Open Food Facts/external catalogs or any tool.
+- NUTRITION FROM AGENT MEMORY ONLY: calories and 10 allowance keys when known; be conservative.
+- Return valid JSON matching the response schema.`;
+
+export interface LiveCompareRefineExistingItem {
+  id: string;
+  label: string;
+  box_2d?: [number, number, number, number];
+  confidence?: string;
+}
+
+export interface LiveCompareRefinePromptArgs {
+  imageCount: number;
+  alreadyFoundOnShelf: LiveCompareRefineExistingItem[];
+  knownLabels?: string[];
+  userMessage?: string;
+}
+
+export function buildLiveCompareRefinePrompt(args: LiveCompareRefinePromptArgs): string {
+  const count = Math.max(1, Number(args.imageCount) || 1);
+  const existing = Array.isArray(args.alreadyFoundOnShelf) ? args.alreadyFoundOnShelf : [];
+  const msg = String(args.userMessage || '').trim();
+  return [
+    `LIVE COMPARE BACKGROUND REFINEMENT (1280px second look) on ${count} sharp frame${count === 1 ? '' : 's'}.`,
+    `Already found on this shelf (authoritative ids; do NOT repeat these in newItems[]): ${JSON.stringify(existing)}`,
+    'Sweep LEFT-TO-RIGHT, TOP-TO-BOTTOM across every visible shelf/row. Return newItems[] for missed edible products (up to 12), upgrades[] {id,label} for existing coarse items that are readable now, and unresolvedIds[] for existing coarse ids still unreadable.',
+    'Exclude empty shelves/panels/water pitchers; no duplicate boxes; no barcode/catalog calls.',
     formatKnownLabels(args.knownLabels),
     msg ? `User note: "${msg}"` : '',
   ].filter(Boolean).join('\n');

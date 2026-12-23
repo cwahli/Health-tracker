@@ -291,9 +291,11 @@ test('Live Compare Demo B: grocery shelf pan away/back, offscreen #1 arrow, repe
   const panA = shiftGray(shelfA, 90); // #1 leaves the right edge
   const frames: Uint8Array[] = [];
   for (let i = 0; i < 30 * 10; i++) frames.push(shelfA); // 0..10s scanned shelf
-  for (let i = 0; i < 30 * 3; i++) frames.push(panA); // 10..13s #1 off-screen
-  for (let i = 0; i < 30 * 3; i++) frames.push(shelfB); // 13..16s unscanned repeated packaging
-  for (let i = 0; i < 30 * 4; i++) frames.push(shelfA); // 16..20s pan back
+  // 6s off-screen window: the #1 edge-arrow assertions need more than the old
+  // 3s to resolve under load without racing the next shelf segment.
+  for (let i = 0; i < 30 * 6; i++) frames.push(panA); // 10..16s #1 off-screen
+  for (let i = 0; i < 30 * 3; i++) frames.push(shelfB); // 16..19s unscanned repeated packaging
+  for (let i = 0; i < 30 * 4; i++) frames.push(shelfA); // 19..23s pan back
   writeY4m(y4mPath, frames);
 
   const { browser, context } = await launchWithClip(y4mPath);
@@ -351,7 +353,9 @@ test('Live Compare Demo B: grocery shelf pan away/back, offscreen #1 arrow, repe
     // and a prompt to scan the new area.
     await expect(overlay).toHaveAttribute('data-track-visible', 'false', { timeout: 15000 });
     await expect(overlay).toHaveAttribute('data-offscreen-arrow', 'false');
-    await expect(page.locator('[data-testid="live-compare-new-scan-prompt"]')).toBeVisible({ timeout: 5000 });
+    // Auto-scan owns a new shelf now (2.5s cadence), so the manual
+    // "tap Rescan" toast stays hidden while auto-scan is active/eligible.
+    await expect(page.locator('[data-testid="live-compare-new-scan-prompt"]')).toHaveCount(0);
     expect(await overlay.getAttribute('data-wrong-relocks')).toBe('0');
 
     // Pan back to the scanned shelf: relocks the same keyframe and restores #1.

@@ -110,6 +110,10 @@ describe('LiveCompareOverlay', () => {
     expect(html).toContain(en.liveCompareRescan);
     expect(html).toContain('data-testid="live-compare-video"');
     expect(html).toContain('data-testid="live-compare-canvas"');
+    // Path B v2: always-visible LIVE INVENTORY dock (collapsible header).
+    expect(html).toContain('data-testid="live-compare-inventory-dock"');
+    expect(html).toContain('data-testid="live-compare-inventory-dock-header"');
+    expect(html).toContain(esc(en.liveCompareInventoryDockTitle));
     // Polish pass: highlight latency telemetry + 1024px default scan long edge.
     expect(html).toContain('data-last-highlight-latency-ms=""');
     expect(html).toContain('data-highlight-latency-p95-ms=""');
@@ -273,6 +277,7 @@ describe('LiveCompareOverlay', () => {
       restore: () => calls.push('restore'),
       beginPath: () => calls.push('begin'),
       moveTo: () => {},
+      lineTo: () => {},
       arcTo: () => {},
       closePath: () => {},
       stroke: () => calls.push('stroke'),

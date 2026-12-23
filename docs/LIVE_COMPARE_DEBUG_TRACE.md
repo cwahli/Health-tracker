@@ -25,7 +25,9 @@ Events cover:
 
 - scan trigger reason, capture payload KB + sharpness, response status/scanId,
   first streamed item, `pass1_complete`, `pass2_complete`, JSON completion,
-  retry scheduling, stream/HTTP errors;
+  `refine_enqueued`, `refine_start`, `refine_complete` (backfilled / upgraded /
+  remaining coarse + completion), `refine_error`, retry scheduling,
+  stream/HTTP errors;
 - voice connect, `ready` model/voice, status frames, reconnect attempts,
   WebSocket close code/reason, errors, disconnect and give-up;
 - tracker FPS, relock accepted/rejected status, confidence and inliers,

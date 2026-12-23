@@ -288,7 +288,10 @@ test('Live Compare progressive NDJSON: coarse Pass 1 renders, Live gets manifest
     // pass1_complete pushed the coarse manifest to the Live relay before Pass 2.
     await expect(overlay).toHaveAttribute('data-voice-state', 'listening', { timeout: 15000 });
     await expect.poll(() => receivedManifests.length, { timeout: 10000 }).toBeGreaterThanOrEqual(1);
-    expect(receivedManifests[0]).toEqual({ items: 2, hasDetail: false });
+    // The relay may receive item-by-item progressive patches before
+    // pass1_complete; the contract is that the complete coarse manifest (both
+    // items, no Pass 2 detail) reaches it before enrichment.
+    expect(receivedManifests.some((m) => m.items === 2 && m.hasDetail === false)).toBe(true);
 
     // Coarse highlight arrived and is active before Pass 2 enrichment.
     await expect(overlay).toHaveAttribute('data-highlighted-ids', 'i2', { timeout: 15000 });

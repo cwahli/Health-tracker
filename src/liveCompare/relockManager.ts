@@ -149,6 +149,27 @@ export class MultiKeyframeRelockManager {
     return this.tracker.activeKeyframeId;
   }
 
+  /**
+   * In-place keyframe refresh after a background refine pass backfills items
+   * or upgrades labels. Keeps the id (and section) so relocking is unchanged.
+   */
+  replaceKeyframe(input: KeyframeInput): ShelfKeyframeMeta | null {
+    if (!input.id) return null;
+    const existing = this.metas.get(input.id);
+    if (!existing) return null;
+    const section = input.section || existing.section;
+    const ref = this.tracker.replaceKeyframe({ ...input, section });
+    if (!ref) return null;
+    const meta: ShelfKeyframeMeta = {
+      ...existing,
+      label: input.label,
+      itemIds: (input.boxes || []).map((b) => b.id),
+      boxCount: (input.boxes || []).length,
+    };
+    this.metas.set(meta.id, meta);
+    return meta;
+  }
+
   registerKeyframe(input: KeyframeInput): ShelfKeyframeMeta {
     if (!input.id) throw new Error('keyframe id required');
     if (this.metas.has(input.id)) throw new Error(`duplicate keyframe id: ${input.id}`);
@@ -497,6 +518,7 @@ export function handleFlakyNetworkScanRetry(
 
 export type RelockWorkerRequest =
   | { type: 'addKeyframe'; keyframe: KeyframeInput }
+  | { type: 'replaceKeyframe'; keyframe: KeyframeInput }
   | { type: 'frame'; gray: Uint8Array; width: number; height: number; timestampMs?: number }
   | { type: 'reset' };
 
@@ -513,6 +535,11 @@ export function createRelockWorkerHandler(options: RelockManagerOptions = {}) {
       switch (msg.type) {
         case 'addKeyframe': {
           const meta = manager.registerKeyframe(msg.keyframe);
+          return { type: 'keyframeAdded', id: meta.id, keyframes: manager.keyframeCount };
+        }
+        case 'replaceKeyframe': {
+          const meta = manager.replaceKeyframe(msg.keyframe);
+          if (!meta) return { type: 'error', message: `unknown keyframe: ${msg.keyframe?.id}` };
           return { type: 'keyframeAdded', id: meta.id, keyframes: manager.keyframeCount };
         }
         case 'frame': {
