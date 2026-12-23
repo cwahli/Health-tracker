@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import LiveCompareOverlay, {
+  collectKnownLabels,
   scanModelLabel,
   shortVoiceEngineLabel,
   summarizeInventoryItems,
 } from './LiveCompareOverlay';
+import { SessionInventory } from '../../liveCompare/sessionInventory';
 import { en } from '../../utils/translations/en';
 import { id } from '../../utils/translations/id';
 import { fr } from '../../utils/translations/fr';
@@ -43,6 +45,57 @@ const MANIFEST = normalizeLiveCompareManifest({
   ],
   summary: 'Soto Ayam is the better choice.',
   recommendedId: 'i2',
+});
+
+describe('collectKnownLabels (#934 Step 2 knownLabels prompt reuse)', () => {
+  it('returns recent mapped labels, de-duplicated and without generics', () => {
+    const manifest = normalizeLiveCompareManifest({
+      items: [
+        { id: 'i1', label: 'Sausage / Saucisson', box_2d: [100, 100, 300, 300] },
+        { id: 'i2', label: 'Jam / Confiture', box_2d: [400, 400, 600, 600] },
+        { id: 'i3', label: 'Ramekin / Small Cup', box_2d: [700, 700, 800, 800] },
+      ],
+      ranked: [{ id: 'i1', rank: 1, level: 'neutral', approxNutrients: {}, short_reason: '' }],
+      summary: 's',
+      recommendedId: 'i1',
+    });
+    const inventory = new SessionInventory();
+    inventory.addScan({
+      keyframeId: 'kf_1',
+      section: 'top',
+      manifest,
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.9,
+    });
+    inventory.addScanningPlaceholder({ keyframeId: 'kf_2', pose: { camX: 1, camY: 1 }, label: 'Scanning…' });
+    const labels = collectKnownLabels(inventory);
+    expect(labels).toContain('Sausage / Saucisson');
+    expect(labels).toContain('Jam / Confiture');
+    expect(labels).not.toContain('Ramekin / Small Cup');
+    expect(labels).not.toContain('Scanning…');
+  });
+
+  it('is empty for no inventory and caps at 25 labels', () => {
+    expect(collectKnownLabels(null)).toEqual([]);
+    const inventory = new SessionInventory();
+    const items = Array.from({ length: 40 }, (_, i) => ({
+      id: `i${i}`,
+      label: `Item ${i} / Article ${i}`,
+      box_2d: [10, 10, 20, 20] as [number, number, number, number],
+    }));
+    inventory.addScan({
+      keyframeId: 'kf_1',
+      section: 'top',
+      manifest: normalizeLiveCompareManifest({
+        items,
+        ranked: [],
+        summary: 's',
+        recommendedId: 'i0',
+      }),
+      pose: { camX: 0, camY: 0 },
+    });
+    expect(collectKnownLabels(inventory)).toHaveLength(25);
+  });
 });
 
 describe('LiveCompareOverlay', () => {

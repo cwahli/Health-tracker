@@ -56,6 +56,7 @@ import {
 import {
   SessionInventory,
   buildCumulativeCompareManifest,
+  isGenericConfidenceLabel,
   normalisedFrameSharpness,
   resolveInventoryHighlightTargets,
   type KeyframeInventoryRecord,
@@ -255,6 +256,32 @@ export function scanModelLabel(model: string | null | undefined): string {
   if (!raw) return DEFAULT_LIVE_COMPARE_SCAN_MODEL;
   const slash = raw.lastIndexOf('/');
   return slash >= 0 ? raw.slice(slash + 1) : raw;
+}
+
+/**
+ * Contract #934 Step 2 — the labels already mapped this session, most recent
+ * first, capped and de-duplicated, to send with the next scan so the model
+ * reuses the exact phrasing instead of minting a synonym row.
+ */
+export function collectKnownLabels(
+  inventory: Pick<SessionInventory, 'list'> | null | undefined,
+  cap = 25,
+): string[] {
+  const items = inventory && typeof inventory.list === 'function' ? inventory.list() : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    if (!item || item.confidence === 'scanning') continue;
+    const label = String(item.label || '').replace(/\s+/g, ' ').trim();
+    if (!label || label.length > 60) continue;
+    if (isGenericConfidenceLabel(label)) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+    if (out.length >= cap) break;
+  }
+  return out;
 }
 
 /** Short voice engine label for the header indicator (`3.8-live` / `2.5-audio`). */
@@ -911,6 +938,11 @@ export default function LiveCompareOverlay({
           biomarkerHistoryRef.current,
         ),
       };
+      // Send the labels this session already mapped so the model reuses the
+      // same string instead of inventing a second phrasing for the same jar
+      // (the root of the 29-item duplicate-inflation bug).
+      const knownLabels = collectKnownLabels(inv);
+      if (knownLabels.length) payload.knownLabels = knownLabels;
       if (reason === 'voice') payload.userMessage = 'Refresh the comparison for the current camera view.';
       recordLiveDebug('scan', 'capture', {
         reason,
@@ -980,10 +1012,16 @@ export default function LiveCompareOverlay({
               pose: capturePose,
               createdAtMs: Date.now(),
               frameQuality: scanFrameQuality,
+              // Contract #934 Step 2: with no active tracker relock the pose is
+              // a guess, so an exact/bilingual label match may still merge a
+              // jar that drifted past the overlap radius.
+              driftMerge: trackedKeyframeIdRef.current == null,
             });
             sessionStarted = true;
           } else {
-            inv?.updateManifest(kfId, nextManifest, section, scanFrameQuality);
+            inv?.updateManifest(kfId, nextManifest, section, scanFrameQuality, {
+              driftMerge: trackedKeyframeIdRef.current == null,
+            });
           }
           syncInventoryState();
           const shouldActivate = shouldActivateScanResult({
@@ -1203,6 +1241,7 @@ export default function LiveCompareOverlay({
           pose: capturePose,
           createdAtMs: Date.now(),
           frameQuality: scanFrameQuality,
+          driftMerge: trackedKeyframeIdRef.current == null,
         });
         syncInventoryState();
       }
@@ -2523,11 +2562,11 @@ export default function LiveCompareOverlay({
       data-debug-sync-at={debugSyncStatus.at ?? ''}
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
     >
-      <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0">
+      <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0 min-w-0 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap">
-            <Camera className="w-4 h-4 text-emerald-400" />
-            {t.liveCompareTitle || 'Live Compare'}
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap min-w-0">
+            <Camera className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="truncate">{t.liveCompareTitle || 'Live Compare'}</span>
           </span>
           <span
             data-testid="live-compare-mode-badge"
@@ -2542,7 +2581,7 @@ export default function LiveCompareOverlay({
           <span
             data-testid="live-compare-voice-status"
             title={voiceError || voiceStatus || voiceText}
-            className={`text-[10px] px-2 py-0.5 rounded-full ${
+            className={`text-[10px] px-2 py-0.5 rounded-full max-w-[8.5rem] truncate whitespace-nowrap overflow-hidden ${
               voiceState === 'listening'
                 ? 'bg-indigo-500/20 text-indigo-200'
                 : voiceState === 'reconnecting' || voiceState === 'connecting'
