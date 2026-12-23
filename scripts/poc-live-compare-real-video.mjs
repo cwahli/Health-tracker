@@ -542,7 +542,26 @@ async function main() {
       started.completedAt = completedAt;
       started.status = res.status();
       let body = null;
-      try { body = await res.json(); } catch { /* ignore non-JSON */ }
+      // Foreground scans answer NDJSON progressive streams; aggregate the
+      // stream back into the final manifest so the checks can count items.
+      try {
+        const text = await res.text();
+        try {
+          body = JSON.parse(text);
+        } catch {
+          const events = text
+            .split('\n')
+            .map((line) => { try { return JSON.parse(line); } catch { return null; } })
+            .filter(Boolean);
+          const pass2 = events.find((e) => e.type === 'pass2_complete');
+          const pass1 = events.find((e) => e.type === 'pass1_complete');
+          const manifest = pass2?.manifest || pass1?.manifest || null;
+          const streamed = events.filter((e) => e.type === 'item' && e.item).map((e) => e.item);
+          body = manifest
+            ? { ...manifest, meta: pass2?.meta || pass1?.meta || null }
+            : { items: streamed, ranked: [], meta: null };
+        }
+      } catch { /* ignore unreadable body */ }
       const entry = {
         status: res.status(),
         atMs: completedAt,
@@ -653,7 +672,9 @@ async function main() {
     });
 
     log('navigating to app');
-    await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
+    // Cold Vite dev transform after a 5 GB y4m build can exceed the 30 s
+    // default on a loaded box; the app itself serves in ~1.5 s once warm.
+    await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForSelector('#demo-login-btn, #nav-tab-home', { timeout: 30000 });
     const demoBtn = page.locator('#demo-login-btn');
     if (await demoBtn.isVisible().catch(() => false)) {
@@ -716,17 +737,15 @@ async function main() {
       return total / a.length;
     };
 
-    await waitUntil(async () => (await overlay.getAttribute('data-scan-state')) === 'ready' || (await overlay.getAttribute('data-scan-state')) === 'error', {
-      timeoutMs: 90000, label: 'initial real scan response',
-    });
+    // Free-tier quota/model errors (429/503) are retried by the overlay with
+    // backoff, so a transient `error` state is not a PoC failure: wait for a
+    // ready manifest with real items instead of aborting on the first error.
+    await waitUntil(async () => {
+      const st = await overlay.getAttribute('data-scan-state');
+      const items = Number(await overlay.getAttribute('data-manifest-items') || 0);
+      return st === 'ready' && items > 0;
+    }, { timeoutMs: 120000, label: 'initial real scan response (transient quota/model errors retried)' });
     const scanState = await overlay.getAttribute('data-scan-state');
-    if (scanState !== 'ready') {
-      const errText = await overlay.locator('body').innerText().catch(() => '');
-      throw new Error(`initial real scan failed: state=${scanState} ${errText.slice(0, 300)}`);
-    }
-    await waitUntil(async () => Number(await overlay.getAttribute('data-manifest-items')) > 0, {
-      timeoutMs: 10000, label: 'manifest with real items',
-    });
     const manifestItemsCount = Number(await overlay.getAttribute('data-manifest-items'));
     const firstScan = scanResponses[0];
     const manifest = firstScan?.body || {};
@@ -1181,6 +1200,14 @@ async function main() {
     // listener collects into `scanResponses`; mirror it onto `result` before
     // computeChecks (the final stored copy below strips bulky bodies).
     result.scanResponses = scanResponses;
+    // The initial-scan step is captured from the DOM, which can update before
+    // the async response body is parsed into scanResponses. Backfill the real
+    // latency from the first successful scan entry so the check judges the
+    // network round-trip, not a capture race.
+    if (result.steps.initialScan && !Number.isFinite(result.steps.initialScan.latencyMs)) {
+      const firstOk = scanResponses.find((s) => s.status === 200 && (s.items || 0) > 0);
+      if (firstOk) result.steps.initialScan.latencyMs = firstOk.latencyMs;
+    }
     const { checks, rank1Labels, initialTopLabel } = computeChecks(result);
     result.rank1Labels = rank1Labels;
     result.initialTopLabel = initialTopLabel;
