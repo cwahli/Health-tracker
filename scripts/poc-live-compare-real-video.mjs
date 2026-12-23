@@ -609,6 +609,10 @@ async function main() {
   let browser;
   let context;
   let videoPath = null;
+  // Sampling intervals must die with the run (a failed tour used to keep the
+  // event loop alive until the outer hard timeout).
+  let tourWatch = null;
+  let boxWatch = null;
   const consoleErrors = [];
   const ignoredConsoleErrors = [];
   const pageErrors = [];
@@ -656,6 +660,11 @@ async function main() {
       } catch { /* ignore */ }
     });
 
+    if (process.env.LIVE_COMPARE_SCAN_LONG_EDGE) {
+      await context.addInitScript((value) => {
+        try { window.localStorage.setItem('liveCompareScanLongEdge', String(value)); } catch { /* ignore */ }
+      }, process.env.LIVE_COMPARE_SCAN_LONG_EDGE);
+    }
     const page = await context.newPage();
 
     // Known pre-existing demo-auth noise: /api/jobs/status?userId=anonymous 401
@@ -1008,7 +1017,7 @@ async function main() {
     const tourShots = [];
     let tourShotIdx = 0;
     result.steps.tourZones = tourShots;
-    const tourWatch = setInterval(async () => {
+    tourWatch = setInterval(async () => {
       try {
         const mt = await mediaTime();
         if (mt < 0 || mt > TOUR_PHASE.endSec - 2) return;
@@ -1022,7 +1031,7 @@ async function main() {
     // Box-visibility sampling for G2 (tracked frames with a live manifest).
     const boxSamples = [];
     result.steps.boxSamples = boxSamples;
-    const boxWatch = setInterval(async () => {
+    boxWatch = setInterval(async () => {
       try {
         const mt = await mediaTime();
         if (mt < 0 || mt > TOUR_PHASE.endSec) return;
@@ -1119,12 +1128,16 @@ async function main() {
     await waitUntil(() => ws.highlightToolCalls.length > s1HighlightsBefore || ws.turnCompletes.length > s1TurnsBefore, {
       timeoutMs: 45000, label: 'real Gemini Live Scene 1 answer / highlight',
     });
-    if (ws.highlightToolCalls.length <= s1HighlightsBefore) {
-      log('scene 1 turn completed without highlight; sending real follow-up');
+    // The Live model occasionally answers without calling highlight; bounded
+    // follow-ups (max 2) instead of aborting the whole tour on one flaky turn.
+    let highlightFollowUps = 0;
+    while (ws.highlightToolCalls.length <= s1HighlightsBefore && highlightFollowUps < 2) {
+      highlightFollowUps += 1;
+      log(`scene 1 turn completed without highlight; sending real follow-up ${highlightFollowUps}/2`);
       await sendLiveText(SCENE1_FOLLOWUP);
       await waitUntil(() => ws.highlightToolCalls.length > s1HighlightsBefore, {
-        timeoutMs: 30000, label: 'Scene 1 highlight(ids) tool call after follow-up',
-      });
+        timeoutMs: 30000, label: `Scene 1 highlight(ids) tool call after follow-up ${highlightFollowUps}`,
+      }).catch(() => {});
     }
     let scene1Answer = await waitStableOutput(s1OutStart);
     const s1Calls = ws.highlightToolCalls.slice(s1HighlightsBefore);
@@ -1498,6 +1511,8 @@ async function main() {
     log(`ERROR: ${err?.message || err}`);
     process.exitCode = 1;
   } finally {
+    if (tourWatch) clearInterval(tourWatch);
+    if (boxWatch) clearInterval(boxWatch);
     if (serverProc) {
       try { process.kill(-serverProc.pid, 'SIGTERM'); } catch { /* ignore */ }
       await sleep(800);

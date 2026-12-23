@@ -454,6 +454,17 @@ export default function AppShell(p: AppViewProps) {
         onFullAnalysis={({ item, frozenFrameDataUrl }) =>
           handoffLiveCompareToPhotoCompare(frozenFrameDataUrl, item.label)
         }
+        // Host tuning only: OpenKodo is benchmarked at 512px, Gemini at 1024px.
+        // localStorage wins (the PoC harness sets it), then the Vite env;
+        // unset keeps the 1024px default.
+        scanLongEdge={(() => {
+          try {
+            const stored = Number(window.localStorage.getItem('liveCompareScanLongEdge'));
+            if (Number.isFinite(stored) && stored > 0) return stored;
+          } catch { /* ignore */ }
+          const raw = Number((import.meta as any)?.env?.VITE_LIVE_COMPARE_SCAN_LONG_EDGE);
+          return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+        })()}
       />
       {/* Bottom Material Tab Bar (Icons only) */}
       <BottomNav

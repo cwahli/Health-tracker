@@ -1034,10 +1034,24 @@ export default function LiveCompareOverlay({
       });
       // Warp a manifest captured at G_0 onto the live frame (identity when the
       // tracker never matched the capture keyframe).
+      // A homography older than this no longer describes the live view; using
+      // it would warp boxes onto the wrong objects (and poison the anchor).
+      const MAX_WARP_AGE_MS = 1200;
+      let lastWarpApplied = false;
       const warpCaptureManifest = (capturedManifest: LiveCompareManifestData): LiveCompareManifestData => {
         const pending = pendingCaptureRef.current.get(kfId);
         const live = latestGrayRef.current;
-        if (!pending?.homography || !live) return capturedManifest;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        lastWarpApplied = false;
+        if (
+          !pending?.homography
+          || !live
+          || !Number.isFinite(pending.updatedAtMs)
+          || nowMs - pending.updatedAtMs > MAX_WARP_AGE_MS
+        ) {
+          return capturedManifest;
+        }
+        lastWarpApplied = true;
         const warped = warpManifestToNow(capturedManifest, {
           homography: pending.homography,
           refWidth: pending.refWidth,
@@ -1232,13 +1246,13 @@ export default function LiveCompareOverlay({
           }
           sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
         };
-        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData) => {
+        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData, anchorLive = false) => {
           if (trackerRegistered) return;
           trackerRegistered = true;
           // The live anchor uses the current frame (not G_0) with the already
           // forward-propagated boxes, replacing the provisional capture ref in
           // place so the id graph never double-registers.
-          const live = latestGrayRef.current;
+          const live = anchorLive ? latestGrayRef.current : null;
           const kfInput: KeyframeInput = {
             id: kfId,
             section: shelfSectionKey(nextManifest),
@@ -1293,7 +1307,7 @@ export default function LiveCompareOverlay({
             pass1Manifest = coarse;
             pass1Seen = true;
             applyProgressiveManifest(coarse);
-            registerTrackerKeyframe(coarse);
+            registerTrackerKeyframe(coarse, lastWarpApplied);
             finishCommon();
             releaseSlot();
             setScanState('ready');
@@ -1331,7 +1345,7 @@ export default function LiveCompareOverlay({
             const enriched = normalizeLiveCompareManifest(ev.manifest);
             if (!pass1Manifest) {
               pass1Manifest = enriched;
-              registerTrackerKeyframe(enriched);
+              registerTrackerKeyframe(enriched, false);
               finishCommon();
               releaseSlot();
             }
@@ -1409,7 +1423,7 @@ export default function LiveCompareOverlay({
             const coarse = warpCaptureManifest(buildCoarseManifestFromPass1Items(streamedItems));
             pass1Manifest = coarse;
             applyProgressiveManifest(coarse);
-            registerTrackerKeyframe(coarse);
+            registerTrackerKeyframe(coarse, lastWarpApplied);
             finishCommon();
             releaseSlot();
             setScanState('ready');
@@ -1471,7 +1485,7 @@ export default function LiveCompareOverlay({
       // Register this scan frame as a multi-keyframe tracker reference (with
       // One-Euro smoothing). Stable manifest labels group rescans of the same
       // shelf into one section while a different shelf becomes a new section.
-      const liveAnchor = latestGrayRef.current;
+      const liveAnchor = lastWarpApplied ? latestGrayRef.current : null;
       const kfInput: KeyframeInput = {
         id: kfId,
         section,

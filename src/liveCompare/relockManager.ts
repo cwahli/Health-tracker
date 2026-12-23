@@ -101,8 +101,10 @@ const DEFAULT_STRICT = {
   promptNewScanMs: 2000,
   ambiguityMargin: 1.35,
   // Keep enough scanned sections that long moving-video tours can still
-  // relock an early target after visiting many fridge/freezer aisles.
-  maxKeyframes: 48,
+  // relock an early target after visiting many fridge/freezer aisles. Faster
+  // providers (OpenKodo ~1-2s) map far more keyframes than Gemini (~5s), so
+  // 48 evicted the scene-1 target before the revisit.
+  maxKeyframes: 96,
 };
 
 export class MultiKeyframeRelockManager {
