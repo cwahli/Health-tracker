@@ -72,8 +72,9 @@ const SEGMENTS = [
   { key: 'intro', start: 13.5, dur: 1, repeats: 20, pingPong: false },
   ...SWEEP,
   { key: 'diff', start: 45, dur: 2.8, repeats: 5 },
-  { key: 'return', start: 4.8, dur: 2.5, repeats: 1, pingPong: false },
-  hold(7.0),
+  // Revisit the same jars shelf the scene-1 target was captured on.
+  { key: 'return', start: 13.5, dur: 2.5, repeats: 1, pingPong: false },
+  hold(15.8),
 ];
 
 function buildTimeline() {
@@ -94,6 +95,9 @@ const RETURN_PHASE = TIMELINE.find((seg) => seg.key === 'return');
 // The tour is everything between the warm-up intro and the finder phase.
 const TOUR_PHASE = { startSec: INTRO_PHASE.endSec, endSec: DIFF_PHASE.startSec };
 const TOTAL_SECONDS = TIMELINE[TIMELINE.length - 1].endSec;
+// The fake camera loops the y4m, so media currentTime can exceed the timeline:
+// judge phases on the cycle position instead of absolute time.
+const cycleOf = (mt) => (mt < 0 ? mt : mt % TOTAL_SECONDS);
 
 function arg(name, fallback) {
   const hit = process.argv.slice(2).find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
@@ -1046,8 +1050,8 @@ async function main() {
     result.steps.tourZones = tourShots;
     tourWatch = setInterval(async () => {
       try {
-        const mt = await mediaTime();
-        if (mt < 0 || mt > TOUR_PHASE.endSec - 2) return;
+        const mt = cycleOf(await mediaTime());
+        if (mt < 0 || mt < TOUR_PHASE.startSec || mt > TOUR_PHASE.endSec - 2) return;
         const last = tourShots[tourShots.length - 1];
         if (last && mt - last.mediaSec < 7) return;
         const name = `tour_zone_${String(++tourShotIdx).padStart(2, '0')}.png`;
@@ -1060,8 +1064,8 @@ async function main() {
     result.steps.boxSamples = boxSamples;
     boxWatch = setInterval(async () => {
       try {
-        const mt = await mediaTime();
-        if (mt < 0 || mt > TOUR_PHASE.endSec) return;
+        const mt = cycleOf(await mediaTime());
+        if (mt < 0 || mt < TOUR_PHASE.startSec || mt > TOUR_PHASE.endSec) return;
         const attrs = await sampleAttrs('box-sample');
         boxSamples.push({
           mediaSec: r2(mt),
@@ -1077,7 +1081,7 @@ async function main() {
     await waitUntil(async () => {
       const invCount = Number(await overlay.getAttribute('data-inventory-count') || 0);
       const okScans = scanResponses.filter((s) => s.status === 200 && (s.items || 0) > 0).length;
-      const mt = await mediaTime();
+      const mt = cycleOf(await mediaTime());
       return okScans >= 2 && invCount >= 6 && mt < DIFF_PHASE.endSec - 3;
     }, { timeoutMs: 110000, intervalMs: 250, label: 'multi-section moving-video background scans mapped' });
     clearInterval(mappingWatch);
@@ -1196,18 +1200,16 @@ async function main() {
 
     // Scene 2: ensure the camera is on the different section, request the
     // Scene 1 target from the real Live agent, capture the directional arrow.
-    let mtNow = await mediaTime();
-    if (mtNow < DIFF_PHASE.startSec + 1.0) {
-      log(`waiting for different-section phase (media ${r2(mtNow)}s -> ${r2(DIFF_PHASE.startSec + 1.0)}s)`);
-      await waitUntil(async () => (await mediaTime()) >= DIFF_PHASE.startSec + 1.0, {
-        timeoutMs: Math.max(5000, (DIFF_PHASE.startSec + 1.0 - mtNow) * 1000 + 15000),
-        intervalMs: 200, label: 'different-section video phase',
-      });
+    // Cycle-aware: the y4m loops, so wait for the next different-section
+    // window instead of assuming absolute media time is inside it.
+    const cycleNow = cycleOf(await mediaTime());
+    if (cycleNow < DIFF_PHASE.startSec + 1.0 || cycleNow > DIFF_PHASE.endSec - 1.5) {
+      log(`waiting for different-section phase (cycle ${r2(cycleNow)}s -> ${r2(DIFF_PHASE.startSec + 1.0)}s)`);
+      await waitUntil(async () => {
+        const c = cycleOf(await mediaTime());
+        return c >= DIFF_PHASE.startSec + 1.0 && c < DIFF_PHASE.endSec - 1.5;
+      }, { timeoutMs: TOTAL_SECONDS * 1000 + 20000, intervalMs: 200, label: 'inside different-section window' });
     }
-    await waitUntil(async () => {
-      const mt = await mediaTime();
-      return mt >= DIFF_PHASE.startSec + 1.0 && mt < DIFF_PHASE.endSec - 1.5;
-    }, { timeoutMs: Math.max(5000, (DIFF_PHASE.endSec - (await mediaTime())) * 1000), intervalMs: 200, label: 'inside different-section window' });
     await sleep(500);
     const scene2StartFrame = await sampleFrame();
     const scene2AttrsBefore = await sampleAttrs('scene2-before');
