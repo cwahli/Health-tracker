@@ -162,6 +162,24 @@ if (chromium) {
       }
       if (u.pathname === '/fleet/api/state') {
         res.writeHead(200, { 'content-type': 'application/json' });
+        if (u.searchParams.get('zero') === '1') {
+          const zero = JSON.parse(JSON.stringify(state));
+          const legacyStages = [
+            { id: 'intake', count: 0, items: [] },
+            { id: 'ready', count: 2, items: [] },
+            { id: 'doing', count: 1, items: [] },
+            { id: 'review', count: 0, items: [] },
+            { id: 'landing', count: 0, items: [] },
+            { id: 'verify', count: 0, items: [] },
+            { id: 'done', count: 7, items: [] },
+          ];
+          zero.unified.pipeline = {
+            ...zero.unified.pipeline,
+            stages: legacyStages,
+            counts: { ...zero.unified.pipeline.counts, blocked: 0 },
+          };
+          return res.end(JSON.stringify(zero));
+        }
         return res.end(JSON.stringify(state));
       }
       if (u.pathname === '/fleet/api/events') {
@@ -267,6 +285,22 @@ if (chromium) {
         /combineSummary\(\['awaiting', 'needs_frontier_review'\]\)/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8'))
           && /id:\s*'blocked'/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
         'summary fallback');
+      const zeroPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await zeroPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await zeroPage.goto(`${base}/fleet/v14?zero=1`);
+      await zeroPage.waitForFunction(() => document.querySelectorAll('#pipeStages .stage').length >= 8);
+      const zeroBlocked = await zeroPage.evaluate(() => {
+        const stages = Array.from(document.querySelectorAll('#pipeStages .stage'));
+        const blocked = stages.find((s) => s.getAttribute('data-stage') === 'blocked');
+        return {
+          ok: stages.length === 8 && !!blocked && blocked.querySelector('.n')?.textContent === '0',
+          stages: stages.length,
+          blocked: blocked ? blocked.querySelector('.n')?.textContent : null,
+        };
+      });
+      await zeroPage.close();
+      check('zero pipeline blocked count adds an eighth zero stage', zeroBlocked.ok,
+        JSON.stringify(zeroBlocked));
       check('hero count equals needs_you length', values.hero === '3', values.hero);
       check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
         /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),

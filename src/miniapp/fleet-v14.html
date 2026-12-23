@@ -798,7 +798,7 @@
     }
     var blockedStage = stages.find(function (st) { return String(st.id || '').toLowerCase() === 'blocked'; });
     if (realBlocked !== null && blockedStage) blockedStage.count = realBlocked;
-    else if (realBlocked !== null && realBlocked > 0 && !blockedStage) {
+    else if (realBlocked !== null && !blockedStage) {
       var doneIndex = stages.findIndex(function (st) { return String(st.id || '').toLowerCase() === 'done'; });
       var row = { id: 'blocked', count: realBlocked, items: [] };
       if (doneIndex >= 0) stages.splice(doneIndex, 0, row);
