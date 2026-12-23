@@ -103,9 +103,10 @@ const FIXTURE = {
       { id: 'review', count: 0, items: [] },
       { id: 'landing', count: 0, items: [] },
       { id: 'verify', count: 0, items: [] },
+      { id: 'blocked', count: 2, items: [{ number: 1749, title: 'Needs owner', hold: 'NEEDS_OWNER' }] },
       { id: 'done', count: 7, items: [] },
     ],
-    counts: { ready: 2, 'in-progress': 1, done: 7, 'not-work': 40 },
+    counts: { ready: 2, 'in-progress': 1, blocked: 2, done: 7, 'not-work': 40 },
     moves: { merged_today: 3, done_24h: 5 },
     excluded: { not_work: 40, types: ['Trackers', 'Status & digests', 'Owner queue', 'Batches', 'Lanes', 'Contracts'] },
     ready_by_hold: { NEXT_IN_LINE: 1, STALE_SESSION: 1 },
@@ -252,6 +253,16 @@ if (chromium) {
         agentsTitle: document.getElementById('agentsTitle').textContent,
         agents: document.getElementById('agentsBody').textContent,
       }));
+      check('chip buttons use a 5px gap',
+        /gap\s*:\s*5px/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'chip gap');
+      check('blocked stage uses an explicit pipeline count, including zero',
+        /realBlocked\s*=\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8'))
+          && /realBlocked\s*!==\s*null/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'blocked count');
+      check('the pipeline grid has eight columns for eight stages',
+        /repeat\(8,\s*minmax\(0,\s*1fr\)\)/.test(fs.readFileSync('src/miniapp/fleet-v14.html','utf8')),
+        'grid columns');
       check('hero count equals needs_you length', values.hero === '3', values.hero);
       check('hero chips break down by group (Reviews 1, Decisions 1, Provide 1)',
         /Reviews\s*1/.test(values.chips) && /Decisions\s*1/.test(values.chips) && /Provide\s*1/.test(values.chips),
@@ -261,10 +272,11 @@ if (chromium) {
       check('hero tip names the highest-impact item in words (no raw marker)',
         values.tip.includes('#1641') && /Approve|review/i.test(values.tip)
         && !values.tip.includes('FRONTIER-REVIEW'), values.tip);
-      check('pipeline renders all 7 stages with the fixture counts',
-        values.stages.length === 7
+      check('pipeline renders all 8 stages with the fixture counts',
+        values.stages.length === 8
         && values.stages.find((s) => s.id === 'ready')?.n === '2'
         && values.stages.find((s) => s.id === 'doing')?.n === '1'
+        && values.stages.find((s) => s.id === 'blocked')?.n === '2'
         && values.stages.find((s) => s.id === 'done')?.n === '7',
         JSON.stringify(values.stages.map((s) => [s.id, s.n])));
       check('stage pills carry the real hold codes',
