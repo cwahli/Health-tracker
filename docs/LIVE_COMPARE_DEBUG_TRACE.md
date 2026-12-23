@@ -77,3 +77,8 @@ retry/voice-error/voice-reconnect pills stacked below so they never overlap.
 Landed in PR #963 (squash recovery after the merge commit omitted the branch
 body declarations): multi-shelf activation fix, 15 s/25 s client scan
 watchdog, 10 s server Pass-1 stall failover and auto-shared debug trace.
+
+Landed in PR #966 (squash recovery after the merge commit omitted the branch
+body declarations): OpenKodo `deepseek-v4.1-flash-1214` primary scan model,
+bilingual/synonym inventory dedupe + drift-tolerant merge, `knownLabels`
+prompt reuse and the HUD header/voice-pill truncation fix.
