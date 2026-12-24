@@ -747,6 +747,7 @@ export async function executeMacAction(action, options = {}) {
       const type = action.type;
       const machine = String(action.machine || '').trim().toLowerCase();
       const job = String(action.job || 'all').trim();
+      const scope = String(action.scope || 'system').trim().toLowerCase();
       const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
       const sageRoot = process.env.FLEET_SAGE_ROOT
         || path.join(home, 'src', 'work', 'sage-prototypes');
@@ -793,12 +794,13 @@ export async function executeMacAction(action, options = {}) {
             return { id, ok: false, message: `Refused invalid cron interval ${action.interval_s}`, at };
           }
           args.push('--action', 'change', '--machine', 'mac', '--job', job,
-            '--interval-s', String(interval), '--actor', actor);
+            '--scope', 'user', '--interval-s', String(interval), '--actor', actor);
         } else if (type === 'cron_check') {
-          args.push('--action', 'check-now', '--machine', 'mac', '--job', job, '--actor', actor);
+          args.push('--action', 'check-now', '--machine', 'mac', '--job', job,
+            '--scope', 'user', '--actor', actor);
         } else if (type === 'cron_pause') {
           args.push('--action', action.paused !== false ? 'pause' : 'resume',
-            '--machine', 'mac', '--job', job, '--actor', actor);
+            '--machine', 'mac', '--job', job, '--scope', 'user', '--actor', actor);
         } else if (type === 'cron_refresh') {
           args.push('--json', '--machine', 'mac');
         }
@@ -831,12 +833,13 @@ export async function executeMacAction(action, options = {}) {
             return { id, ok: false, message: `Refused invalid cron interval ${action.interval_s}`, at };
           }
           remoteArgs.push('--action', 'change', '--machine', machine, '--job', job,
-            '--interval-s', String(interval), '--actor', actor);
+            '--scope', scope, '--interval-s', String(interval), '--actor', actor);
         } else if (type === 'cron_check') {
-          remoteArgs.push('--action', 'check-now', '--machine', machine, '--job', job, '--actor', actor);
+          remoteArgs.push('--action', 'check-now', '--machine', machine, '--job', job,
+            '--scope', scope, '--actor', actor);
         } else if (type === 'cron_pause') {
           remoteArgs.push('--action', action.paused !== false ? 'pause' : 'resume',
-            '--machine', machine, '--job', job, '--actor', actor);
+            '--machine', machine, '--job', job, '--scope', scope, '--actor', actor);
         } else if (type === 'cron_refresh') {
           remoteArgs.push('--json', '--machine', machine);
         }

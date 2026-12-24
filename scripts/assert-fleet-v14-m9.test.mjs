@@ -85,6 +85,10 @@ check('the hero has a Cron counter and the drawer has cron controls',
   html.includes('data-cron-check') && html.includes('data-cron-change') &&
   html.includes('data-cron-pause') && html.includes('id="cron-refresh"'));
 
+check('the Fleet page supports explicit light and dark theme modes',
+  html.includes(':root[data-theme="light"]') && html.includes(':root[data-theme="dark"]')
+    && html.includes("localStorage.getItem('fleetTheme')"));
+
 check('agent rows name the ticket and the current step',
   html.includes("var tk = a.number ? '#' + a.number : ''") &&
   html.includes('var line2 = [label, tk, title, step]'));
@@ -341,16 +345,23 @@ if (chromium) {
         JSON.stringify(cron));
       const evidenceDir = path.join(process.cwd(), 'docs', 'evidence', 'cron-panel');
       fs.mkdirSync(evidenceDir, { recursive: true });
-      await page.screenshot({ path: path.join(evidenceDir, 'desktop.png'), fullPage: true });
-      for (const width of [390, 768, 1024]) {
-        await page.setViewportSize({ width: width, height: width <= 390 ? 844 : 900 });
-        await page.reload();
-        await page.waitForFunction(() => document.getElementById('heroChips'));
-        await page.click('#heroChips [data-cron="1"]');
-        await page.screenshot({ path: path.join(evidenceDir, width + '.png'), fullPage: true });
-        await page.keyboard.press('Escape');
+      for (const mode of ['light', 'dark']) {
+        for (const width of [390, 768, 1024, 1440]) {
+          await page.setViewportSize({ width: width, height: width <= 390 ? 844 : 900 });
+          await page.evaluate((nextMode) => {
+            try { localStorage.setItem('fleetTheme', nextMode); } catch (e) {}
+            document.documentElement.dataset.theme = nextMode;
+          }, mode);
+          await page.reload();
+          await page.waitForFunction(() => document.getElementById('heroChips'));
+          await page.click('#heroChips [data-cron="1"]');
+          await page.screenshot({
+            path: path.join(evidenceDir, mode + '-' + width + '.png'),
+            fullPage: true,
+          });
+          await page.keyboard.press('Escape');
+        }
       }
-      await page.setViewportSize({ width: 1440, height: 900 });
 
       // --- errors: grouped and capped, full log in the drawer ---
       const err = await page.evaluate(() => ({

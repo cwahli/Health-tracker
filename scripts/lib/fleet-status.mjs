@@ -548,7 +548,8 @@ function storedMacAction(action) {
       throw new Error(`Fleet cron-change action ${action.id} has an invalid interval`);
     return {
       id: action.id, type: action.type, machine: action.machine,
-      job: action.job, interval_s: action.interval_s, actor: action.actor,
+      job: action.job, scope: action.scope || 'system',
+      interval_s: action.interval_s, actor: action.actor,
       status: action.status, requestedAt: action.requestedAt,
     };
   }
@@ -558,7 +559,7 @@ function storedMacAction(action) {
       throw new Error(`Fleet cron-check action ${action.id} has an invalid target`);
     return {
       id: action.id, type: action.type, machine: action.machine,
-      job: action.job, actor: action.actor,
+      job: action.job, scope: action.scope || 'system', actor: action.actor,
       status: action.status, requestedAt: action.requestedAt,
     };
   }
@@ -569,7 +570,8 @@ function storedMacAction(action) {
       throw new Error(`Fleet cron-pause action ${action.id} has an invalid target`);
     return {
       id: action.id, type: action.type, machine: action.machine,
-      job: action.job, paused: action.paused, actor: action.actor,
+      job: action.job, scope: action.scope || 'system',
+      paused: action.paused, actor: action.actor,
       status: action.status, requestedAt: action.requestedAt,
     };
   }
@@ -774,7 +776,9 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       || type === 'cron_pause' || type === 'cron_refresh') {
     const machine = String(action.machine || '').trim().toLowerCase();
     const job = String(action.job || '').trim();
+    const scope = String(action.scope || 'system').trim().toLowerCase();
     const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
+    if (!/^(user|system)$/.test(scope)) return { ok: false, error: 'cron scope must be user or system' };
     if (type !== 'cron_refresh' && (!/^(vps2|vps4|vps3|mac)$/.test(machine) || !job)) {
       return { ok: false, error: 'cron action requires machine and job' };
     }
@@ -796,6 +800,7 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       type,
       machine: machine || null,
       job: type === 'cron_refresh' ? null : job,
+      scope,
       actor,
       ...(type === 'cron_change' ? { interval_s: Number(action.interval_s) } : {}),
       ...(type === 'cron_pause' ? { paused: action.paused !== false } : {}),

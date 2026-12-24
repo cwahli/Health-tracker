@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fleet</title>
+<script>
+  try {
+    var savedTheme = localStorage.getItem('fleetTheme');
+    var theme = savedTheme === 'light' || savedTheme === 'dark'
+      ? savedTheme
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.dataset.theme = theme;
+  } catch (e) {}
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   /* #1555 M4 — the v14 page shell. One responsive code path: #app.phone is a
@@ -26,6 +35,32 @@
     --bar: #243041;
     --shadow: none;
   }
+  :root[data-theme="light"] {
+    --bg: #eef2f7;
+    --card: #f8fafc;
+    --ink: #0b1017;
+    --muted: #4b5563;
+    --line: #d4dbe6;
+    --accent: #2563eb;
+    --ok: #16803a;
+    --warn: #a15c00;
+    --bad: #b42318;
+    --chip: #e8edf4;
+    --bar: #d4dbe6;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b1017;
+    --card: #0e151e;
+    --ink: #f2f5f9;
+    --muted: #b0bac8;
+    --line: #243041;
+    --accent: #7cc0ff;
+    --ok: #4ade80;
+    --warn: #ffb547;
+    --bad: #ff8585;
+    --chip: #1a2433;
+    --bar: #243041;
+  }
   * { box-sizing: border-box; }
   html, body { overflow-x: clip; max-width: 100vw; }
   body {
@@ -37,6 +72,8 @@
     line-height: 1.4;
     -webkit-text-size-adjust: 100%;
   }
+  :root[data-theme="light"] body { background: #eef2f7; }
+  :root[data-theme="dark"] body { background: #05080c; }
   #app { padding: 4px 16px 20px; max-width: 1280px; margin: 0 auto; background: var(--bg); }
   #app.wide { padding: 4px 20px 20px; }
   .hdr {

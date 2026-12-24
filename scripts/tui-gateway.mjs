@@ -2965,6 +2965,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             type: 'cron_change',
             machine: parsed.machine,
             job: parsed.job,
+            scope: parsed.scope,
             interval_s: parsed.interval_s,
             actor: parsed.actor || 'fleet-v14',
           };
@@ -2973,6 +2974,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             type: 'cron_check',
             machine: parsed.machine,
             job: parsed.job,
+            scope: parsed.scope,
             actor: parsed.actor || 'fleet-v14',
           };
         } else if (kind === 'cron_pause') {
@@ -2980,6 +2982,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             type: 'cron_pause',
             machine: parsed.machine,
             job: parsed.job,
+            scope: parsed.scope,
             paused: parsed.paused !== false,
             actor: parsed.actor || 'fleet-v14',
           };
