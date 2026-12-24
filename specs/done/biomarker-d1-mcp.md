@@ -1,6 +1,6 @@
 ---
 id: biomarker-d1-mcp
-status: locked
+status: done
 skill: biomarkers
 edit_mode: patch
 allowed_files:
