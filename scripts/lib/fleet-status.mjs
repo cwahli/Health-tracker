@@ -1264,6 +1264,28 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
       why: snapshotText(s.why || '', 300),
       ticket: snapshotText(s.ticket || '', 60),
     }));
+  const watches = (Array.isArray(a.watches) ? a.watches : [])
+    .filter((w) => w && typeof w === 'object').slice(0, 40)
+    .map((w) => {
+      const target = w.target && typeof w.target === 'object' ? w.target : {};
+      return {
+        id: snapshotText(w.id || '', 120),
+        target: {
+          host: snapshotText(target.host || w.host || '', 40),
+          tool: snapshotText(target.tool || w.tool || '', 40),
+          sessionId: snapshotText(target.sessionId || w.sessionId || w.session || '', 120),
+          lane: snapshotText(target.lane || w.lane || '', 120),
+          ticket: snapshotText(target.ticket || w.ticket || w.number || '', 60),
+        },
+        state: snapshotText(w.state || 'watching', 40),
+        remindersUsed: num(w.remindersUsed ?? w.reminders_used),
+        reminderLimit: num(w.reminderLimit ?? w.reminder_limit),
+      };
+    });
+  const refreshRaw = a.refreshIntervalSec ?? a.refresh_interval_s;
+  const refreshNumber = Number(refreshRaw);
+  const refreshIntervalSec = Number.isInteger(refreshNumber) && refreshNumber >= 15 && refreshNumber <= 300
+    ? refreshNumber : null;
   const machineAlerts = {};
   if (a.machineAlerts && typeof a.machineAlerts === 'object') {
     for (const [name, details] of Object.entries(a.machineAlerts).slice(0, 8)) {
@@ -1388,6 +1410,8 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
     machines,
     sessions,
     remoteSessions,
+    watches,
+    refreshIntervalSec,
     machineAlerts,
     dashboard: {
       paused: Boolean(dash.paused),

@@ -36,6 +36,14 @@ check('no font-size below the 13px floor in the stylesheet',
   JSON.stringify(fontSizes.filter((n) => n < 13)));
 check('the hero chip buttons carry a 44px minimum target',
   /button\.chip-btn\s*\{[^}]*min-height:\s*44px/.test(html));
+check('the Watched hero chip is present',
+  html.includes('data-watched="1"') && html.includes('Watched <b>'));
+check('watched agent and ticket rows carry state/reminder tags',
+  html.includes('class="watched-tag"') || html.includes('function watchTag'));
+check('the settings label names Watched agents refresh rate',
+  html.includes('Watched agents refresh rate'));
+check('the header supports checking and just-checked countdown states',
+  html.includes('Checking…') && html.includes('Just checked · next check') && html.includes('setInterval(function ()'));
 check('the icon buttons carry a 44px minimum target',
   /\.icon-btn\s*\{[^}]*min-height:\s*44px/.test(html));
 
@@ -73,6 +81,10 @@ check('/fleet/v14 still serves the v14 page', v14.statusCode === 200 && v14.body
 // ---- browser: axe, targets, screenshots, parity --------------------------
 const FIXTURE = {
   schema: 'fleet-snapshot/v1', generated_at: '2026-12-21T19:00:00Z', ageSec: 5, stale: false,
+  refreshIntervalSec: 45,
+  watches: [
+    { id: 'watch-453', target: { host: 'vps2', tool: 'opencode', sessionId: 'ses_a', ticket: '453' }, state: 'busy', remindersUsed: 1, reminderLimit: 3 },
+    { id: 'watch-1383', target: { host: 'vps2', tool: 'pi', ticket: '1383' }, state: 'waiting_completion', remindersUsed: 2, reminderLimit: 3 }],
   pipeline: {
     stages: [
       { id: 'intake', count: 0, items: [] },
@@ -163,6 +175,15 @@ if (chromium) {
           await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
           await page.goto(`${base}/fleet/v14`);
           await page.waitForFunction(() => document.getElementById('heroCount')?.textContent === '3');
+          const watchDom = await page.evaluate(() => {
+            const chip = [...document.querySelectorAll('[data-watched]')].map((el) => el.textContent.trim()).join('|');
+            const agentTags = document.getElementById('agentsBody')?.textContent || '';
+            const ticketTags = document.getElementById('projBody')?.textContent || '';
+            return { chip, agentTags: /Watched/.test(agentTags), ticketTags: /Watched/.test(ticketTags) };
+          });
+          check(`${width} ${scheme}: Watched chip and tags render`,
+            /Watched/.test(watchDom.chip) && /2/.test(watchDom.chip) && watchDom.agentTags && watchDom.ticketTags,
+            JSON.stringify(watchDom));
           const scroll = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, i: window.innerWidth }));
           check(`${width} ${scheme}: no horizontal scroll`, scroll.w <= scroll.i, `${scroll.w} > ${scroll.i}`);
           check(`${width} ${scheme}: no console errors`, errors.length === 0, errors.join(' | '));
@@ -170,6 +191,30 @@ if (chromium) {
           await page.close();
         }
       }
+
+      // --- 1-second header countdown and settings refresh control ---
+      const countdownPage = await browser.newPage({ viewport: { width: 390, height: 900 } });
+      await countdownPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await countdownPage.goto(`${base}/fleet/v14`);
+      await countdownPage.waitForFunction(() => document.getElementById('heroCount')?.textContent === '3');
+      await countdownPage.waitForTimeout(3200);
+      const before = await countdownPage.textContent('#freshness');
+      await countdownPage.waitForTimeout(1100);
+      const after = await countdownPage.textContent('#freshness');
+      check('the header countdown advances every second',
+        /next check 44s|next check 43s|next check 45s/.test(before || '')
+        && /next check 44s|next check 43s|next check 42s/.test(after || '')
+        && before !== after,
+        `${before} -> ${after}`);
+      await countdownPage.click('#btn-settings');
+      const refreshDom = await countdownPage.evaluate(() => ({
+        label: document.querySelector('#dr-body [for="set-refresh"]')?.textContent || '',
+        value: document.querySelector('#dr-body #set-refresh')?.value || ''
+      }));
+      check('the settings drawer exposes Watched agents refresh rate',
+        /Watched agents refresh rate/.test(refreshDom.label) && refreshDom.value === '45',
+        JSON.stringify(refreshDom));
+      await countdownPage.close();
 
       // --- axe + targets + text floor at 390 and 1440 ---
       for (const width of [390, 1440]) {

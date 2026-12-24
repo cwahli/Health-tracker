@@ -556,6 +556,18 @@ export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}
     why: s?.why ?? null,
     ticket: s?.ticket ?? null,
   }));
+  const watches = (Array.isArray(state.watches) ? state.watches : []).slice(0, 40).map((w) => ({
+    id: w?.id ?? null,
+    target: w?.target && typeof w.target === 'object' ? w.target : {},
+    state: w?.state ?? null,
+    remindersUsed: w?.remindersUsed ?? w?.reminders_used ?? null,
+    reminderLimit: w?.reminderLimit ?? w?.reminder_limit ?? null,
+    ticket: w?.ticket ?? w?.target?.ticket ?? null,
+  }));
+  const refreshRaw = state.refreshIntervalSec ?? state.refresh_interval_s ?? null;
+  const refreshIntervalSec = Number.isInteger(Number(refreshRaw))
+    ? Math.max(15, Math.min(300, Number(refreshRaw)))
+    : null;
   const machineAlerts = {};
   if (state.machine_alerts && typeof state.machine_alerts === 'object') {
     for (const [name, alerts] of Object.entries(state.machine_alerts)) {
@@ -600,6 +612,8 @@ export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}
     )),
     sessions: sessions.slice(0, 40),
     remoteSessions,
+    watches,
+    refreshIntervalSec,
     machineAlerts,
     dashboard,
     blocked: {

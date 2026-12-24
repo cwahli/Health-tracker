@@ -174,6 +174,11 @@
   [data-dr] { cursor: pointer; }
   /* #1555 M9: the prototype's group chips — transparent inline buttons with a
      coloured dot, no pill background. */
+  .watched-tag {
+    display: inline-flex; align-items: center; min-height: 24px;
+    margin-left: 6px; padding: 2px 7px; border: 1px solid var(--line);
+    border-radius: 999px; color: var(--muted); font-size: 13px; white-space: nowrap;
+  }
   button.chip-btn {
     background: none; border: 0; border-radius: 0; padding: 0 2px;
     font-size: 14px; color: var(--ink); cursor: pointer;
@@ -594,7 +599,18 @@
 
   // #1555 M9: the ONE refresh interval (seconds). The prototype's header copy
   // ("14:13 · next check 30s") and the settings slider read this same value.
-  var REFRESH_S = 30;
+  var WATCH_REFRESH_KEY = 'fleet.watch.refreshIntervalSec';
+  function readRefreshSetting() {
+    try {
+      var raw = window.localStorage ? window.localStorage.getItem(WATCH_REFRESH_KEY) : null;
+      var n = Number(raw);
+      if (Number.isInteger(n) && n >= 15 && n <= 300) return n;
+    } catch (e) {}
+    return 30;
+  }
+  var REFRESH_S = readRefreshSetting();
+  var countdown = REFRESH_S;
+  var headerCheckState = { checking: false, justCheckedUntil: 0 };
   var state = { unified: null, cachedAt: null, offline: false };
 
   function esc(s) {
@@ -643,6 +659,76 @@
   }
   function el(id) { return document.getElementById(id); }
 
+  function clampRefreshInterval(v) {
+    var n = Number(v);
+    return Number.isInteger(n) && n >= 15 && n <= 300 ? n : null;
+  }
+  function syncRefreshInterval(u) {
+    var live = u && (u.refreshIntervalSec ?? u.refresh_interval_s);
+    if (live === undefined || live === null && u && u.pipeline) {
+      live = u.pipeline.refreshIntervalSec ?? u.pipeline.refresh_interval_s;
+    }
+    live = clampRefreshInterval(live);
+    if (live === null) return;
+    if (REFRESH_S === live) return;
+    REFRESH_S = live;
+    countdown = REFRESH_S;
+    try { if (window.localStorage) window.localStorage.setItem(WATCH_REFRESH_KEY, String(REFRESH_S)); } catch (e) {}
+  }
+
+  function watchRecords(u) {
+    var candidates = u && (u.watches || u.watch ||
+      (u.agentwatch && (u.agentwatch.watches || u.agentwatch.watch)) ||
+      (u.watcher && u.watcher.watches));
+    if (!Array.isArray(candidates)) return [];
+    return candidates.filter(function (w) {
+      return w && String(w.state || 'watching').toLowerCase() !== 'stopped';
+    });
+  }
+  function watchTarget(w) { return w && w.target && typeof w.target === 'object' ? w.target : w || {}; }
+  function watchTicket(w) {
+    var t = watchTarget(w);
+    var raw = t.ticket != null ? t.ticket : (w && w.ticket != null ? w.ticket : (w && w.number != null ? w.number : ''));
+    return String(raw || '').replace(/^#/, '').trim();
+  }
+  function watchedWatchForTicket(u, ticket) {
+    var want = String(ticket == null ? '' : ticket).replace(/^#/, '').trim();
+    if (!want) return null;
+    for (var i = 0; i < watchRecords(u).length; i++) {
+      var w = watchRecords(u)[i];
+      if (watchTicket(w) === want) return w;
+    }
+    return null;
+  }
+  function watchedWatchForAgent(u, agent) {
+    if (!agent) return null;
+    var session = String(agent.session || agent.sessionId || agent.id || '').trim();
+    var ticket = String(agent.number || agent.ticket || '').replace(/^#/, '').trim();
+    var host = String(agent.host || '').toLowerCase();
+    var tool = String(agent.tool || '').toLowerCase();
+    var records = watchRecords(u);
+    for (var i = 0; i < records.length; i++) {
+      var w = records[i];
+      var t = watchTarget(w);
+      var sid = String(t.sessionId || t.session || t.lane || '').trim();
+      var tid = watchTicket(w);
+      if (session && sid && session === sid) return w;
+      if (ticket && tid && ticket === tid) return w;
+      if (host && String(t.host || '').toLowerCase() === host && tool && String(t.tool || '').toLowerCase() === tool) return w;
+    }
+    return null;
+  }
+  function watchTag(w) {
+    if (!w) return '';
+    var stateName = String(w.state || 'watching').replace(/_/g, ' ');
+    var used = num(w.remindersUsed);
+    var limit = num(w.reminderLimit);
+    var reminder = used !== null && limit !== null
+      ? ' · ' + used + '/' + limit + ' reminders'
+      : (used !== null ? ' · ' + used + ' reminders' : '');
+    return '<span class="watched-tag">Watched · ' + esc(stateName) + reminder + '</span>';
+  }
+
   // ---- layout class: #app.phone below 1000px, #app.wide at/above ----------
   var wideQuery = window.matchMedia('(min-width: 1000px)');
   function applyWidth() {
@@ -670,10 +756,15 @@
     else dot.classList.add('live');
     var gen = u.generated_at ? String(u.generated_at) : '';
     var t = gen ? gen.slice(11, 16) : '';
-    // #1555 M9: the prototype's header copy — "14:13 · next check 30s".
-    // The refresh interval is the shared setting (15–300s, default 30).
-    var every = REFRESH_S;
-    fresh.textContent = (t ? t + ' \u00b7 ' : '') + 'next check ' + every + 's';
+    syncRefreshInterval(u);
+    var prefix = t ? t + ' · ' : '';
+    if (headerCheckState.checking) {
+      fresh.textContent = prefix + 'Checking…';
+    } else if (headerCheckState.justCheckedUntil && Date.now() < headerCheckState.justCheckedUntil) {
+      fresh.textContent = prefix + 'Just checked · next check ' + countdown + 's';
+    } else {
+      fresh.textContent = prefix + 'next check ' + countdown + 's';
+    }
   }
 
   // ---- hero: Needs you ----------------------------------------------------
@@ -718,13 +809,18 @@
       var g = it && it.group ? String(it.group) : 'other';
       byGroup[g] = (byGroup[g] || 0) + 1;
     });
-    chips.innerHTML = GROUP_LABELS.map(function (pair) {
+    var groupChips = GROUP_LABELS.map(function (pair) {
       var n = byGroup[pair[0]] || 0;
       return '<button type="button" class="chip-btn' + (n ? '' : ' zero') + '"' +
         ' data-group="' + esc(pair[0]) + '" data-label="' + esc(pair[1]) + '">' +
         '<i class="gdot ' + (pair[0] === 'frontier_reviews' || pair[0] === 'ask_copilot' ? 'vi' : 'al') +
         '" aria-hidden="true"></i>' + esc(pair[1]) + ' <b>' + n + '</b></button>';
     }).join('');
+    var watchedCount = watchRecords(u).length;
+    var watchedChip = '<button type="button" class="chip-btn' + (watchedCount ? '' : ' zero') + '"' +
+      ' data-watched="1" data-label="Watched"><i class="gdot ok" aria-hidden="true"></i>Watched <b>' +
+      watchedCount + '</b></button>';
+    chips.innerHTML = groupChips + watchedChip;
     var first = items[0];
     if (first) {
       var label = first.number ? '#' + first.number + ' ' : '';
@@ -1054,13 +1150,14 @@
       // "no agent will pick them up". It is a compact collapsible category,
       // not a flat long ticket list. Each ticket remains tappable in its drawer.
       html += '<div class="unl"><details><summary><i class="udot" aria-hidden="true"></i>' +
-        '<b>Unlabelled tickets \u00b7 ' + unl.length + '</b>' +
-        '<span class="mu">\u00b7 no agent will pick them up</span></summary>' +
+        '<b>Unlabelled tickets · ' + unl.length + '</b>' +
+        '<span class="mu">· no agent will pick them up</span></summary>' +
         '<div class="unl-list">' + unl.map(function (t) {
+          var wt = watchedWatchForTicket(u, t.number);
           return '<button type="button" class="agent-row unl-row" data-unl="' + esc(t.number) + '">' +
-            '<span class="who">#' + esc(t.number) + '</span>' +
+            '<span class="who">#' + esc(t.number) + (wt ? ' ' + watchTag(wt) : '') + '</span>' +
             '<span class="what">' + esc(t.title || '') +
-            (t.hold ? ' \u00b7 ' + esc(t.hold) : '') + '</span></button>';
+            (t.hold ? ' · ' + esc(t.hold) : '') + '</span></button>';
         }).join('') + '</div></details></div>';
     }
     if (dormantList.length) {
@@ -1309,12 +1406,14 @@
       var title = a.title ? String(a.title).replace(/^\[[^\]]*\]\s*/, '') : '';
       var since = num(a.since) !== null ? ago(a.since) : '';
       var tk = a.number ? '#' + a.number : '';
-      var line2 = [label, tk, title, step].filter(function (x) { return x; }).join(' \u00b7 ');
+      var line2 = [label, tk, title, step].filter(function (x) { return x; }).join(' · ');
       var tone = a.usable === false ? 'bad' : (a.usable === true ? 'ok' : 'warn');
+      var wt = watchedWatchForAgent(u, a);
+      var tag = wt ? ' ' + watchTag(wt) : '';
       return '<div class="agent-row"><i class="adot ' + tone + '" aria-hidden="true"></i>' +
         '<span class="who">' + esc(who) +
         (a.host ? ' <span class="mu">\u00b7 ' + esc(a.host) + '</span>' : '') + '</span>' +
-        (since ? ' <span class="tm">' + esc(since) + '</span>' : '') +
+        (since ? ' <span class="tm">' + esc(since) + '</span>' : '') + tag +
         '<span class="what">' + esc(line2) + '</span></div>';
     }
     var rows = working.map(function (a) { return row(a, 'Building'); })
@@ -1386,8 +1485,11 @@
     } else if (row.reason) {
       why = '<div class="m">' + esc(row.reason) + '</div>';
     }
-    return '<div class="dr-item"><div class="t">' + esc(title) + '</div>' +
-      (meta.length ? '<div class="m">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') +
+    var wt = watchedWatchForTicket(state.unified || {}, row.number) ||
+      watchedWatchForAgent(state.unified || {}, row);
+    return '<div class="dr-item"><div class="t">' + esc(title) +
+      (wt ? ' ' + watchTag(wt) : '') + '</div>' +
+      (meta.length ? '<div class="m">' + esc(meta.join(' · ')) + '</div>' : '') +
       why + '</div>';
   }
 
@@ -1479,8 +1581,10 @@
     var status = ctx.statusOf(r);
     var hold = ctx.holdOf(r);
     var meta = [owner, status, hold].filter(function (x) { return x; });
-    return '<div class="dr-item"><div class="t">' + esc(num + ' ' + title) + '</div>' +
-      (meta.length ? '<div class="m">' + esc(meta.join(' \u00b7 ')) + '</div>' : '') + '</div>';
+    var wt = watchedWatchForTicket(state.unified || {}, r.number);
+    return '<div class="dr-item"><div class="t">' + esc(num + ' ' + title) +
+      (wt ? ' ' + watchTag(wt) : '') + '</div>' +
+      (meta.length ? '<div class="m">' + esc(meta.join(' · ')) + '</div>' : '') + '</div>';
   }
 
   // #1555 M10: group a tab's rows by kind, as the prototype does
@@ -1640,6 +1744,25 @@
     };
   }
 
+  function watchedView() {
+    var u = state.unified || {};
+    var watches = watchRecords(u);
+    var rows = watches.map(function (w) {
+      var t = watchTarget(w);
+      var ticket = watchTicket(w);
+      var title = ticket ? '#' + ticket : (t.sessionId || t.lane || t.threadId || t.tool || 'Agent watch');
+      var meta = [t.host, t.tool].filter(function (x) { return x; }).join(' · ');
+      var stateName = String(w.state || 'watching').replace(/_/g, ' ');
+      var reminders = num(w.remindersUsed);
+      var limit = num(w.reminderLimit);
+      var reason = stateName + (reminders !== null && limit !== null
+        ? ' · ' + reminders + '/' + limit + ' reminders' : '') +
+        (meta ? ' · ' + meta : '');
+      return { title: title, reason: reason, number: ticket, session: t.sessionId || t.lane || '' };
+    });
+    return { title: 'Watched · ' + watches.length, rows: rows, count: rows.length };
+  }
+
   function agentsView() {
     var u = state.unified || {};
     return { title: 'Agents', rows: Array.isArray(u.agents) ? u.agents : [] };
@@ -1674,7 +1797,7 @@
     var interval = REFRESH_S;
     var html =
       '<div class="set-block">' +
-        '<label class="set-label" for="set-refresh">Shared refresh <b id="set-refresh-val">' + interval + 's</b></label>' +
+        '<label class="set-label" for="set-refresh">Watched agents refresh rate <b id="set-refresh-val">' + interval + 's</b></label>' +
         '<input id="set-refresh" class="set-range" type="range" min="15" max="300" step="15" value="' + interval + '">' +
         '<button type="button" class="set-btn" id="set-refresh-save">Save refresh</button>' +
         '<div class="set-msg" id="set-refresh-msg"></div>' +
@@ -1731,8 +1854,18 @@
         }
         var save = body.querySelector('#set-refresh-save');
         if (save) save.addEventListener('click', function () {
-          postSetting({ kind: 'refresh', interval_s: Number(range.value) }).then(function (r) {
-            msg('set-refresh-msg', r.ok ? 'queued: refresh ' + range.value + 's' : 'refused: ' + r.error, r.ok);
+          var next = Number(range.value);
+          postSetting({ kind: 'refresh', interval_s: next }).then(function (r) {
+            if (r.ok) {
+              var live = clampRefreshInterval(next);
+              if (live !== null) {
+                REFRESH_S = live;
+                countdown = REFRESH_S;
+                try { if (window.localStorage) window.localStorage.setItem(WATCH_REFRESH_KEY, String(REFRESH_S)); } catch (e) {}
+                syncRefreshInterval({ refreshIntervalSec: REFRESH_S });
+              }
+            }
+            msg('set-refresh-msg', r.ok ? 'queued: refresh ' + next + 's' : 'refused: ' + r.error, r.ok);
           });
         });
         var watch = body.querySelector('#set-watch-toggle');
@@ -1831,6 +1964,8 @@
     var chips = el('heroChips');
     if (chips) {
       chips.addEventListener('click', function (ev) {
+        var watched = ev.target && ev.target.closest ? ev.target.closest('[data-watched]') : null;
+        if (watched) { drOpen(watchedView(), watched); return; }
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-group]') : null;
         if (!target) return;
         var g = target.getAttribute('data-group');
@@ -1975,22 +2110,33 @@
     if (!data) return;
     if (data.unified !== undefined) state.unified = data.unified || null;
     if (data.generatedAt) state.cachedAt = data.generatedAt;
+    syncRefreshInterval(state.unified);
     renderAll();
   }
 
   function fetchState() {
+    if (headerCheckState.checking) return;
+    headerCheckState.checking = true;
+    renderHeader(state.unified);
     fetch('/fleet/api/state' + location.search, { headers: { 'Accept': 'application/json' } })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (data) {
+        headerCheckState.checking = false;
+        headerCheckState.justCheckedUntil = Date.now() + 3000;
+        countdown = REFRESH_S;
         if (data && data.ok) {
           state.offline = false;
           applyState(data);
+        } else {
+          renderHeader(state.unified);
         }
       })
       .catch(function () {
+        headerCheckState.checking = false;
+        headerCheckState.justCheckedUntil = 0;
         state.offline = true;
         renderHeader(state.unified);
       });
@@ -2022,8 +2168,24 @@
   fetchState();
   connectSse();
   setInterval(function () {
-    if (document.visibilityState === 'visible') fetchState();
-  }, REFRESH_S * 1000);
+    if (document.visibilityState !== 'visible') return;
+    if (headerCheckState.checking) {
+      renderHeader(state.unified);
+      return;
+    }
+    if (headerCheckState.justCheckedUntil && Date.now() < headerCheckState.justCheckedUntil) {
+      renderHeader(state.unified);
+      return;
+    }
+    headerCheckState.justCheckedUntil = 0;
+    if (countdown > 1) {
+      countdown -= 1;
+      renderHeader(state.unified);
+    } else {
+      countdown = REFRESH_S;
+      fetchState();
+    }
+  }, 1000);
 
   window.__fleetV14 = { renderAll: renderAll, state: state,
     openDrawer: drOpen, closeDrawer: drClose, drawerStack: function () { return drStack.slice(); } };
