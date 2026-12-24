@@ -2670,12 +2670,25 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         return tone(a) - tone(b) || String(a.machine || '').localeCompare(String(b.machine || ''))
           || String(a.name || '').localeCompare(String(b.name || ''));
       });
+      const sourceMachine = String(extraDoc.source_machine || baseDoc.source_machine || '').trim().toLowerCase();
+      const authoritativeMachines = new Set();
+      for (const doc of [baseDoc, extraDoc]) {
+        if (Array.isArray(doc.authoritative_machines)) {
+          for (const machine of doc.authoritative_machines) {
+            const normalized = String(machine || '').trim().toLowerCase();
+            if (normalized) authoritativeMachines.add(normalized);
+          }
+        }
+        if (doc.source_machine) authoritativeMachines.add(String(doc.source_machine).trim().toLowerCase());
+      }
       return {
         schema: 'fleet-cron/v1',
         generated_at: String(extraDoc.generated_at || baseDoc.generated_at || ''),
         enabled_count: outJobs.filter((job) => job.enabled === true).length,
         jobs: outJobs,
         history: history.slice(0, 100),
+        ...(sourceMachine ? { source_machine: sourceMachine } : {}),
+        ...(authoritativeMachines.size ? { authoritative_machines: [...authoritativeMachines].sort() } : {}),
       };
     }
 

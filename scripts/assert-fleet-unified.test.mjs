@@ -310,6 +310,9 @@ check('a legacy-only push leaves the unified cache intact',
   check('empty Mac Cron inventories carry Mac authority',
     source.includes("source_machine: 'mac'")
       && source.includes("authoritative_machines: ['mac']"));
+  check('gateway merge preserves Cron authority metadata',
+    gateway.includes('...(sourceMachine ? { source_machine: sourceMachine } : {})')
+      && gateway.includes('authoritative_machines: [...authoritativeMachines].sort()'));
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
