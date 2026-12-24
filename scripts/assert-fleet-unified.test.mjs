@@ -278,6 +278,19 @@ check('a legacy-only push leaves the unified cache intact',
     body?.unified?.schema === 'fleet-snapshot/v1');
 }
 
+// ---- #1908 peer blockers: source replacement and honest refresh failures ----
+{
+  const source = fs.readFileSync(new URL('./fleet-snapshot-push.mjs', import.meta.url), 'utf8');
+  check('Mac Cron merge replaces stale Mac jobs instead of unioning them',
+    source.includes("if (machine === 'mac') continue;")
+      && source.includes("for (const job of Array.isArray(macCron.jobs)")
+      && source.includes("[machine, scope, name].join('|')"));
+  check('global Cron refresh refuses to report success on an SSH failure',
+    source.includes("failures.push(`${host} cron inventory refresh failed`)")
+      && source.includes('if (failures.length)')
+      && source.includes('Cron refresh partial failure'));
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 fs.rmSync(tmp2, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);

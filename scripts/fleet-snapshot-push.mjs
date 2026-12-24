@@ -756,6 +756,7 @@ export async function executeMacAction(action, options = {}) {
       if (type === 'cron_refresh') {
         if (!machine) {
           let refreshed = 0;
+          const failures = [];
           if (fs.existsSync(localScript)) {
             const macOut = runCmd(process.env.PYTHON || 'python3',
               [localScript, '--json', '--machine', 'mac'], 15000);
@@ -766,18 +767,31 @@ export async function executeMacAction(action, options = {}) {
                 fs.mkdirSync(path.dirname(cache), { recursive: true });
                 fs.writeFileSync(cache, JSON.stringify(doc, null, 2) + '\n');
                 refreshed += 1;
+              } else {
+                failures.push('Mac cron inventory unreadable');
               }
-            } catch { /* refresh remains best-effort */ }
+            } catch { failures.push('Mac cron inventory refresh failed'); }
+          } else {
+            failures.push('Mac cron-control.py is not installed');
           }
           for (const host of ['vps2', 'vps4']) {
             const hostScript = host === 'vps2'
               ? '/home/administrator/sage-prototypes/tooling/fleet/cron-control.py'
               : '/home/agentuser/sage-prototypes/tooling/fleet/cron-control.py';
-            runCmd('/usr/bin/ssh',
+            const hostOut = runCmd('/usr/bin/ssh',
               ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', host,
                 'python3', hostScript, '--action', 'refresh', '--machine', host, '--actor', actor],
               20000);
-            refreshed += 1;
+            try {
+              const payload = JSON.parse(hostOut);
+              if (payload && (payload.ok === true || payload.schema === 'fleet-cron/v1')) {
+                refreshed += 1;
+              } else {
+                failures.push(`${host} cron inventory refresh failed`);
+              }
+            } catch {
+              failures.push(`${host} cron inventory refresh failed`);
+            }
           }
           const vps3Out = runCmd('/usr/bin/ssh',
             ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps3',
@@ -790,9 +804,14 @@ export async function executeMacAction(action, options = {}) {
             vps3Refreshed = typeof payload.timers === 'string';
           } catch { /* VPS3 refresh is reported only after a parseable read */ }
           if (!vps3Refreshed) {
-            return { id, ok: false, message: 'VPS3 cron inventory refresh failed', at };
+            failures.push('VPS3 cron inventory refresh failed');
+          } else {
+            refreshed += 1;
           }
-          return { id, ok: true, message: `Cron refresh read across ${refreshed + 2} locations`, at };
+          if (failures.length) {
+            return { id, ok: false, message: `Cron refresh partial failure: ${failures.join('; ')}`, at };
+          }
+          return { id, ok: true, message: `Cron refresh read across ${refreshed} locations`, at };
         }
       }
 
@@ -807,13 +826,14 @@ export async function executeMacAction(action, options = {}) {
             return { id, ok: false, message: `Refused invalid cron interval ${action.interval_s}`, at };
           }
           args.push('--action', 'change', '--machine', 'mac', '--job', job,
-            '--scope', 'user', '--interval-s', String(interval), '--actor', actor);
+            '--scope', scope === 'system' ? 'system' : 'user', '--interval-s', String(interval), '--actor', actor);
         } else if (type === 'cron_check') {
           args.push('--action', 'check-now', '--machine', 'mac', '--job', job,
-            '--scope', 'user', '--actor', actor);
+            '--scope', scope === 'system' ? 'system' : 'user', '--actor', actor);
         } else if (type === 'cron_pause') {
           args.push('--action', action.paused !== false ? 'pause' : 'resume',
-            '--machine', 'mac', '--job', job, '--scope', 'user', '--actor', actor);
+            '--machine', 'mac', '--job', job,
+            '--scope', scope === 'system' ? 'system' : 'user', '--actor', actor);
         } else if (type === 'cron_refresh') {
           args.push('--json', '--machine', 'mac');
         }
@@ -1097,14 +1117,22 @@ export async function pushSnapshot({
     const base = unified && typeof unified === 'object' ? { ...unified } : {};
     const baseCron = base.cron && typeof base.cron === 'object' ? base.cron : {};
     const jobs = new Map();
-    for (const doc of [baseCron, macCron]) {
-      for (const job of Array.isArray(doc.jobs) ? doc.jobs : []) {
-        if (!job || typeof job !== 'object') continue;
-        const machine = String(job.machine || '').trim().toLowerCase();
-        const name = String(job.id || job.name || '').trim();
-        if (!machine || !name) continue;
-        jobs.set(machine + '|' + name, job);
-      }
+    for (const job of Array.isArray(baseCron.jobs) ? baseCron.jobs : []) {
+      if (!job || typeof job !== 'object') continue;
+      const machine = String(job.machine || '').trim().toLowerCase();
+      if (machine === 'mac') continue;
+      const name = String(job.id || job.name || '').trim();
+      const scope = String(job.scope || '').trim().toLowerCase();
+      if (!machine || !name) continue;
+      jobs.set([machine, scope, name].join('|'), job);
+    }
+    for (const job of Array.isArray(macCron.jobs) ? macCron.jobs : []) {
+      if (!job || typeof job !== 'object') continue;
+      const machine = String(job.machine || '').trim().toLowerCase();
+      const name = String(job.id || job.name || '').trim();
+      const scope = String(job.scope || '').trim().toLowerCase();
+      if (!machine || !name) continue;
+      jobs.set([machine, scope, name].join('|'), job);
     }
     const history = [];
     const seen = new Set();
