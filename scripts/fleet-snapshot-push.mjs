@@ -751,7 +751,15 @@ export async function executeMacAction(action, options = {}) {
       const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
       const sageRoot = process.env.FLEET_SAGE_ROOT
         || path.join(home, 'src', 'work', 'sage-prototypes');
-      const localScript = path.join(sageRoot, 'tooling', 'fleet', 'cron-control.py');
+      const sageCandidates = [
+        sageRoot,
+        path.join(home, 'src', 'work', 'sage-prototypes'),
+        path.dirname(path.dirname(import.meta.dirname || process.cwd())),
+      ];
+      const localScript = sageCandidates
+        .map((root) => path.join(root, 'tooling', 'fleet', 'cron-control.py'))
+        .find((candidate) => fs.existsSync(candidate))
+        || path.join(sageRoot, 'tooling', 'fleet', 'cron-control.py');
 
       if (type === 'cron_refresh') {
         if (!machine) {
@@ -1139,7 +1147,7 @@ export async function pushSnapshot({
     for (const doc of [macCron, baseCron]) {
       for (const row of Array.isArray(doc.history) ? doc.history : []) {
         if (!row || typeof row !== 'object') continue;
-        const key = [row.at, row.machine, row.job, row.action, row.result].join('|');
+        const key = [row.at, row.machine, row.scope, row.job, row.action, row.result].join('|');
         if (seen.has(key)) continue;
         seen.add(key);
         history.push(row);

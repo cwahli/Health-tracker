@@ -296,6 +296,12 @@ check('a legacy-only push leaves the unified cache intact',
   const status = fs.readFileSync(new URL('./lib/fleet-status.mjs', import.meta.url), 'utf8');
   check('Cron run-now dedupe includes scope',
     status.includes('&& pending.scope === scope'));
+  check('Cron pause and refresh validate unsafe values',
+    status.includes("typeof action.paused !== 'boolean'")
+      && status.includes('cron refresh machine is invalid'));
+  check('Mac Cron executor resolves an existing Sage checkout',
+    source.includes('sageCandidates')
+      && source.includes('tooling/fleet/cron-control.py'));
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

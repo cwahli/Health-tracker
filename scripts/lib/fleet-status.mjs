@@ -782,11 +782,17 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     if (type !== 'cron_refresh' && (!/^(vps2|vps4|vps3|mac)$/.test(machine) || !job)) {
       return { ok: false, error: 'cron action requires machine and job' };
     }
+    if (type === 'cron_refresh' && machine && !/^(vps2|vps4|vps3|mac)$/.test(machine)) {
+      return { ok: false, error: 'cron refresh machine is invalid' };
+    }
     if (type === 'cron_change') {
       const interval = Number(action.interval_s);
       if (!Number.isInteger(interval) || interval < 15 || interval > 604800) {
         return { ok: false, error: 'cron interval_s is out of range' };
       }
+    }
+    if (type === 'cron_pause' && typeof action.paused !== 'boolean') {
+      return { ok: false, error: 'cron pause value must be boolean' };
     }
     if (type === 'cron_check') {
       const duplicate = pendingActions.some((pending) =>
