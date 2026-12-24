@@ -389,6 +389,15 @@
   /* #1555 M9: the unlabelled row — amber dot, tappable ticket rows. */
   .unl .udot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     background: var(--warn); margin-right: 6px; vertical-align: middle; }
+  .unl details { width: 100%; }
+  .unl summary { display: flex; align-items: baseline; gap: 8px; width: 100%;
+    min-height: 44px; padding: 8px 0 6px; list-style: none; cursor: pointer;
+    color: inherit; }
+  .unl summary::-webkit-details-marker { display: none; }
+  .unl summary::after { content: 'Show tickets'; margin-left: auto; color: var(--accent);
+    font-size: 13px; font-weight: 700; }
+  .unl details[open] summary::after { content: 'Hide tickets'; }
+  .unl .unl-list { max-height: 264px; overflow-y: auto; border-top: 1px solid var(--line); }
   .unl .unl-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px;
     width: 100%; background: none; border: 0; border-top: 1px solid var(--line);
     padding: 6px 0; min-height: 44px; color: inherit; font: inherit;
@@ -1042,16 +1051,17 @@
     }).join('');
     if (unl.length) {
       // #1555 M9: the prototype's unlabelled row — an amber dot, the count, and
-      // "no agent will pick them up". Each ticket is tappable and opens its
-      // own drawer row; the count stays a real list so the parity check holds.
-      html += '<div class="unl"><h3><i class="udot" aria-hidden="true"></i>Unlabelled tickets \u00b7 ' +
-        unl.length + ' <span class="mu">\u00b7 no agent will pick them up</span></h3>' +
-        unl.map(function (t) {
+      // "no agent will pick them up". It is a compact collapsible category,
+      // not a flat long ticket list. Each ticket remains tappable in its drawer.
+      html += '<div class="unl"><details><summary><i class="udot" aria-hidden="true"></i>' +
+        '<b>Unlabelled tickets \u00b7 ' + unl.length + '</b>' +
+        '<span class="mu">\u00b7 no agent will pick them up</span></summary>' +
+        '<div class="unl-list">' + unl.map(function (t) {
           return '<button type="button" class="agent-row unl-row" data-unl="' + esc(t.number) + '">' +
             '<span class="who">#' + esc(t.number) + '</span>' +
             '<span class="what">' + esc(t.title || '') +
             (t.hold ? ' \u00b7 ' + esc(t.hold) : '') + '</span></button>';
-        }).join('') + '</div>';
+        }).join('') + '</div></details></div>';
     }
     if (dormantList.length) {
       html += '<div class="proj-dormant"><h3>Idle &amp; paused \u00b7 resume in settings</h3>' +
