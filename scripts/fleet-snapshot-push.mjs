@@ -1163,6 +1163,8 @@ export async function pushSnapshot({
     base.cron = {
       schema: 'fleet-cron/v1',
       generated_at: String(macCron.generated_at || baseCron.generated_at || ''),
+      source_machine: 'mac',
+      authoritative_machines: ['mac'],
       enabled_count: outJobs.filter((job) => job.enabled === true).length,
       jobs: outJobs,
       history: history.slice(0, 100),
