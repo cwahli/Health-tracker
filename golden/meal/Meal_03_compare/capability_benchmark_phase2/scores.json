@@ -1,0 +1,1878 @@
+{
+  "meta": {
+    "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+    "scored_at": "2026-12-24T17:11:41.868Z",
+    "raw_results_file": ".cache/live-compare/phase2_raw_results.json",
+    "match_iou_threshold": 0.3,
+    "scorer": "scripts/score-capability-phase2.mjs (deterministic, Builder != Scorer)",
+    "builder": "scripts/bench-capability-phase2.mjs",
+    "max_tokens": 4096,
+    "transport": "production server.ts: json_object + thinking:disabled + reasoning_effort:none + stream:true + max_tokens:4096",
+    "thinking_api_field": "reasoning_effort: none (probed via OpenKodo /models supported_parameters)",
+    "prompt_path": "src/server/food/liveCompareInstructions.ts (foodCompareLiveSinglePassSystemInstruction) + foodCompareLiveSinglePassResponseSchema + buildNutritionTargetStatus",
+    "wall_clock_ms": 254725,
+    "live_video_sla": {
+      "ttfi_ms": 2500,
+      "median_ms": 8000,
+      "p95_ms": 15000,
+      "FRG_11_FP": 0,
+      "bare_container_leaks": 0,
+      "parse_rate": 0.95
+    },
+    "fail_fast_gate": {
+      "frames": [
+        "BRD_01",
+        "FRG_01",
+        "FRZ_01"
+      ],
+      "median_gate_ms": 15000,
+      "ttfi_gate_ms": 8000
+    },
+    "total_matrix_cells": null,
+    "cells_scored": 107,
+    "disqualified_live_latency": [
+      "shelf-1214-none-single-512",
+      "shelf-glm-none-single-512",
+      "shelf-glm-none-single-640"
+    ],
+    "patient_profile": {
+      "date": "2026-12-24",
+      "targets": {
+        "calories": 1800,
+        "saturatedFat": 20,
+        "sodium": 2300,
+        "protein": 120,
+        "carbohydrates": 200,
+        "totalFibre": 30,
+        "addedSugar": 30,
+        "potassium": 3500,
+        "solubleFibre": 7,
+        "transFat": 0
+      },
+      "logs": [
+        {
+          "date": "2026-12-22",
+          "nutrients": {
+            "calories": 2502,
+            "saturatedFat": 27.6,
+            "sodium": 2990,
+            "protein": 99.6,
+            "carbohydrates": 264,
+            "totalFibre": 22.2,
+            "potassium": 2900,
+            "solubleFibre": 5.5,
+            "addedSugar": 45,
+            "transFat": 0.4
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "nutrients": {
+            "calories": 2502,
+            "saturatedFat": 27.6,
+            "sodium": 2990,
+            "protein": 99.6,
+            "carbohydrates": 264,
+            "totalFibre": 22.2,
+            "potassium": 2900,
+            "solubleFibre": 5.5,
+            "addedSugar": 45,
+            "transFat": 0.4
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "nutrients": {
+            "calories": 2502,
+            "saturatedFat": 27.6,
+            "sodium": 2990,
+            "protein": 99.6,
+            "carbohydrates": 264,
+            "totalFibre": 22.2,
+            "potassium": 2900,
+            "solubleFibre": 5.5,
+            "addedSugar": 45,
+            "transFat": 0.4
+          }
+        }
+      ]
+    }
+  },
+  "shelfConfigs": [
+    {
+      "configId": "shelf-1214-none-single-512",
+      "track": "shelf",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 512,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 3,
+      "expectedCells": 26,
+      "missingCells": 23,
+      "parseSuccessRate": 0,
+      "errorRate": 1,
+      "medianLatencyMs": 12014,
+      "p95LatencyMs": 12017,
+      "medianTtfiMs": null,
+      "avgTokensPerFrame": 0,
+      "recall": 0,
+      "matchedGt": 0,
+      "gtTotal": 31,
+      "namingPrecision": 0,
+      "duplicatePairs": 0,
+      "duplicatePairsPerFrame": 0,
+      "invalidBoxCount": 0,
+      "leaks": 0,
+      "leaksPerFrame": 0,
+      "FRG_11_empty_frame_fp": 0,
+      "meanIoU": 0,
+      "pctIoU_ge_050": 0,
+      "nutrition": {
+        "kcal": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        },
+        "satFat": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        },
+        "salt": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        }
+      },
+      "levelAgreement": 0,
+      "top3Agreement": 0,
+      "recallByEnvironment": {
+        "supermarket_bread": {
+          "gt": 9,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "home_fridge": {
+          "gt": 3,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "supermarket_frozen": {
+          "gt": 19,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "recallByDensityClass": {
+        "medium_5_10": {
+          "gt": 9,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "low_1_4": {
+          "gt": 3,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "dense_11_plus": {
+          "gt": 19,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "perFrame": [
+        {
+          "imageId": "BRD_01",
+          "gt": 9,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_01",
+          "gt": 3,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_01",
+          "gt": 19,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        }
+      ],
+      "scansPerMin": 4.994,
+      "sla": {
+        "ttfiLe2500": false,
+        "medianLe8000": false,
+        "p95Le15000": true,
+        "emptyFrameZeroFp": true,
+        "zeroBareContainerLeaks": true,
+        "parseGe095": false,
+        "lowDuplicates": true
+      },
+      "passesGates": false,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "compositeScore": 0.12
+    },
+    {
+      "configId": "shelf-1214-none-single-640",
+      "track": "shelf",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 640,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 26,
+      "expectedCells": 26,
+      "missingCells": 0,
+      "parseSuccessRate": 0.385,
+      "errorRate": 0.615,
+      "medianLatencyMs": 10402.5,
+      "p95LatencyMs": 12003,
+      "medianTtfiMs": 1633,
+      "avgTokensPerFrame": 1219.885,
+      "recall": 0.082,
+      "matchedGt": 15,
+      "gtTotal": 184,
+      "namingPrecision": 0.195,
+      "duplicatePairs": 0,
+      "duplicatePairsPerFrame": 0,
+      "invalidBoxCount": 0,
+      "leaks": 0,
+      "leaksPerFrame": 0,
+      "FRG_11_empty_frame_fp": 0,
+      "meanIoU": 0.679,
+      "pctIoU_ge_050": 86.667,
+      "nutrition": {
+        "kcal": {
+          "n": 15,
+          "mae": 115.333,
+          "mape": 125.757
+        },
+        "satFat": {
+          "n": 15,
+          "mae": 1.353,
+          "mape": 81.307
+        },
+        "salt": {
+          "n": 15,
+          "mae": 2.435,
+          "mape": 52.628
+        }
+      },
+      "levelAgreement": 0.267,
+      "top3Agreement": 0.107,
+      "recallByEnvironment": {
+        "supermarket_bread": {
+          "gt": 28,
+          "matched": 1,
+          "cells": 4,
+          "recall": 0.036
+        },
+        "home_fridge": {
+          "gt": 39,
+          "matched": 10,
+          "cells": 7,
+          "recall": 0.256
+        },
+        "supermarket_frozen": {
+          "gt": 48,
+          "matched": 0,
+          "cells": 5,
+          "recall": 0
+        },
+        "supermarket_biscuit": {
+          "gt": 44,
+          "matched": 0,
+          "cells": 5,
+          "recall": 0
+        },
+        "home_freezer": {
+          "gt": 25,
+          "matched": 4,
+          "cells": 5,
+          "recall": 0.16
+        }
+      },
+      "recallByDensityClass": {
+        "medium_5_10": {
+          "gt": 128,
+          "matched": 8,
+          "cells": 18,
+          "recall": 0.063
+        },
+        "low_1_4": {
+          "gt": 14,
+          "matched": 7,
+          "cells": 4,
+          "recall": 0.5
+        },
+        "dense_11_plus": {
+          "gt": 42,
+          "matched": 0,
+          "cells": 3,
+          "recall": 0
+        },
+        "empty_0": {
+          "gt": 0,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "perFrame": [
+        {
+          "imageId": "BRD_01",
+          "gt": 9,
+          "matched": 1,
+          "recall": 0.111,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_01",
+          "gt": 3,
+          "matched": 3,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_01",
+          "gt": 19,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BRD_04",
+          "gt": 6,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_03",
+          "gt": 6,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_02",
+          "gt": 7,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_01",
+          "gt": 10,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BSC_02",
+          "gt": 9,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BSC_04",
+          "gt": 5,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_03",
+          "gt": 5,
+          "matched": 2,
+          "recall": 0.4,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_02",
+          "gt": 6,
+          "matched": 5,
+          "recall": 0.833,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_03",
+          "gt": 12,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_06",
+          "gt": 4,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_05",
+          "gt": 8,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_07",
+          "gt": 3,
+          "matched": 2,
+          "recall": 0.667,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_04",
+          "gt": 6,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_05",
+          "gt": 11,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_08",
+          "gt": 4,
+          "matched": 2,
+          "recall": 0.5,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_09",
+          "gt": 7,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_10",
+          "gt": 7,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_11",
+          "gt": 0,
+          "matched": 0,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_12",
+          "gt": 8,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_02",
+          "gt": 9,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_03",
+          "gt": 7,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_04",
+          "gt": 5,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_05",
+          "gt": 8,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        }
+      ],
+      "scansPerMin": 5.768,
+      "sla": {
+        "ttfiLe2500": true,
+        "medianLe8000": false,
+        "p95Le15000": true,
+        "emptyFrameZeroFp": true,
+        "zeroBareContainerLeaks": true,
+        "parseGe095": false,
+        "lowDuplicates": true
+      },
+      "passesGates": false,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "compositeScore": 0.297
+    },
+    {
+      "configId": "shelf-1017-none-single-512",
+      "track": "shelf",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "none",
+      "resolution": 512,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 26,
+      "expectedCells": 26,
+      "missingCells": 0,
+      "parseSuccessRate": 0.885,
+      "errorRate": 0.115,
+      "medianLatencyMs": 7188.5,
+      "p95LatencyMs": 12001,
+      "medianTtfiMs": 2638,
+      "avgTokensPerFrame": 2140.192,
+      "recall": 0.288,
+      "matchedGt": 53,
+      "gtTotal": 184,
+      "namingPrecision": 0.171,
+      "duplicatePairs": 0,
+      "duplicatePairsPerFrame": 0,
+      "invalidBoxCount": 0,
+      "leaks": 0,
+      "leaksPerFrame": 0,
+      "FRG_11_empty_frame_fp": 0,
+      "meanIoU": 0.582,
+      "pctIoU_ge_050": 64.151,
+      "nutrition": {
+        "kcal": {
+          "n": 49,
+          "mae": 90.939,
+          "mape": 24.693
+        },
+        "satFat": {
+          "n": 49,
+          "mae": 2.734,
+          "mape": 34.888
+        },
+        "salt": {
+          "n": 49,
+          "mae": 0.692,
+          "mape": 40.119
+        }
+      },
+      "levelAgreement": 0.302,
+      "top3Agreement": 0.147,
+      "recallByEnvironment": {
+        "home_fridge": {
+          "gt": 39,
+          "matched": 22,
+          "cells": 7,
+          "recall": 0.564
+        },
+        "supermarket_bread": {
+          "gt": 28,
+          "matched": 5,
+          "cells": 4,
+          "recall": 0.179
+        },
+        "supermarket_frozen": {
+          "gt": 48,
+          "matched": 3,
+          "cells": 5,
+          "recall": 0.063
+        },
+        "supermarket_biscuit": {
+          "gt": 44,
+          "matched": 11,
+          "cells": 5,
+          "recall": 0.25
+        },
+        "home_freezer": {
+          "gt": 25,
+          "matched": 12,
+          "cells": 5,
+          "recall": 0.48
+        }
+      },
+      "recallByDensityClass": {
+        "low_1_4": {
+          "gt": 14,
+          "matched": 8,
+          "cells": 4,
+          "recall": 0.571
+        },
+        "medium_5_10": {
+          "gt": 128,
+          "matched": 39,
+          "cells": 18,
+          "recall": 0.305
+        },
+        "dense_11_plus": {
+          "gt": 42,
+          "matched": 6,
+          "cells": 3,
+          "recall": 0.143
+        },
+        "empty_0": {
+          "gt": 0,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "perFrame": [
+        {
+          "imageId": "FRG_01",
+          "gt": 3,
+          "matched": 3,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_01",
+          "gt": 9,
+          "matched": 2,
+          "recall": 0.222,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_01",
+          "gt": 19,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BRD_02",
+          "gt": 7,
+          "matched": 2,
+          "recall": 0.286,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_03",
+          "gt": 6,
+          "matched": 1,
+          "recall": 0.167,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_01",
+          "gt": 10,
+          "matched": 3,
+          "recall": 0.3,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_02",
+          "gt": 9,
+          "matched": 2,
+          "recall": 0.222,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_03",
+          "gt": 12,
+          "matched": 2,
+          "recall": 0.167,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_04",
+          "gt": 6,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BSC_04",
+          "gt": 5,
+          "matched": 1,
+          "recall": 0.2,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_05",
+          "gt": 8,
+          "matched": 3,
+          "recall": 0.375,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_02",
+          "gt": 6,
+          "matched": 5,
+          "recall": 0.833,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_04",
+          "gt": 6,
+          "matched": 4,
+          "recall": 0.667,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_03",
+          "gt": 5,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_06",
+          "gt": 4,
+          "matched": 1,
+          "recall": 0.25,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_07",
+          "gt": 3,
+          "matched": 2,
+          "recall": 0.667,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_05",
+          "gt": 11,
+          "matched": 4,
+          "recall": 0.364,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_08",
+          "gt": 4,
+          "matched": 2,
+          "recall": 0.5,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_10",
+          "gt": 7,
+          "matched": 3,
+          "recall": 0.429,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_09",
+          "gt": 7,
+          "matched": 4,
+          "recall": 0.571,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_12",
+          "gt": 8,
+          "matched": 6,
+          "recall": 0.75,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_11",
+          "gt": 0,
+          "matched": 0,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_02",
+          "gt": 9,
+          "matched": 2,
+          "recall": 0.222,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_04",
+          "gt": 5,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_03",
+          "gt": 7,
+          "matched": 1,
+          "recall": 0.143,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_05",
+          "gt": 8,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        }
+      ],
+      "scansPerMin": 8.347,
+      "sla": {
+        "ttfiLe2500": false,
+        "medianLe8000": true,
+        "p95Le15000": true,
+        "emptyFrameZeroFp": true,
+        "zeroBareContainerLeaks": true,
+        "parseGe095": false,
+        "lowDuplicates": true
+      },
+      "passesGates": false,
+      "status": "NEAR_SLA",
+      "compositeScore": 0.475
+    },
+    {
+      "configId": "shelf-1017-none-single-640",
+      "track": "shelf",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "none",
+      "resolution": 640,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 26,
+      "expectedCells": 26,
+      "missingCells": 0,
+      "parseSuccessRate": 0.654,
+      "errorRate": 0.346,
+      "medianLatencyMs": 8291.5,
+      "p95LatencyMs": 12002,
+      "medianTtfiMs": 2382.5,
+      "avgTokensPerFrame": 1571.269,
+      "recall": 0.201,
+      "matchedGt": 37,
+      "gtTotal": 184,
+      "namingPrecision": 0.178,
+      "duplicatePairs": 1,
+      "duplicatePairsPerFrame": 0.038,
+      "invalidBoxCount": 0,
+      "leaks": 1,
+      "leaksPerFrame": 0.038,
+      "FRG_11_empty_frame_fp": 0,
+      "meanIoU": 0.571,
+      "pctIoU_ge_050": 54.054,
+      "nutrition": {
+        "kcal": {
+          "n": 35,
+          "mae": 108.763,
+          "mape": 46.341
+        },
+        "satFat": {
+          "n": 35,
+          "mae": 2.313,
+          "mape": 109.404
+        },
+        "salt": {
+          "n": 35,
+          "mae": 0.699,
+          "mape": 40.349
+        }
+      },
+      "levelAgreement": 0.243,
+      "top3Agreement": 0.147,
+      "recallByEnvironment": {
+        "home_fridge": {
+          "gt": 39,
+          "matched": 19,
+          "cells": 7,
+          "recall": 0.487
+        },
+        "supermarket_bread": {
+          "gt": 28,
+          "matched": 1,
+          "cells": 4,
+          "recall": 0.036
+        },
+        "supermarket_frozen": {
+          "gt": 48,
+          "matched": 4,
+          "cells": 5,
+          "recall": 0.083
+        },
+        "supermarket_biscuit": {
+          "gt": 44,
+          "matched": 5,
+          "cells": 5,
+          "recall": 0.114
+        },
+        "home_freezer": {
+          "gt": 25,
+          "matched": 8,
+          "cells": 5,
+          "recall": 0.32
+        }
+      },
+      "recallByDensityClass": {
+        "low_1_4": {
+          "gt": 14,
+          "matched": 8,
+          "cells": 4,
+          "recall": 0.571
+        },
+        "medium_5_10": {
+          "gt": 128,
+          "matched": 27,
+          "cells": 18,
+          "recall": 0.211
+        },
+        "dense_11_plus": {
+          "gt": 42,
+          "matched": 2,
+          "cells": 3,
+          "recall": 0.048
+        },
+        "empty_0": {
+          "gt": 0,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "perFrame": [
+        {
+          "imageId": "FRG_01",
+          "gt": 3,
+          "matched": 3,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_01",
+          "gt": 9,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_01",
+          "gt": 19,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BRD_02",
+          "gt": 7,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BRD_04",
+          "gt": 6,
+          "matched": 1,
+          "recall": 0.167,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BRD_03",
+          "gt": 6,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BSC_01",
+          "gt": 10,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "BSC_02",
+          "gt": 9,
+          "matched": 1,
+          "recall": 0.111,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_04",
+          "gt": 5,
+          "matched": 1,
+          "recall": 0.2,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_03",
+          "gt": 12,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_02",
+          "gt": 6,
+          "matched": 6,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "BSC_05",
+          "gt": 8,
+          "matched": 3,
+          "recall": 0.375,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_04",
+          "gt": 6,
+          "matched": 4,
+          "recall": 0.667,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_05",
+          "gt": 11,
+          "matched": 2,
+          "recall": 0.182,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_06",
+          "gt": 4,
+          "matched": 1,
+          "recall": 0.25,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_03",
+          "gt": 5,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_08",
+          "gt": 4,
+          "matched": 2,
+          "recall": 0.5,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_07",
+          "gt": 3,
+          "matched": 2,
+          "recall": 0.667,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_11",
+          "gt": 0,
+          "matched": 0,
+          "recall": 1,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_09",
+          "gt": 7,
+          "matched": 3,
+          "recall": 0.429,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_12",
+          "gt": 8,
+          "matched": 4,
+          "recall": 0.5,
+          "duplicates": 1,
+          "leaks": 1,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRG_10",
+          "gt": 7,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_03",
+          "gt": 7,
+          "matched": 1,
+          "recall": 0.143,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_02",
+          "gt": 9,
+          "matched": 2,
+          "recall": 0.222,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_05",
+          "gt": 8,
+          "matched": 1,
+          "recall": 0.125,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": true
+        },
+        {
+          "imageId": "FRZ_04",
+          "gt": 5,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        }
+      ],
+      "scansPerMin": 7.236,
+      "sla": {
+        "ttfiLe2500": true,
+        "medianLe8000": false,
+        "p95Le15000": true,
+        "emptyFrameZeroFp": true,
+        "zeroBareContainerLeaks": false,
+        "parseGe095": false,
+        "lowDuplicates": true
+      },
+      "passesGates": false,
+      "status": "NEAR_SLA",
+      "compositeScore": 0.367
+    },
+    {
+      "configId": "shelf-glm-none-single-512",
+      "track": "shelf",
+      "model": "glm-5.3-flash",
+      "thinking": "none",
+      "resolution": 512,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 3,
+      "expectedCells": 26,
+      "missingCells": 23,
+      "parseSuccessRate": 0,
+      "errorRate": 1,
+      "medianLatencyMs": 12002,
+      "p95LatencyMs": 12002,
+      "medianTtfiMs": null,
+      "avgTokensPerFrame": 0,
+      "recall": 0,
+      "matchedGt": 0,
+      "gtTotal": 31,
+      "namingPrecision": 0,
+      "duplicatePairs": 0,
+      "duplicatePairsPerFrame": 0,
+      "invalidBoxCount": 0,
+      "leaks": 0,
+      "leaksPerFrame": 0,
+      "FRG_11_empty_frame_fp": 0,
+      "meanIoU": 0,
+      "pctIoU_ge_050": 0,
+      "nutrition": {
+        "kcal": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        },
+        "satFat": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        },
+        "salt": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        }
+      },
+      "levelAgreement": 0,
+      "top3Agreement": 0,
+      "recallByEnvironment": {
+        "supermarket_bread": {
+          "gt": 9,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "home_fridge": {
+          "gt": 3,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "supermarket_frozen": {
+          "gt": 19,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "recallByDensityClass": {
+        "medium_5_10": {
+          "gt": 9,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "low_1_4": {
+          "gt": 3,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "dense_11_plus": {
+          "gt": 19,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "perFrame": [
+        {
+          "imageId": "BRD_01",
+          "gt": 9,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_01",
+          "gt": 3,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_01",
+          "gt": 19,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        }
+      ],
+      "scansPerMin": 4.999,
+      "sla": {
+        "ttfiLe2500": false,
+        "medianLe8000": false,
+        "p95Le15000": true,
+        "emptyFrameZeroFp": true,
+        "zeroBareContainerLeaks": true,
+        "parseGe095": false,
+        "lowDuplicates": true
+      },
+      "passesGates": false,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "compositeScore": 0.12
+    },
+    {
+      "configId": "shelf-glm-none-single-640",
+      "track": "shelf",
+      "model": "glm-5.3-flash",
+      "thinking": "none",
+      "resolution": 640,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 3,
+      "expectedCells": 26,
+      "missingCells": 23,
+      "parseSuccessRate": 0,
+      "errorRate": 1,
+      "medianLatencyMs": 12002,
+      "p95LatencyMs": 12003,
+      "medianTtfiMs": null,
+      "avgTokensPerFrame": 0,
+      "recall": 0,
+      "matchedGt": 0,
+      "gtTotal": 31,
+      "namingPrecision": 0,
+      "duplicatePairs": 0,
+      "duplicatePairsPerFrame": 0,
+      "invalidBoxCount": 0,
+      "leaks": 0,
+      "leaksPerFrame": 0,
+      "FRG_11_empty_frame_fp": 0,
+      "meanIoU": 0,
+      "pctIoU_ge_050": 0,
+      "nutrition": {
+        "kcal": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        },
+        "satFat": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        },
+        "salt": {
+          "n": 0,
+          "mae": 0,
+          "mape": 0
+        }
+      },
+      "levelAgreement": 0,
+      "top3Agreement": 0,
+      "recallByEnvironment": {
+        "supermarket_bread": {
+          "gt": 9,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "home_fridge": {
+          "gt": 3,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "supermarket_frozen": {
+          "gt": 19,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "recallByDensityClass": {
+        "medium_5_10": {
+          "gt": 9,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "low_1_4": {
+          "gt": 3,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        },
+        "dense_11_plus": {
+          "gt": 19,
+          "matched": 0,
+          "cells": 1,
+          "recall": 0
+        }
+      },
+      "perFrame": [
+        {
+          "imageId": "BRD_01",
+          "gt": 9,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRG_01",
+          "gt": 3,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        },
+        {
+          "imageId": "FRZ_01",
+          "gt": 19,
+          "matched": 0,
+          "recall": 0,
+          "duplicates": 0,
+          "leaks": 0,
+          "parseOk": false
+        }
+      ],
+      "scansPerMin": 4.999,
+      "sla": {
+        "ttfiLe2500": false,
+        "medianLe8000": false,
+        "p95Le15000": true,
+        "emptyFrameZeroFp": true,
+        "zeroBareContainerLeaks": true,
+        "parseGe095": false,
+        "lowDuplicates": true
+      },
+      "passesGates": false,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "compositeScore": 0.12
+    }
+  ],
+  "slowConfigProbes": [
+    {
+      "configId": "shelf-1017-low-single-1024",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "low",
+      "resolution": 1024,
+      "passMode": "single",
+      "probeFrames": 3,
+      "medianLatencyMs": 39935,
+      "medianTtfiMs": 31891,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1017-low-single-640",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "low",
+      "resolution": 640,
+      "passMode": "single",
+      "probeFrames": 3,
+      "medianLatencyMs": 28435,
+      "medianTtfiMs": 24947,
+      "parseSuccessRate": 0.667,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1017-low-two-pass-1024",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "low",
+      "resolution": 1024,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 47353,
+      "medianTtfiMs": 11849,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1017-low-two-pass-640",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "low",
+      "resolution": 640,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 76219,
+      "medianTtfiMs": 20190,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1017-none-single-1024",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "single",
+      "probeFrames": 3,
+      "medianLatencyMs": 31262,
+      "medianTtfiMs": 25022,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1017-none-two-pass-1024",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 67988,
+      "medianTtfiMs": 41511,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1017-none-two-pass-640",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "none",
+      "resolution": 640,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 20931,
+      "medianTtfiMs": 4804,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-low-single-1024",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "low",
+      "resolution": 1024,
+      "passMode": "single",
+      "probeFrames": 3,
+      "medianLatencyMs": 119975,
+      "medianTtfiMs": 100990,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-low-single-640",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "low",
+      "resolution": 640,
+      "passMode": "single",
+      "probeFrames": 3,
+      "medianLatencyMs": 74686,
+      "medianTtfiMs": 58287,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-low-two-pass-1024",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "low",
+      "resolution": 1024,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 126945,
+      "medianTtfiMs": 38032,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-low-two-pass-640",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "low",
+      "resolution": 640,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 136157,
+      "medianTtfiMs": 94127.5,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-none-single-1024",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "single",
+      "probeFrames": 3,
+      "medianLatencyMs": 61827,
+      "medianTtfiMs": 37662,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-none-two-pass-1024",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 9646,
+      "medianTtfiMs": null,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    },
+    {
+      "configId": "shelf-1214-none-two-pass-640",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 640,
+      "passMode": "two-pass",
+      "probeFrames": 3,
+      "medianLatencyMs": 11357,
+      "medianTtfiMs": null,
+      "parseSuccessRate": 1,
+      "status": "DISQUALIFIED_LIVE_LATENCY",
+      "reason": ">15s live-video budget (3-frame probe only; not expanded)"
+    }
+  ],
+  "menuConfigs": [
+    {
+      "configId": "menu-1214-none-single-1024",
+      "track": "menu",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 4,
+      "expectedCells": 4,
+      "missingCells": 0,
+      "parseSuccessRate": 0.5,
+      "errorRate": 0.5,
+      "medianLatencyMs": 6344,
+      "p95LatencyMs": 12001,
+      "medianTtfiMs": 1786,
+      "avgTokensPerFrame": 2310,
+      "dishRecall": 0.093,
+      "matchedDishes": 17,
+      "gtDishes": 183,
+      "nameSimilarity": 0.447,
+      "ocrErrorRate": 0.118,
+      "priceAccuracy": 0.882,
+      "targetRankingRho": 0.48
+    },
+    {
+      "configId": "menu-1017-none-single-1024",
+      "track": "menu",
+      "model": "deepseek-v4.1-flash-1017",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 4,
+      "expectedCells": 4,
+      "missingCells": 0,
+      "parseSuccessRate": 0.25,
+      "errorRate": 0.75,
+      "medianLatencyMs": 12001.5,
+      "p95LatencyMs": 12002,
+      "medianTtfiMs": 3587,
+      "avgTokensPerFrame": 1085.25,
+      "dishRecall": 0.202,
+      "matchedDishes": 37,
+      "gtDishes": 183,
+      "nameSimilarity": 0.226,
+      "ocrErrorRate": 0.027,
+      "priceAccuracy": 0.973,
+      "targetRankingRho": 0.98
+    },
+    {
+      "configId": "menu-glm-none-single-1024",
+      "track": "menu",
+      "model": "glm-5.3-flash",
+      "thinking": "none",
+      "resolution": 1024,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 4,
+      "expectedCells": 4,
+      "missingCells": 0,
+      "parseSuccessRate": 0,
+      "errorRate": 1,
+      "medianLatencyMs": 12002,
+      "p95LatencyMs": 12002,
+      "medianTtfiMs": null,
+      "avgTokensPerFrame": 0,
+      "dishRecall": 0,
+      "matchedDishes": 0,
+      "gtDishes": 183,
+      "nameSimilarity": 0,
+      "ocrErrorRate": 1,
+      "priceAccuracy": null,
+      "targetRankingRho": 0
+    },
+    {
+      "configId": "menu-1214-none-single-640",
+      "track": "menu",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 640,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 4,
+      "expectedCells": 4,
+      "missingCells": 0,
+      "parseSuccessRate": 0.25,
+      "errorRate": 0.75,
+      "medianLatencyMs": 6038,
+      "p95LatencyMs": 12001,
+      "medianTtfiMs": 1927,
+      "avgTokensPerFrame": 2378.5,
+      "dishRecall": 0.038,
+      "matchedDishes": 7,
+      "gtDishes": 183,
+      "nameSimilarity": 0.183,
+      "ocrErrorRate": 1,
+      "priceAccuracy": 0,
+      "targetRankingRho": 0.734
+    },
+    {
+      "configId": "menu-1214-none-single-1280",
+      "track": "menu",
+      "model": "deepseek-v4.1-flash-1214",
+      "thinking": "none",
+      "resolution": 1280,
+      "passMode": "single",
+      "provider": "openkodo",
+      "cells": 4,
+      "expectedCells": 4,
+      "missingCells": 0,
+      "parseSuccessRate": 0,
+      "errorRate": 1,
+      "medianLatencyMs": 12000.5,
+      "p95LatencyMs": 12003,
+      "medianTtfiMs": 6375,
+      "avgTokensPerFrame": 722.5,
+      "dishRecall": 0,
+      "matchedDishes": 0,
+      "gtDishes": 183,
+      "nameSimilarity": 0,
+      "ocrErrorRate": 1,
+      "priceAccuracy": null,
+      "targetRankingRho": 0
+    }
+  ],
+  "winner": "shelf-1017-none-single-512",
+  "menuWinner": "menu-1214-none-single-1024",
+  "winnerRationale": "Winner chosen by Live-Video SLA Gate (NEAR_SLA) + composite score (0.475), never raw recall: median=7188.5ms, TTFI=2638ms, p95=12001ms, scans/min=8.347, recall=0.288, FRG_11 FP=0, leaks=0, duplicates/frame=0, parse=0.885, %IoU>=0.50=64.151."
+}
