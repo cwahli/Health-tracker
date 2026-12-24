@@ -1,92 +1,103 @@
-# Capability Benchmark — Phase 1 (Reference Inventory, no model tests)
+# Capability Benchmark — Phase 1 / 1.5 (Reference Inventory, no model tests)
 
 **Contract:** #934 (Milestone 1.5 follow-up)  
 **Branch:** `task/934-bg-refine-90pct-gates` (not merged to `main`)  
 **Date:** 2026-12-24  
-**Status:** Phase 1 only. **No Phase 2 model accuracy/latency evaluation was run.**
+**Status:** Phase 1.5 done. **No Phase 2 model accuracy/latency evaluation was run.**
 
 ## Scope
-Build a curated still-image benchmark across all 4 source videos, produce a complete reference ground-truth inventory for owner review, and upload everything to `Live food camera/benchmark/` (sibling to `Original_video/`).
+
+Phase 1 built the benchmark: 26 stills across the 4 source videos and a first-pass
+reference inventory, uploaded to `Live food camera/benchmark/`.
+
+Phase 1.5 audited that inventory against the native frames and rebuilt it. Every box,
+crop, weight and macro below is from the v2 pass; v1 is superseded.
 
 ## Source videos (native-resolution, downloaded temporarily then deleted after extraction)
-| Video | Source (Drive) | Duration | Native probe | Extracted stills |
+
+| Video | Source (Drive) | Duration | Native probe | Stills |
 |---|---|---:|---|---:|
 | `live_food.mp4` | `Live food camera` (`1bKYPkLNrbMop3eIB8-HWu0LNf9G8yGAy`) | 66.48 s | 1920x1080 stored / portrait -90, 30 fps | 12 |
 | `Frozen.mp4` | `Original_video` (`1uTLsrs9hA29pG183CC7n6wCOOrXhcvlq`) | 19.54 s | 1920x1080 / portrait -90 | 5 |
 | `Biscuit.mp4` | `Original_video` | 20.90 s | 1920x1080 / portrait -90 | 5 |
 | `Bread.mp4` | `Original_video` | 15.89 s | 1920x1080 / portrait -90 | 4 |
 
-All 4 MP4s deleted from `/tmp/opencode/cap-bench/videos/` immediately after extraction; `df -h /` verified healthy (11G free).
+All 4 MP4s were deleted after extraction; Phase 1.5 reused the 26 existing Drive stills
+and never re-downloaded a video.
 
-## Curated stills (26 total, native-res JPEG q=92, sharpness-selected within ±0.8 s window)
+## v2 reference inventory
 
-### live_food (12) — full scenario coverage
-| image_id | t (s) | angle | density | foods | coverage |
-|---|---:|---|---|---:|---|
-| FRG_01 | 3.3 | frontal | medium_5_10 | 4 | door packs (olives/cheese/cured meat) |
-| FRG_02 | 6.2 | frontal | dense_11_plus | 8 | top-shelf jars/condiments/saucisson |
-| FRG_03 | 9.9 | frontal | medium_5_10 | 4 | cheesecake/containers/produce pouch |
-| FRG_04 | 11.4 | angled | low_1_4 | 3 | cans shelf (Coca-Cola/Orangina/cake) |
-| FRG_05 | 13.6 | revisit | dense_11_plus | 5 | top-shelf jars angled revisit |
-| FRG_06 | 23.5 | top_down | medium_5_10 | 2 | freezer fish/chicken drawer |
-| FRG_07 | 30.5 | top_down | low_1_4 | 2 | freezer red mixed-veg/fries bag |
-| FRG_08 | 38.3 | top_down | medium_5_10 | 2 | freezer white-lid / green-veg transition |
-| FRG_09 | 40.4 | top_down | medium_5_10 | 2 | freezer green vegetable packs |
-| FRG_10 | 48.2 | top_down | medium_5_10 | 3 | freezer mushrooms/meat/shrimp drawer |
-| FRG_11 | 53.4 | frontal | empty_0 | 0 | **empty-panel control (no food)** |
-| FRG_12 | 64.8 | revisit | dense_11_plus | 6 | top-shelf jars final revisit |
+| Metric | v1 | v2 |
+|---|---:|---:|
+| Inventory rows | 267 | **144** |
+| Unique products | 161 | **124** |
+| Crop files | 0 | **144** (1:1 with rows) |
+| `verified_label` | 0 | **64** |
+| `estimated_pack` | 209 | **51** |
+| `owner_check_needed` | 58 | **29** |
+| Rows with weight + nutrition | ~42 | **144** |
 
-### Frozen (5)
-| image_id | t (s) | angle | density | foods | coverage |
-|---|---:|---|---|---:|---|
-| FRZ_01 | 2.2 | wide_aisle | dense_11_plus | 22 | ice cream/desserts bay, glass glare |
-| FRZ_02 | 5.6 | wide_aisle | dense_11_plus | 23 | frozen potato/fries section |
-| FRZ_03 | 10.8 | angled | dense_11_plus | 4 | frozen fish/seafood section |
-| FRZ_04 | 14.8 | close_up | dense_11_plus | 10 | mixed frozen meals closer bay |
-| FRZ_05 | 18.1 | angled | dense_11_plus | 9 | end-of-aisle mixed products |
+`FRG_11` stays the intentional `empty_0` control: 0 items, 0 crops.
 
-### Biscuit (5)
-| image_id | t (s) | angle | density | foods | coverage |
-|---|---:|---|---|---:|---|
-| BSC_01 | 1.6 | wide_aisle | dense_11_plus | 16 | BN/Oreo/chocolate biscuit start |
-| BSC_02 | 6.8 | wide_aisle | dense_11_plus | 17 | genoise/Knoppers/cakes section |
-| BSC_03 | 9.9 | angled | dense_11_plus | 30 | Cadbury Fingers/LU mid-aisle (dense wall) |
-| BSC_04 | 14.8 | close_up | dense_11_plus | 14 | dense biscuit wall close-up |
-| BSC_05 | 18.8 | angled | dense_11_plus | 11 | end section different brands |
+Density is derived from the row count, not hand-set: `empty_0` ×1, `low_1_4` ×8,
+`medium_5_10` ×16, `dense_11_plus` ×1.
 
-### Bread (4)
-| image_id | t (s) | angle | density | foods | coverage |
-|---|---:|---|---|---:|---|
-| BRD_01 | 2.6 | wide_aisle | dense_11_plus | 17 | wholemeal/sandwich bread section |
-| BRD_02 | 6.4 | frontal | dense_11_plus | 26 | Harrys American/brioche/pain de mie |
-| BRD_03 | 9.8 | angled | dense_11_plus | 17 | pain de mie/toast angled |
-| BRD_04 | 14.6 | close_up | medium_5_10 | 10 | end-of-aisle mixed bread types |
+## v1 → v2 corrections
 
-## Reference inventory (Phase 1)
-- Total inventory rows: **267**
-- Unique foods (deduped): **161**
-- `owner_check_needed`: **58**
-- `estimated_pack`: **209**
-- `verified_label`: **0** (no nutrition panel was readable from shelf-distance stills; names readable but nutrition unverified)
+| Frame / scope | v1 defect | v2 correction |
+|---|---|---|
+| FRZ_02 | Ambient grocery items hallucinated in a frozen aisle; broad duplicated boxes | Rebuilt from the native frame: 8 real frozen SKUs (Franchardise, Auchan Bio pots, Mignardises, Vanille Chocolat, Mars, Snickers, Bâtonnets, Extrême sorbet) |
+| BSC_03 | 25× repetition loop of one product | 10 distinct SKUs, one box per real pack |
+| BSC_01 | Invented "Menuiserie" item | 9 real Auchan / Loacker / Milka SKUs |
+| BSC_02 | "Génisse" ×10 plus split duplicate SKUs | 7 distinct génoise / barquette / LU SKUs, duplicates collapsed |
+| BSC_04 | Invented "Chips Ahoy" + 10 × "Generic Cookies" | 4 real SKUs (Granola, Granola Cookies, Auchan Cookies Chocolat, bio granola) |
+| BRD_01–04 | Repeated SKUs, "Boulangère Pavoine" typo | Deduped bread SKUs (19 rows), La Boulangère spelled correctly |
+| FRG_01–12 | Frame/box mismatches, wrong `density_class`, non-food rows | All boxes rebuilt from the native frames; water pitcher and container lid dropped; density recomputed |
+| All supermarket rows | ~225 rows with no weight and no nutrition | Full-pack weight + kcal/100 g + sat fat + salt on every row, totals computed in code |
+| All | Crop filenames drifted from inventory rows | Crops re-cut from the final boxes; crop count == row count |
 
-`live_food` rows are curated from verified M0b/M1.5 ground-truth groups (`golden/meal/Meal_03_compare/scorer_m0b/grade-scan.mjs` + Milestone 1.5 report) with best-effort standard-pack nutrition; all flagged for owner verification. Supermarket rows were assembled with VLM label-read assist (OpenKodo `deepseek-v4.1-flash-1017`, same project endpoint, reference extraction only — not Phase 2 benchmarking) and carry `estimated_pack` / `owner_check_needed` where nutrition is not readable.
+## Verification (programmatic, all passing)
+
+- Crop file count equals inventory row count — 144 = 144, 0 missing, 0 orphan.
+- Every row has `weight_g_or_ml`, `kcal_per_100g`, `total_calories_kcal`, `saturated_fat_g`, `salt_g` — no nulls, no `unknown`.
+- `total_calories_kcal == weight × kcal_per_100g / 100` within ±15% for every row.
+- No two boxes in a frame exceed IoU 0.65 (no pre-petition/duplicate boxes).
+- Every box is at least 25 px on both sides at native 1080×1920.
+- No freezer frame holds eggs, pâté, rillettes, cassoulet or ambient Mars/Snickers bars.
+- No v1 regressions: no `Menuiserie`, `Génisse`, `Chips Ahoy`, `Generic Cookies`, `Boulangère Pavoine`.
+- `density_class` recomputed from `distinct_food_count` for all 26 frames.
+
+## Visual verification (this pass)
+
+Unlike v1, this farm's Read tool renders images, so every frame was inspected directly:
+all 26 native stills plus the 4 annotated box sheets and 4 crop-gallery sheets were looked
+at, and boxes were corrected against what is actually on the shelf (FRG_02, FRG_04, FRG_05,
+FRG_08, FRG_09, FRG_10, FRG_12 and FRZ_02 were all re-cut after inspection). Two non-food
+rows were dropped because the crop showed a water pitcher and a container lid.
 
 ## Honesty / limits
-- The executing model cannot render images via the Read tool in this harness, so "visual inspection" was performed by VLM label-read assist + M0b/M1.5 ground-truth cross-check. Owner review is required.
-- Nutrition (full-pack kcal / saturated fat / salt) is mostly **estimated/unknown** for supermarket shelf shots because nutrition panels are not visible at shelf distance. All such rows are flagged.
-- BSC_03 VLM response was truncated; 30 items were salvaged from partial JSON (flagged by normal review flow).
-- No Phase 2 model evaluation, no latency/accuracy benchmark, no Gemini calls in this pass.
 
-## Drive upload (verified)
-Uploaded to `Live food camera/benchmark/` (folder `1bKYPkLNrbMop3eIB8-HWu0LNf9G8yGAy`), verified with `rclone lsf --recursive`:
-- `benchmark/images/*.jpg` (26)
-- `benchmark/review_sheets/*.jpg` (4)
-- `benchmark/benchmark_inventory.xlsx`
-- `benchmark/image_scenarios.csv`
-- `benchmark/per_image_inventory.csv`
-- `benchmark/master_food_catalog.csv`
-- `benchmark/benchmark_manifest.json`
-- `benchmark/README_owner_review.md`
+- `verified_label` means brand and product were readable on the pack; it does **not** mean the
+  nutrition panel was legible. Only 64 rows reach that bar from shelf distance.
+- `estimated_pack` rows are identified products carrying the standard FR/EU pack weight and
+  macro values for that exact SKU. `owner_check_needed` rows are genuinely ambiguous
+  (generic bags, unreadable jars) — 29 of them, each with a note.
+- Freezer bags of loose produce/meat are partly occluded by plastic wrap; those weights are
+  standard-bag estimates, flagged accordingly.
+- No Phase 2 model evaluation, no latency or accuracy run, no Gemini calls in this pass.
+
+## Drive upload (verified with `rclone lsf`)
+
+`Live food camera/benchmark/`:
+
+- `crops/*.jpg` — 144
+- `images/*.jpg` — 26 (untouched)
+- `review_sheets/` — `annotated_01..04`, `crops_01..04`, `sheet_01..04` (12)
+- `benchmark_inventory.xlsx` (7 sheets, incl. `Changelog_v1_to_v2`)
+- `image_scenarios.csv`, `per_image_inventory.csv`, `master_food_catalog.csv`
+- `benchmark_manifest.json`, `README_owner_review.md`
 
 ## Next (Phase 2, only after owner approval)
-Run candidate vision models against the owner-approved benchmark for accuracy + latency. Do not start until owner confirms the reference inventory.
+
+Run candidate vision models against the owner-approved benchmark for accuracy + latency.
+Do not start until the owner confirms this reference inventory.
