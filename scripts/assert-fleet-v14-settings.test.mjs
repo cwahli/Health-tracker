@@ -46,6 +46,10 @@ check('the refresh control is named for Watched agents',
 check('the Cron panel posts the existing settings action door',
   html.includes("kind: 'cron_change'") && html.includes("kind: 'cron_check'")
     && html.includes("kind: 'cron_pause'") && html.includes("kind: 'cron_refresh'"));
+check('Cron actions carry the discovered systemd scope',
+  html.includes('data-scope=')
+    && html.includes("var scope = btn.getAttribute('data-scope') || 'system'")
+    && fs.readFileSync(path.join(process.cwd(), 'scripts', 'tui-gateway.mjs'), 'utf8').includes("scope: parsed.scope"));
 
 // ---- queue validation ---------------------------------------------------
 {

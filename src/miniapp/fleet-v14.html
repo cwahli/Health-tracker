@@ -1854,6 +1854,7 @@
 
   function cronStateLabel(job) {
     if (!job) return { text: 'unknown', cls: '' };
+    if (job.paused) return { text: 'Paused', cls: '' };
     if (job.running) return { text: 'Checking now', cls: 'running' };
     var result = String(job.last_result || '').toLowerCase();
     if (job.overdue) return { text: 'Overdue', cls: 'overdue' };
@@ -1867,7 +1868,6 @@
       if (remaining < 86400) return { text: 'Next in ' + Math.ceil(remaining / 3600) + 'h', cls: '' };
       return { text: 'Next in ' + Math.ceil(remaining / 86400) + 'd', cls: '' };
     }
-    if (job.paused) return { text: 'Paused', cls: '' };
     return { text: 'Next run unknown', cls: '' };
   }
 
@@ -1926,12 +1926,12 @@
           rangeHtml +
           '<div class="cron-actions">' +
           (job.changeable ? '<button type="button" class="cron-btn" data-cron-change="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '">Change frequency</button>' : '') +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '">Change frequency</button>' : '') +
           (job.changeable ? '<button type="button" class="cron-btn" data-cron-check="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '"' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '"' +
             (job.running ? ' disabled' : '') + '>Check now</button>' : '') +
           (job.changeable ? '<button type="button" class="cron-btn" data-cron-pause="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '" data-paused="' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '" data-paused="' +
             (job.paused ? 'false' : 'true') + '">' + (job.paused ? 'Resume' : 'Pause') + '</button>' : '') +
           (!job.changeable ? '<span class="muted">Read-only</span>' : '') +
           '</div></div></details>';
@@ -1975,10 +1975,11 @@
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-cron-change');
             var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'system';
             var range = body.querySelector('[data-cron-range="' + CSS.escape(id) + '"]');
             var interval = range ? Number(range.value) : 0;
             if (!interval) return;
-            postSetting({ kind: 'cron_change', machine: machine, job: id, interval_s: interval, actor: 'fleet-v14' })
+            postSetting({ kind: 'cron_change', machine: machine, job: id, scope: scope, interval_s: interval, actor: 'fleet-v14' })
               .then(function (r) {
                 if (refreshMsg) refreshMsg.textContent = r.ok ? 'Frequency change queued' : 'Refused: ' + r.error;
               });
@@ -1988,8 +1989,9 @@
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-cron-check');
             var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'system';
             btn.disabled = true;
-            postSetting({ kind: 'cron_check', machine: machine, job: id, actor: 'fleet-v14' })
+            postSetting({ kind: 'cron_check', machine: machine, job: id, scope: scope, actor: 'fleet-v14' })
               .then(function (r) {
                 if (refreshMsg) refreshMsg.textContent = r.ok ? 'Check-now queued' : 'Refused: ' + r.error;
                 if (!r.ok) btn.disabled = false;
@@ -2000,8 +2002,9 @@
           btn.addEventListener('click', function () {
             var id = btn.getAttribute('data-cron-pause');
             var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'system';
             var paused = btn.getAttribute('data-paused') === 'true';
-            postSetting({ kind: 'cron_pause', machine: machine, job: id, paused: paused, actor: 'fleet-v14' })
+            postSetting({ kind: 'cron_pause', machine: machine, job: id, scope: scope, paused: paused, actor: 'fleet-v14' })
               .then(function (r) {
                 if (refreshMsg) refreshMsg.textContent = r.ok ? (paused ? 'Paused' : 'Resumed') : 'Refused: ' + r.error;
               });

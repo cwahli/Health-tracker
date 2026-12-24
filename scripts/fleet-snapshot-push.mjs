@@ -779,7 +779,20 @@ export async function executeMacAction(action, options = {}) {
               20000);
             refreshed += 1;
           }
-          return { id, ok: true, message: `Cron refresh queued across ${refreshed + 1} locations`, at };
+          const vps3Out = runCmd('/usr/bin/ssh',
+            ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps3',
+              'python3', '-c',
+              'import json,subprocess; print(json.dumps({\"timers\":subprocess.check_output([\"systemctl\",\"list-timers\",\"--all\",\"--no-pager\",\"--output=json\"],text=True),\"crontab\":subprocess.run([\"crontab\",\"-l\"],capture_output=True,text=True).stdout}))'],
+            20000);
+          let vps3Refreshed = false;
+          try {
+            const payload = JSON.parse(vps3Out);
+            vps3Refreshed = typeof payload.timers === 'string';
+          } catch { /* VPS3 refresh is reported only after a parseable read */ }
+          if (!vps3Refreshed) {
+            return { id, ok: false, message: 'VPS3 cron inventory refresh failed', at };
+          }
+          return { id, ok: true, message: `Cron refresh read across ${refreshed + 2} locations`, at };
         }
       }
 
@@ -863,7 +876,18 @@ export async function executeMacAction(action, options = {}) {
 
       if (machine === 'vps3') {
         if (type === 'cron_refresh') {
-          return { id, ok: true, message: 'VPS3 cron inventory refresh queued', at };
+          const out = runCmd('/usr/bin/ssh',
+            ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps3',
+              'python3', '-c',
+              'import json,subprocess; print(json.dumps({\"timers\":subprocess.check_output([\"systemctl\",\"list-timers\",\"--all\",\"--no-pager\",\"--output=json\"],text=True),\"crontab\":subprocess.run([\"crontab\",\"-l\"],capture_output=True,text=True).stdout}))'],
+            20000);
+          try {
+            const payload = JSON.parse(out);
+            if (typeof payload.timers !== 'string') throw new Error('missing timers');
+            return { id, ok: true, message: 'VPS3 cron inventory refreshed', at };
+          } catch {
+            return { id, ok: false, message: 'VPS3 cron inventory refresh failed', at };
+          }
         }
         return { id, ok: false, message: 'VPS3 scheduled jobs are inventory-only', at };
       }
