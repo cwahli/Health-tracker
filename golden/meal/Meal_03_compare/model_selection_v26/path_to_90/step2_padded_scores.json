@@ -1,0 +1,111 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "setup": "cleaned identifiable subset N=116, 1 repeat, 2 images/call (384px frame context + 15%-padded native crop capped 512px long edge, no badge)",
+  "models": [
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "complete": true,
+      "calls": 116,
+      "expected_calls": 116,
+      "completed_calls": 116,
+      "stopped_reason": null,
+      "valid_json": 116,
+      "errors": 0,
+      "valid_rate": 1,
+      "exact_recall": 0.7241,
+      "strict_product_type_recall": 0.7845,
+      "partial_exact_rate_on_completed": null,
+      "exact_hits": 84,
+      "strict_type_hits": 91,
+      "by_group": {
+        "Wide-dense": {
+          "total": 75,
+          "exact_recall": 0.7867,
+          "strict_type_recall": 0.8267
+        },
+        "Close-up": {
+          "total": 10,
+          "exact_recall": 0.7,
+          "strict_type_recall": 0.8
+        },
+        "Home": {
+          "total": 31,
+          "exact_recall": 0.5806,
+          "strict_type_recall": 0.6774
+        }
+      },
+      "baseline_grid_exact_cleaned": 0.7931,
+      "baseline_grid_strict_type_cleaned": 0.8362,
+      "delta_exact_vs_grid": -0.069,
+      "delta_strict_type_vs_grid": -0.0517,
+      "latency_ms": {
+        "p50": 6707.5,
+        "p95": 15441,
+        "mean": 7521,
+        "min": 928,
+        "max": 22741
+      },
+      "ttft_ms": {
+        "p50": 6521,
+        "p95": 15300
+      },
+      "avg_output_tokens": 13.0776,
+      "simulated_6_item_batch_wall_ms": {
+        "consecutive_batches_mean": 12068,
+        "consecutive_batches_max": 22741,
+        "monte_carlo_median": 14245,
+        "monte_carlo_p95": 22741
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "complete": false,
+      "calls": 16,
+      "expected_calls": 116,
+      "completed_calls": 16,
+      "stopped_reason": "Gemini quota/rate limit: {\"error\": {\"code\": 429,\"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google",
+      "valid_json": 15,
+      "errors": 1,
+      "valid_rate": 0.9375,
+      "exact_recall": null,
+      "strict_product_type_recall": null,
+      "partial_exact_rate_on_completed": 0.875,
+      "exact_hits": 14,
+      "strict_type_hits": 15,
+      "by_group": {
+        "Wide-dense": {
+          "total": 14,
+          "exact_recall": 0.9286,
+          "strict_type_recall": 1
+        },
+        "Close-up": {
+          "total": 2,
+          "exact_recall": 0.5,
+          "strict_type_recall": 0.5
+        }
+      },
+      "baseline_grid_exact_cleaned": 0.806,
+      "baseline_grid_strict_type_cleaned": 0.7802,
+      "delta_exact_vs_grid": -0.6853,
+      "delta_strict_type_vs_grid": -0.6509,
+      "latency_ms": {
+        "p50": 2945,
+        "p95": 4868,
+        "mean": 3087,
+        "min": 1048,
+        "max": 4868
+      },
+      "ttft_ms": {
+        "p50": 2898,
+        "p95": 4635
+      },
+      "avg_output_tokens": 13.4667,
+      "simulated_6_item_batch_wall_ms": {
+        "consecutive_batches_mean": 4557,
+        "consecutive_batches_max": 4868,
+        "monte_carlo_median": 4611,
+        "monte_carlo_p95": 4868
+      }
+    }
+  ]
+}

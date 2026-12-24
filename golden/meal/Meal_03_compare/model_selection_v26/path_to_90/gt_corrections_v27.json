@@ -1,0 +1,32 @@
+{
+  "version": "v2.7-overlay-draft",
+  "base_manifest_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "overlay_only": true,
+  "locked_manifest_mutated": false,
+  "note": "Draft v2.7 GT overlay from visual audit; apply only as an overlay for the next benchmark lock — never mutate locked /var/tmp/benchmark-v26/benchmark_manifest.json.",
+  "gt_label_corrections": [
+    {"image_id":"BRD_02","item_no":2,"old_label":"Harrys Extra Moelleux Complet","suggested_label":"La Boulangère Bio Complète (Sans Sucres Ajoutés)","reason":"crop shows La Boulangère Bio Complète packaging, not Harrys Extra Moelleux"},
+    {"image_id":"BSC_02","item_no":5,"old_label":"LU Lait & Chocolat","suggested_label":"LU LULU (Ourson) biscuits","reason":"crop shows LU LULU box with cartoon bear, not LU Lait & Chocolat"},
+    {"image_id":"FRG_02","item_no":2,"old_label":"Bocal confiture (couvercle quadrillé)","suggested_label":"Chinese chilli sauce/paste jar (red-and-yellow checkered lid)","reason":"crop label is Chinese sauce/paste jar with checkered lid, not sweet confiture"},
+    {"image_id":"FRG_02","item_no":3,"old_label":"Pâte / confiture jar (couvercle rouge)","suggested_label":"Chinese cooking paste jar (red lid)","reason":"label lists water/soybean oil/wheat flour/salt + Chinese characters; savory cooking paste not sweet pâte/confiture"},
+    {"image_id":"FRG_05","item_no":6,"old_label":"Miel de Fleurs (petit bocal)","suggested_label":"Chinese sauce jar with red-and-yellow checkered lid","reason":"GT box captures the checkered-lid jar and overlaps FRG_05#5 box; not a honey jar"},
+    {"image_id":"FRG_12","item_no":1,"old_label":"Bocal confiture (couvercle quadrillé)","suggested_label":"Chinese sauce/oil jar with checkered lid (crop includes two jars)","reason":"crop contains two jars; top checkered-lid jar is a Chinese sauce/oil jar (Olitalia/Lee Kum Kee style), not confiture"},
+    {"image_id":"FRG_12","item_no":3,"old_label":"Pâte / confiture jar (couvercle rouge)","suggested_label":"Chinese dark cooking paste jar (柱侯酱/甜面酱)","reason":"crop label is Chinese cooking paste, not sweet pâte/confiture"},
+    {"image_id":"FRZ_01","item_no":12,"old_label":"L'Angelys Chocolat","suggested_label":"Magnum chocolate ice cream bars","reason":"crop shows Magnum (M MAGNUM) chocolate ice-cream bars box, not L'Angelys"},
+    {"image_id":"FRZ_01","item_no":15,"old_label":"Auchan Crème Brûlée","suggested_label":"Extrême Vanille Praliné ice cream cones","reason":"crop shows Extrême Vanille Praliné boxes and overlaps FRZ_01#10 box; no Auchan Crème Brûlée visible"},
+    {"image_id":"FRZ_01","item_no":16,"old_label":"Extrême Café","suggested_label":"Extrême Vanille Praliné (blurry)","reason":"crop shows blurry Extrême box matching Vanille Praliné neighbour, Café not readable/visible"},
+    {"image_id":"FRZ_02","item_no":1,"old_label":"Glace en pot (couvercle doré)","suggested_label":"Franchard pâté de foie de volaille tins","reason":"crop label reads FRANCHARD pâté de foie de volaille — savory tinned pâté, not ice cream"},
+    {"image_id":"FRZ_02","item_no":5,"old_label":"Mars Ice Cream","suggested_label":"Snickers ice cream bars boxes","reason":"crop shows SNICKERS boxes, not Mars"}
+  ],
+  "exact_sku_alias_additions": [
+    {"image_id":"BSC_02","item_no":1,"gt_name":"Auchan Génoise Chocolat Noir Fraise","add_aliases":["Génoise fourrée fraise"],"evidence":"r1 output same product (r2 exact already hit)"},
+    {"image_id":"BSC_02","item_no":2,"gt_name":"Auchan Génoise Chocolat Noir Orange","add_aliases":["Génoise fourrée orange"],"evidence":"r1 output same product (r2 exact already hit)"},
+    {"image_id":"FRG_03","item_no":3,"gt_name":"Yellow snack/produce pouch","add_aliases":["Green and yellow snack bag","Yellow and green snack bag"],"evidence":"model described yellow/green snack pouch"},
+    {"image_id":"FRG_05","item_no":2,"gt_name":"Prepared food container (yellow lid)","add_aliases":["Yellow plastic container with bright yellow lid","Yellow container with yellow lid","Yellow plastic container"],"evidence":"semantic synonym of GT yellow-lid prepared food container"},
+    {"image_id":"FRG_10","item_no":4,"gt_name":"Frozen vegetable pack 1 kg (left)","add_aliases":["Frozen green vegetable bag (back label)","Frozen vegetable bag back label","Frozen food in white and green 1 kg bag"],"evidence":"model accurately described the frozen vegetable bag back label"},
+    {"image_id":"FRG_12","item_no":5,"gt_name":"Par Amour du Goût jar","add_aliases":["L'amour du goût","L'amour du goût canned food","Amour du Goût"],"evidence":"r2 output L'amour du goût contains brand variant"},
+    {"image_id":"FRZ_01","item_no":13,"gt_name":"L'Angelys Vanille","add_aliases":["Angel's ice cream","Angel's ice cream cones","Angel's ice cream bar"],"evidence":"model wrote English/transliterated brand Angel's for L'Angelys"},
+    {"image_id":"FRZ_05","item_no":3,"gt_name":"Findus Colin d'Alaska Format Familial","add_aliases":["Colin d'Alaska format familial"],"evidence":"output exact product variant without Findus brand prefix"}
+  ],
+  "unidentifiable_flags_reference": "audit_v26_ceiling/unidentifiable_gt.json (68 rows flagged: 29 explicit Unidentified* + 39 visually unidentifiable/wrong-label; N_clean=116/184)"
+}

@@ -1,0 +1,633 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "model": "gemini-3.5-flash-lite",
+  "input_spec": "Image1 full frame 384px long edge q75; Image2 native crop +15% padding each side clamped, capped 512px long edge preserving aspect, no badge; 1 repeat; N_clean=116",
+  "prompt": {
+    "system": "You are a Clinical Dietitian & Vision Scout identifying one food product in a supermarket/fridge scene (Mode D).\nEVALUATION ONLY (NON-ADDITIVE): candidate identity only; no meal logging, no biomarkers, no tool calls.\nZERO EXTERNAL LOOKUPS: no barcode scanner, Open Food Facts, or external food catalog.\nYou receive TWO images: Image 1 = full-frame scene context (French/European fridge or supermarket aisle) for scale/category only; Image 2 = a padded native crop of the TARGET product.\nIdentify ONLY the product shown in Image 2. Use Image 1 only to understand scale/category/context; never describe other products from Image 1.",
+    "user": "Identify ONLY the product shown in Image 2 (the padded native crop). Use Image 1 only for scale/category context.\nReturn ONLY valid JSON: {\"label\":\"<specific product name>\"}. No bounding boxes, no rank, no nutrients, no commentary."
+  },
+  "calls": [
+    {
+      "image_id": "BRD_01",
+      "item_no": 1,
+      "gt_name": "Harrys Rustique Seigle et Graines",
+      "group": "Wide-dense",
+      "box_2d": [
+        187,
+        414,
+        333,
+        591
+      ],
+      "padded_box_px": [
+        418,
+        316,
+        249,
+        366
+      ],
+      "crop_512": {
+        "width": 249,
+        "height": 366
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's American Sandwich Rustique Seigle et Grains",
+      "raw": "{\"label\": \"Harry's American Sandwich Rustique Seigle et Grains\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2905,
+      "ttft_ms": 2837,
+      "usage": {
+        "completion_tokens": 17,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 2,
+      "gt_name": "Jacquet Pain de Mie Rustique Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        268,
+        138,
+        342,
+        312
+      ],
+      "padded_box_px": [
+        120,
+        493,
+        246,
+        185
+      ],
+      "crop_512": {
+        "width": 246,
+        "height": 185
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys Rustiques Pain de Mie Complet",
+      "raw": "{\"label\": \"Harrys Rustiques Pain de Mie Complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4868,
+      "ttft_ms": 4635,
+      "usage": {
+        "completion_tokens": 13,
+        "prompt_tokens": 2418,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 3,
+      "gt_name": "La Boulangère Complet Graines",
+      "group": "Wide-dense",
+      "box_2d": [
+        600,
+        561,
+        711,
+        723
+      ],
+      "padded_box_px": [
+        579,
+        1120,
+        229,
+        278
+      ],
+      "crop_512": {
+        "width": 229,
+        "height": 278
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "La Boulangère Complet & Graines",
+      "raw": "{\"label\": \"La Boulangère Complet & Graines\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2334,
+      "ttft_ms": 2271,
+      "usage": {
+        "completion_tokens": 13,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 4,
+      "gt_name": "La Boulangère Avoine & Graines",
+      "group": "Wide-dense",
+      "box_2d": [
+        783,
+        467,
+        915,
+        638
+      ],
+      "padded_box_px": [
+        476,
+        1465,
+        241,
+        330
+      ],
+      "crop_512": {
+        "width": 241,
+        "height": 330
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "La Boulangère Avoine & Graines De Lin Sliced Bread",
+      "raw": "{\"label\": \"La Boulangère Avoine & Graines De Lin Sliced Bread\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 3117,
+      "ttft_ms": 2937,
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 2408,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 5,
+      "gt_name": "La Boulangère Bio Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        851,
+        867,
+        981,
+        999
+      ],
+      "padded_box_px": [
+        914,
+        1596,
+        166,
+        324
+      ],
+      "crop_512": {
+        "width": 166,
+        "height": 324
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de mie Bio",
+      "raw": "{\n  \"label\": \"Pain de mie Bio\"\n}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2505,
+      "ttft_ms": 2438,
+      "usage": {
+        "completion_tokens": 14,
+        "prompt_tokens": 2374,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 1,
+      "gt_name": "Jacquet Complet & Seigle",
+      "group": "Wide-dense",
+      "box_2d": [
+        430,
+        137,
+        555,
+        311
+      ],
+      "padded_box_px": [
+        119,
+        789,
+        246,
+        313
+      ],
+      "crop_512": {
+        "width": 246,
+        "height": 313
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Jacquet Complet & Seigle sliced bread",
+      "raw": "{\"label\": \"Jacquet Complet & Seigle sliced bread\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4179,
+      "ttft_ms": 4092,
+      "usage": {
+        "completion_tokens": 13,
+        "prompt_tokens": 2389,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 3,
+      "gt_name": "Harrys American Sandwich Nature",
+      "group": "Wide-dense",
+      "box_2d": [
+        631,
+        467,
+        762,
+        638
+      ],
+      "padded_box_px": [
+        476,
+        1173,
+        241,
+        328
+      ],
+      "crop_512": {
+        "width": 241,
+        "height": 328
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's American Sandwich Bread",
+      "raw": "{\"label\": \"Harry's American Sandwich Bread\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4611,
+      "ttft_ms": 4382,
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 2408,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 4,
+      "gt_name": "La Boulangère Pain de Mie",
+      "group": "Wide-dense",
+      "box_2d": [
+        588,
+        244,
+        704,
+        383
+      ],
+      "padded_box_px": [
+        241,
+        1095,
+        196,
+        291
+      ],
+      "crop_512": {
+        "width": 196,
+        "height": 291
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys Pain de Mie",
+      "raw": "{\"label\": \"Harrys Pain de Mie\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4100,
+      "ttft_ms": 3860,
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 5,
+      "gt_name": "Auchan Bio Pain de Mie Nature",
+      "group": "Wide-dense",
+      "box_2d": [
+        45,
+        412,
+        161,
+        584
+      ],
+      "padded_box_px": [
+        417,
+        52,
+        242,
+        291
+      ],
+      "crop_512": {
+        "width": 242,
+        "height": 291
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Bio Pain de Mie Nature",
+      "raw": "{\"label\": \"Bio Pain de Mie Nature\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2441,
+      "ttft_ms": 2431,
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 1,
+      "gt_name": "Auchan Pain de Mie Complet Spécial Sandwich",
+      "group": "Wide-dense",
+      "box_2d": [
+        256,
+        1,
+        361,
+        147
+      ],
+      "padded_box_px": [
+        0,
+        461,
+        183,
+        263
+      ],
+      "crop_512": {
+        "width": 183,
+        "height": 263
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de mie complet special sandwich",
+      "raw": "{\"label\": \"Pain de mie complet special sandwich\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1903,
+      "ttft_ms": 1818,
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 2,
+      "gt_name": "Auchan Pain de Mie Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        278,
+        472,
+        361,
+        904
+      ],
+      "padded_box_px": [
+        439,
+        509,
+        608,
+        209
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 176
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "pain de mie complet",
+      "raw": "{\"label\": \"pain de mie complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2985,
+      "ttft_ms": 2898,
+      "usage": {
+        "completion_tokens": 9,
+        "prompt_tokens": 2399,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 3,
+      "gt_name": "Harrys American Sandwich Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        597,
+        37,
+        705,
+        167
+      ],
+      "padded_box_px": [
+        18,
+        1115,
+        184,
+        270
+      ],
+      "crop_512": {
+        "width": 184,
+        "height": 270
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's American Sandwich Complet",
+      "raw": "{\"label\": \"Harry's American Sandwich Complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2858,
+      "ttft_ms": 2848,
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 4,
+      "gt_name": "Harrys Extra Moelleux Complet Sans Sucres Ajoutés",
+      "group": "Wide-dense",
+      "box_2d": [
+        707,
+        456,
+        815,
+        827
+      ],
+      "padded_box_px": [
+        432,
+        1326,
+        522,
+        270
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 265
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's Extra Moelleux Complet Sans Sucres Ajoutés",
+      "raw": "{\"label\": \"Harry's Extra Moelleux Complet Sans Sucres Ajout\\u00e9s\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2081,
+      "ttft_ms": 1918,
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 2420,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 5,
+      "gt_name": "Jacquet Format Familial Tranches Pain de Mie Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        861,
+        685,
+        999,
+        870
+      ],
+      "padded_box_px": [
+        709,
+        1613,
+        261,
+        307
+      ],
+      "crop_512": {
+        "width": 261,
+        "height": 307
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Jaquet pain de mie complet format familial",
+      "raw": "{\"label\": \"Jaquet pain de mie complet format familial\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 3266,
+      "ttft_ms": 3205,
+      "usage": {
+        "completion_tokens": 13,
+        "prompt_tokens": 2396,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 1,
+      "gt_name": "Harrys American Sandwich Nature",
+      "group": "Close-up",
+      "box_2d": [
+        217,
+        39,
+        344,
+        185
+      ],
+      "padded_box_px": [
+        18,
+        380,
+        206,
+        318
+      ],
+      "crop_512": {
+        "width": 206,
+        "height": 318
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's American Sandwich White Bread",
+      "raw": "{\"label\": \"Harry's American Sandwich White Bread\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4192,
+      "ttft_ms": 4132,
+      "usage": {
+        "completion_tokens": 12,
+        "prompt_tokens": 2382,
+        "thoughts_tokens": 0
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 2,
+      "gt_name": "Auchan Pain de Mie Complet Spécial Sandwich",
+      "group": "Close-up",
+      "box_2d": [
+        174,
+        381,
+        335,
+        574
+      ],
+      "padded_box_px": [
+        380,
+        287,
+        272,
+        403
+      ],
+      "crop_512": {
+        "width": 272,
+        "height": 403
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "",
+      "raw": "",
+      "valid_json": false,
+      "parse_error": "no JSON object",
+      "latency_ms": 1048,
+      "ttft_ms": null,
+      "usage": null,
+      "http_status": 200,
+      "error": "{\"error\": {\"code\": 429,\"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativ\"status\": \"RESOURCE_EXHAUSTED\",\"details\": [{\"@type\": \"type.googleapis.com/google.rpc.Help\",\"links\": [{\"description\": \"Learn more about Gemini API quotas\",\"url\": \"https://aistudio.google.com/docs/rate-limits\"}]},{\"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\"violations\": [{\"description\": \"Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\"quotaId\": \"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\",\"quotaDimensions\": {\"location\": \"global\",\"model\": \"gemini-3.5-flash-lite\"},\"quotaValue\": \"15\"}]},{\"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\": \"3s\"}]}}"
+    }
+  ],
+  "stopped_reason": "Gemini quota/rate limit: {\"error\": {\"code\": 429,\"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google",
+  "completed_calls": 16
+}

@@ -1,0 +1,236 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "pipeline": "Stage-1 2x2 overlapping-tile box-only localization (deepseek-v4.1-flash-1214, max_tokens=2048, reasoning none, NMS IoU>0.5 -> Stage-2 padded-crop+context identifier 1214, 2 images per call)",
+  "frames": [
+    "FRG_02",
+    "FRG_05",
+    "FRG_06",
+    "BRD_04",
+    "BSC_04",
+    "FRZ_04",
+    "BRD_01",
+    "BSC_03",
+    "FRZ_01",
+    "FRG_11"
+  ],
+  "localization": {
+    "method": "YOLOE/ultralytics not installed locally -> 2x2 overlapping tiles (15% overlap), deepseek-v4.1-flash-1214 box-only localization, max_tokens=2048, reasoning_effort=none, NMS IoU>0.5",
+    "merged_boxes_total": 411,
+    "stage2_capped_boxes_total": 210,
+    "stage2_cap_rule": "top-8 largest merged boxes per source tile by area (facing collapse for bounded Stage-2); detection recall computed on full 411 Stage-1 boxes",
+    "stage1_wall_ms": 121180,
+    "per_frame_boxes": {
+      "FRG_02": {
+        "tiles": 4,
+        "raw_boxes": 13,
+        "merged_boxes": 13
+      },
+      "FRG_05": {
+        "tiles": 4,
+        "raw_boxes": 12,
+        "merged_boxes": 12
+      },
+      "FRG_06": {
+        "tiles": 4,
+        "raw_boxes": 0,
+        "merged_boxes": 0
+      },
+      "BRD_04": {
+        "tiles": 4,
+        "raw_boxes": 35,
+        "merged_boxes": 35
+      },
+      "BSC_04": {
+        "tiles": 4,
+        "raw_boxes": 83,
+        "merged_boxes": 80
+      },
+      "FRZ_04": {
+        "tiles": 4,
+        "raw_boxes": 72,
+        "merged_boxes": 71
+      },
+      "BRD_01": {
+        "tiles": 4,
+        "raw_boxes": 47,
+        "merged_boxes": 47
+      },
+      "BSC_03": {
+        "tiles": 4,
+        "raw_boxes": 114,
+        "merged_boxes": 113
+      },
+      "FRZ_01": {
+        "tiles": 4,
+        "raw_boxes": 43,
+        "merged_boxes": 40
+      },
+      "FRG_11": {
+        "tiles": 4,
+        "raw_boxes": 0,
+        "merged_boxes": 0
+      }
+    }
+  },
+  "stage2_identification": {
+    "calls": 210,
+    "valid_json": 210,
+    "valid_rate": 1,
+    "identify_wall_ms": 664085,
+    "total_wall_ms_estimate": 895265,
+    "latency_ms": {
+      "p50": 11139.5,
+      "p95": 26371,
+      "mean": 12271
+    },
+    "ttft_ms": {
+      "p50": 11030,
+      "p95": 25943
+    }
+  },
+  "metrics": {
+    "detection": {
+      "all": {
+        "gt_total": 77,
+        "recall_iou_025": 0.5584,
+        "hits_iou_025": 43,
+        "recall_iou_050": 0.2727,
+        "hits_iou_050": 21,
+        "by_group": {
+          "Home": {
+            "total": 21,
+            "recall_iou_025": 0.381,
+            "recall_iou_050": 0.2857
+          },
+          "Close-up": {
+            "total": 16,
+            "recall_iou_025": 0.5,
+            "recall_iou_050": 0.0625
+          },
+          "Wide-dense": {
+            "total": 40,
+            "recall_iou_025": 0.675,
+            "recall_iou_050": 0.35
+          }
+        },
+        "frg11_fp_merged_boxes": 0,
+        "frg11_fp_raw_boxes": 0
+      },
+      "cleaned": {
+        "gt_total": 48,
+        "recall_iou_025": 0.625,
+        "hits_iou_025": 30,
+        "recall_iou_050": 0.3542,
+        "hits_iou_050": 17,
+        "by_group": {
+          "Home": {
+            "total": 9,
+            "recall_iou_025": 0.3333,
+            "recall_iou_050": 0.3333
+          },
+          "Close-up": {
+            "total": 10,
+            "recall_iou_025": 0.7,
+            "recall_iou_050": 0.1
+          },
+          "Wide-dense": {
+            "total": 29,
+            "recall_iou_025": 0.6897,
+            "recall_iou_050": 0.4483
+          }
+        },
+        "frg11_fp_merged_boxes": 0,
+        "frg11_fp_raw_boxes": 0
+      }
+    },
+    "end_to_end": {
+      "all": {
+        "gt_total": 77,
+        "exact_sku_recall_iou050": 0.2078,
+        "exact_hits_iou050": 16,
+        "strict_product_type_recall_iou050": 0.2078,
+        "strict_type_hits_iou050": 16,
+        "exact_sku_recall_iou025": 0.3377,
+        "exact_hits_iou025": 26,
+        "strict_product_type_recall_iou025": 0.3766,
+        "strict_type_hits_iou025": 29,
+        "by_group": {
+          "Home": {
+            "total": 21,
+            "exact_recall": 0.1429,
+            "strict_type_recall": 0.1429,
+            "exact_recall_iou025": 0.1905,
+            "strict_type_recall_iou025": 0.1905
+          },
+          "Close-up": {
+            "total": 16,
+            "exact_recall": 0.0625,
+            "strict_type_recall": 0.0625,
+            "exact_recall_iou025": 0.375,
+            "strict_type_recall_iou025": 0.3125
+          },
+          "Wide-dense": {
+            "total": 40,
+            "exact_recall": 0.3,
+            "strict_type_recall": 0.3,
+            "exact_recall_iou025": 0.4,
+            "strict_type_recall_iou025": 0.5
+          }
+        }
+      },
+      "cleaned": {
+        "gt_total": 48,
+        "exact_sku_recall_iou050": 0.3333,
+        "exact_hits_iou050": 16,
+        "strict_product_type_recall_iou050": 0.3333,
+        "strict_type_hits_iou050": 16,
+        "exact_sku_recall_iou025": 0.5,
+        "exact_hits_iou025": 24,
+        "strict_product_type_recall_iou025": 0.5,
+        "strict_type_hits_iou025": 24,
+        "by_group": {
+          "Home": {
+            "total": 9,
+            "exact_recall": 0.3333,
+            "strict_type_recall": 0.3333,
+            "exact_recall_iou025": 0.3333,
+            "strict_type_recall_iou025": 0.3333
+          },
+          "Close-up": {
+            "total": 10,
+            "exact_recall": 0.1,
+            "strict_type_recall": 0.1,
+            "exact_recall_iou025": 0.6,
+            "strict_type_recall_iou025": 0.5
+          },
+          "Wide-dense": {
+            "total": 29,
+            "exact_recall": 0.4138,
+            "strict_type_recall": 0.4138,
+            "exact_recall_iou025": 0.5172,
+            "strict_type_recall_iou025": 0.5517
+          }
+        }
+      }
+    }
+  },
+  "old_track1_baseline": {
+    "model": "deepseek-v4.1-flash-1214",
+    "frames": 10,
+    "repeats": 2,
+    "exact_sku_recall_all": 0.1299,
+    "exact_sku_recall_cleaned": 0.1771,
+    "strict_product_type_recall_all": 0.1558,
+    "strict_product_type_recall_cleaned": 0.2396,
+    "wall_latency_ms_per_call_median": 20582.5,
+    "p95": 47660,
+    "mean": 22687,
+    "estimated_10frame_total_ms_single_repeat": 235715
+  },
+  "delta_vs_old_track1": {
+    "exact_cleaned_delta": 0.1562,
+    "strict_type_cleaned_delta": 0.0937,
+    "exact_all_delta": 0.0779,
+    "strict_type_all_delta": 0.052
+  }
+}

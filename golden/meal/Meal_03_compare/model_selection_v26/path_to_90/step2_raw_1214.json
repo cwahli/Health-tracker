@@ -1,0 +1,5233 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_spec": "Image1 full frame 384px long edge q75; Image2 native crop +15% padding each side clamped, capped 512px long edge preserving aspect, no badge; 1 repeat; N_clean=116",
+  "prompt": {
+    "system": "You are a Clinical Dietitian & Vision Scout identifying one food product in a supermarket/fridge scene (Mode D).\nEVALUATION ONLY (NON-ADDITIVE): candidate identity only; no meal logging, no biomarkers, no tool calls.\nZERO EXTERNAL LOOKUPS: no barcode scanner, Open Food Facts, or external food catalog.\nYou receive TWO images: Image 1 = full-frame scene context (French/European fridge or supermarket aisle) for scale/category only; Image 2 = a padded native crop of the TARGET product.\nIdentify ONLY the product shown in Image 2. Use Image 1 only to understand scale/category/context; never describe other products from Image 1.",
+    "user": "Identify ONLY the product shown in Image 2 (the padded native crop). Use Image 1 only for scale/category context.\nReturn ONLY valid JSON: {\"label\":\"<specific product name>\"}. No bounding boxes, no rank, no nutrients, no commentary."
+  },
+  "calls": [
+    {
+      "image_id": "BRD_01",
+      "item_no": 2,
+      "gt_name": "Jacquet Pain de Mie Rustique Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        268,
+        138,
+        342,
+        312
+      ],
+      "padded_box_px": [
+        120,
+        493,
+        246,
+        185
+      ],
+      "crop_512": {
+        "width": 246,
+        "height": 185
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys Pain de mie complet",
+      "raw": "{\"label\":\"Harrys Pain de mie complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1280,
+      "ttft_ms": 1094,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 4,
+      "gt_name": "La Boulangère Avoine & Graines",
+      "group": "Wide-dense",
+      "box_2d": [
+        783,
+        467,
+        915,
+        638
+      ],
+      "padded_box_px": [
+        476,
+        1465,
+        241,
+        330
+      ],
+      "crop_512": {
+        "width": 241,
+        "height": 330
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "La Boulangère Pain de mie complet",
+      "raw": "{\"label\":\"La Boulangère Pain de mie complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1912,
+      "ttft_ms": 1649,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 652,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 664
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 3,
+      "gt_name": "La Boulangère Complet Graines",
+      "group": "Wide-dense",
+      "box_2d": [
+        600,
+        561,
+        711,
+        723
+      ],
+      "padded_box_px": [
+        579,
+        1120,
+        229,
+        278
+      ],
+      "crop_512": {
+        "width": 229,
+        "height": 278
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "La Boulangère Complet Graines pain de mie",
+      "raw": "{\"label\":\"La Boulangère Complet Graines pain de mie\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2223,
+      "ttft_ms": 2047,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 654
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 5,
+      "gt_name": "La Boulangère Bio Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        851,
+        867,
+        981,
+        999
+      ],
+      "padded_box_px": [
+        914,
+        1596,
+        166,
+        324
+      ],
+      "crop_512": {
+        "width": 166,
+        "height": 324
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de campagne bio",
+      "raw": "{\"label\":\"Pain de campagne bio\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1292,
+      "ttft_ms": 1109,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 653,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 661
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 1,
+      "gt_name": "Jacquet Complet & Seigle",
+      "group": "Wide-dense",
+      "box_2d": [
+        430,
+        137,
+        555,
+        311
+      ],
+      "padded_box_px": [
+        119,
+        789,
+        246,
+        313
+      ],
+      "crop_512": {
+        "width": 246,
+        "height": 313
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Jacquet Pain de mie complet & seigle",
+      "raw": "{\"label\":\"Jacquet Pain de mie complet & seigle\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1347,
+      "ttft_ms": 1201,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 653
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 1,
+      "gt_name": "Harrys Rustique Seigle et Graines",
+      "group": "Wide-dense",
+      "box_2d": [
+        187,
+        414,
+        333,
+        591
+      ],
+      "padded_box_px": [
+        418,
+        316,
+        249,
+        366
+      ],
+      "crop_512": {
+        "width": 249,
+        "height": 366
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's American Sandwich Rustique pain de mie",
+      "raw": "{\"label\":\"Harry's American Sandwich Rustique pain de mie\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 3525,
+      "ttft_ms": 3339,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 649
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 3,
+      "gt_name": "Harrys American Sandwich Nature",
+      "group": "Wide-dense",
+      "box_2d": [
+        631,
+        467,
+        762,
+        638
+      ],
+      "padded_box_px": [
+        476,
+        1173,
+        241,
+        328
+      ],
+      "crop_512": {
+        "width": 241,
+        "height": 328
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harry's American Sandwich bread",
+      "raw": "{\"label\":\"Harry's American Sandwich bread\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1493,
+      "ttft_ms": 1305,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 652,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 661
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 5,
+      "gt_name": "Auchan Bio Pain de Mie Nature",
+      "group": "Wide-dense",
+      "box_2d": [
+        45,
+        412,
+        161,
+        584
+      ],
+      "padded_box_px": [
+        417,
+        52,
+        242,
+        291
+      ],
+      "crop_512": {
+        "width": 242,
+        "height": 291
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Bio Nature organic sliced bread loaf",
+      "raw": "{\"label\":\"Bio Nature organic sliced bread loaf\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 999,
+      "ttft_ms": 857,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 649
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_02",
+      "item_no": 4,
+      "gt_name": "La Boulangère Pain de Mie",
+      "group": "Wide-dense",
+      "box_2d": [
+        588,
+        244,
+        704,
+        383
+      ],
+      "padded_box_px": [
+        241,
+        1095,
+        196,
+        291
+      ],
+      "crop_512": {
+        "width": 196,
+        "height": 291
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de mie complet bio",
+      "raw": "{\"label\":\"Pain de mie complet bio\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1877,
+      "ttft_ms": 1778,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 1,
+      "gt_name": "Auchan Pain de Mie Complet Spécial Sandwich",
+      "group": "Wide-dense",
+      "box_2d": [
+        256,
+        1,
+        361,
+        147
+      ],
+      "padded_box_px": [
+        0,
+        461,
+        183,
+        263
+      ],
+      "crop_512": {
+        "width": 183,
+        "height": 263
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de mie complet spécial sandwich",
+      "raw": "{\"label\":\"Pain de mie complet spécial sandwich\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1166,
+      "ttft_ms": 1056,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 3,
+      "gt_name": "Harrys American Sandwich Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        597,
+        37,
+        705,
+        167
+      ],
+      "padded_box_px": [
+        18,
+        1115,
+        184,
+        270
+      ],
+      "crop_512": {
+        "width": 184,
+        "height": 270
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys American Sandwich complet",
+      "raw": "{\"label\":\"Harrys American Sandwich complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1051,
+      "ttft_ms": 960,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 2,
+      "gt_name": "Auchan Pain de Mie Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        278,
+        472,
+        361,
+        904
+      ],
+      "padded_box_px": [
+        439,
+        509,
+        608,
+        209
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 176
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de mie complet sans sucres ajoutés",
+      "raw": "{\"label\":\"Pain de mie complet sans sucres ajoutés\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1769,
+      "ttft_ms": 1625,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 4,
+      "gt_name": "Harrys Extra Moelleux Complet Sans Sucres Ajoutés",
+      "group": "Wide-dense",
+      "box_2d": [
+        707,
+        456,
+        815,
+        827
+      ],
+      "padded_box_px": [
+        432,
+        1326,
+        522,
+        270
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 265
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys Extra Moelleux Sans Sucres Ajoutés",
+      "raw": "{\"label\":\"Harrys Extra Moelleux Sans Sucres Ajoutés\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1049,
+      "ttft_ms": 948,
+      "usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 651
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_03",
+      "item_no": 5,
+      "gt_name": "Jacquet Format Familial Tranches Pain de Mie Complet",
+      "group": "Wide-dense",
+      "box_2d": [
+        861,
+        685,
+        999,
+        870
+      ],
+      "padded_box_px": [
+        709,
+        1613,
+        261,
+        307
+      ],
+      "crop_512": {
+        "width": 261,
+        "height": 307
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys Pain de mie complet format familial",
+      "raw": "{\"label\":\"Harrys Pain de mie complet format familial\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1899,
+      "ttft_ms": 1655,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 651
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 2,
+      "gt_name": "Auchan Pain de Mie Complet Spécial Sandwich",
+      "group": "Close-up",
+      "box_2d": [
+        174,
+        381,
+        335,
+        574
+      ],
+      "padded_box_px": [
+        380,
+        287,
+        272,
+        403
+      ],
+      "crop_512": {
+        "width": 272,
+        "height": 403
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pain de mie complet sandwich",
+      "raw": "{\"label\":\"Pain de mie complet sandwich\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1150,
+      "ttft_ms": 1040,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 4,
+      "gt_name": "Jacquet Classic Nature",
+      "group": "Close-up",
+      "box_2d": [
+        576,
+        91,
+        642,
+        246
+      ],
+      "padded_box_px": [
+        73,
+        1086,
+        218,
+        166
+      ],
+      "crop_512": {
+        "width": 218,
+        "height": 166
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys American Sandwich Classic",
+      "raw": "{\"label\":\"Harrys American Sandwich Classic\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1004,
+      "ttft_ms": 929,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 3,
+      "gt_name": "Auchan Carré de Mie Complet",
+      "group": "Close-up",
+      "box_2d": [
+        378,
+        259,
+        507,
+        403
+      ],
+      "padded_box_px": [
+        256,
+        688,
+        203,
+        323
+      ],
+      "crop_512": {
+        "width": 203,
+        "height": 323
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Carré de mie complet",
+      "raw": "{\"label\":\"Carré de mie complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5602,
+      "ttft_ms": 5362,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 658
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 1,
+      "gt_name": "Harrys American Sandwich Nature",
+      "group": "Close-up",
+      "box_2d": [
+        217,
+        39,
+        344,
+        185
+      ],
+      "padded_box_px": [
+        18,
+        380,
+        206,
+        318
+      ],
+      "crop_512": {
+        "width": 206,
+        "height": 318
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Harrys pain de mie complet",
+      "raw": "{\"label\":\"Harrys pain de mie complet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9494,
+      "ttft_ms": 9351,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 658
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 4,
+      "gt_name": "Auchan Gaufrettes Roulées Choco Lait",
+      "group": "Wide-dense",
+      "box_2d": [
+        256,
+        503,
+        311,
+        725
+      ],
+      "padded_box_px": [
+        507,
+        475,
+        312,
+        138
+      ],
+      "crop_512": {
+        "width": 312,
+        "height": 138
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Gaufrettes roulées Choco Lait",
+      "raw": "{\"label\":\"Gaufrettes roulées Choco Lait\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6016,
+      "ttft_ms": 5821,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 633,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 648
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 1,
+      "gt_name": "Loacker Patisserie",
+      "group": "Wide-dense",
+      "box_2d": [
+        75,
+        126,
+        124,
+        421
+      ],
+      "padded_box_px": [
+        88,
+        129,
+        415,
+        124
+      ],
+      "crop_512": {
+        "width": 415,
+        "height": 124
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Loacker Patisserie Chocolate Mousse",
+      "raw": "{\"label\":\"Loacker Patisserie Chocolate Mousse\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 15322,
+      "ttft_ms": 15152,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 656
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 3,
+      "gt_name": "Auchan Gaufrettes Roulées Choco Noir",
+      "group": "Wide-dense",
+      "box_2d": [
+        310,
+        194,
+        388,
+        569
+      ],
+      "padded_box_px": [
+        148,
+        572,
+        528,
+        196
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 190
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Gaufrettes Roulées Choco Noir x18",
+      "raw": "{\"label\":\"Auchan Gaufrettes Roulées Choco Noir x18\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11444,
+      "ttft_ms": 11259,
+      "usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 628,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 2,
+      "gt_name": "Loacker Tortina Original",
+      "group": "Wide-dense",
+      "box_2d": [
+        121,
+        452,
+        222,
+        672
+      ],
+      "padded_box_px": [
+        452,
+        203,
+        310,
+        253
+      ],
+      "crop_512": {
+        "width": 310,
+        "height": 253
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Loacker Tortina Original",
+      "raw": "{\"label\":\"Loacker Tortina Original\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5003,
+      "ttft_ms": 4946,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 6,
+      "gt_name": "Auchan Fines Gaufrettes Framboise",
+      "group": "Wide-dense",
+      "box_2d": [
+        454,
+        451,
+        542,
+        663
+      ],
+      "padded_box_px": [
+        452,
+        846,
+        299,
+        220
+      ],
+      "crop_512": {
+        "width": 299,
+        "height": 220
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Fines Gaufrettes Framboise",
+      "raw": "{\"label\":\"Auchan Fines Gaufrettes Framboise\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6439,
+      "ttft_ms": 6302,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 663
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 9,
+      "gt_name": "Auchan Sablés Pur Beurre Framboise",
+      "group": "Wide-dense",
+      "box_2d": [
+        850,
+        182,
+        959,
+        463
+      ],
+      "padded_box_px": [
+        151,
+        1600,
+        395,
+        273
+      ],
+      "crop_512": {
+        "width": 395,
+        "height": 273
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Sablés Pur Beurre Framboise",
+      "raw": "{\"label\":\"Auchan Sablés Pur Beurre Framboise\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1528,
+      "ttft_ms": 1355,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 1,
+      "gt_name": "Auchan Génoise Chocolat Noir Fraise",
+      "group": "Wide-dense",
+      "box_2d": [
+        421,
+        84,
+        471,
+        319
+      ],
+      "padded_box_px": [
+        52,
+        793,
+        331,
+        126
+      ],
+      "crop_512": {
+        "width": 331,
+        "height": 126
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Céréalise Chocolat Fraise",
+      "raw": "{\"label\":\"Céréalise Chocolat Fraise\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4102,
+      "ttft_ms": 3860,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 620,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 633
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 7,
+      "gt_name": "Auchan Praliné Gaufrettes",
+      "group": "Wide-dense",
+      "box_2d": [
+        631,
+        439,
+        725,
+        658
+      ],
+      "padded_box_px": [
+        438,
+        1184,
+        309,
+        236
+      ],
+      "crop_512": {
+        "width": 309,
+        "height": 236
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Praline chocolate bar",
+      "raw": "{\"label\":\"Praline chocolate bar\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 14301,
+      "ttft_ms": 14227,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 5,
+      "gt_name": "Auchan Gaufrettes Fourrées Chocolat",
+      "group": "Wide-dense",
+      "box_2d": [
+        504,
+        150,
+        608,
+        442
+      ],
+      "padded_box_px": [
+        114,
+        937,
+        411,
+        261
+      ],
+      "crop_512": {
+        "width": 411,
+        "height": 261
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Choco tablette de chocolat au lait",
+      "raw": "{\"label\":\"Auchan Choco tablette de chocolat au lait\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5028,
+      "ttft_ms": 4854,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 642,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 657
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_01",
+      "item_no": 8,
+      "gt_name": "Milka Choco Wafer",
+      "group": "Wide-dense",
+      "box_2d": [
+        586,
+        626,
+        642,
+        893
+      ],
+      "padded_box_px": [
+        632,
+        1108,
+        376,
+        141
+      ],
+      "crop_512": {
+        "width": 376,
+        "height": 141
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Milka Choco Wafer",
+      "raw": "{\"label\":\"Milka Choco Wafer\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 14134,
+      "ttft_ms": 14091,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 628,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 638
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 3,
+      "gt_name": "Auchan Génoise Cerise",
+      "group": "Wide-dense",
+      "box_2d": [
+        209,
+        258,
+        269,
+        501
+      ],
+      "padded_box_px": [
+        239,
+        383,
+        342,
+        151
+      ],
+      "crop_512": {
+        "width": 342,
+        "height": 151
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Milka Choco Mousse pink boxed chocolate biscuits",
+      "raw": "{\"label\":\"Milka Choco Mousse pink boxed chocolate biscuits\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6197,
+      "ttft_ms": 6071,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 633,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 648
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 4,
+      "gt_name": "Auchan Bio Barquettes Fraise",
+      "group": "Wide-dense",
+      "box_2d": [
+        525,
+        475,
+        577,
+        650
+      ],
+      "padded_box_px": [
+        484,
+        993,
+        247,
+        130
+      ],
+      "crop_512": {
+        "width": 247,
+        "height": 130
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Bio biscuits fourrés au chocolat",
+      "raw": "{\"label\":\"Auchan Bio biscuits fourrés au chocolat\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11711,
+      "ttft_ms": 11616,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 647
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 6,
+      "gt_name": "Auchan Barquettes Fraise",
+      "group": "Wide-dense",
+      "box_2d": [
+        85,
+        558,
+        174,
+        770
+      ],
+      "padded_box_px": [
+        568,
+        137,
+        298,
+        223
+      ],
+      "crop_512": {
+        "width": 298,
+        "height": 223
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Biscuits sablés fourrés à la fraise (boîte rose)",
+      "raw": "{\"label\":\"Biscuits sablés fourrés à la fraise (boîte rose)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 14909,
+      "ttft_ms": 14333,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 658
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 7,
+      "gt_name": "LU Pim's Framboise",
+      "group": "Wide-dense",
+      "box_2d": [
+        890,
+        345,
+        981,
+        483
+      ],
+      "padded_box_px": [
+        350,
+        1682,
+        194,
+        228
+      ],
+      "crop_512": {
+        "width": 194,
+        "height": 228
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "PiM's biscuits",
+      "raw": "{\"label\":\"PiM's biscuits\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 15441,
+      "ttft_ms": 15300,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 647
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 8,
+      "gt_name": "Figolu (LU)",
+      "group": "Wide-dense",
+      "box_2d": [
+        65,
+        153,
+        140,
+        324
+      ],
+      "padded_box_px": [
+        137,
+        103,
+        241,
+        188
+      ],
+      "crop_512": {
+        "width": 241,
+        "height": 188
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Figolu fig biscuits",
+      "raw": "{\"label\":\"Figolu fig biscuits\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 16377,
+      "ttft_ms": 16216,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 644
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 2,
+      "gt_name": "Cadbury Fingers",
+      "group": "Wide-dense",
+      "box_2d": [
+        321,
+        695,
+        359,
+        839
+      ],
+      "padded_box_px": [
+        727,
+        605,
+        203,
+        96
+      ],
+      "crop_512": {
+        "width": 203,
+        "height": 96
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Cadbury Fingers",
+      "raw": "{\"label\":\"Cadbury Fingers\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 10200,
+      "ttft_ms": 10026,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 624,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 632
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 4,
+      "gt_name": "Choco Stick",
+      "group": "Wide-dense",
+      "box_2d": [
+        412,
+        694,
+        447,
+        836
+      ],
+      "padded_box_px": [
+        726,
+        780,
+        200,
+        89
+      ],
+      "crop_512": {
+        "width": 200,
+        "height": 89
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Choco Stick chocolat au lait",
+      "raw": "{\"label\":\"Choco Stick chocolat au lait\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1067,
+      "ttft_ms": 903,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 633,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 644
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 2,
+      "gt_name": "Auchan Génoise Chocolat Noir Orange",
+      "group": "Wide-dense",
+      "box_2d": [
+        595,
+        126,
+        664,
+        345
+      ],
+      "padded_box_px": [
+        100,
+        1122,
+        309,
+        173
+      ],
+      "crop_512": {
+        "width": 309,
+        "height": 173
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Génoise chocolat noir orange",
+      "raw": "{\"label\":\"Génoise chocolat noir orange\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 22741,
+      "ttft_ms": 22567,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 5,
+      "gt_name": "BN Biscuits",
+      "group": "Wide-dense",
+      "box_2d": [
+        416,
+        59,
+        441,
+        148
+      ],
+      "padded_box_px": [
+        49,
+        791,
+        126,
+        63
+      ],
+      "crop_512": {
+        "width": 126,
+        "height": 63
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "BN biscuits",
+      "raw": "{\"label\":\"BN biscuits\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 928,
+      "ttft_ms": 766,
+      "usage": {
+        "completion_tokens": 6,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 6,
+      "gt_name": "LU P'tit Choco",
+      "group": "Wide-dense",
+      "box_2d": [
+        471,
+        847,
+        517,
+        959
+      ],
+      "padded_box_px": [
+        896,
+        891,
+        158,
+        115
+      ],
+      "crop_512": {
+        "width": 158,
+        "height": 115
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "LU Choco Cookies",
+      "raw": "{\"label\":\"LU Choco Cookies\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4142,
+      "ttft_ms": 3918,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 656
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 8,
+      "gt_name": "Caprice",
+      "group": "Wide-dense",
+      "box_2d": [
+        606,
+        549,
+        663,
+        608
+      ],
+      "padded_box_px": [
+        583,
+        1147,
+        84,
+        143
+      ],
+      "crop_512": {
+        "width": 84,
+        "height": 143
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Caprice wafer rolls",
+      "raw": "{\"label\":\"Caprice wafer rolls\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1520,
+      "ttft_ms": 1387,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 639
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 7,
+      "gt_name": "Choco Twizz Lait",
+      "group": "Wide-dense",
+      "box_2d": [
+        529,
+        508,
+        580,
+        613
+      ],
+      "padded_box_px": [
+        531,
+        1000,
+        149,
+        129
+      ],
+      "crop_512": {
+        "width": 149,
+        "height": 129
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Choco Twizz au Lait",
+      "raw": "{\"label\":\"Choco Twizz au Lait\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7805,
+      "ttft_ms": 7651,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 9,
+      "gt_name": "LU Mikado",
+      "group": "Wide-dense",
+      "box_2d": [
+        684,
+        385,
+        750,
+        521
+      ],
+      "padded_box_px": [
+        393,
+        1294,
+        192,
+        166
+      ],
+      "crop_512": {
+        "width": 192,
+        "height": 166
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Mikado chocolate-covered biscuit sticks",
+      "raw": "{\"label\":\"Mikado chocolate-covered biscuit sticks\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4931,
+      "ttft_ms": 4800,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 651
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 10,
+      "gt_name": "Knoppers Family Pack",
+      "group": "Wide-dense",
+      "box_2d": [
+        755,
+        908,
+        819,
+        1000
+      ],
+      "padded_box_px": [
+        965,
+        1431,
+        115,
+        160
+      ],
+      "crop_512": {
+        "width": 115,
+        "height": 160
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Knorr Family Pack",
+      "raw": "{\"label\":\"Knorr Family Pack\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 3772,
+      "ttft_ms": 3666,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 644
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 3,
+      "gt_name": "Bis Crêpes",
+      "group": "Wide-dense",
+      "box_2d": [
+        291,
+        393,
+        359,
+        483
+      ],
+      "padded_box_px": [
+        409,
+        539,
+        128,
+        170
+      ],
+      "crop_512": {
+        "width": 128,
+        "height": 170
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "B's Cripes chips saveur poulet rôti",
+      "raw": "{\"label\":\"B's Cripes chips saveur poulet rôti\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4527,
+      "ttft_ms": 4252,
+      "usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 656
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 2,
+      "gt_name": "Granola L'Original Lait",
+      "group": "Close-up",
+      "box_2d": [
+        233,
+        0,
+        329,
+        137
+      ],
+      "padded_box_px": [
+        0,
+        419,
+        171,
+        241
+      ],
+      "crop_512": {
+        "width": 171,
+        "height": 241
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Géant Casino biscuits",
+      "raw": "{\"label\":\"Géant Casino biscuits\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6613,
+      "ttft_ms": 6465,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 4,
+      "gt_name": "Granola Cookies",
+      "group": "Close-up",
+      "box_2d": [
+        105,
+        0,
+        203,
+        131
+      ],
+      "padded_box_px": [
+        0,
+        173,
+        163,
+        245
+      ],
+      "crop_512": {
+        "width": 163,
+        "height": 245
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Chipster cookies",
+      "raw": "{\"label\":\"Chipster cookies\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 10806,
+      "ttft_ms": 10690,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 644
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 1,
+      "gt_name": "Auchan Palmiers Nature",
+      "group": "Wide-dense",
+      "box_2d": [
+        170,
+        259,
+        240,
+        552
+      ],
+      "padded_box_px": [
+        232,
+        306,
+        412,
+        175
+      ],
+      "crop_512": {
+        "width": 412,
+        "height": 175
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Palmiers Nature",
+      "raw": "{\"label\":\"Auchan Palmiers Nature\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8383,
+      "ttft_ms": 8266,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 633,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 642
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 2,
+      "gt_name": "Auchan Palmiers Chocolat Au Lait",
+      "group": "Wide-dense",
+      "box_2d": [
+        167,
+        606,
+        239,
+        876
+      ],
+      "padded_box_px": [
+        610,
+        299,
+        380,
+        181
+      ],
+      "crop_512": {
+        "width": 380,
+        "height": 181
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Palmiers Chocolat au Lait",
+      "raw": "{\"label\":\"Auchan Palmiers Chocolat au Lait\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8124,
+      "ttft_ms": 7974,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 624,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 638
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 3,
+      "gt_name": "Auchan Barquettes Chocolat Noisettes",
+      "group": "Wide-dense",
+      "box_2d": [
+        462,
+        0,
+        558,
+        242
+      ],
+      "padded_box_px": [
+        0,
+        859,
+        301,
+        241
+      ],
+      "crop_512": {
+        "width": 301,
+        "height": 241
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Sélection de biscuits assortis",
+      "raw": "{\"label\":\"Sélection de biscuits assortis\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7706,
+      "ttft_ms": 7604,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 647
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 4,
+      "gt_name": "Auchan Palets Bretons Pur Beurre",
+      "group": "Wide-dense",
+      "box_2d": [
+        379,
+        519,
+        434,
+        775
+      ],
+      "padded_box_px": [
+        519,
+        711,
+        360,
+        139
+      ],
+      "crop_512": {
+        "width": 360,
+        "height": 139
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Palets Bretons",
+      "raw": "{\"label\":\"Palets Bretons\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 2259,
+      "ttft_ms": 2169,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 642,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 1,
+      "gt_name": "Granola Biscuits Éclats Chocolat",
+      "group": "Close-up",
+      "box_2d": [
+        882,
+        0,
+        992,
+        222
+      ],
+      "padded_box_px": [
+        0,
+        1661,
+        276,
+        259
+      ],
+      "crop_512": {
+        "width": 276,
+        "height": 259
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Granola biscuits aux pépites de chocolat",
+      "raw": "{\"label\":\"Granola biscuits aux pépites de chocolat\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 17258,
+      "ttft_ms": 17076,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 653
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 5,
+      "gt_name": "Auchan Shortbreads Pur Beurre",
+      "group": "Wide-dense",
+      "box_2d": [
+        419,
+        626,
+        498,
+        881
+      ],
+      "padded_box_px": [
+        634,
+        781,
+        359,
+        198
+      ],
+      "crop_512": {
+        "width": 359,
+        "height": 198
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Shortbreads Pur Beurre",
+      "raw": "{\"label\":\"Auchan Shortbreads Pur Beurre\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11363,
+      "ttft_ms": 11216,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_01",
+      "item_no": 2,
+      "gt_name": "Migros Hojiblanca Black Olives",
+      "group": "Home",
+      "box_2d": [
+        340,
+        300,
+        700,
+        580
+      ],
+      "padded_box_px": [
+        278,
+        549,
+        394,
+        899
+      ],
+      "crop_512": {
+        "width": 224,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pitted black olives in pouch (olives noires dénoyautées)",
+      "raw": "{\"label\":\"Pitted black olives in pouch (olives noires dénoyautées)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1090,
+      "ttft_ms": 823,
+      "usage": {
+        "completion_tokens": 21,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 665
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_01",
+      "item_no": 1,
+      "gt_name": "Migros Bio Manzanilla Green Olives",
+      "group": "Home",
+      "box_2d": [
+        370,
+        0,
+        730,
+        330
+      ],
+      "padded_box_px": [
+        0,
+        606,
+        410,
+        900
+      ],
+      "crop_512": {
+        "width": 233,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Migros Oliven grün entsteint",
+      "raw": "{\"label\":\"Migros Oliven grün entsteint\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7177,
+      "ttft_ms": 6836,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 657
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 6,
+      "gt_name": "Auchan Sprits Au Beurre",
+      "group": "Wide-dense",
+      "box_2d": [
+        555,
+        781,
+        659,
+        1000
+      ],
+      "padded_box_px": [
+        808,
+        1035,
+        272,
+        261
+      ],
+      "crop_512": {
+        "width": 272,
+        "height": 261
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "SPRITS au beurre",
+      "raw": "{\"label\":\"SPRITS au beurre\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 13123,
+      "ttft_ms": 13020,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 649
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 1,
+      "gt_name": "Moutarde de Dijon 525 g",
+      "group": "Home",
+      "box_2d": [
+        255,
+        9,
+        500,
+        333
+      ],
+      "padded_box_px": [
+        0,
+        419,
+        413,
+        612
+      ],
+      "crop_512": {
+        "width": 346,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pâte à tartiner aux échalotes",
+      "raw": "{\"label\":\"Pâte à tartiner aux échalotes\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5460,
+      "ttft_ms": 5275,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 649
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 4,
+      "gt_name": "Lee Kum Kee sauce bottle",
+      "group": "Home",
+      "box_2d": [
+        104,
+        833,
+        510,
+        1000
+      ],
+      "padded_box_px": [
+        872,
+        82,
+        208,
+        1015
+      ],
+      "crop_512": {
+        "width": 105,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Salsa di soia (soy sauce) glass bottle",
+      "raw": "{\"label\":\"Salsa di soia (soy sauce) glass bottle\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6516,
+      "ttft_ms": 6314,
+      "usage": {
+        "completion_tokens": 16,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 647,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 663
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 5,
+      "gt_name": "Miel de Fleurs (petit bocal)",
+      "group": "Home",
+      "box_2d": [
+        375,
+        389,
+        521,
+        648
+      ],
+      "padded_box_px": [
+        378,
+        677,
+        364,
+        366
+      ],
+      "crop_512": {
+        "width": 364,
+        "height": 366
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Miel de fleurs gourmandise crémeuse",
+      "raw": "{\"label\":\"Miel de fleurs gourmandise crémeuse\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9520,
+      "ttft_ms": 9350,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 626,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 641
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_03",
+      "item_no": 1,
+      "gt_name": "Basque burnt cheesecake",
+      "group": "Home",
+      "box_2d": [
+        565,
+        0,
+        785,
+        420
+      ],
+      "padded_box_px": [
+        0,
+        1021,
+        522,
+        550
+      ],
+      "crop_512": {
+        "width": 486,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Basque burnt cheesecake",
+      "raw": "{\"label\":\"Basque burnt cheesecake\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4268,
+      "ttft_ms": 4142,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 6,
+      "gt_name": "Saucisson sec emballé",
+      "group": "Home",
+      "box_2d": [
+        469,
+        676,
+        833,
+        935
+      ],
+      "padded_box_px": [
+        688,
+        795,
+        364,
+        910
+      ],
+      "crop_512": {
+        "width": 205,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Saucisson sec",
+      "raw": "{\"label\":\"Saucisson sec\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6830,
+      "ttft_ms": 6683,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 654,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 662
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_03",
+      "item_no": 2,
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "group": "Home",
+      "box_2d": [
+        285,
+        400,
+        800,
+        880
+      ],
+      "padded_box_px": [
+        354,
+        398,
+        675,
+        1287
+      ],
+      "crop_512": {
+        "width": 269,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Sun Queen green tea bag",
+      "raw": "{\"label\":\"Sun Queen green tea bag\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 3961,
+      "ttft_ms": 3782,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 642,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 651
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_04",
+      "item_no": 1,
+      "gt_name": "Coca-Cola Goût Original",
+      "group": "Home",
+      "box_2d": [
+        156,
+        255,
+        526,
+        574
+      ],
+      "padded_box_px": [
+        223,
+        192,
+        449,
+        925
+      ],
+      "crop_512": {
+        "width": 249,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Coca-Cola Goût Original can",
+      "raw": "{\"label\":\"Coca-Cola Goût Original can\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5218,
+      "ttft_ms": 5117,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 653,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 664
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_04",
+      "item_no": 6,
+      "gt_name": "Chocolate cake",
+      "group": "Home",
+      "box_2d": [
+        906,
+        556,
+        1000,
+        1000
+      ],
+      "padded_box_px": [
+        528,
+        1712,
+        552,
+        208
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 193
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Black-skinned avocado (Hass avocado), cut half",
+      "raw": "{\"label\":\"Black-skinned avocado (Hass avocado), cut half\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 1542,
+      "ttft_ms": 1266,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 628,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 643
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_04",
+      "item_no": 2,
+      "gt_name": "Oasis Tropical",
+      "group": "Home",
+      "box_2d": [
+        211,
+        556,
+        526,
+        694
+      ],
+      "padded_box_px": [
+        578,
+        314,
+        194,
+        787
+      ],
+      "crop_512": {
+        "width": 126,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Red Bull Energy Drink",
+      "raw": "{\"label\":\"Red Bull Energy Drink\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6371,
+      "ttft_ms": 6286,
+      "usage": {
+        "completion_tokens": 8,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 660,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 668
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 1,
+      "gt_name": "Miel de Fleurs 500 g",
+      "group": "Home",
+      "box_2d": [
+        78,
+        0,
+        292,
+        208
+      ],
+      "padded_box_px": [
+        0,
+        88,
+        259,
+        535
+      ],
+      "crop_512": {
+        "width": 248,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Organic acacia honey in glass jar",
+      "raw": "{\"label\":\"Organic acacia honey in glass jar\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 3263,
+      "ttft_ms": 3134,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 3,
+      "gt_name": "Basque burnt cheesecake",
+      "group": "Home",
+      "box_2d": [
+        138,
+        287,
+        271,
+        880
+      ],
+      "padded_box_px": [
+        213,
+        226,
+        834,
+        333
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 204
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Gâteau au chocolat (chocolate cake)",
+      "raw": "{\"label\":\"Gâteau au chocolat (chocolate cake)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5080,
+      "ttft_ms": 4954,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 642,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 656
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 11,
+      "gt_name": "Saucisson sec emballé",
+      "group": "Home",
+      "box_2d": [
+        599,
+        306,
+        833,
+        481
+      ],
+      "padded_box_px": [
+        302,
+        1082,
+        246,
+        585
+      ],
+      "crop_512": {
+        "width": 215,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Alphapha smoked salmon roll",
+      "raw": "{\"label\":\"Alphapha smoked salmon roll\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5990,
+      "ttft_ms": 5846,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 655
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 1,
+      "gt_name": "Cadbury Fingers Mini",
+      "group": "Wide-dense",
+      "box_2d": [
+        215,
+        410,
+        274,
+        497
+      ],
+      "padded_box_px": [
+        428,
+        395,
+        123,
+        149
+      ],
+      "crop_512": {
+        "width": 123,
+        "height": 149
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Cadbury Fingers Mini",
+      "raw": "{\"label\":\"Cadbury Fingers Mini\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5652,
+      "ttft_ms": 5510,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 648
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_03",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "group": "Home",
+      "box_2d": [
+        890,
+        120,
+        1000,
+        340
+      ],
+      "padded_box_px": [
+        93,
+        1677,
+        310,
+        243
+      ],
+      "crop_512": {
+        "width": 310,
+        "height": 243
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Cornichons au vinaigre (jarred pickles, \"Saveur du Goût\" red lid)",
+      "raw": "{\"label\":\"Cornichons au vinaigre (jarred pickles, \\\"Saveur du Goût\\\" red lid)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9755,
+      "ttft_ms": 9459,
+      "usage": {
+        "completion_tokens": 28,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 664
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_06",
+      "item_no": 1,
+      "gt_name": "Frozen chicken pieces (bulk bag)",
+      "group": "Home",
+      "box_2d": [
+        455,
+        150,
+        760,
+        720
+      ],
+      "padded_box_px": [
+        69,
+        785,
+        801,
+        763
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 488
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "whole raw chicken (yellow-skinned, frozen, vacuum-packed)",
+      "raw": "{\"label\":\"whole raw chicken (yellow-skinned, frozen, vacuum-packed)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8996,
+      "ttft_ms": 8815,
+      "usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 656
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_09",
+      "item_no": 1,
+      "gt_name": "Champignons de Paris émincés",
+      "group": "Home",
+      "box_2d": [
+        240,
+        560,
+        720,
+        1000
+      ],
+      "padded_box_px": [
+        533,
+        322,
+        547,
+        1199
+      ],
+      "crop_512": {
+        "width": 234,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Sliced frozen mushrooms (champignons de Paris émincés surgelés)",
+      "raw": "{\"label\":\"Sliced frozen mushrooms (champignons de Paris émincés surgelés)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6443,
+      "ttft_ms": 6129,
+      "usage": {
+        "completion_tokens": 24,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 668
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_07",
+      "item_no": 2,
+      "gt_name": "Delhaize Poivrons en lanières",
+      "group": "Home",
+      "box_2d": [
+        220,
+        420,
+        780,
+        880
+      ],
+      "padded_box_px": [
+        379,
+        261,
+        646,
+        1398
+      ],
+      "crop_512": {
+        "width": 237,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen mixed vegetables (peppers and green beans) in red bag",
+      "raw": "{\"label\":\"Frozen mixed vegetables (peppers and green beans) in red bag\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6812,
+      "ttft_ms": 6456,
+      "usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 662
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_09",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "group": "Home",
+      "box_2d": [
+        300,
+        120,
+        700,
+        560
+      ],
+      "padded_box_px": [
+        58,
+        460,
+        619,
+        1000
+      ],
+      "crop_512": {
+        "width": 317,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen chopped celery (bagged)",
+      "raw": "{\"label\":\"Frozen chopped celery (bagged)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 12379,
+      "ttft_ms": 12215,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 660
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_06",
+      "item_no": 2,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "group": "Home",
+      "box_2d": [
+        245,
+        790,
+        480,
+        1000
+      ],
+      "padded_box_px": [
+        819,
+        402,
+        261,
+        588
+      ],
+      "crop_512": {
+        "width": 227,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "white rice cakes (tteok) in plastic wrap",
+      "raw": "{\"label\":\"white rice cakes (tteok) in plastic wrap\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 19781,
+      "ttft_ms": 19559,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 658
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_09",
+      "item_no": 3,
+      "gt_name": "Légumes surgelés (green mix)",
+      "group": "Home",
+      "box_2d": [
+        640,
+        380,
+        790,
+        660
+      ],
+      "padded_box_px": [
+        365,
+        1185,
+        394,
+        376
+      ],
+      "crop_512": {
+        "width": 394,
+        "height": 376
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen chopped green vegetables (courgettes/leeks) in clear plastic bag",
+      "raw": "{\"label\":\"Frozen chopped green vegetables (courgettes/leeks) in clear plastic bag\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 14245,
+      "ttft_ms": 14004,
+      "usage": {
+        "completion_tokens": 22,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 661
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_09",
+      "item_no": 4,
+      "gt_name": "Viande surgelée (1 kg)",
+      "group": "Home",
+      "box_2d": [
+        690,
+        0,
+        830,
+        300
+      ],
+      "padded_box_px": [
+        0,
+        1284,
+        373,
+        350
+      ],
+      "crop_512": {
+        "width": 373,
+        "height": 350
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen raw meat in vacuum-sealed plastic packaging",
+      "raw": "{\"label\":\"Frozen raw meat in vacuum-sealed plastic packaging\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 14280,
+      "ttft_ms": 14123,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 653
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_10",
+      "item_no": 1,
+      "gt_name": "Champignons de Paris émincés",
+      "group": "Home",
+      "box_2d": [
+        250,
+        560,
+        710,
+        1000
+      ],
+      "padded_box_px": [
+        533,
+        347,
+        547,
+        1149
+      ],
+      "crop_512": {
+        "width": 244,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Sliced white button mushrooms (champignons de Paris émincés), frozen",
+      "raw": "{\"label\":\"Sliced white button mushrooms (champignons de Paris émincés), frozen\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 12091,
+      "ttft_ms": 11850,
+      "usage": {
+        "completion_tokens": 23,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 657
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_10",
+      "item_no": 3,
+      "gt_name": "Légumes surgelés (green mix)",
+      "group": "Home",
+      "box_2d": [
+        646,
+        400,
+        790,
+        700
+      ],
+      "padded_box_px": [
+        383,
+        1198,
+        422,
+        361
+      ],
+      "crop_512": {
+        "width": 422,
+        "height": 361
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen broccoli florets",
+      "raw": "{\"label\":\"Frozen broccoli florets\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6424,
+      "ttft_ms": 6343,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 624,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 633
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_10",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "group": "Home",
+      "box_2d": [
+        312,
+        167,
+        677,
+        560
+      ],
+      "padded_box_px": [
+        116,
+        493,
+        553,
+        912
+      ],
+      "crop_512": {
+        "width": 310,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen chopped green vegetables (broccoli/cauliflower florets) in clear plastic bag",
+      "raw": "{\"label\":\"Frozen chopped green vegetables (broccoli/cauliflower florets) in clear plastic bag\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7534,
+      "ttft_ms": 7277,
+      "usage": {
+        "completion_tokens": 23,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 671
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_10",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "group": "Home",
+      "box_2d": [
+        698,
+        648,
+        840,
+        833
+      ],
+      "padded_box_px": [
+        669,
+        1299,
+        261,
+        355
+      ],
+      "crop_512": {
+        "width": 261,
+        "height": 355
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Picard légumes verts surgelés",
+      "raw": "{\"label\":\"Picard légumes verts surgelés\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6705,
+      "ttft_ms": 6551,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 652,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 665
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_12",
+      "item_no": 4,
+      "gt_name": "Sauce soja bottle",
+      "group": "Home",
+      "box_2d": [
+        236,
+        400,
+        616,
+        575
+      ],
+      "padded_box_px": [
+        403,
+        343,
+        247,
+        950
+      ],
+      "crop_512": {
+        "width": 133,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Soy sauce (bottle, red cap)",
+      "raw": "{\"label\":\"Soy sauce (bottle, red cap)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5912,
+      "ttft_ms": 5763,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 652,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 666
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_12",
+      "item_no": 2,
+      "gt_name": "Miel de Fleurs (petit bocal)",
+      "group": "Home",
+      "box_2d": [
+        536,
+        23,
+        685,
+        250
+      ],
+      "padded_box_px": [
+        0,
+        986,
+        307,
+        373
+      ],
+      "crop_512": {
+        "width": 307,
+        "height": 373
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Miel de fleurs crémeux français",
+      "raw": "{\"label\":\"Miel de fleurs crémeux français\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8626,
+      "ttft_ms": 8481,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 652
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_12",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "group": "Home",
+      "box_2d": [
+        396,
+        572,
+        572,
+        757
+      ],
+      "padded_box_px": [
+        587,
+        709,
+        261,
+        440
+      ],
+      "crop_512": {
+        "width": 261,
+        "height": 440
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Moutarde de Dijon",
+      "raw": "{\"label\":\"Moutarde de Dijon\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7256,
+      "ttft_ms": 7108,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 642
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_12",
+      "item_no": 7,
+      "gt_name": "Saucisson sec emballé",
+      "group": "Home",
+      "box_2d": [
+        562,
+        277,
+        815,
+        482
+      ],
+      "padded_box_px": [
+        265,
+        1006,
+        289,
+        632
+      ],
+      "crop_512": {
+        "width": 234,
+        "height": 512
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Saucisson brioché",
+      "raw": "{\"label\":\"Saucisson brioché\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7897,
+      "ttft_ms": 7767,
+      "usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 655
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 1,
+      "gt_name": "Magnum Mini Double Caramel",
+      "group": "Wide-dense",
+      "box_2d": [
+        206,
+        52,
+        276,
+        203
+      ],
+      "padded_box_px": [
+        31,
+        375,
+        213,
+        176
+      ],
+      "crop_512": {
+        "width": 213,
+        "height": 176
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Mmmh! Double Chocolat 6 bâtonnets glacés",
+      "raw": "{\"label\":\"Mmmh! Double Chocolat 6 bâtonnets glacés\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6439,
+      "ttft_ms": 6175,
+      "usage": {
+        "completion_tokens": 20,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 656
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 2,
+      "gt_name": "Magnum Golden Toffee",
+      "group": "Wide-dense",
+      "box_2d": [
+        198,
+        192,
+        277,
+        349
+      ],
+      "padded_box_px": [
+        181,
+        357,
+        222,
+        198
+      ],
+      "crop_512": {
+        "width": 222,
+        "height": 198
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Magnum Golden Toffee ice cream bars",
+      "raw": "{\"label\":\"Magnum Golden Toffee ice cream bars\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4018,
+      "ttft_ms": 3903,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 651
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 3,
+      "gt_name": "Magnum Caramel & Almond Waffle",
+      "group": "Wide-dense",
+      "box_2d": [
+        202,
+        348,
+        279,
+        535
+      ],
+      "padded_box_px": [
+        345,
+        365,
+        264,
+        193
+      ],
+      "crop_512": {
+        "width": 264,
+        "height": 193
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Magnum Caramel & Almond Waffle ice cream",
+      "raw": "{\"label\":\"Magnum Caramel & Almond Waffle ice cream\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6553,
+      "ttft_ms": 6388,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 663
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRG_09",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "group": "Home",
+      "box_2d": [
+        690,
+        690,
+        850,
+        900
+      ],
+      "padded_box_px": [
+        711,
+        1278,
+        296,
+        401
+      ],
+      "crop_512": {
+        "width": 296,
+        "height": 401
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Champignons de Paris entiers surgelés",
+      "raw": "{\"label\":\"Champignons de Paris entiers surgelés\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9444,
+      "ttft_ms": 9252,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 652,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 667
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 5,
+      "gt_name": "Extrême Vanille",
+      "group": "Wide-dense",
+      "box_2d": [
+        197,
+        829,
+        281,
+        999
+      ],
+      "padded_box_px": [
+        867,
+        354,
+        213,
+        210
+      ],
+      "crop_512": {
+        "width": 213,
+        "height": 210
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Extrême Vanille ice cream cones",
+      "raw": "{\"label\":\"Extrême Vanille ice cream cones\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9511,
+      "ttft_ms": 9366,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 651
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 4,
+      "gt_name": "Auchan Chocolat",
+      "group": "Wide-dense",
+      "box_2d": [
+        199,
+        663,
+        281,
+        826
+      ],
+      "padded_box_px": [
+        689,
+        358,
+        230,
+        206
+      ],
+      "crop_512": {
+        "width": 230,
+        "height": 206
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Chocolat glace en cornet",
+      "raw": "{\"label\":\"Auchan Chocolat glace en cornet\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11956,
+      "ttft_ms": 11756,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 653
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 7,
+      "gt_name": "Auchan Chocolat Pistache",
+      "group": "Wide-dense",
+      "box_2d": [
+        553,
+        260,
+        642,
+        412
+      ],
+      "padded_box_px": [
+        256,
+        1036,
+        214,
+        223
+      ],
+      "crop_512": {
+        "width": 214,
+        "height": 223
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Chocolat Pistache glace en cônes",
+      "raw": "{\"label\":\"Auchan Chocolat Pistache glace en cônes\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7140,
+      "ttft_ms": 6953,
+      "usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 657
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 9,
+      "gt_name": "Magnum White Chocolate",
+      "group": "Wide-dense",
+      "box_2d": [
+        669,
+        13,
+        742,
+        203
+      ],
+      "padded_box_px": [
+        0,
+        1263,
+        251,
+        183
+      ],
+      "crop_512": {
+        "width": 251,
+        "height": 183
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Magnum White Chocolate ice cream bars, 8-pack",
+      "raw": "{\"label\":\"Magnum White Chocolate ice cream bars, 8-pack\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6087,
+      "ttft_ms": 5928,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 663
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 6,
+      "gt_name": "Auchan Café",
+      "group": "Wide-dense",
+      "box_2d": [
+        460,
+        105,
+        538,
+        290
+      ],
+      "padded_box_px": [
+        83,
+        860,
+        261,
+        196
+      ],
+      "crop_512": {
+        "width": 261,
+        "height": 196
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Café ice cream cones",
+      "raw": "{\"label\":\"Auchan Café ice cream cones\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 13866,
+      "ttft_ms": 13736,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 646
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 10,
+      "gt_name": "Extrême Vanille Praliné",
+      "group": "Wide-dense",
+      "box_2d": [
+        444,
+        663,
+        513,
+        830
+      ],
+      "padded_box_px": [
+        688,
+        832,
+        236,
+        173
+      ],
+      "crop_512": {
+        "width": 236,
+        "height": 173
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Extrême Vanilla Prailine ice cream cones",
+      "raw": "{\"label\":\"Extrême Vanilla Prailine ice cream cones\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9858,
+      "ttft_ms": 9725,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 662
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 13,
+      "gt_name": "L'Angelys Vanille",
+      "group": "Wide-dense",
+      "box_2d": [
+        329,
+        235,
+        386,
+        350
+      ],
+      "padded_box_px": [
+        235,
+        615,
+        162,
+        143
+      ],
+      "crop_512": {
+        "width": 162,
+        "height": 143
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "L'Angélys Chocolat cone ice cream",
+      "raw": "{\"label\":\"L'Angélys Chocolat cone ice cream\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8824,
+      "ttft_ms": 8650,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 654
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 14,
+      "gt_name": "Ferrero Collection",
+      "group": "Wide-dense",
+      "box_2d": [
+        743,
+        265,
+        816,
+        425
+      ],
+      "padded_box_px": [
+        260,
+        1405,
+        225,
+        183
+      ],
+      "crop_512": {
+        "width": 225,
+        "height": 183
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Espresso Collection chocolates",
+      "raw": "{\"label\":\"Espresso Collection chocolates\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11671,
+      "ttft_ms": 11579,
+      "usage": {
+        "completion_tokens": 9,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 8,
+      "gt_name": "Extrême Peanut & Caramel",
+      "group": "Wide-dense",
+      "box_2d": [
+        334,
+        683,
+        403,
+        823
+      ],
+      "padded_box_px": [
+        714,
+        621,
+        198,
+        173
+      ],
+      "crop_512": {
+        "width": 198,
+        "height": 173
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Extrême Peanuts & Caramel ice cream cones",
+      "raw": "{\"label\":\"Extrême Peanuts & Caramel ice cream cones\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8576,
+      "ttft_ms": 8420,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 654
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 18,
+      "gt_name": "Magnum Mini x10",
+      "group": "Wide-dense",
+      "box_2d": [
+        780,
+        0,
+        845,
+        200
+      ],
+      "padded_box_px": [
+        0,
+        1478,
+        249,
+        164
+      ],
+      "crop_512": {
+        "width": 249,
+        "height": 164
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Miko Mini M chocolate ice cream cones",
+      "raw": "{\"label\":\"Miko Mini M chocolate ice cream cones\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8970,
+      "ttft_ms": 8846,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 643
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_02",
+      "item_no": 2,
+      "gt_name": "Auchan Bio Glace Pot",
+      "group": "Wide-dense",
+      "box_2d": [
+        80,
+        155,
+        190,
+        575
+      ],
+      "padded_box_px": [
+        99,
+        121,
+        591,
+        276
+      ],
+      "crop_512": {
+        "width": 512,
+        "height": 239
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Bio mozzarella (fresh organic mozzarella cheese tubs)",
+      "raw": "{\"label\":\"Bio mozzarella (fresh organic mozzarella cheese tubs)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4470,
+      "ttft_ms": 4272,
+      "usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 624,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 642
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_02",
+      "item_no": 3,
+      "gt_name": "Auchan Assortiment de Mignardises",
+      "group": "Wide-dense",
+      "box_2d": [
+        165,
+        765,
+        250,
+        940
+      ],
+      "padded_box_px": [
+        797,
+        292,
+        247,
+        213
+      ],
+      "crop_512": {
+        "width": 247,
+        "height": 213
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan Assortiment de Mignardises",
+      "raw": "{\"label\":\"Auchan Assortiment de Mignardises\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6710,
+      "ttft_ms": 6566,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 653
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_02",
+      "item_no": 4,
+      "gt_name": "Auchan Vanille Chocolat",
+      "group": "Wide-dense",
+      "box_2d": [
+        415,
+        740,
+        530,
+        940
+      ],
+      "padded_box_px": [
+        766,
+        763,
+        282,
+        288
+      ],
+      "crop_512": {
+        "width": 282,
+        "height": 288
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Vanilla & Chocolate ice cream tubs",
+      "raw": "{\"label\":\"Vanilla & Chocolate ice cream tubs\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7589,
+      "ttft_ms": 7454,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 652
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_02",
+      "item_no": 7,
+      "gt_name": "Auchan Bâtonnets",
+      "group": "Wide-dense",
+      "box_2d": [
+        790,
+        290,
+        880,
+        525
+      ],
+      "padded_box_px": [
+        275,
+        1490,
+        331,
+        226
+      ],
+      "crop_512": {
+        "width": 331,
+        "height": 226
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Bâtonnets parfum vanille enrobés de chocolat",
+      "raw": "{\"label\":\"Bâtonnets parfum vanille enrobés de chocolat\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 8093,
+      "ttft_ms": 7925,
+      "usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_02",
+      "item_no": 8,
+      "gt_name": "Extrême Sorbet Citron Framboise",
+      "group": "Wide-dense",
+      "box_2d": [
+        842,
+        0,
+        940,
+        180
+      ],
+      "padded_box_px": [
+        0,
+        1588,
+        224,
+        246
+      ],
+      "crop_512": {
+        "width": 224,
+        "height": 246
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Xtreme Sorbets Citrons & Framboise",
+      "raw": "{\"label\":\"Xtreme Sorbets Citrons & Framboise\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9375,
+      "ttft_ms": 9211,
+      "usage": {
+        "completion_tokens": 15,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 655
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_03",
+      "item_no": 1,
+      "gt_name": "McCain Golden Croquettes",
+      "group": "Wide-dense",
+      "box_2d": [
+        599,
+        793,
+        663,
+        908
+      ],
+      "padded_box_px": [
+        837,
+        1131,
+        163,
+        161
+      ],
+      "crop_512": {
+        "width": 163,
+        "height": 161
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "McCain Golden Croquettes",
+      "raw": "{\"label\":\"McCain Golden Croquettes\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 12508,
+      "ttft_ms": 12411,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 639,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 649
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 19,
+      "gt_name": "Auchan Vanille Chocolat",
+      "group": "Wide-dense",
+      "box_2d": [
+        758,
+        400,
+        816,
+        590
+      ],
+      "padded_box_px": [
+        401,
+        1438,
+        267,
+        146
+      ],
+      "crop_512": {
+        "width": 267,
+        "height": 146
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Marie Vanille Chocolat ice cream cones",
+      "raw": "{\"label\":\"Marie Vanille Chocolat ice cream cones\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 15050,
+      "ttft_ms": 14904,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 634,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 647
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_03",
+      "item_no": 3,
+      "gt_name": "McCain Frites Tradition",
+      "group": "Wide-dense",
+      "box_2d": [
+        496,
+        351,
+        552,
+        442
+      ],
+      "padded_box_px": [
+        364,
+        936,
+        129,
+        140
+      ],
+      "crop_512": {
+        "width": 129,
+        "height": 140
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Picard frozen seafood specialty bag",
+      "raw": "{\"label\":\"Picard frozen seafood specialty bag\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 13938,
+      "ttft_ms": 13780,
+      "usage": {
+        "completion_tokens": 10,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 1,
+      "gt_name": "McCain Noisette",
+      "group": "Close-up",
+      "box_2d": [
+        599,
+        273,
+        655,
+        417
+      ],
+      "padded_box_px": [
+        271,
+        1133,
+        203,
+        141
+      ],
+      "crop_512": {
+        "width": 203,
+        "height": 141
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Noisette",
+      "raw": "{\"label\":\"Noisette\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6585,
+      "ttft_ms": 6491,
+      "usage": {
+        "completion_tokens": 7,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 638
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 2,
+      "gt_name": "McCain Rösti",
+      "group": "Close-up",
+      "box_2d": [
+        529,
+        23,
+        608,
+        203
+      ],
+      "padded_box_px": [
+        0,
+        992,
+        249,
+        199
+      ],
+      "crop_512": {
+        "width": 249,
+        "height": 199
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Rösti de pommes de terre",
+      "raw": "{\"label\":\"Rösti de pommes de terre\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11348,
+      "ttft_ms": 11251,
+      "usage": {
+        "completion_tokens": 12,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 648
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 1,
+      "gt_name": "Findus 4 Filets de Colin d'Alaska",
+      "group": "Wide-dense",
+      "box_2d": [
+        435,
+        172,
+        514,
+        506
+      ],
+      "padded_box_px": [
+        131,
+        812,
+        470,
+        198
+      ],
+      "crop_512": {
+        "width": 470,
+        "height": 198
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Findus 4 filets de colin d'Alaska",
+      "raw": "{\"label\":\"Findus 4 filets de colin d'Alaska\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 6407,
+      "ttft_ms": 6233,
+      "usage": {
+        "completion_tokens": 16,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 633,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 649
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 3,
+      "gt_name": "McCain Frites",
+      "group": "Close-up",
+      "box_2d": [
+        626,
+        114,
+        690,
+        272
+      ],
+      "padded_box_px": [
+        97,
+        1183,
+        223,
+        161
+      ],
+      "crop_512": {
+        "width": 223,
+        "height": 161
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Pommes de terre grenaille surgelées",
+      "raw": "{\"label\":\"Pommes de terre grenaille surgelées\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9493,
+      "ttft_ms": 9337,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 645
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 2,
+      "gt_name": "Saint-Malo Dos de Cabillaud",
+      "group": "Wide-dense",
+      "box_2d": [
+        151,
+        335,
+        230,
+        521
+      ],
+      "padded_box_px": [
+        331,
+        267,
+        262,
+        198
+      ],
+      "crop_512": {
+        "width": 262,
+        "height": 198
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Saint-Paulo Dos de Cabillaud (cod loin)",
+      "raw": "{\"label\":\"Saint-Paulo Dos de Cabillaud (cod loin)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 4471,
+      "ttft_ms": 4306,
+      "usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 653
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 3,
+      "gt_name": "Findus Colin d'Alaska Format Familial",
+      "group": "Wide-dense",
+      "box_2d": [
+        510,
+        240,
+        622,
+        510
+      ],
+      "padded_box_px": [
+        215,
+        946,
+        380,
+        281
+      ],
+      "crop_512": {
+        "width": 380,
+        "height": 281
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Domowe Quino Dakaska pierogi z serem, opakowanie rodzinne 1,8 kg",
+      "raw": "{\"label\":\"Domowe Quino Dakaska pierogi z serem, opakowanie rodzinne 1,8 kg\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 7405,
+      "ttft_ms": 7099,
+      "usage": {
+        "completion_tokens": 25,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 648,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 673
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 5,
+      "gt_name": "Poisson surgelé en sachet",
+      "group": "Wide-dense",
+      "box_2d": [
+        638,
+        307,
+        725,
+        508
+      ],
+      "padded_box_px": [
+        298,
+        1199,
+        284,
+        219
+      ],
+      "crop_512": {
+        "width": 284,
+        "height": 219
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Frozen white fish fillets in blue plastic bag",
+      "raw": "{\"label\":\"Frozen white fish fillets in blue plastic bag\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 5191,
+      "ttft_ms": 5110,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 650
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 4,
+      "gt_name": "Auchan 2 Tartares de Saumon",
+      "group": "Wide-dense",
+      "box_2d": [
+        218,
+        706,
+        266,
+        874
+      ],
+      "padded_box_px": [
+        735,
+        404,
+        237,
+        121
+      ],
+      "crop_512": {
+        "width": 237,
+        "height": 121
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Auchan 2 Tartares de Saumon",
+      "raw": "{\"label\":\"Auchan 2 Tartares de Saumon\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11347,
+      "ttft_ms": 11232,
+      "usage": {
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 644,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 658
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_03",
+      "item_no": 4,
+      "gt_name": "McCain Patate Douce",
+      "group": "Wide-dense",
+      "box_2d": [
+        429,
+        375,
+        487,
+        471
+      ],
+      "padded_box_px": [
+        389,
+        806,
+        136,
+        146
+      ],
+      "crop_512": {
+        "width": 136,
+        "height": 146
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Picard Spécialités de Pâté en Croûte",
+      "raw": "{\"label\":\"Picard Spécialités de Pâté en Croûte\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 19968,
+      "ttft_ms": 19739,
+      "usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 658
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 6,
+      "gt_name": "Poisson surgelé portion",
+      "group": "Wide-dense",
+      "box_2d": [
+        381,
+        755,
+        428,
+        856
+      ],
+      "padded_box_px": [
+        799,
+        717,
+        142,
+        119
+      ],
+      "crop_512": {
+        "width": 142,
+        "height": 119
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "Picard frozen breaded fish fillets (poisson pané)",
+      "raw": "{\"label\":\"Picard frozen breaded fish fillets (poisson pané)\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 9818,
+      "ttft_ms": 9564,
+      "usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 636,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 654
+      },
+      "http_status": 200,
+      "error": null
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 8,
+      "gt_name": "10 tranches de colin d'Alaska",
+      "group": "Wide-dense",
+      "box_2d": [
+        585,
+        78,
+        660,
+        272
+      ],
+      "padded_box_px": [
+        52,
+        1101,
+        274,
+        188
+      ],
+      "crop_512": {
+        "width": 274,
+        "height": 188
+      },
+      "frame_384": {
+        "width": 216,
+        "height": 384
+      },
+      "label": "10 tranches de colin d'Alaska",
+      "raw": "{\"label\":\"10 tranches de colin d'Alaska\"}",
+      "valid_json": true,
+      "parse_error": null,
+      "latency_ms": 11336,
+      "ttft_ms": 11208,
+      "usage": {
+        "completion_tokens": 13,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 631,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "total_tokens": 644
+      },
+      "http_status": 200,
+      "error": null
+    }
+  ],
+  "stopped_reason": null,
+  "completed_calls": 116
+}
