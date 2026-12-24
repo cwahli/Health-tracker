@@ -45,7 +45,7 @@ check('the sections follow the prototype order (hero, pipeline, projects, heals,
           html.indexOf('id="machCard"'), html.indexOf('id="agentsCard"')]));
 
 check('the pipeline is a horizontal flow with a per-stage count',
-  /\.stages\s*\{[^}]*grid-template-columns:\s*repeat\(7/.test(html) &&
+  /\.stages\s*\{[^}]*grid-template-columns:\s*repeat\(8/.test(html) &&
   /class="stage"[^>]*>[\s\S]{0,200}?class="n"/.test(html));
 
 check('the stage hold codes are secondary (a muted .codes line), not the name',
@@ -75,6 +75,10 @@ check('the auto-healing card collapses the healing rows into one row',
 check('unlabelled tickets are limited to open items (landed/closed statuses are dropped)',
   html.includes('CLOSED_UNL') && /CLOSED_UNL[^}]*done:\s*1/.test(html) &&
   html.includes("'qa-live': 1"));
+
+check('unlabelled tickets are a compact collapsible category',
+  html.includes('<details>') && html.includes('class="unl-list"') &&
+  html.includes("summary::after") && html.includes("'Show tickets'"));
 
 check('agent rows name the ticket and the current step',
   html.includes("var tk = a.number ? '#' + a.number : ''") &&
@@ -230,7 +234,7 @@ if (chromium) {
       }));
       check('pipeline title counts the open tickets (Pipeline · 3 open)',
         pipe.title.includes('3 open'), pipe.title);
-      check('pipeline is a 7-column horizontal flow', pipe.cols === 7, String(pipe.cols));
+      check('pipeline is an 8-column horizontal flow', pipe.cols === 8, String(pipe.cols));
       check('each stage carries its own count and name',
         pipe.stages.find((s) => s.id === 'ready')?.n === '2' &&
         pipe.stages.find((s) => s.id === 'ready')?.name === 'Ready');
@@ -275,10 +279,15 @@ if (chromium) {
       // --- unlabelled: open items only ---
       const unl = await page.evaluate(() => ({
         rows: [...document.querySelectorAll('#projBody .unl .agent-row')].map((el) => el.textContent),
+        collapsed: document.querySelector('#projBody .unl details')?.open === false,
+        summary: document.querySelector('#projBody .unl summary')?.textContent || '',
       }));
       check('unlabelled tickets show only open items (the done card is dropped)',
         unl.rows.length === 1 && unl.rows[0].includes('#1383') && !unl.rows.join(' ').includes('#1003'),
         JSON.stringify(unl.rows));
+      check('unlabelled tickets render as a collapsed category',
+        unl.collapsed && /Unlabelled tickets/.test(unl.summary),
+        JSON.stringify(unl));
 
       // --- errors: grouped and capped, full log in the drawer ---
       const err = await page.evaluate(() => ({
