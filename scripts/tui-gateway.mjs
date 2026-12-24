@@ -2620,6 +2620,16 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       const extraDoc = extra && typeof extra === 'object' ? extra : {};
       const jobs = new Map();
       const extraMachines = new Set();
+      for (const key of ['source_machine', 'machine']) {
+        const machine = String(extraDoc[key] || '').trim().toLowerCase();
+        if (machine) extraMachines.add(machine);
+      }
+      if (Array.isArray(extraDoc.authoritative_machines)) {
+        for (const machine of extraDoc.authoritative_machines) {
+          const normalized = String(machine || '').trim().toLowerCase();
+          if (normalized) extraMachines.add(normalized);
+        }
+      }
       for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
         if (!job || typeof job !== 'object') continue;
         const machine = String(job.machine || '').trim().toLowerCase();
@@ -2995,7 +3005,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             machine: parsed.machine,
             job: parsed.job,
             scope: parsed.scope,
-            paused: parsed.paused !== false,
+            paused: parsed.paused,
             actor: parsed.actor || 'fleet-v14',
           };
         } else if (kind === 'cron_refresh') {

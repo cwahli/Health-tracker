@@ -302,6 +302,11 @@ check('a legacy-only push leaves the unified cache intact',
   check('Mac Cron executor resolves an existing Sage checkout',
     source.includes('sageCandidates')
       && source.includes('tooling/fleet/cron-control.py'));
+  check('gateway Cron pause preserves a boolean instead of coercing',
+    gateway.includes('paused: parsed.paused'));
+  check('gateway Cron merge honors authoritative source machines',
+    gateway.includes('source_machine')
+      && gateway.includes('authoritative_machines'));
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
