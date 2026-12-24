@@ -342,12 +342,14 @@ if (chromium) {
       const evidenceDir = path.join(process.cwd(), 'docs', 'evidence', 'cron-panel');
       fs.mkdirSync(evidenceDir, { recursive: true });
       await page.screenshot({ path: path.join(evidenceDir, 'desktop.png'), fullPage: true });
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.reload();
-      await page.waitForFunction(() => document.getElementById('heroChips'));
-      await page.click('#heroChips [data-cron="1"]');
-      await page.screenshot({ path: path.join(evidenceDir, 'mobile.png'), fullPage: true });
-      await page.keyboard.press('Escape');
+      for (const width of [390, 768, 1024]) {
+        await page.setViewportSize({ width: width, height: width <= 390 ? 844 : 900 });
+        await page.reload();
+        await page.waitForFunction(() => document.getElementById('heroChips'));
+        await page.click('#heroChips [data-cron="1"]');
+        await page.screenshot({ path: path.join(evidenceDir, width + '.png'), fullPage: true });
+        await page.keyboard.press('Escape');
+      }
       await page.setViewportSize({ width: 1440, height: 900 });
 
       // --- errors: grouped and capped, full log in the drawer ---
