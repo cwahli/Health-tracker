@@ -2549,9 +2549,25 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         res.writeHead(401, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
       }
-      // #1555: the old 7-tab view is NOT retired until the owner posts
-      // OWNER-APPROVED fleet-dashboard-v14 live. /fleet/app keeps serving
-      // fleet.html; the v14 page is at /fleet/v14.
+      const v14HtmlPath = path.join(REPO_ROOT, 'src', 'miniapp', 'fleet-v14.html');
+      try {
+        const body = fs.readFileSync(v14HtmlPath, 'utf8');
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+        return res.end(body);
+      } catch (err) {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, error: 'fleet-v14.html not found' }));
+      }
+    }
+
+    if (url.pathname === '/fleet/legacy') {
+      const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
+      const verdict = isTestAuth ? { ok: true } : verifyAnyToken(req, url, secret);
+      if (!verdict.ok) {
+        log(`fleet legacy refused (${verdict.reason})`);
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
+      }
       const fleetHtmlPath = path.join(REPO_ROOT, 'src', 'miniapp', 'fleet.html');
       try {
         const body = fs.readFileSync(fleetHtmlPath, 'utf8');
@@ -2584,6 +2600,18 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       }
     }
 
+    function mergeFleetWatchFields(unified, fleet) {
+      const out = unified && typeof unified === 'object' ? { ...unified } : {};
+      const agentwatch = fleet && fleet.agentwatch && typeof fleet.agentwatch === 'object' ? fleet.agentwatch : null;
+      if (!Array.isArray(out.watches) && agentwatch && Array.isArray(agentwatch.watches)) {
+        out.watches = agentwatch.watches;
+      }
+      if (out.refreshIntervalSec == null && agentwatch && agentwatch.refreshIntervalSec != null) {
+        out.refreshIntervalSec = agentwatch.refreshIntervalSec;
+      }
+      return out;
+    }
+
     if (url.pathname === '/fleet/api/state') {
       const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
       const authHeader = req.headers['x-telegram-init-data'] || '';
@@ -2608,7 +2636,8 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       // the legacy rows so the v14 page can render from one contract.
       const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
         || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
-      const unified = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+      const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+      const unified = mergeFleetWatchFields(unifiedRaw, fleet);
       const pendingMacActions = getPendingMacActionsStatus({ queue: macActionQueue }).map(publicMacAction);
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, unified, pendingMacActions, generatedAt: new Date().toISOString() }));
@@ -2680,7 +2709,8 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         // M3 (#1555): the unified document rides the initial SSE state too.
         const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
           || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
-        const unified = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+        const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+      const unified = mergeFleetWatchFields(unifiedRaw, fleet);
         res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet, unified })}\n\n`);
       }).catch(() => {});
       return;

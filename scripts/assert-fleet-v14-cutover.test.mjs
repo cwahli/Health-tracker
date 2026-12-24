@@ -1,8 +1,6 @@
 // #1555 M10 — the cutover assertions, moved out of the M8 suite.
 //
-// These are RED until the owner posts OWNER-APPROVED fleet-dashboard-v14 live
-// and the gateway serves the v14 page at /fleet/app (the old 7-tab view is
-// retired only after that approval; #932 reverted the earlier cutover).
+// CUTOVER: /fleet/app is v14; /fleet/legacy is the rollback view.
 //
 // Run: node scripts/assert-fleet-v14-cutover.test.mjs
 import fs from 'node:fs';
@@ -44,6 +42,9 @@ function get(pathname) {
   handle({ method: 'GET', url: pathname, headers: {}, on() {} }, res);
   return res;
 }
+const legacy = get('/fleet/legacy');
+check('/fleet/legacy retains the old 7-tab rollback view',
+  legacy.statusCode === 200 && legacy.body.includes('id="table-fleet"'));
 const app = get('/fleet/app');
 check('/fleet/app serves the v14 page after the cutover',
   app.statusCode === 200 && app.body.includes('id="heroCard"') && app.body.includes('id="dr"'));

@@ -41,6 +41,8 @@ check('the owner marker asks for a confirm step',
   html.includes("window.confirm('Post '"));
 check('the refresh slider is bounded 15-300',
   html.includes('min="15" max="300"'));
+check('the refresh control is named for Watched agents',
+  html.includes('Watched agents refresh rate'));
 
 // ---- queue validation ---------------------------------------------------
 {
@@ -157,6 +159,9 @@ if (chromium) {
     const http = await import('node:http');
     const FIXTURE = {
       schema: 'fleet-snapshot/v1', generated_at: '2026-12-21T19:00:00Z', ageSec: 5, stale: false,
+      refreshIntervalSec: 45,
+      watches: [
+        { id: 'watch-453', target: { host: 'vps2', tool: 'opencode', sessionId: 'ses_a', ticket: '453' }, state: 'busy', remindersUsed: 1, reminderLimit: 3 }],
       pipeline: { stages: [], counts: {}, moves: { merged_today: 0, done_24h: 0 },
         excluded: { not_work: 0, types: [] }, ready_by_hold: {} },
       needs_you: [], blocked_causes: [], awaiting_unset: [], agents: [], machines: [],
