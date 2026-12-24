@@ -502,6 +502,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         { openKodoConfigured: Boolean(cleanEnvValue(process.env.OPENKODO_API_KEY)) },
       ),
       maxOutputTokens: body.maxOutputTokens,
+      scene: (body.scene === 'menu' ? 'menu' : 'shelf') as 'menu' | 'shelf',
       callUnifiedLLM: (args: any) => callUnifiedLLM(args),
     };
     const acceptsNdjson = String(req.headers.accept || '').includes('application/x-ndjson');

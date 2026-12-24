@@ -12,8 +12,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   LIVE_COMPARE_SCAN_MODEL_AUTO,
+  LIVE_COMPARE_MENU_SCAN_LONG_EDGE,
+  LIVE_COMPARE_SHELF_SCAN_LONG_EDGE,
   OPENKODO_LIVE_COMPARE_FALLBACK,
   OPENKODO_LIVE_COMPARE_PRIMARY,
+  OPENKODO_LIVE_COMPARE_THINKING_EFFORT,
   liveCompareFailoverChain,
   resolveLiveCompareScanModel,
 } from './liveCompareScan.js';
@@ -43,8 +46,8 @@ describe('resolveLiveCompareScanModel (#934)', () => {
       .toBe('openkodo/glm-5.3-flash');
   });
 
-  it('uses the DeepSeek 1214 model the owner asked for', () => {
-    expect(OPENKODO_LIVE_COMPARE_PRIMARY).toBe('openkodo/deepseek-v4.1-flash-1214');
+  it('ships distinct M2-proven DeepSeek buckets (primary / fallback)', () => {
+    expect(OPENKODO_LIVE_COMPARE_PRIMARY).toBe('openkodo/deepseek-v4.1-flash-1017');
     expect(OPENKODO_LIVE_COMPARE_FALLBACK).toBe('openkodo/deepseek-v4.1-flash-1214');
   });
 });
@@ -59,6 +62,7 @@ describe('liveCompareFailoverChain with an OpenKodo primary (#934)', () => {
       OPENKODO_LIVE_COMPARE_PRIMARY,
       'gemini-3.1-flash-lite',
       'gemini-3.5-flash-lite',
+      OPENKODO_LIVE_COMPARE_FALLBACK,
     ]);
   });
 
@@ -67,7 +71,7 @@ describe('liveCompareFailoverChain with an OpenKodo primary (#934)', () => {
       openKodoConfigured: true,
       geminiDisabled: true,
       nowMs: 1000,
-    })).toEqual([OPENKODO_LIVE_COMPARE_PRIMARY]);
+    })).toEqual([OPENKODO_LIVE_COMPARE_PRIMARY, OPENKODO_LIVE_COMPARE_FALLBACK]);
   });
 
   it('keeps the Gemini-first order for a Gemini primary', () => {
@@ -109,5 +113,20 @@ describe('knownLabels prompt reuse (#934 Step 2)', () => {
       .toContain('Jam / Confiture');
     expect(buildLiveCompareSinglePassPrompt({ imageCount: 1 }))
       .not.toContain('Already mapped');
+  });
+});
+
+describe('M2-proven production defaults (#974)', () => {
+  it('uses distinct primary and fallback OpenKodo buckets', () => {
+    expect(OPENKODO_LIVE_COMPARE_PRIMARY).not.toBe(OPENKODO_LIVE_COMPARE_FALLBACK);
+    expect(OPENKODO_LIVE_COMPARE_PRIMARY).toMatch(/^openkodo\/deepseek-v4\.1-flash-/);
+    expect(OPENKODO_LIVE_COMPARE_FALLBACK).toMatch(/^openkodo\/deepseek-v4\.1-flash-/);
+  });
+
+  it('declares the probed OpenKodo reasoning_effort and M2 resolution split', () => {
+    expect(['none', 'low']).toContain(OPENKODO_LIVE_COMPARE_THINKING_EFFORT);
+    expect(LIVE_COMPARE_SHELF_SCAN_LONG_EDGE).toBe(512);
+    expect(LIVE_COMPARE_MENU_SCAN_LONG_EDGE).toBe(1024);
+    expect(LIVE_COMPARE_MENU_SCAN_LONG_EDGE).toBeGreaterThanOrEqual(LIVE_COMPARE_SHELF_SCAN_LONG_EDGE);
   });
 });

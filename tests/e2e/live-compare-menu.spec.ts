@@ -125,6 +125,10 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
   });
 
   let scanRequests: any[] = [];
+  // Sandbox has no external Firestore egress; stub the SDK's long-poll so the
+  // offline CORS failure does not pollute the zero-console-errors assertion.
+  await page.route('https://firestore.googleapis.com/**', (route: any) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.route('**/api/gemini/food-compare-live', async (route) => {
     try {
       scanRequests.push(route.request().postDataJSON());
@@ -197,7 +201,9 @@ test('Live Compare Demo A: fake menu stream, highlight sync, freeze/drill-down, 
     await expect(overlay).toHaveAttribute('data-camera-state', 'ready', { timeout: 15000 });
     await expect(overlay).toHaveAttribute('data-scan-state', 'ready', { timeout: 20000 });
     await expect(overlay).toHaveAttribute('data-manifest-items', '2');
-    await expect(overlay).toHaveAttribute('data-scan-long-edge', '1024');
+    // Contract #974 M3: M2 live-video winner uses 512px shelf/live-pan capture,
+    // 1024px is reserved for the offline printed-menu-still track.
+    await expect(overlay).toHaveAttribute('data-scan-long-edge', '512');
 
     // Scan request carried a real JPEG frame to food_compare_live.
     expect(scanRequests.length).toBeGreaterThanOrEqual(1);

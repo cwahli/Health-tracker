@@ -183,3 +183,39 @@ describe('SessionInventory drift-tolerant dedupe (#934 Step 2)', () => {
     expect(inv.list()).toHaveLength(2);
   });
 });
+
+describe('M2 dense-shelf duplicate facing guard (#974)', () => {
+  it('collapses repeated facing boxes of one SKU inside a single manifest', () => {
+    const inv = new SessionInventory();
+    inv.addScan({
+      keyframeId: 'kf_shelf',
+      section: 'bread_aisle',
+      manifest: manifestWithItems([
+        { id: 'i1', label: 'Harrys Rustique / Rustic Bread', box: [200, 400, 320, 580] },
+        { id: 'i2', label: 'Harrys Rustique / Rustic Bread', box: [205, 405, 325, 585] },
+        { id: 'i3', label: 'Jacquet Pain de Mie', box: [400, 100, 520, 280] },
+      ]),
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.9,
+      scene: 'shelf',
+    });
+    expect(inv.list()).toHaveLength(2);
+  });
+
+  it('does not mint inventory rows for bare generic containers', () => {
+    const inv = new SessionInventory();
+    inv.addScan({
+      keyframeId: 'kf_drawer',
+      section: 'empty_drawer',
+      manifest: manifestWithItems([
+        { id: 'i1', label: 'Ramekin', box: [200, 200, 400, 400] },
+        { id: 'i2', label: 'Bouteille / Bottle', box: [500, 200, 700, 400] },
+        { id: 'i3', label: 'Soy Sauce Bottle', box: [300, 600, 500, 800] },
+      ]),
+      pose: { camX: 0, camY: 0 },
+      frameQuality: 0.9,
+      scene: 'shelf',
+    });
+    expect(inv.list().map((i) => i.label)).toEqual(['Soy Sauce Bottle']);
+  });
+});

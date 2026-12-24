@@ -2194,14 +2194,26 @@ async function callUnifiedLLMInternal({
         role: "user",
         content: okParts.length === 1 && okParts[0].type === "text" ? okParts[0].text : okParts,
       });
+      // Contract #974 M3 — probed OpenKodo reasoning_effort (supported_parameters
+      // on deepseek-v4.1-flash-1214/1017). `thinking:{type:'low'}` is NOT a valid
+      // low-effort field; `reasoning_effort:'none'` keeps TTFI low (0 Gemini RPD).
+      const okThinkingEffort = String(firstEnvValue(['OPENKODO_LIVE_COMPARE_THINKING_EFFORT']) || 'none').toLowerCase();
       const okBody: any = {
         model: okApiModel,
         messages: okMessages,
         stream: Boolean(onStream),
-        thinking: { type: "disabled" },
+        // `thinking:{type:'disabled'}` is DeepSeek-specific: GLM-5.3-Flash
+        // rejects it with a 200 SSE invalid_request. `reasoning_effort:'none'`
+        // works on both and keeps live-video TTFI low (0 Gemini RPD).
+        ...(/deepseek/i.test(okApiModel) ? { thinking: { type: 'disabled' } } : {}),
+        ...(okThinkingEffort === 'low' ? { reasoning_effort: 'low' } : { reasoning_effort: 'none' }),
       };
       if (isJson) okBody.response_format = { type: "json_object" };
-      if (typeof maxOutputTokens === "number") okBody.max_tokens = maxOutputTokens;
+      const okMaxTokens = Number(firstEnvValue(['OPENKODO_LIVE_COMPARE_MAX_TOKENS']));
+      if (Number.isFinite(okMaxTokens) && okMaxTokens > 0) okBody.max_tokens = okMaxTokens;
+      else if (typeof maxOutputTokens === "number") okBody.max_tokens = okThinkingEffort === 'low'
+        ? Math.max(16384, maxOutputTokens)
+        : maxOutputTokens;
       if (typeof temperature === "number") okBody.temperature = temperature;
       else okBody.temperature = 0.1;
       if (onStream) okBody.stream_options = { include_usage: true };

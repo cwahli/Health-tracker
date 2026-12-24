@@ -5,7 +5,7 @@ import AuthScreen from './AuthScreen';
 import ConflictResolutionModal from './ConflictResolutionModal';
 import FloatingActionSheet from './FloatingActionSheet';
 import LiveCompareOverlay from './LiveCompare/LiveCompareOverlay';
-import { buildLiveCompareCompareHandoff } from './LiveCompare/liveCompareHandoff';
+import { buildLiveCompareCompareHandoff, LIVE_COMPARE_SHELF_SCAN_LONG_EDGE } from './LiveCompare/liveCompareHandoff';
 import { getDynamicStyles } from './AppDynamicStyles';
 import { JobStore } from '../jobs/JobStore';
 import { ImageStore } from '../jobs/ImageStore';
@@ -444,6 +444,9 @@ export default function AppShell(p: AppViewProps) {
         isOpen={liveCompareOpen}
         onClose={() => setLiveCompareOpen(false)}
         language={profile?.language || 'en'}
+        scanLongEdge={LIVE_COMPARE_SHELF_SCAN_LONG_EDGE}
+        scanIdleTimeoutMs={8000}
+        scanTotalTimeoutMs={15000}
         profile={profile}
         foodLogs={foodLogs}
         biomarkers={biomarkers}

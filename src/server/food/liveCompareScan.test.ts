@@ -898,3 +898,70 @@ describe('live compare server trace (Contract #934)', () => {
     }));
   });
 });
+
+/**
+ * Contract #974 M3 — M2 error-analysis guards (red proof before fix).
+ * Dense-shelf runs produced repeated facing boxes / repeated labels and bare
+ * generic container detections ("Ramekin", "Bouteille"); named foods such as
+ * "Soy Sauce Bottle" and "Mustard Jar" are valid and must survive.
+ */
+describe('M2 error-analysis guards (#974)', () => {
+  it('collapses duplicate facing boxes, drops bare generic containers and keeps named foods', async () => {
+    const payload = {
+      summary: 'Dense shelf.',
+      recommendedId: 'i1',
+      items: [
+        { id: 'i1', label: 'Harrys Rustique / Rustic Bread', box_2d: [230, 430, 330, 560], sourceImageIndex: 0 },
+        { id: 'i2', label: 'Harrys Rustique / Rustic Bread', box_2d: [235, 435, 335, 565], sourceImageIndex: 0 },
+        { id: 'i3', label: 'Ramekin', box_2d: [600, 100, 700, 200], sourceImageIndex: 0 },
+        { id: 'i4', label: 'Soy Sauce Bottle', box_2d: [100, 600, 300, 720], sourceImageIndex: 0 },
+        { id: 'i5', label: 'Mustard Jar', box_2d: [400, 600, 550, 740], sourceImageIndex: 0 },
+      ],
+      ranked: [
+        { id: 'i1', rank: 1, level: 'good', approxNutrients: { calories: 240 }, short_reason: 'Lower salt.' },
+        { id: 'i2', rank: 2, level: 'good', approxNutrients: { calories: 240 }, short_reason: 'Lower salt.' },
+        { id: 'i3', rank: 3, level: 'neutral', approxNutrients: {}, short_reason: 'Container.' },
+        { id: 'i4', rank: 4, level: 'warning', approxNutrients: { calories: 60 }, short_reason: 'High salt.' },
+        { id: 'i5', rank: 5, level: 'neutral', approxNutrients: { calories: 70 }, short_reason: 'Moderate.' },
+      ],
+    };
+    const out = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      scene: 'shelf',
+      callUnifiedLLM: fakeLLM(payload),
+    });
+    expect(out.items.map((i) => i.label)).toEqual([
+      'Harrys Rustique / Rustic Bread',
+      'Soy Sauce Bottle',
+      'Mustard Jar',
+    ]);
+    expect(out.ranked.map((r) => r.id)).toEqual(out.items.map((i) => i.id));
+    expect(out.ranked.some((r) => r.id === 'i3')).toBe(false);
+  });
+
+  it('returns a truly empty manifest when a frame only emits generic containers', async () => {
+    const payload = {
+      summary: 'Empty drawer.',
+      recommendedId: 'i1',
+      items: [
+        { id: 'i1', label: 'Ramekin / Small Cup', box_2d: [100, 100, 300, 300], sourceImageIndex: 0 },
+        { id: 'i2', label: 'Bouteille / Bottle', box_2d: [400, 400, 600, 600], sourceImageIndex: 0 },
+      ],
+      ranked: [
+        { id: 'i1', rank: 1, level: 'neutral', approxNutrients: {}, short_reason: '' },
+        { id: 'i2', rank: 2, level: 'neutral', approxNutrients: {}, short_reason: '' },
+      ],
+    };
+    const out = await runLiveCompareScan({
+      imagePayloads: IMG,
+      userProfile: { language: 'en' },
+      scene: 'shelf',
+      callUnifiedLLM: fakeLLM(payload),
+    });
+    expect(out.items).toEqual([]);
+    expect(out.ranked).toEqual([]);
+    expect(out.recommendedId).toBe('');
+    expect(out.summary).toBe('');
+  });
+});

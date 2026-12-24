@@ -75,6 +75,8 @@ export interface AddScanArgs {
    * frame was not graded, so items stay `coarse` until a sharp frame arrives.
    */
   frameQuality?: number;
+  /** Contract #974 M3: shelf scans collapse repeated facings / generic leaks. */
+  scene?: 'shelf' | 'menu';
 }
 
 export interface AddScanningPlaceholderArgs {
@@ -501,6 +503,49 @@ function nutrientScore(nutrients: Record<string, number> | undefined): number {
   return nonZero * 100 + values.length;
 }
 
+function manifestBoxIoU(
+  a: [number, number, number, number],
+  b: [number, number, number, number],
+): number {
+  const y0 = Math.max(a[0], b[0]), x0 = Math.max(a[1], b[1]);
+  const y1 = Math.min(a[2], b[2]), x1 = Math.min(a[3], b[3]);
+  const inter = Math.max(0, y1 - y0) * Math.max(0, x1 - x0);
+  const area = (box: [number, number, number, number]) =>
+    Math.max(0, box[2] - box[0]) * Math.max(0, box[3] - box[1]);
+  const union = area(a) + area(b) - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/**
+ * Contract #974 M3 — M2 dense-shelf guard on the client inventory: one row per
+ * distinct physical SKU (identical facings collapsed) and no bare generic
+ * container rows. Named foods ("Soy Sauce Bottle") are never dropped.
+ */
+export function dedupeShelfManifest(manifest: LiveCompareManifestData): LiveCompareManifestData {
+  const items: LiveCompareBox2d[] = [];
+  for (const item of manifest.items || []) {
+    if (!item || isGenericConfidenceLabel(item.label)) continue;
+    const canonical = canonicalLabelText(item.label);
+    const duplicate = items.some((kept) =>
+      canonicalLabelText(kept.label) === canonical &&
+      manifestBoxIoU(kept.box_2d, item.box_2d) >= 0.7,
+    );
+    if (!duplicate) items.push(item);
+  }
+  const ids = new Set(items.map((it) => it.id));
+  const ranked = (manifest.ranked || []).filter((r) => ids.has(r.id));
+  const recommendedId = ids.has(manifest.recommendedId)
+    ? manifest.recommendedId
+    : (ranked.find((r) => r.rank === 1)?.id || items[0]?.id || '');
+  return {
+    ...manifest,
+    items,
+    ranked,
+    recommendedId,
+    summary: items.length > 0 ? manifest.summary : '',
+  };
+}
+
 export class SessionInventory {
   private records = new Map<string, KeyframeInventoryRecord>();
   private items = new Map<string, SessionInventoryItem>();
@@ -529,17 +574,18 @@ export class SessionInventory {
   addScan(args: AddScanArgs): KeyframeInventoryRecord {
     const { keyframeId, section } = args;
     if (!keyframeId) throw new Error('keyframeId required');
+    const manifest = args.scene === 'shelf' ? dedupeShelfManifest(args.manifest) : args.manifest;
     const record: KeyframeInventoryRecord = {
       keyframeId,
       section,
-      manifest: args.manifest,
+      manifest,
       pose: { camX: Number(args.pose?.camX) || 0, camY: Number(args.pose?.camY) || 0 },
       createdAtMs: Number.isFinite(args.createdAtMs) ? Number(args.createdAtMs) : Date.now(),
     };
     this.records.set(keyframeId, record);
 
     const rankedById = new Map<string, LiveCompareRanked>();
-    for (const r of args.manifest.ranked) rankedById.set(r.id, r);
+    for (const r of manifest.ranked) rankedById.set(r.id, r);
     const radius = Number.isFinite(Number(args.overlapRadius))
       ? Math.max(0, Number(args.overlapRadius))
       : this.overlapRadius;
@@ -558,7 +604,7 @@ export class SessionInventory {
         this.removeItem(id);
       }
     }
-    for (const item of args.manifest.items) {
+    for (const item of manifest.items) {
       const next = buildItem(record, item, rankedById, args.frameQuality);
       const previous = previousSameKeyframe.get(item.id);
       if (previous && previous.item.confidence !== 'scanning') {
@@ -616,26 +662,27 @@ export class SessionInventory {
     manifest: LiveCompareManifestData,
     section?: string,
     frameQuality?: number,
-    options: { driftMerge?: boolean } = {},
+    options: { driftMerge?: boolean; scene?: 'shelf' | 'menu' } = {},
   ): KeyframeInventoryRecord | null {
     const existing = this.records.get(keyframeId);
     if (!existing) return null;
+    const cleanManifest = options.scene === 'shelf' ? dedupeShelfManifest(manifest) : manifest;
     const record: KeyframeInventoryRecord = {
       ...existing,
       section: section ?? existing.section,
-      manifest,
+      manifest: cleanManifest,
     };
     this.records.set(keyframeId, record);
     const rankedById = new Map<string, LiveCompareRanked>();
-    for (const r of manifest.ranked) rankedById.set(r.id, r);
-    const nextLocalIds = new Set(manifest.items.map((it) => it.id));
+    for (const r of cleanManifest.ranked) rankedById.set(r.id, r);
+    const nextLocalIds = new Set(cleanManifest.items.map((it) => it.id));
     // Drop items of this keyframe that disappeared, update/add the rest in place.
     for (const id of [...this.order]) {
       const item = this.items.get(id);
       if (!item || item.keyframeId !== keyframeId) continue;
       if (!nextLocalIds.has(item.localId)) this.removeItem(id);
     }
-    for (const item of manifest.items) {
+    for (const item of cleanManifest.items) {
       const next = buildItem(record, item, rankedById, frameQuality);
       const current = this.items.get(next.itemId);
       if (current && current.keyframeId === keyframeId) {

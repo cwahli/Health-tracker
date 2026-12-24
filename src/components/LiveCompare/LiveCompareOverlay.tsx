@@ -140,6 +140,9 @@ export interface LiveCompareOverlayProps {
   autoScan?: boolean;
   /** Long edge (px) for scan and frozen-frame JPEG captures. */
   scanLongEdge?: number;
+  /** Contract #974 M3 — M2 latency-aligned watchdog overrides. */
+  scanIdleTimeoutMs?: number;
+  scanTotalTimeoutMs?: number;
 }
 
 type CameraState = 'starting' | 'ready' | 'error' | 'unsupported';
@@ -361,6 +364,8 @@ export default function LiveCompareOverlay({
   voiceEnabled = true,
   autoScan = true,
   scanLongEdge = DEFAULT_SCAN_LONG_EDGE,
+  scanIdleTimeoutMs,
+  scanTotalTimeoutMs,
 }: LiveCompareOverlayProps) {
   const t = translations[language || 'en'] || translations.en;
 
@@ -482,6 +487,7 @@ export default function LiveCompareOverlay({
   const pendingHighlightRef = useRef<{ ids: string[]; startedAt: number } | null>(null);
   const highlightLatencySamplesRef = useRef<number[]>([]);
   const scanLongEdgeRef = useRef(scanLongEdge);
+  const scanWatchdogTimeoutsRef = useRef({ idle: scanIdleTimeoutMs, total: scanTotalTimeoutMs });
   const onPhotoCompareRef = useRef(onPhotoCompare);
   const onFullAnalysisRef = useRef(onFullAnalysis);
   const scanEndpointRef = useRef(scanEndpoint);
@@ -535,6 +541,7 @@ export default function LiveCompareOverlay({
   biomarkerHistoryRef.current = biomarkerHistory;
   languageRef.current = language;
   scanLongEdgeRef.current = scanLongEdge;
+  scanWatchdogTimeoutsRef.current = { idle: scanIdleTimeoutMs, total: scanTotalTimeoutMs };
   frozenRef.current = frozen;
   scanErrorRef.current = scanError;
   lastScanMetaRef.current = lastScanMeta;
@@ -930,6 +937,8 @@ export default function LiveCompareOverlay({
 
       const payload: Record<string, any> = {
         images: [dataUrl],
+        // Contract #974 M3: enable shelf duplicate-facing + generic leak guards.
+        scene: 'shelf',
         profile: profileRef.current || null,
         foodLogs: foodLogsRef.current || null,
         biomarkersNeedingImprovement: buildBiomarkersNeedingImprovementPayload(
@@ -963,7 +972,10 @@ export default function LiveCompareOverlay({
       // Per-scan watchdog: 15s idle/first-item timer resets on every chunk and
       // a 25s total deadline, both wired to one AbortController so a stalled
       // fetch/stream releases the in-flight slot instead of wedging Scan.
-      watchdog = createScanWatchdog();
+      watchdog = createScanWatchdog({
+        idleTimeoutMs: scanWatchdogTimeoutsRef.current.idle,
+        totalTimeoutMs: scanWatchdogTimeoutsRef.current.total,
+      });
       scanWatchdogsRef.current.add(watchdog);
       // Non-blocking background POST: the camera loop + tracker keep running.
       // Request NDJSON progressive streaming (Pass 1 items -> pass1_complete ->
@@ -1012,6 +1024,7 @@ export default function LiveCompareOverlay({
               pose: capturePose,
               createdAtMs: Date.now(),
               frameQuality: scanFrameQuality,
+              scene: 'shelf',
               // Contract #934 Step 2: with no active tracker relock the pose is
               // a guess, so an exact/bilingual label match may still merge a
               // jar that drifted past the overlap radius.
@@ -1021,6 +1034,7 @@ export default function LiveCompareOverlay({
           } else {
             inv?.updateManifest(kfId, nextManifest, section, scanFrameQuality, {
               driftMerge: trackedKeyframeIdRef.current == null,
+              scene: 'shelf',
             });
           }
           syncInventoryState();
@@ -1242,6 +1256,7 @@ export default function LiveCompareOverlay({
           createdAtMs: Date.now(),
           frameQuality: scanFrameQuality,
           driftMerge: trackedKeyframeIdRef.current == null,
+          scene: 'shelf',
         });
         syncInventoryState();
       }

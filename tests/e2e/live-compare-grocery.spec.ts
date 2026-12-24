@@ -205,6 +205,10 @@ interface MockHooks {
 }
 
 async function routeOverlayMocks(page: any, hooks: MockHooks, onScan?: () => { status: number; body?: any }) {
+  // Sandbox has no external Firestore egress; stub the SDK's long-poll so the
+  // offline CORS failure does not pollute the zero-console-errors assertion.
+  await page.route('https://firestore.googleapis.com/**', (route: any) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.route('**/api/gemini/food-compare-live', async (route: any) => {
     let post: any = {};
     try { post = route.request().postDataJSON(); } catch { /* ignore */ }

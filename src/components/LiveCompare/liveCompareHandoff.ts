@@ -5,8 +5,11 @@
  * Full Analysis draft seed deterministic and testable without a DOM.
  */
 
-/** Default long edge for scan / frozen frame capture (data stays mobile-light). */
+/** Default long edge for scan / frozen frame capture (menu stills / tests). */
 export const DEFAULT_SCAN_LONG_EDGE = 1024;
+/** Contract #974 M3 — M2 live-video winner resolution split: 512px shelf pan, 1024px menu still. */
+export const LIVE_COMPARE_SHELF_SCAN_LONG_EDGE = 512;
+export const LIVE_COMPARE_MENU_SCAN_LONG_EDGE = 1024;
 
 export interface CaptureDimensions {
   width: number;

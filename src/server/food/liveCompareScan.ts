@@ -47,8 +47,12 @@ import {
 //   gemini-2.5-flash-lite  **20 RPD** — deliberately absent: it cannot carry a
 //                          hot path, one busy minute would exhaust the day.
 //   openkodo/*             only when OPENKODO_API_KEY is configured.
-export const OPENKODO_LIVE_COMPARE_PRIMARY = 'openkodo/deepseek-v4.1-flash-1214';
+export const OPENKODO_LIVE_COMPARE_PRIMARY = 'openkodo/deepseek-v4.1-flash-1017';
 export const OPENKODO_LIVE_COMPARE_FALLBACK = 'openkodo/deepseek-v4.1-flash-1214';
+/** Contract #974 M3 — probed OpenKodo `reasoning_effort` field (none|low). */
+export const OPENKODO_LIVE_COMPARE_THINKING_EFFORT = 'none';
+/** Contract #974 M3 — M2 resolution split: 512px live shelf pan vs 1024px menu stills. */
+export { LIVE_COMPARE_SHELF_SCAN_LONG_EDGE, LIVE_COMPARE_MENU_SCAN_LONG_EDGE } from '../../components/LiveCompare/liveCompareHandoff.js';
 
 /**
  * `auto` means "let the server pick": an OpenKodo primary when
@@ -392,6 +396,11 @@ export interface LiveCompareScanArgs {
   maxOutputTokens?: number;
   /** Optional route-supplied scan id shared by server trace + meta. */
   scanId?: string;
+  /**
+   * Contract #974 M3 — `shelf` enables dense-aisle guards (repeated facing
+   * dedupe + bare generic container rejection). Menus keep printed-dish lines.
+   */
+  scene?: 'shelf' | 'menu';
   callUnifiedLLM: (args: any) => Promise<any>;
 }
 
@@ -594,6 +603,59 @@ export function enforceRealFoodRecommendation(
   return { ranked: ordered, recommendedId: real[0].id };
 }
 
+/**
+ * Contract #974 M3 — M2 dense-shelf guard. DeepSeek repeated identical facing
+ * boxes and bare generic containers ("Ramekin", "Bouteille") on crowded aisles.
+ * Collapse same-label high-overlap duplicates, drop bare generic containers,
+ * and keep named foods ("Soy Sauce Bottle", "Mustard Jar") intact.
+ */
+function box2dOverlap(a: LiveCompareBox2d, b: LiveCompareBox2d): number {
+  const y0 = Math.max(a[0], b[0]), x0 = Math.max(a[1], b[1]);
+  const y1 = Math.min(a[2], b[2]), x1 = Math.min(a[3], b[3]);
+  const inter = Math.max(0, y1 - y0) * Math.max(0, x1 - x0);
+  const area = (box: LiveCompareBox2d) => Math.max(0, box[2] - box[0]) * Math.max(0, box[3] - box[1]);
+  const union = area(a) + area(b) - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+export function sanitizeLiveCompareManifest(
+  items: LiveCompareItem[],
+  ranked: LiveCompareRanked[],
+  recommendedId: string,
+  summary: string,
+): { items: LiveCompareItem[]; ranked: LiveCompareRanked[]; recommendedId: string; summary: string } {
+  const kept: LiveCompareItem[] = [];
+  const dropped = new Set<string>();
+  for (const it of items) {
+    const label = String(it?.label || '').trim();
+    if (!label || isGenericContainerLabel(label)) {
+      dropped.add(it.id);
+      continue;
+    }
+    const box = normalizeBox2d(it.box_2d);
+    const canonical = normalisedLabelTokens(label).join(' ');
+    const duplicate = kept.find((other) => {
+      if (normalisedLabelTokens(other.label).join(' ') !== canonical) return false;
+      return box2dOverlap(box, normalizeBox2d(other.box_2d)) >= 0.7;
+    });
+    if (duplicate) {
+      dropped.add(it.id);
+      continue;
+    }
+    kept.push(it);
+  }
+  const cleanRanked = ranked.filter((r) => !dropped.has(r.id) && kept.some((it) => it.id === r.id));
+  const cleanRecommended = kept.some((it) => it.id === recommendedId)
+    ? recommendedId
+    : (cleanRanked.find((r) => r.rank === 1)?.id || kept[0]?.id || '');
+  return {
+    items: kept,
+    ranked: cleanRanked,
+    recommendedId: cleanRecommended,
+    summary: kept.length > 0 ? summary : '',
+  };
+}
+
 /** Clamp any model box into 4 ints in 0-1000 with ymin<=ymax and xmin<=xmax. */
 export function normalizeBox2d(raw: any): LiveCompareBox2d {
   const src = Array.isArray(raw) ? raw : [];
@@ -771,11 +833,21 @@ export async function runLiveCompareScan(args: LiveCompareScanArgs): Promise<Liv
     : ranked[0]?.id || items[0]?.id || '';
   const totalMs = Math.max(0, Date.now() - started);
   const guarded = enforceRealFoodRecommendation(items, ranked, rawRecommendedId);
+  const clean = args.scene === 'shelf'
+    ? sanitizeLiveCompareManifest(
+      items, guarded.ranked, guarded.recommendedId, String(parsed?.summary || '').trim().slice(0, 600),
+    )
+    : {
+      items,
+      ranked: guarded.ranked,
+      recommendedId: guarded.recommendedId,
+      summary: String(parsed?.summary || '').trim().slice(0, 600),
+    };
   const result: LiveCompareScanResult = {
-    items,
-    ranked: guarded.ranked,
-    summary: String(parsed?.summary || '').trim().slice(0, 600),
-    recommendedId: guarded.recommendedId,
+    items: clean.items,
+    ranked: clean.ranked,
+    summary: clean.summary,
+    recommendedId: clean.recommendedId,
     meta: {
       latencyMs: totalMs,
       topN,
@@ -845,6 +917,7 @@ function buildPass1Result(
   ttfiMs: number | null,
   pass1Ms: number,
   modelId: string,
+  scene?: 'shelf' | 'menu',
 ): LiveCompareScanResult {
   const rawItems = Array.isArray(parsedItems) && parsedItems.length > 0
     ? parsedItems
@@ -873,11 +946,14 @@ function buildPass1Result(
   ranked.sort((a, b) => a.rank - b.rank);
   const rawRecommendedId = ranked.find((r) => r.rank === 1)?.id || items[0]?.id || '';
   const guarded = enforceRealFoodRecommendation(items, ranked, rawRecommendedId);
+  const clean = scene === 'shelf'
+    ? sanitizeLiveCompareManifest(items, guarded.ranked, guarded.recommendedId, '')
+    : { items, ranked: guarded.ranked, recommendedId: guarded.recommendedId, summary: '' };
   return {
-    items,
-    ranked: guarded.ranked,
+    items: clean.items,
+    ranked: clean.ranked,
     summary: '',
-    recommendedId: guarded.recommendedId,
+    recommendedId: clean.recommendedId,
     meta: {
       latencyMs: Math.max(0, Date.now() - startedAt),
       topN: 5,
@@ -897,6 +973,7 @@ function mergePass2Enrichment(
   pass2Start: number,
   modelId: string,
   mode: 'text' | 'vision',
+  scene?: 'shelf' | 'menu',
 ): LiveCompareScanResult {
   const itemIds = new Set(pass1.items.map((it) => it.id));
   const rankedRaw = Array.isArray(parsed?.ranked) ? parsed.ranked : [];
@@ -929,11 +1006,21 @@ function mergePass2Enrichment(
     ? String(parsed.recommendedId)
     : (ranked.find((r) => r.rank === 1)?.id || pass1.items[0]?.id || '');
   const guarded = enforceRealFoodRecommendation(pass1.items, ranked, rawRecommendedId);
+  const clean = scene === 'shelf'
+    ? sanitizeLiveCompareManifest(
+      pass1.items, guarded.ranked, guarded.recommendedId, String(parsed?.summary || '').trim().slice(0, 600),
+    )
+    : {
+      items: pass1.items,
+      ranked: guarded.ranked,
+      recommendedId: guarded.recommendedId,
+      summary: String(parsed?.summary || '').trim().slice(0, 600),
+    };
   return {
-    items: pass1.items,
-    ranked: guarded.ranked,
-    summary: String(parsed?.summary || '').trim().slice(0, 600),
-    recommendedId: guarded.recommendedId,
+    items: clean.items,
+    ranked: clean.ranked,
+    summary: clean.summary,
+    recommendedId: clean.recommendedId,
     meta: {
       latencyMs: Math.max(0, Date.now() - startedAt),
       topN: pass1.meta.topN,
@@ -987,6 +1074,7 @@ async function runLiveCompareScanSingleCallStream(
       ttfiMs,
       pass1Ms,
       modelId,
+      args.scene,
     );
     // Single call carried the frame + will carry clinical enrichment.
     built.meta.mode = 'vision';
@@ -1151,7 +1239,7 @@ async function runLiveCompareScanSingleCallStream(
   }
 
   const pass2Start = pass1EmittedAt || startedAt;
-  const pass2 = mergePass2Enrichment(pass1, parsed, startedAt, pass2Start, modelId, 'vision');
+  const pass2 = mergePass2Enrichment(pass1, parsed, startedAt, pass2Start, modelId, 'vision', args.scene);
   const doneAt = Date.now();
   pass2.meta.ttfiMs = pass1.meta.ttfiMs ?? null;
   pass2.meta.pass1Ms = pass1.meta.pass1Ms;
@@ -1296,6 +1384,7 @@ export async function runLiveCompareScanStream(
     ttfiMs,
     pass1Ms,
     modelId,
+    args.scene,
   );
   pass1.meta.mode = args.pass2Vision ? 'vision' : 'text';
   pass1.meta.failoverFrom = traceState.failoverFrom;
@@ -1358,7 +1447,7 @@ export async function runLiveCompareScanStream(
     pass2Call.catch(() => { /* timeout race handled below; avoid unhandled rejection */ });
     const pass2Raw = await withTimeout(pass2Call, pass2TimeoutMs, 'pass2_timeout');
     const parsed2 = parseModelJson(pass2Raw);
-    pass2 = mergePass2Enrichment(pass1, parsed2, startedAt, pass2Start, modelId, pass2Vision ? 'vision' : 'text');
+    pass2 = mergePass2Enrichment(pass1, parsed2, startedAt, pass2Start, modelId, pass2Vision ? 'vision' : 'text', args.scene);
   } catch (err: any) {
     // Pass 1 is already usable; report the degraded enrichment honestly and
     // keep the coarse manifest on screen rather than dropping the scan.
