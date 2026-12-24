@@ -289,6 +289,13 @@ check('a legacy-only push leaves the unified cache intact',
     source.includes("failures.push(`${host} cron inventory refresh failed`)")
       && source.includes('if (failures.length)')
       && source.includes('Cron refresh partial failure'));
+  const gateway = fs.readFileSync(new URL('./tui-gateway.mjs', import.meta.url), 'utf8');
+  check('gateway Cron merge keys jobs by machine scope and name',
+    gateway.includes("[machine, scope, name].join('|')")
+      && gateway.includes('row.scope'));
+  const status = fs.readFileSync(new URL('./lib/fleet-status.mjs', import.meta.url), 'utf8');
+  check('Cron run-now dedupe includes scope',
+    status.includes('&& pending.scope === scope'));
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

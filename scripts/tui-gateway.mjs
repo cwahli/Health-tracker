@@ -2619,15 +2619,27 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       const baseDoc = base && typeof base === 'object' ? base : {};
       const extraDoc = extra && typeof extra === 'object' ? extra : {};
       const jobs = new Map();
-      for (const doc of [baseDoc, extraDoc]) {
-        const rows = Array.isArray(doc.jobs) ? doc.jobs : [];
-        for (const job of rows) {
-          if (!job || typeof job !== 'object') continue;
-          const machine = String(job.machine || '').trim().toLowerCase();
-          const name = String(job.id || job.name || '').trim();
-          if (!machine || !name) continue;
-          jobs.set(machine + '|' + name, job);
-        }
+      const extraMachines = new Set();
+      for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
+        if (!job || typeof job !== 'object') continue;
+        const machine = String(job.machine || '').trim().toLowerCase();
+        if (machine) extraMachines.add(machine);
+      }
+      for (const job of Array.isArray(baseDoc.jobs) ? baseDoc.jobs : []) {
+        if (!job || typeof job !== 'object') continue;
+        const machine = String(job.machine || '').trim().toLowerCase();
+        const name = String(job.id || job.name || '').trim();
+        const scope = String(job.scope || '').trim().toLowerCase();
+        if (!machine || !name || extraMachines.has(machine)) continue;
+        jobs.set([machine, scope, name].join('|'), job);
+      }
+      for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
+        if (!job || typeof job !== 'object') continue;
+        const machine = String(job.machine || '').trim().toLowerCase();
+        const name = String(job.id || job.name || '').trim();
+        const scope = String(job.scope || '').trim().toLowerCase();
+        if (!machine || !name) continue;
+        jobs.set([machine, scope, name].join('|'), job);
       }
       const history = [];
       const seen = new Set();
@@ -2635,7 +2647,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         const rows = Array.isArray(doc.history) ? doc.history : [];
         for (const row of rows) {
           if (!row || typeof row !== 'object') continue;
-          const key = [row.at, row.machine, row.job, row.action, row.result].join('|');
+          const key = [row.at, row.machine, row.scope, row.job, row.action, row.result].join('|');
           if (seen.has(key)) continue;
           seen.add(key);
           history.push(row);

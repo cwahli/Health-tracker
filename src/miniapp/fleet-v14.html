@@ -1901,6 +1901,8 @@
       html += '<section class="cron-machine"><h3>' + esc(machine) + '</h3>';
       byMachine[machine].forEach(function (job) {
         var stateInfo = cronStateLabel(job);
+        var scope = String(job.scope || 'system');
+        var cronKey = machine + '|' + scope + '|' + job.id;
         var min = Number(job.min_interval_s);
         var max = Number(job.max_interval_s);
         var current = Number(job.frequency_s);
@@ -1911,8 +1913,8 @@
           var value = Number.isFinite(current) ? current : min;
           rangeHtml =
             '<div><input class="cron-range" type="range" min="' + min + '" max="' + max +
-            '" step="15" value="' + value + '" data-cron-range="' + esc(job.id) +
-            '"><span data-cron-range-val="' + esc(job.id) + '">' + cronFrequencyLabel(job) + '</span></div>';
+            '" step="15" value="' + value + '" data-cron-range="' + esc(cronKey) +
+            '"><span data-cron-range-val="' + esc(cronKey) + '">' + cronFrequencyLabel(job) + '</span></div>';
         }
         html += '<details class="cron-row" data-cron-row="' + esc(job.id) + '">' +
           '<summary><span class="cron-name">' + esc(job.name || job.id) + '</span>' +
@@ -1976,7 +1978,8 @@
             var id = btn.getAttribute('data-cron-change');
             var machine = btn.getAttribute('data-machine');
             var scope = btn.getAttribute('data-scope') || 'system';
-            var range = body.querySelector('[data-cron-range="' + CSS.escape(id) + '"]');
+            var cronKey = machine + '|' + scope + '|' + id;
+            var range = body.querySelector('[data-cron-range="' + CSS.escape(cronKey) + '"]');
             var interval = range ? Number(range.value) : 0;
             if (!interval) return;
             postSetting({ kind: 'cron_change', machine: machine, job: id, scope: scope, interval_s: interval, actor: 'fleet-v14' })

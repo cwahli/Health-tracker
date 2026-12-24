@@ -792,7 +792,8 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       const duplicate = pendingActions.some((pending) =>
         pending.type === 'cron_check'
         && pending.machine === machine
-        && pending.job === job);
+        && pending.job === job
+        && pending.scope === scope);
       if (duplicate) return { ok: false, error: 'this cron check is already queued' };
     }
     const item = {
