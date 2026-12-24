@@ -1,6 +1,6 @@
 ---
 id: MCP-FOCUS-PULL
-status: locked
+status: done
 class: MCP_FOCUS_PULL
 edit_mode: patch
 skill: builder
