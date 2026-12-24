@@ -1,0 +1,1015 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "frames": [
+    "FRG_02",
+    "FRG_05",
+    "FRG_06",
+    "BRD_04",
+    "BSC_04",
+    "FRZ_04",
+    "BRD_01",
+    "BSC_03",
+    "FRZ_01",
+    "FRG_11"
+  ],
+  "total_gt_items": 77,
+  "note": "Accepted French + English + brand/product aliases for every GT item in the 10 frames; declared BEFORE scoring.",
+  "items": [
+    {
+      "image_id": "FRG_02",
+      "item_no": 1,
+      "food_name": "Moutarde de Dijon 525 g",
+      "canonical": "moutarde dijon",
+      "aliases": [
+        "moutarde dijon",
+        "moutarde",
+        "dijon mustard",
+        "mustard",
+        "moutarde de dijon 525 g"
+      ]
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 2,
+      "food_name": "Bocal confiture (couvercle quadrillé)",
+      "canonical": "confiture couvercle quadrille",
+      "aliases": [
+        "confiture couvercle quadrille",
+        "confiture",
+        "jam",
+        "fruit spread",
+        "preserve",
+        "checkered lid jam",
+        "bocal confiture couvercle quadrille"
+      ]
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 3,
+      "food_name": "Pâte / confiture jar (couvercle rouge)",
+      "canonical": "pate confiture couvercle rouge",
+      "aliases": [
+        "pate confiture couvercle rouge",
+        "confiture",
+        "jam",
+        "fruit spread",
+        "red lid jam",
+        "pate a tartiner",
+        "pate confiture jar couvercle rouge"
+      ]
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 4,
+      "food_name": "Lee Kum Kee sauce bottle",
+      "canonical": "lee kum kee sauce",
+      "aliases": [
+        "lee kum kee sauce",
+        "lee kum kee",
+        "soy sauce",
+        "sauce soja",
+        "sauce",
+        "lee kum kee sauce bottle"
+      ]
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 5,
+      "food_name": "Miel de Fleurs (petit bocal)",
+      "canonical": "miel fleurs",
+      "aliases": [
+        "miel fleurs",
+        "miel",
+        "honey",
+        "flower honey",
+        "miel de fleurs petit bocal"
+      ]
+    },
+    {
+      "image_id": "FRG_02",
+      "item_no": 6,
+      "food_name": "Saucisson sec emballé",
+      "canonical": "saucisson sec",
+      "aliases": [
+        "saucisson sec",
+        "saucisson",
+        "sausage",
+        "dry cured sausage",
+        "salami",
+        "charcuterie",
+        "saucisson sec emballe"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 1,
+      "food_name": "Miel de Fleurs 500 g",
+      "canonical": "miel fleurs",
+      "aliases": [
+        "miel fleurs",
+        "miel",
+        "honey",
+        "flower honey",
+        "miel de fleurs 500 g"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 2,
+      "food_name": "Prepared food container (yellow lid)",
+      "canonical": "prepared food container yellow lid",
+      "aliases": [
+        "prepared food container yellow lid",
+        "prepared food",
+        "ready meal",
+        "yellow lid container",
+        "deli container",
+        "food container"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 3,
+      "food_name": "Basque burnt cheesecake",
+      "canonical": "basque burnt cheesecake",
+      "aliases": [
+        "basque burnt cheesecake",
+        "basque cheesecake",
+        "burnt cheesecake",
+        "cheesecake",
+        "gateau",
+        "cake"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 4,
+      "food_name": "SUNQUEEN salad / produce bag",
+      "canonical": "sunqueen salad produce",
+      "aliases": [
+        "sunqueen salad produce",
+        "sunqueen",
+        "salad",
+        "produce",
+        "greens",
+        "lettuce",
+        "sunqueen salad produce bag"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 5,
+      "food_name": "Bocal confiture (couvercle quadrillé)",
+      "canonical": "confiture couvercle quadrille",
+      "aliases": [
+        "confiture couvercle quadrille",
+        "confiture",
+        "jam",
+        "fruit spread",
+        "preserve",
+        "checkered lid jam",
+        "bocal confiture couvercle quadrille"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 6,
+      "food_name": "Miel de Fleurs (petit bocal)",
+      "canonical": "miel fleurs",
+      "aliases": [
+        "miel fleurs",
+        "miel",
+        "honey",
+        "flower honey",
+        "miel de fleurs petit bocal"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 7,
+      "food_name": "Pâte / confiture jar (couvercle rouge)",
+      "canonical": "pate confiture couvercle rouge",
+      "aliases": [
+        "pate confiture couvercle rouge",
+        "confiture",
+        "jam",
+        "fruit spread",
+        "red lid jam",
+        "pate a tartiner",
+        "pate confiture jar couvercle rouge"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 8,
+      "food_name": "Sauce soja bottle",
+      "canonical": "sauce soja",
+      "aliases": [
+        "sauce soja",
+        "soy sauce",
+        "soya sauce",
+        "kecap asin",
+        "sauce",
+        "sauce soja bottle"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 9,
+      "food_name": "Par Amour du Goût jar",
+      "canonical": "par amour gout",
+      "aliases": [
+        "par amour gout",
+        "condiment",
+        "sauce",
+        "spread",
+        "par amour du gout jar"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 10,
+      "food_name": "Crème / dessert tub",
+      "canonical": "creme dessert",
+      "aliases": [
+        "creme dessert",
+        "dessert",
+        "creme",
+        "yogurt",
+        "pudding",
+        "creme dessert tub"
+      ]
+    },
+    {
+      "image_id": "FRG_05",
+      "item_no": 11,
+      "food_name": "Saucisson sec emballé",
+      "canonical": "saucisson sec",
+      "aliases": [
+        "saucisson sec",
+        "saucisson",
+        "sausage",
+        "dry cured sausage",
+        "salami",
+        "charcuterie",
+        "saucisson sec emballe"
+      ]
+    },
+    {
+      "image_id": "FRG_06",
+      "item_no": 1,
+      "food_name": "Frozen chicken pieces (bulk bag)",
+      "canonical": "chicken bulk",
+      "aliases": [
+        "chicken bulk",
+        "chicken",
+        "poulet",
+        "frozen chicken pieces bulk bag"
+      ]
+    },
+    {
+      "image_id": "FRG_06",
+      "item_no": 2,
+      "food_name": "Frozen white fish fillets (bulk bag)",
+      "canonical": "white fish fillets bulk",
+      "aliases": [
+        "white fish fillets bulk",
+        "fish fillets",
+        "white fish",
+        "fish",
+        "poisson",
+        "colin",
+        "frozen white fish fillets bulk bag"
+      ]
+    },
+    {
+      "image_id": "FRG_06",
+      "item_no": 3,
+      "food_name": "Unidentified frozen bundle",
+      "canonical": "unidentified bundle",
+      "aliases": [
+        "unidentified bundle",
+        "bundle",
+        "unidentified",
+        "unidentified frozen bundle"
+      ]
+    },
+    {
+      "image_id": "FRG_06",
+      "item_no": 4,
+      "food_name": "Unidentified pale frozen bundle",
+      "canonical": "unidentified pale bundle",
+      "aliases": [
+        "unidentified pale bundle",
+        "pale bundle",
+        "bundle",
+        "unidentified",
+        "unidentified pale frozen bundle"
+      ]
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 1,
+      "food_name": "Harrys American Sandwich Nature",
+      "canonical": "harrys american sandwich nature",
+      "aliases": [
+        "harrys american sandwich nature",
+        "harrys",
+        "american sandwich",
+        "sandwich bread",
+        "pain mie",
+        "harrys american"
+      ]
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 2,
+      "food_name": "Auchan Pain de Mie Complet Spécial Sandwich",
+      "canonical": "auchan pain mie complet special sandwich",
+      "aliases": [
+        "auchan pain mie complet special sandwich",
+        "auchan",
+        "pain mie complet",
+        "wholemeal sandwich bread",
+        "pain mie",
+        "sandwich bread",
+        "auchan pain de mie complet special sandwich"
+      ]
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 3,
+      "food_name": "Auchan Carré de Mie Complet",
+      "canonical": "auchan carre mie complet",
+      "aliases": [
+        "auchan carre mie complet",
+        "auchan",
+        "carre mie",
+        "pain mie",
+        "wholemeal bread",
+        "complete bread",
+        "auchan carre de mie complet"
+      ]
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 4,
+      "food_name": "Jacquet Classic Nature",
+      "canonical": "jacquet classic nature",
+      "aliases": [
+        "jacquet classic nature",
+        "jacquet",
+        "classic nature",
+        "pain mie",
+        "sandwich bread",
+        "jacquet bread"
+      ]
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 5,
+      "food_name": "Harrys 100% Mie (purple pack)",
+      "canonical": "harrys mie purple",
+      "aliases": [
+        "harrys mie purple",
+        "harrys",
+        "mie",
+        "pain mie",
+        "sandwich bread",
+        "purple",
+        "harrys 100 mie purple pack"
+      ]
+    },
+    {
+      "image_id": "BRD_04",
+      "item_no": 6,
+      "food_name": "Unidentified small brioche packs",
+      "canonical": "unidentified brioche packs",
+      "aliases": [
+        "unidentified brioche packs",
+        "brioche",
+        "pastry",
+        "unidentified small brioche packs"
+      ]
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 1,
+      "food_name": "Granola Biscuits Éclats Chocolat",
+      "canonical": "granola biscuits eclats chocolat",
+      "aliases": [
+        "granola biscuits eclats chocolat",
+        "granola",
+        "biscuits eclats chocolat",
+        "chocolate chip biscuits",
+        "granola biscuits",
+        "cookies"
+      ]
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 2,
+      "food_name": "Granola L'Original Lait",
+      "canonical": "granola l original lait",
+      "aliases": [
+        "granola l original lait",
+        "granola",
+        "original milk",
+        "l original lait",
+        "granola biscuits",
+        "milk biscuits"
+      ]
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 3,
+      "food_name": "Auchan Cookies Chocolat",
+      "canonical": "auchan cookies chocolat",
+      "aliases": [
+        "auchan cookies chocolat",
+        "auchan",
+        "cookies chocolat",
+        "chocolate cookies",
+        "cookies"
+      ]
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 4,
+      "food_name": "Granola Cookies",
+      "canonical": "granola cookies",
+      "aliases": [
+        "granola cookies",
+        "granola",
+        "cookies",
+        "biscuits"
+      ]
+    },
+    {
+      "image_id": "BSC_04",
+      "item_no": 5,
+      "food_name": "Unidentified yellow cookie boxes",
+      "canonical": "unidentified yellow cookie boxes",
+      "aliases": [
+        "unidentified yellow cookie boxes",
+        "yellow cookie",
+        "cookie",
+        "cookies",
+        "biscuits"
+      ]
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 1,
+      "food_name": "McCain Noisette",
+      "canonical": "mccain noisette",
+      "aliases": [
+        "mccain noisette",
+        "mccain",
+        "noisette",
+        "potatoes",
+        "frites"
+      ]
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 2,
+      "food_name": "McCain Rösti",
+      "canonical": "mccain rosti",
+      "aliases": [
+        "mccain rosti",
+        "mccain",
+        "rosti",
+        "hash browns",
+        "potatoes"
+      ]
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 3,
+      "food_name": "McCain Frites",
+      "canonical": "mccain frites",
+      "aliases": [
+        "mccain frites",
+        "mccain",
+        "frites",
+        "french fries",
+        "fries",
+        "chips"
+      ]
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 4,
+      "food_name": "Findus Gratin Dauphinois",
+      "canonical": "findus gratin dauphinois",
+      "aliases": [
+        "findus gratin dauphinois",
+        "findus",
+        "gratin dauphinois",
+        "dauphinois",
+        "gratin"
+      ]
+    },
+    {
+      "image_id": "FRZ_04",
+      "item_no": 5,
+      "food_name": "Unidentified frozen pastry bags",
+      "canonical": "unidentified pastry bags",
+      "aliases": [
+        "unidentified pastry bags",
+        "pastry",
+        "pastries",
+        "unidentified frozen pastry bags"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 1,
+      "food_name": "Harrys Rustique Seigle et Graines",
+      "canonical": "harrys rustique seigle graines",
+      "aliases": [
+        "harrys rustique seigle graines",
+        "harrys rustique seigle et graines"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 2,
+      "food_name": "Jacquet Pain de Mie Rustique Complet",
+      "canonical": "jacquet pain mie rustique complet",
+      "aliases": [
+        "jacquet pain mie rustique complet",
+        "jacquet",
+        "pain mie rustique complet",
+        "rustic wholemeal bread",
+        "pain mie",
+        "jacquet pain de mie rustique complet"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 3,
+      "food_name": "La Boulangère Complet Graines",
+      "canonical": "boulangere complet graines",
+      "aliases": [
+        "boulangere complet graines",
+        "la boulangere complet graines"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 4,
+      "food_name": "La Boulangère Avoine & Graines",
+      "canonical": "boulangere avoine graines",
+      "aliases": [
+        "boulangere avoine graines",
+        "la boulangere avoine graines"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 5,
+      "food_name": "La Boulangère Bio Complet",
+      "canonical": "boulangere bio complet",
+      "aliases": [
+        "boulangere bio complet",
+        "boulangere",
+        "bio complet",
+        "organic wholemeal bread",
+        "pain bio",
+        "la boulangere bio complet"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 6,
+      "food_name": "La Boulangère Toustique",
+      "canonical": "boulangere toustique",
+      "aliases": [
+        "boulangere toustique",
+        "boulangere",
+        "toustique",
+        "toast bread",
+        "la boulangere toustique"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 7,
+      "food_name": "Unidentified burger buns pack",
+      "canonical": "unidentified burger buns",
+      "aliases": [
+        "unidentified burger buns",
+        "burger buns",
+        "buns",
+        "pain a burger",
+        "hamburger buns",
+        "unidentified burger buns pack"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 8,
+      "food_name": "Unidentified clear-wrapped loaf",
+      "canonical": "unidentified clear wrapped loaf",
+      "aliases": [
+        "unidentified clear wrapped loaf",
+        "clear wrapped loaf",
+        "wrapped loaf",
+        "bread loaf",
+        "pain",
+        "loaf"
+      ]
+    },
+    {
+      "image_id": "BRD_01",
+      "item_no": 9,
+      "food_name": "Unidentified green-pack La Boulangère loaf",
+      "canonical": "unidentified green boulangere loaf",
+      "aliases": [
+        "unidentified green boulangere loaf",
+        "boulangere",
+        "green",
+        "loaf",
+        "pain",
+        "unidentified green pack la boulangere loaf"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 1,
+      "food_name": "Cadbury Fingers Mini",
+      "canonical": "cadbury fingers mini",
+      "aliases": [
+        "cadbury fingers mini",
+        "cadbury fingers",
+        "fingers mini",
+        "cadbury",
+        "biscuit fingers"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 2,
+      "food_name": "Cadbury Fingers",
+      "canonical": "cadbury fingers",
+      "aliases": [
+        "cadbury fingers",
+        "cadbury",
+        "fingers",
+        "chocolate fingers"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 3,
+      "food_name": "Bis Crêpes",
+      "canonical": "bis crepes",
+      "aliases": [
+        "bis crepes",
+        "bis",
+        "crepes",
+        "wafer crepes"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 4,
+      "food_name": "Choco Stick",
+      "canonical": "choco stick",
+      "aliases": [
+        "choco stick",
+        "chocolate stick",
+        "stick chocolate",
+        "choco sticks"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 5,
+      "food_name": "BN Biscuits",
+      "canonical": "bn biscuits",
+      "aliases": [
+        "bn biscuits",
+        "bn",
+        "biscuits",
+        "biscuit"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 6,
+      "food_name": "LU P'tit Choco",
+      "canonical": "lu p tit choco",
+      "aliases": [
+        "lu p tit choco",
+        "lu",
+        "ptit choco",
+        "choco",
+        "choco biscuit"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 7,
+      "food_name": "Choco Twizz Lait",
+      "canonical": "choco twizz lait",
+      "aliases": [
+        "choco twizz lait",
+        "choco twizz",
+        "twizz lait",
+        "milk chocolate biscuit"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 8,
+      "food_name": "Caprice",
+      "canonical": "caprice",
+      "aliases": [
+        "caprice",
+        "caprice biscuit",
+        "lu caprice"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 9,
+      "food_name": "LU Mikado",
+      "canonical": "lu mikado",
+      "aliases": [
+        "lu mikado",
+        "mikado",
+        "lu",
+        "mikado biscuit"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 10,
+      "food_name": "Knoppers Family Pack",
+      "canonical": "knoppers family",
+      "aliases": [
+        "knoppers family",
+        "knoppers",
+        "knoppers biscuits",
+        "wafer",
+        "knoppers family pack"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 11,
+      "food_name": "Unidentified purple chips packs",
+      "canonical": "unidentified purple chips packs",
+      "aliases": [
+        "unidentified purple chips packs",
+        "purple chips",
+        "chips",
+        "crisps"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 12,
+      "food_name": "Unidentified cookie chips pack",
+      "canonical": "unidentified cookie chips",
+      "aliases": [
+        "unidentified cookie chips",
+        "cookie chips",
+        "chocolate chip cookies",
+        "cookies",
+        "biscuits",
+        "unidentified cookie chips pack"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 1,
+      "food_name": "Magnum Mini Double Caramel",
+      "canonical": "magnum mini double caramel",
+      "aliases": [
+        "magnum mini double caramel",
+        "magnum mini",
+        "double caramel",
+        "magnum",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 2,
+      "food_name": "Magnum Golden Toffee",
+      "canonical": "magnum golden toffee",
+      "aliases": [
+        "magnum golden toffee",
+        "golden toffee",
+        "magnum",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 3,
+      "food_name": "Magnum Caramel & Almond Waffle",
+      "canonical": "magnum caramel almond waffle",
+      "aliases": [
+        "magnum caramel almond waffle",
+        "magnum caramel",
+        "caramel almond",
+        "magnum",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 4,
+      "food_name": "Auchan Chocolat",
+      "canonical": "auchan chocolat",
+      "aliases": [
+        "auchan chocolat",
+        "auchan chocolate",
+        "chocolate ice cream",
+        "auchan",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 5,
+      "food_name": "Extrême Vanille",
+      "canonical": "extreme vanille",
+      "aliases": [
+        "extreme vanille"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 6,
+      "food_name": "Auchan Café",
+      "canonical": "auchan cafe",
+      "aliases": [
+        "auchan cafe",
+        "auchan coffee",
+        "coffee ice cream",
+        "auchan",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 7,
+      "food_name": "Auchan Chocolat Pistache",
+      "canonical": "auchan chocolat pistache",
+      "aliases": [
+        "auchan chocolat pistache",
+        "chocolat pistache",
+        "pistachio chocolate",
+        "auchan",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 8,
+      "food_name": "Extrême Peanut & Caramel",
+      "canonical": "extreme peanut caramel",
+      "aliases": [
+        "extreme peanut caramel"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 9,
+      "food_name": "Magnum White Chocolate",
+      "canonical": "magnum white chocolate",
+      "aliases": [
+        "magnum white chocolate",
+        "magnum white",
+        "white chocolate magnum",
+        "magnum",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 10,
+      "food_name": "Extrême Vanille Praliné",
+      "canonical": "extreme vanille praline",
+      "aliases": [
+        "extreme vanille praline"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 11,
+      "food_name": "Unidentified white box gold M",
+      "canonical": "unidentified white gold m",
+      "aliases": [
+        "unidentified white gold m",
+        "white gold m",
+        "gold m",
+        "magnum",
+        "ice cream",
+        "unidentified white box gold m"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 12,
+      "food_name": "L'Angelys Chocolat",
+      "canonical": "l angelys chocolat",
+      "aliases": [
+        "l angelys chocolat",
+        "angelys chocolat",
+        "angelys",
+        "chocolate ice cream",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 13,
+      "food_name": "L'Angelys Vanille",
+      "canonical": "l angelys vanille",
+      "aliases": [
+        "l angelys vanille",
+        "angelys vanille",
+        "angelys",
+        "vanilla ice cream",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 14,
+      "food_name": "Ferrero Collection",
+      "canonical": "ferrero collection",
+      "aliases": [
+        "ferrero collection",
+        "ferrero",
+        "ferrero rocher",
+        "chocolates",
+        "pralines"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 15,
+      "food_name": "Auchan Crème Brûlée",
+      "canonical": "auchan creme brulee",
+      "aliases": [
+        "auchan creme brulee",
+        "creme brulee",
+        "auchan",
+        "dessert",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 16,
+      "food_name": "Extrême Café",
+      "canonical": "extreme cafe",
+      "aliases": [
+        "extreme cafe"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 17,
+      "food_name": "Extrême Menthe Chocolat",
+      "canonical": "extreme menthe chocolat",
+      "aliases": [
+        "extreme menthe chocolat"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 18,
+      "food_name": "Magnum Mini x10",
+      "canonical": "magnum mini x10",
+      "aliases": [
+        "magnum mini x10",
+        "magnum mini",
+        "magnum multipack",
+        "magnum",
+        "ice cream"
+      ]
+    },
+    {
+      "image_id": "FRZ_01",
+      "item_no": 19,
+      "food_name": "Auchan Vanille Chocolat",
+      "canonical": "auchan vanille chocolat",
+      "aliases": [
+        "auchan vanille chocolat",
+        "vanille chocolat",
+        "vanilla chocolate",
+        "auchan",
+        "ice cream"
+      ]
+    }
+  ]
+}

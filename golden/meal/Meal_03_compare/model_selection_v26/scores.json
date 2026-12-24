@@ -1,0 +1,381 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "scored_at": "2026-12-24T20:11:24.290Z",
+  "decision_rule": "decision_rule.md",
+  "aliases": "aliases.json",
+  "fair_intersection": {
+    "track1Frames": [
+      "FRG_02",
+      "FRG_05",
+      "FRG_06",
+      "FRZ_04"
+    ],
+    "track2Grids": []
+  },
+  "models": [
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "returnedModel": "deepseek-v4.1-flash-1214",
+      "noReasoningParam": "thinking:{type:\"disabled\"} + reasoning_effort:\"none\"",
+      "calls": {
+        "track1": 20,
+        "track2": 26,
+        "total": 46
+      },
+      "completionRate": 0.913,
+      "jsonValidityPct": 91.304,
+      "frg11FalsePositives": 0,
+      "ttftMedianMs": 1858,
+      "ttftP95Ms": 5733,
+      "bufferedResponse": false,
+      "bufferedRate": 0,
+      "medianTotalMs": 3951,
+      "p95TotalMs": 42666,
+      "avgOutputTokens": 1014.5,
+      "avgReasoningTokens": 0,
+      "track1": {
+        "recall": 0.175,
+        "precision": 0.181,
+        "f1": 0.178,
+        "detectionRecallIoU050": 0.188,
+        "detectionRecallIoU025": 0.331,
+        "fairIntersectionRecall": 0.192,
+        "fairGt": 52,
+        "fairCoreRecall": 0.256,
+        "fairCoreGt": 90,
+        "run1Recall": 0.182,
+        "run2Recall": 0.169,
+        "byGroup": {
+          "home": {
+            "recall": 0.19,
+            "precision": 0.19
+          },
+          "closeup": {
+            "recall": 0.156,
+            "precision": 0.094
+          },
+          "widedense": {
+            "recall": 0.175,
+            "precision": 0.259
+          }
+        },
+        "gt": 154,
+        "correct": 27,
+        "predicted": 149
+      },
+      "track2": {
+        "recall": 0.506,
+        "precision": 0.506,
+        "f1": 0.506,
+        "fairIntersectionRecall": 0,
+        "fairGt": 0,
+        "fairCoreRecall": 0.783,
+        "fairCoreGt": 46,
+        "run1Recall": 0.494,
+        "run2Recall": 0.519,
+        "gt": 154,
+        "correct": 78,
+        "predicted": 154
+      },
+      "eliminated": true,
+      "eliminationReason": "JSON validity 91.304% < 100%"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "returnedModel": "deepseek-v4.1-flash-1017",
+      "noReasoningParam": "thinking:{type:\"disabled\"} + reasoning_effort:\"none\"",
+      "calls": {
+        "track1": 20,
+        "track2": 26,
+        "total": 46
+      },
+      "completionRate": 0.87,
+      "jsonValidityPct": 86.957,
+      "frg11FalsePositives": 0,
+      "ttftMedianMs": 2476,
+      "ttftP95Ms": 3452,
+      "bufferedResponse": false,
+      "bufferedRate": 0.239,
+      "medianTotalMs": 3099.5,
+      "p95TotalMs": 15664,
+      "avgOutputTokens": 1170.304,
+      "avgReasoningTokens": 0,
+      "track1": {
+        "recall": 0.182,
+        "precision": 0.194,
+        "f1": 0.188,
+        "detectionRecallIoU050": 0.24,
+        "detectionRecallIoU025": 0.325,
+        "fairIntersectionRecall": 0.269,
+        "fairGt": 52,
+        "fairCoreRecall": 0.3,
+        "fairCoreGt": 90,
+        "run1Recall": 0.195,
+        "run2Recall": 0.169,
+        "byGroup": {
+          "home": {
+            "recall": 0.333,
+            "precision": 0.378
+          },
+          "closeup": {
+            "recall": 0.031,
+            "precision": 0.018
+          },
+          "widedense": {
+            "recall": 0.163,
+            "precision": 0.25
+          }
+        },
+        "gt": 154,
+        "correct": 28,
+        "predicted": 144
+      },
+      "track2": {
+        "recall": 0.429,
+        "precision": 0.429,
+        "f1": 0.429,
+        "fairIntersectionRecall": 0,
+        "fairGt": 0,
+        "fairCoreRecall": 0.674,
+        "fairCoreGt": 46,
+        "run1Recall": 0.455,
+        "run2Recall": 0.403,
+        "gt": 154,
+        "correct": 66,
+        "predicted": 154
+      },
+      "eliminated": true,
+      "eliminationReason": "JSON validity 86.957% < 100%"
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "returnedModel": "glm-5.3",
+      "noReasoningParam": "reasoning_effort:\"low\" (owner override: glm-5.3 efforts are low/medium/high only)",
+      "calls": {
+        "track1": 20,
+        "track2": 26,
+        "total": 46
+      },
+      "completionRate": 0.783,
+      "jsonValidityPct": 78.261,
+      "frg11FalsePositives": 5,
+      "ttftMedianMs": 9416,
+      "ttftP95Ms": 55103,
+      "bufferedResponse": false,
+      "bufferedRate": 0.217,
+      "medianTotalMs": 11554.5,
+      "p95TotalMs": 45009,
+      "avgOutputTokens": 971.804,
+      "avgReasoningTokens": 708.065,
+      "track1": {
+        "recall": 0,
+        "precision": 0,
+        "f1": 0,
+        "detectionRecallIoU050": 0.006,
+        "detectionRecallIoU025": 0.045,
+        "fairIntersectionRecall": 0,
+        "fairGt": 52,
+        "fairCoreRecall": 0,
+        "fairCoreGt": 90,
+        "run1Recall": 0,
+        "run2Recall": 0,
+        "byGroup": {
+          "home": {
+            "recall": 0,
+            "precision": 0
+          },
+          "closeup": {
+            "recall": 0,
+            "precision": 0
+          },
+          "widedense": {
+            "recall": 0,
+            "precision": 0
+          }
+        },
+        "gt": 154,
+        "correct": 0,
+        "predicted": 60
+      },
+      "track2": {
+        "recall": 0,
+        "precision": 0,
+        "f1": 0,
+        "fairIntersectionRecall": 0,
+        "fairGt": 0,
+        "fairCoreRecall": 0,
+        "fairCoreGt": 46,
+        "run1Recall": 0,
+        "run2Recall": 0,
+        "gt": 154,
+        "correct": 0,
+        "predicted": 0
+      },
+      "eliminated": true,
+      "eliminationReason": "JSON validity 78.261% < 100%"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "returnedModel": "gemini-3.5-flash",
+      "noReasoningParam": "thinkingConfig:{thinkingBudget:0} (via vps3 SSH bridge)",
+      "calls": {
+        "track1": 20,
+        "track2": 26,
+        "total": 46
+      },
+      "completionRate": 0.348,
+      "jsonValidityPct": 34.783,
+      "frg11FalsePositives": 0,
+      "ttftMedianMs": 12514.5,
+      "ttftP95Ms": 30770,
+      "bufferedResponse": true,
+      "bufferedRate": 0.652,
+      "medianTotalMs": 1063,
+      "p95TotalMs": 22522,
+      "avgOutputTokens": 1081.188,
+      "avgReasoningTokens": 0,
+      "track1": {
+        "recall": 0.123,
+        "precision": 0.322,
+        "f1": 0.178,
+        "detectionRecallIoU050": 0.175,
+        "detectionRecallIoU025": 0.214,
+        "fairIntersectionRecall": 0.192,
+        "fairGt": 52,
+        "fairCoreRecall": 0.133,
+        "fairCoreGt": 90,
+        "run1Recall": 0.091,
+        "run2Recall": 0.156,
+        "byGroup": {
+          "home": {
+            "recall": 0.238,
+            "precision": 0.455
+          },
+          "closeup": {
+            "recall": 0.125,
+            "precision": 0.211
+          },
+          "widedense": {
+            "recall": 0.063,
+            "precision": 0.278
+          }
+        },
+        "gt": 154,
+        "correct": 19,
+        "predicted": 59
+      },
+      "track2": {
+        "recall": 0,
+        "precision": 0,
+        "f1": 0,
+        "fairIntersectionRecall": 0,
+        "fairGt": 0,
+        "fairCoreRecall": 0,
+        "fairCoreGt": 46,
+        "run1Recall": 0,
+        "run2Recall": 0,
+        "gt": 154,
+        "correct": 0,
+        "predicted": 0
+      },
+      "eliminated": true,
+      "eliminationReason": "JSON validity 34.783% < 100%"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "noReasoningParam": "no thinkingConfig (gemini-3.5-flash-lite rejects thinkingBudget:0; thoughtsTokenCount=0)",
+      "calls": {
+        "track1": 20,
+        "track2": 26,
+        "total": 46
+      },
+      "completionRate": 0.891,
+      "jsonValidityPct": 89.13,
+      "frg11FalsePositives": 0,
+      "ttftMedianMs": 2469.5,
+      "ttftP95Ms": 5672,
+      "bufferedResponse": false,
+      "bufferedRate": 0.087,
+      "medianTotalMs": 3085.5,
+      "p95TotalMs": 6656,
+      "avgOutputTokens": 297.326,
+      "avgReasoningTokens": 0,
+      "track1": {
+        "recall": 0.149,
+        "precision": 0.535,
+        "f1": 0.233,
+        "detectionRecallIoU050": 0.175,
+        "detectionRecallIoU025": 0.208,
+        "fairIntersectionRecall": 0.192,
+        "fairGt": 52,
+        "fairCoreRecall": 0.233,
+        "fairCoreGt": 90,
+        "run1Recall": 0.13,
+        "run2Recall": 0.169,
+        "byGroup": {
+          "home": {
+            "recall": 0.238,
+            "precision": 0.588
+          },
+          "closeup": {
+            "recall": 0.031,
+            "precision": 0.5
+          },
+          "widedense": {
+            "recall": 0.15,
+            "precision": 0.5
+          }
+        },
+        "gt": 154,
+        "correct": 23,
+        "predicted": 43
+      },
+      "track2": {
+        "recall": 0.442,
+        "precision": 0.531,
+        "f1": 0.482,
+        "fairIntersectionRecall": 0,
+        "fairGt": 0,
+        "fairCoreRecall": 0.761,
+        "fairCoreGt": 46,
+        "run1Recall": 0.442,
+        "run2Recall": 0.442,
+        "gt": 154,
+        "correct": 68,
+        "predicted": 128
+      },
+      "eliminated": true,
+      "eliminationReason": "JSON validity 89.13% < 100%"
+    }
+  ],
+  "ranking": [],
+  "eliminated": [
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "reason": "JSON validity 91.304% < 100%"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "reason": "JSON validity 86.957% < 100%"
+    },
+    {
+      "model": "glm-5.3",
+      "reason": "JSON validity 78.261% < 100%"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "reason": "JSON validity 34.783% < 100%"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "reason": "JSON validity 89.13% < 100%"
+    }
+  ],
+  "recommendation": null
+}

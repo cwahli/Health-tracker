@@ -1,0 +1,4848 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "prompt": "ORACLE CROP GRID: a 3x3 grid of numbered crop cells (1..9). Some cells may be empty.\nIdentify the food/product shown in each numbered cell.\nReturn ONLY valid JSON: {\"items\":[{\"cell\":<int 1..9>,\"label\":\"<food name / English translation>\"}]}.\nNO bounding boxes, NO ranks, NO nutrients, NO commentary. Omit blank cells.",
+  "gridDir": ".cache/live-compare/grids-1024",
+  "calls": [
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "warmup",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Salted mustard paste jar (525 g)"
+          },
+          {
+            "cell": 2,
+            "label": "Jar of honey with honeycomb-patterned lid"
+          },
+          {
+            "cell": 3,
+            "label": "Jar of dark honey with red lid"
+          },
+          {
+            "cell": 4,
+            "label": "Bottle of olive oil"
+          },
+          {
+            "cell": 5,
+            "label": "Jar of flower honey with honeycomb-patterned lid"
+          },
+          {
+            "cell": 6,
+            "label": "Packaged bread rolls"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Salted mustard paste jar (525 g)\"},{\"cell\":2,\"label\":\"Jar of honey with honeycomb-patterned lid\"},{\"cell\":3,\"label\":\"Jar of dark honey with red lid\"},{\"cell\":4,\"label\":\"Bottle of olive oil\"},{\"cell\":5,\"label\":\"Jar of flower honey with honeycomb-patterned lid\"},{\"cell\":6,\"label\":\"Packaged bread rolls\"}]}",
+      "ttftMs": 2273,
+      "totalMs": 2869,
+      "buffered": false,
+      "chunks": 12,
+      "outputTokens": 102,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "warmup",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Salted caramel spread"
+          },
+          {
+            "cell": 2,
+            "label": "Honey jar"
+          },
+          {
+            "cell": 3,
+            "label": "Dark sauce jar"
+          },
+          {
+            "cell": 4,
+            "label": "Olive oil bottle"
+          },
+          {
+            "cell": 5,
+            "label": "Honey jar"
+          },
+          {
+            "cell": 6,
+            "label": "Chocolate spread"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Salted caramel spread\"},{\"cell\":2,\"label\":\"Honey jar\"},{\"cell\":3,\"label\":\"Dark sauce jar\"},{\"cell\":4,\"label\":\"Olive oil bottle\"},{\"cell\":5,\"label\":\"Honey jar\"},{\"cell\":6,\"label\":\"Chocolate spread\"}]}",
+      "ttftMs": 2682,
+      "totalMs": 2750,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 74,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "warmup",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "warmup",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1067,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "warmup",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "peanut butter jar"
+          },
+          {
+            "cell": 2,
+            "label": "jar of condiment"
+          },
+          {
+            "cell": 3,
+            "label": "jar of paste"
+          },
+          {
+            "cell": 4,
+            "label": "bottle of dressing"
+          },
+          {
+            "cell": 5,
+            "label": "jar of honey"
+          },
+          {
+            "cell": 6,
+            "label": "wrapped sausage"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"peanut butter jar\"},{\"cell\":2,\"label\":\"jar of condiment\"},{\"cell\":3,\"label\":\"jar of paste\"},{\"cell\":4,\"label\":\"bottle of dressing\"},{\"cell\":5,\"label\":\"jar of honey\"},{\"cell\":6,\"label\":\"wrapped sausage\"}]}",
+      "ttftMs": 2254,
+      "totalMs": 2423,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 63,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_02_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Salted bean paste (doubanjiang / soybean paste)"
+          },
+          {
+            "cell": 2,
+            "label": "Jar of honey (flower honey) with honeycomb-style lid"
+          },
+          {
+            "cell": 3,
+            "label": "Jar of dark sauce / paste (fermented bean sauce)"
+          },
+          {
+            "cell": 4,
+            "label": "Bottle of Chinese cooking wine / rice wine"
+          },
+          {
+            "cell": 5,
+            "label": "Jar of flower honey with honeycomb-style lid"
+          },
+          {
+            "cell": 6,
+            "label": "Bag of sugar or powdered milk"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Salted bean paste (doubanjiang / soybean paste)\"},{\"cell\":2,\"label\":\"Jar of honey (flower honey) with honeycomb-style lid\"},{\"cell\":3,\"label\":\"Jar of dark sauce / paste (fermented bean sauce)\"},{\"cell\":4,\"label\":\"Bottle of Chinese cooking wine / rice wine\"},{\"cell\":5,\"label\":\"Jar of flower honey with honeycomb-style lid\"},{\"cell\":6,\"label\":\"Bag of sugar or powdered milk\"} ]}",
+      "ttftMs": 3654,
+      "totalMs": 3942,
+      "buffered": false,
+      "chunks": 36,
+      "outputTokens": 115,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_02_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Salted caramel spread"
+          },
+          {
+            "cell": 2,
+            "label": "Jar of honey"
+          },
+          {
+            "cell": 3,
+            "label": "Jar of dark honey"
+          },
+          {
+            "cell": 4,
+            "label": "Bottle of oil"
+          },
+          {
+            "cell": 5,
+            "label": "Jar of flower honey"
+          },
+          {
+            "cell": 6,
+            "label": "Chocolate-filled pastry roll"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Salted caramel spread\"},{\"cell\":2,\"label\":\"Jar of honey\"},{\"cell\":3,\"label\":\"Jar of dark honey\"},{\"cell\":4,\"label\":\"Bottle of oil\"},{\"cell\":5,\"label\":\"Jar of flower honey\"},{\"cell\":6,\"label\":\"Chocolate-filled pastry roll\"}]}",
+      "ttftMs": 1348,
+      "totalMs": 2416,
+      "buffered": false,
+      "chunks": 24,
+      "outputTokens": 80,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_02_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Salted caramel spread"
+          },
+          {
+            "cell": 2,
+            "label": "Honey jar"
+          },
+          {
+            "cell": 3,
+            "label": "Dark honey jar"
+          },
+          {
+            "cell": 4,
+            "label": "Olive oil bottle"
+          },
+          {
+            "cell": 5,
+            "label": "Honey jar"
+          },
+          {
+            "cell": 6,
+            "label": "Chocolate spread"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Salted caramel spread\"},{\"cell\":2,\"label\":\"Honey jar\"},{\"cell\":3,\"label\":\"Dark honey jar\"},{\"cell\":4,\"label\":\"Olive oil bottle\"},{\"cell\":5,\"label\":\"Honey jar\"},{\"cell\":6,\"label\":\"Chocolate spread\"}]}",
+      "ttftMs": 2299,
+      "totalMs": 2351,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 74,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_02_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Salted caramel spread"
+          },
+          {
+            "cell": 2,
+            "label": "Honey jar"
+          },
+          {
+            "cell": 3,
+            "label": "Dark honey jar"
+          },
+          {
+            "cell": 4,
+            "label": "Glass bottle with label"
+          },
+          {
+            "cell": 5,
+            "label": "Honey jar"
+          },
+          {
+            "cell": 6,
+            "label": "Packaged food roll"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Salted caramel spread\"},{\"cell\":2,\"label\":\"Honey jar\"},{\"cell\":3,\"label\":\"Dark honey jar\"},{\"cell\":4,\"label\":\"Glass bottle with label\"},{\"cell\":5,\"label\":\"Honey jar\"},{\"cell\":6,\"label\":\"Packaged food roll\"}]}",
+      "ttftMs": 2403,
+      "totalMs": 2514,
+      "buffered": false,
+      "chunks": 6,
+      "outputTokens": 75,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_02_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 9618,
+      "totalMs": 10022,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 422,
+      "reasoningTokens": 418,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_02_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_02_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 875,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_02_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 873,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_02_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "peanut butter jar"
+          },
+          {
+            "cell": 2,
+            "label": "jar of condiment"
+          },
+          {
+            "cell": 3,
+            "label": "jar of sauce"
+          },
+          {
+            "cell": 4,
+            "label": "bottle of oil"
+          },
+          {
+            "cell": 5,
+            "label": "honey jar"
+          },
+          {
+            "cell": 6,
+            "label": "salami sausage"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"peanut butter jar\"},{\"cell\":2,\"label\":\"jar of condiment\"},{\"cell\":3,\"label\":\"jar of sauce\"},{\"cell\":4,\"label\":\"bottle of oil\"},{\"cell\":5,\"label\":\"honey jar\"},{\"cell\":6,\"label\":\"salami sausage\"}]}",
+      "ttftMs": 2132,
+      "totalMs": 2261,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 63,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_02_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "{\"items\":[{\"cell",
+      "ttftMs": 2197,
+      "totalMs": 2222,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 4,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_05_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "clear plastic container of brown food product (500 g)"
+          },
+          {
+            "cell": 2,
+            "label": "yellow plastic container or lid"
+          },
+          {
+            "cell": 3,
+            "label": "dark-topped baked food in a yellow container"
+          },
+          {
+            "cell": 4,
+            "label": "glass bottle with label"
+          },
+          {
+            "cell": 5,
+            "label": "jar lid (partially visible)"
+          },
+          {
+            "cell": 6,
+            "label": "jar with red and yellow checkered lid"
+          },
+          {
+            "cell": 7,
+            "label": "jar with red lid"
+          },
+          {
+            "cell": 8,
+            "label": "glass bottle with red cap"
+          },
+          {
+            "cell": 9,
+            "label": "jar with red lid"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"clear plastic container of brown food product (500 g)\"},{\"cell\":2,\"label\":\"yellow plastic container or lid\"},{\"cell\":3,\"label\":\"dark-topped baked food in a yellow container\"},{\"cell\":4,\"label\":\"glass bottle with label\"},{\"cell\":5,\"label\":\"jar lid (partially visible)\"},{\"cell\":6,\"label\":\"jar with red and yellow checkered lid\"},{\"cell\":7,\"label\":\"jar with red lid\"},{\"cell\":8,\"label\":\"glass bottle with red cap\"},{\"cell\":9,\"label\":\"jar with red lid\"}]}",
+      "ttftMs": 2378,
+      "totalMs": 3917,
+      "buffered": false,
+      "chunks": 35,
+      "outputTokens": 132,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_05_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Honey jar (500 g)"
+          },
+          {
+            "cell": 2,
+            "label": "Yellow plastic container"
+          },
+          {
+            "cell": 3,
+            "label": "Peppercorn crusted cheese wheel"
+          },
+          {
+            "cell": 4,
+            "label": "Carton beverage in fridge"
+          },
+          {
+            "cell": 5,
+            "label": "Jar with red lid (partial)"
+          },
+          {
+            "cell": 6,
+            "label": "Jar with yellow and red checkered lid"
+          },
+          {
+            "cell": 7,
+            "label": "Jar with red lid"
+          },
+          {
+            "cell": 8,
+            "label": "Bottle with red cap (syrup or sauce)"
+          },
+          {
+            "cell": 9,
+            "label": "Jar with red lid (partial)"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Honey jar (500 g)\"},{\"cell\":2,\"label\":\"Yellow plastic container\"},{\"cell\":3,\"label\":\"Peppercorn crusted cheese wheel\"},{\"cell\":4,\"label\":\"Carton beverage in fridge\"},{\"cell\":5,\"label\":\"Jar with red lid (partial)\"},{\"cell\":6,\"label\":\"Jar with yellow and red checkered lid\"},{\"cell\":7,\"label\":\"Jar with red lid\"},{\"cell\":8,\"label\":\"Bottle with red cap (syrup or sauce)\"},{\"cell\":9,\"label\":\"Jar with red lid (partial)\"}]}",
+      "ttftMs": 2266,
+      "totalMs": 2846,
+      "buffered": false,
+      "chunks": 137,
+      "outputTokens": 137,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_05_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "honey jar"
+          },
+          {
+            "cell": 2,
+            "label": "yellow plastic container"
+          },
+          {
+            "cell": 3,
+            "label": "black sesame dessert"
+          },
+          {
+            "cell": 4,
+            "label": "jar with label"
+          },
+          {
+            "cell": 5,
+            "label": "jar with red lid"
+          },
+          {
+            "cell": 6,
+            "label": "jar with checkered lid"
+          },
+          {
+            "cell": 7,
+            "label": "jar with red lid"
+          },
+          {
+            "cell": 8,
+            "label": "sauce bottle"
+          },
+          {
+            "cell": 9,
+            "label": "jar with red lid"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"honey jar\"},{\"cell\":2,\"label\":\"yellow plastic container\"},{\"cell\":3,\"label\":\"black sesame dessert\"},{\"cell\":4,\"label\":\"jar with label\"},{\"cell\":5,\"label\":\"jar with red lid\"},{\"cell\":6,\"label\":\"jar with checkered lid\"},{\"cell\":7,\"label\":\"jar with red lid\"},{\"cell\":8,\"label\":\"sauce bottle\"},{\"cell\":9,\"label\":\"jar with red lid\"}]}",
+      "ttftMs": 3317,
+      "totalMs": 3493,
+      "buffered": false,
+      "chunks": 9,
+      "outputTokens": 110,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_05_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "clear plastic container of food (500 g)"
+          },
+          {
+            "cell": 2,
+            "label": "yellow plastic lid"
+          },
+          {
+            "cell": 3,
+            "label": "dark-crusted baked good with yellow lid"
+          },
+          {
+            "cell": 4,
+            "label": "bottle with label"
+          },
+          {
+            "cell": 5,
+            "label": "jar with red lid"
+          },
+          {
+            "cell": 6,
+            "label": "jar with red and yellow checkered lid"
+          },
+          {
+            "cell": 7,
+            "label": "jar with red lid"
+          },
+          {
+            "cell": 8,
+            "label": "glass bottle with red cap"
+          },
+          {
+            "cell": 9,
+            "label": "jar with red lid"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"clear plastic container of food (500 g)\"},{\"cell\":2,\"label\":\"yellow plastic lid\"},{\"cell\":3,\"label\":\"dark-crusted baked good with yellow lid\"},{\"cell\":4,\"label\":\"bottle with label\"},{\"cell\":5,\"label\":\"jar with red lid\"},{\"cell\":6,\"label\":\"jar with red and yellow checkered lid\"},{\"cell\":7,\"label\":\"jar with red lid\"},{\"cell\":8,\"label\":\"glass bottle with red cap\"},{\"cell\":9,\"label\":\"jar with red lid\"}]}",
+      "ttftMs": 2242,
+      "totalMs": 2612,
+      "buffered": false,
+      "chunks": 19,
+      "outputTokens": 126,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_05_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_05_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 26868,
+      "totalMs": 26938,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 1456,
+      "reasoningTokens": 1452,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_05_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1058,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_05_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 883,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_05_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "{\"items\": [{\"cell\": 3, \"label\": \"burnt cake\"}, {\"cell\":",
+      "ttftMs": 2156,
+      "totalMs": 2172,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 19,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_05_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "miso paste"
+          },
+          {
+            "cell": 2,
+            "label": "container with yellow lid"
+          },
+          {
+            "cell": 3,
+            "label": "basque burnt cheesecake"
+          },
+          {
+            "cell": 6,
+            "label": "jar with patterned lid"
+          },
+          {
+            "cell": 7,
+            "label": "jar with red lid"
+          },
+          {
+            "cell": 8,
+            "label": "bottle with red cap"
+          },
+          {
+            "cell": 9,
+            "label": "jar with red lid"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"miso paste\"},{\"cell\":2,\"label\":\"container with yellow lid\"},{\"cell\":3,\"label\":\"basque burnt cheesecake\"},{\"cell\":6,\"label\":\"jar with patterned lid\"},{\"cell\":7,\"label\":\"jar with red lid\"},{\"cell\":8,\"label\":\"bottle with red cap\"},{\"cell\":9,\"label\":\"jar with red lid\"}]}",
+      "ttftMs": 5327,
+      "totalMs": 5594,
+      "buffered": false,
+      "chunks": 5,
+      "outputTokens": 80,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_05_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "packaged food can with nutrition label"
+          },
+          {
+            "cell": 2,
+            "label": "packaged snack/food in plastic wrapping"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"packaged food can with nutrition label\"},{\"cell\":2,\"label\":\"packaged snack/food in plastic wrapping\"}]}",
+      "ttftMs": 5733,
+      "totalMs": 5845,
+      "buffered": false,
+      "chunks": 36,
+      "outputTokens": 36,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_05_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "canned food (canned beans/vegetables)"
+          },
+          {
+            "cell": 2,
+            "label": "packaged food container (jar/bottle)"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"canned food (canned beans/vegetables)\"},{\"cell\":2,\"label\":\"packaged food container (jar/bottle)\"}]}",
+      "ttftMs": 1194,
+      "totalMs": 1769,
+      "buffered": false,
+      "chunks": 13,
+      "outputTokens": 39,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_05_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "canned food with nutrition label"
+          },
+          {
+            "cell": 2,
+            "label": "packaged food product"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"canned food with nutrition label\"},{\"cell\":2,\"label\":\"packaged food product\"}]}",
+      "ttftMs": 1279,
+      "totalMs": 1315,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 32,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_05_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "packaged food container with nutrition label"
+          },
+          {
+            "cell": 2,
+            "label": "packaged food product"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"packaged food container with nutrition label\"},{\"cell\":2,\"label\":\"packaged food product\"}]}",
+      "ttftMs": 1285,
+      "totalMs": 1322,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 33,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_05_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_05_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 12705,
+      "totalMs": 12793,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 725,
+      "reasoningTokens": 721,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_05_g2|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 869,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_05_g2|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 865,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_05_g2|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "jar of food"
+          },
+          {
+            "cell": 2,
+            "label": "packaged food"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"jar of food\"},{\"cell\":2,\"label\":\"packaged food\"}]}",
+      "ttftMs": 4797,
+      "totalMs": 4892,
+      "buffered": false,
+      "chunks": 2,
+      "outputTokens": 23,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_05_g2|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "jar"
+          },
+          {
+            "cell": 2,
+            "label": "pantry items"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"jar\"},{\"cell\":2,\"label\":\"pantry items\"}]}",
+      "ttftMs": 1635,
+      "totalMs": 1801,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 22,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_06_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "cooked chicken breast wrapped in plastic"
+          },
+          {
+            "cell": 2,
+            "label": "white plastic container or lid"
+          },
+          {
+            "cell": 3,
+            "label": "cooked chicken breast wrapped in plastic"
+          },
+          {
+            "cell": 4,
+            "label": "cooked chicken breast wrapped in plastic"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"cooked chicken breast wrapped in plastic\"},{\"cell\":2,\"label\":\"white plastic container or lid\"},{\"cell\":3,\"label\":\"cooked chicken breast wrapped in plastic\"},{\"cell\":4,\"label\":\"cooked chicken breast wrapped in plastic\"}]}",
+      "ttftMs": 1219,
+      "totalMs": 1879,
+      "buffered": false,
+      "chunks": 14,
+      "outputTokens": 63,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRG_06_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "cooked chicken (whole chicken, plastic-wrapped)"
+          },
+          {
+            "cell": 2,
+            "label": "white plastic container/lid"
+          },
+          {
+            "cell": 3,
+            "label": "cooked chicken (whole chicken, plastic-wrapped)"
+          },
+          {
+            "cell": 4,
+            "label": "cooked chicken (whole chicken, plastic-wrapped)"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"cooked chicken (whole chicken, plastic-wrapped)\"},{\"cell\":2,\"label\":\"white plastic container/lid\"},{\"cell\":3,\"label\":\"cooked chicken (whole chicken, plastic-wrapped)\"},{\"cell\":4,\"label\":\"cooked chicken (whole chicken, plastic-wrapped)\"}]}",
+      "ttftMs": 1022,
+      "totalMs": 1862,
+      "buffered": false,
+      "chunks": 16,
+      "outputTokens": 72,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_06_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "steamed chicken wrapped in plastic"
+          },
+          {
+            "cell": 2,
+            "label": "steamed bun"
+          },
+          {
+            "cell": 3,
+            "label": "steamed chicken wrapped in plastic"
+          },
+          {
+            "cell": 4,
+            "label": "steamed chicken wrapped in plastic"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"steamed chicken wrapped in plastic\"},{\"cell\":2,\"label\":\"steamed bun\"},{\"cell\":3,\"label\":\"steamed chicken wrapped in plastic\"},{\"cell\":4,\"label\":\"steamed chicken wrapped in plastic\"}]}",
+      "ttftMs": 2380,
+      "totalMs": 2418,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 59,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRG_06_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "steamed chicken wrapped in plastic"
+          },
+          {
+            "cell": 2,
+            "label": "white radish slices in plastic"
+          },
+          {
+            "cell": 3,
+            "label": "steamed chicken wrapped in plastic"
+          },
+          {
+            "cell": 4,
+            "label": "steamed chicken wrapped in plastic"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"steamed chicken wrapped in plastic\"},{\"cell\":2,\"label\":\"white radish slices in plastic\"},{\"cell\":3,\"label\":\"steamed chicken wrapped in plastic\"},{\"cell\":4,\"label\":\"steamed chicken wrapped in plastic\"}]}",
+      "ttftMs": 2145,
+      "totalMs": 2184,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 62,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_06_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRG_06_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 10172,
+      "totalMs": 10295,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 520,
+      "reasoningTokens": 516,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_06_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1047,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRG_06_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 860,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_06_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "{\"",
+      "ttftMs": 2813,
+      "totalMs": 2838,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 1,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRG_06_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "raw chicken"
+          },
+          {
+            "cell": 2,
+            "label": "plastic bag"
+          },
+          {
+            "cell": 3,
+            "label": "raw chicken"
+          },
+          {
+            "cell": 4,
+            "label": "raw chicken"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"raw chicken\"},{\"cell\":2,\"label\":\"plastic bag\"},{\"cell\":3,\"label\":\"raw chicken\"},{\"cell\":4,\"label\":\"raw chicken\"}]}",
+      "ttftMs": 1959,
+      "totalMs": 2074,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 40,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BRD_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "sliced white sandwich bread (Harrys)"
+          },
+          {
+            "cell": 2,
+            "label": "wholemeal sandwich bread (Pain de mie complet)"
+          },
+          {
+            "cell": 3,
+            "label": "wholemeal sliced bread (Carré de mie complet)"
+          },
+          {
+            "cell": 4,
+            "label": "sliced white sandwich bread (Jacquet Classic)"
+          },
+          {
+            "cell": 5,
+            "label": "sliced sandwich bread loaves on shelf (Jacquet, Harrys)"
+          },
+          {
+            "cell": 6,
+            "label": "packaged sliced sandwich bread on shelf (Jacquet)"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"sliced white sandwich bread (Harrys)\"},{\"cell\":2,\"label\":\"wholemeal sandwich bread (Pain de mie complet)\"},{\"cell\":3,\"label\":\"wholemeal sliced bread (Carré de mie complet)\"},{\"cell\":4,\"label\":\"sliced white sandwich bread (Jacquet Classic)\"},{\"cell\":5,\"label\":\"sliced sandwich bread loaves on shelf (Jacquet, Harrys)\"},{\"cell\":6,\"label\":\"packaged sliced sandwich bread on shelf (Jacquet)\"}]}",
+      "ttftMs": 1989,
+      "totalMs": 3678,
+      "buffered": false,
+      "chunks": 37,
+      "outputTokens": 117,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BRD_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "sliced white sandwich bread (Harrys)"
+          },
+          {
+            "cell": 2,
+            "label": "wholemeal sandwich bread (Pain de mie complet)"
+          },
+          {
+            "cell": 3,
+            "label": "wholemeal sliced bread (Carré de mie complet)"
+          },
+          {
+            "cell": 4,
+            "label": "sliced white sandwich bread (Jacquet Classic)"
+          },
+          {
+            "cell": 5,
+            "label": "sliced bread loaves on shelf (Jacquet, Harrys)"
+          },
+          {
+            "cell": 6,
+            "label": "packaged sliced bread on shelf (Jacquet)"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"sliced white sandwich bread (Harrys)\"},{\"cell\":2,\"label\":\"wholemeal sandwich bread (Pain de mie complet)\"},{\"cell\":3,\"label\":\"wholemeal sliced bread (Carré de mie complet)\"},{\"cell\":4,\"label\":\"sliced white sandwich bread (Jacquet Classic)\"},{\"cell\":5,\"label\":\"sliced bread loaves on shelf (Jacquet, Harrys)\"},{\"cell\":6,\"label\":\"packaged sliced bread on shelf (Jacquet)\"}]}",
+      "ttftMs": 1338,
+      "totalMs": 3033,
+      "buffered": false,
+      "chunks": 36,
+      "outputTokens": 115,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BRD_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "sliced white sandwich bread (store brand)"
+          },
+          {
+            "cell": 2,
+            "label": "whole wheat sandwich bread loaf"
+          },
+          {
+            "cell": 3,
+            "label": "whole wheat sliced bread loaf"
+          },
+          {
+            "cell": 4,
+            "label": "sliced white sandwich bread (Jacquet brand)"
+          },
+          {
+            "cell": 5,
+            "label": "packaged sliced bread loaves on shelf"
+          },
+          {
+            "cell": 6,
+            "label": "packaged sliced bread loaves on shelf"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"sliced white sandwich bread (store brand)\"},{\"cell\":2,\"label\":\"whole wheat sandwich bread loaf\"},{\"cell\":3,\"label\":\"whole wheat sliced bread loaf\"},{\"cell\":4,\"label\":\"sliced white sandwich bread (Jacquet brand)\"},{\"cell\":5,\"label\":\"packaged sliced bread loaves on shelf\"},{\"cell\":6,\"label\":\"packaged sliced bread loaves on shelf\"}]}",
+      "ttftMs": 2780,
+      "totalMs": 2967,
+      "buffered": false,
+      "chunks": 11,
+      "outputTokens": 99,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BRD_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "sliced white sandwich bread (Harrys)"
+          },
+          {
+            "cell": 2,
+            "label": "wholemeal sandwich bread (Pain de mie complet)"
+          },
+          {
+            "cell": 3,
+            "label": "wholemeal sliced bread (Carré de mie complet)"
+          },
+          {
+            "cell": 4,
+            "label": "sliced white bread loaf (Harrys Classic)"
+          },
+          {
+            "cell": 5,
+            "label": "packaged sliced breads on shelf"
+          },
+          {
+            "cell": 6,
+            "label": "packaged sliced breads on shelf"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"sliced white sandwich bread (Harrys)\"},{\"cell\":2,\"label\":\"wholemeal sandwich bread (Pain de mie complet)\"},{\"cell\":3,\"label\":\"wholemeal sliced bread (Carré de mie complet)\"},{\"cell\":4,\"label\":\"sliced white bread loaf (Harrys Classic)\"},{\"cell\":5,\"label\":\"packaged sliced breads on shelf\"},{\"cell\":6,\"label\":\"packaged sliced breads on shelf\"}]}",
+      "ttftMs": 2361,
+      "totalMs": 2631,
+      "buffered": false,
+      "chunks": 17,
+      "outputTokens": 107,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BRD_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 30698,
+      "totalMs": 30832,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 1733,
+      "reasoningTokens": 1729,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BRD_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BRD_04_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1061,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BRD_04_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1065,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BRD_04_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "sliced white bread"
+          },
+          {
+            "cell": 2,
+            "label": "whole wheat sandwich bread"
+          },
+          {
+            "cell": 3,
+            "label": "whole wheat sandwich bread"
+          },
+          {
+            "cell": 4,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 5,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 6,
+            "label": "sliced bread"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"sliced white bread\"},{\"cell\":2,\"label\":\"whole wheat sandwich bread\"},{\"cell\":3,\"label\":\"whole wheat sandwich bread\"},{\"cell\":4,\"label\":\"sliced bread\"},{\"cell\":5,\"label\":\"sliced bread\"},{\"cell\":6,\"label\":\"sliced bread\"}]}",
+      "ttftMs": 5672,
+      "totalMs": 5851,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 63,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BRD_04_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 2,
+            "label": "whole wheat sandwich bread"
+          },
+          {
+            "cell": 3,
+            "label": "whole wheat sandwich bread"
+          },
+          {
+            "cell": 4,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 5,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 6,
+            "label": "sliced bread"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"sliced bread\"},{\"cell\":2,\"label\":\"whole wheat sandwich bread\"},{\"cell\":3,\"label\":\"whole wheat sandwich bread\"},{\"cell\":4,\"label\":\"sliced bread\"},{\"cell\":5,\"label\":\"sliced bread\"},{\"cell\":6,\"label\":\"sliced bread\"}]}",
+      "ttftMs": 2269,
+      "totalMs": 2430,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 62,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BSC_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 2,
+            "label": "Granola cereal box"
+          },
+          {
+            "cell": 3,
+            "label": "Yellow cereal box"
+          },
+          {
+            "cell": 4,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 5,
+            "label": "Packaged grain products on shelf"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":2,\"label\":\"Granola cereal box\"},{\"cell\":3,\"label\":\"Yellow cereal box\"},{\"cell\":4,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":5,\"label\":\"Packaged grain products on shelf\"}]}",
+      "ttftMs": 1731,
+      "totalMs": 2523,
+      "buffered": false,
+      "chunks": 18,
+      "outputTokens": 68,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BSC_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 2,
+            "label": "Granola cereal box"
+          },
+          {
+            "cell": 3,
+            "label": "Yellow cereal box"
+          },
+          {
+            "cell": 4,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 5,
+            "label": "Packaged grain products on store shelf"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":2,\"label\":\"Granola cereal box\"},{\"cell\":3,\"label\":\"Yellow cereal box\"},{\"cell\":4,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":5,\"label\":\"Packaged grain products on store shelf\"}]}",
+      "ttftMs": 1897,
+      "totalMs": 2702,
+      "buffered": false,
+      "chunks": 19,
+      "outputTokens": 69,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BSC_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Chiquilín chocolate chip cookies"
+          },
+          {
+            "cell": 2,
+            "label": "Chiquilín cookies"
+          },
+          {
+            "cell": 3,
+            "label": "yellow packaged cookies"
+          },
+          {
+            "cell": 4,
+            "label": "Chiquilín chocolate chip cookies"
+          },
+          {
+            "cell": 5,
+            "label": "packaged cookies on shelf"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Chiquilín chocolate chip cookies\"},{\"cell\":2,\"label\":\"Chiquilín cookies\"},{\"cell\":3,\"label\":\"yellow packaged cookies\"},{\"cell\":4,\"label\":\"Chiquilín chocolate chip cookies\"},{\"cell\":5,\"label\":\"packaged cookies on shelf\"}]}",
+      "ttftMs": 2152,
+      "totalMs": 2239,
+      "buffered": false,
+      "chunks": 6,
+      "outputTokens": 73,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BSC_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 2,
+            "label": "Granola cereal box"
+          },
+          {
+            "cell": 3,
+            "label": "Yellow packaged food box"
+          },
+          {
+            "cell": 4,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 5,
+            "label": "Packaged food bags on shelf"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":2,\"label\":\"Granola cereal box\"},{\"cell\":3,\"label\":\"Yellow packaged food box\"},{\"cell\":4,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":5,\"label\":\"Packaged food bags on shelf\"}]}",
+      "ttftMs": 2289,
+      "totalMs": 2366,
+      "buffered": false,
+      "chunks": 2,
+      "outputTokens": 70,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BSC_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 32654,
+      "totalMs": 32885,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 1765,
+      "reasoningTokens": 1761,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BSC_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 38603,
+      "totalMs": 38719,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 2349,
+      "reasoningTokens": 2345,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BSC_04_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1069,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BSC_04_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 887,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BSC_04_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Granola cookies"
+          },
+          {
+            "cell": 2,
+            "label": "Granola display box"
+          },
+          {
+            "cell": 3,
+            "label": "Yellow cereal boxes"
+          },
+          {
+            "cell": 4,
+            "label": "Granola display box"
+          },
+          {
+            "cell": 5,
+            "label": "Bagged cereal products"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola cookies\"},{\"cell\":2,\"label\":\"Granola display box\"},{\"cell\":3,\"label\":\"Yellow cereal boxes\"},{\"cell\":4,\"label\":\"Granola display box\"},{\"cell\":5,\"label\":\"Bagged cereal products\"}]}",
+      "ttftMs": 2457,
+      "totalMs": 2618,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 57,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BSC_04_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Granola chocolate chip cookies"
+          },
+          {
+            "cell": 2,
+            "label": "Granola display box"
+          },
+          {
+            "cell": 3,
+            "label": "Yellow packaging cereal boxes"
+          },
+          {
+            "cell": 4,
+            "label": "Granola cookie boxes"
+          },
+          {
+            "cell": 5,
+            "label": "Assorted cereal bags on shelves"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola chocolate chip cookies\"},{\"cell\":2,\"label\":\"Granola display box\"},{\"cell\":3,\"label\":\"Yellow packaging cereal boxes\"},{\"cell\":4,\"label\":\"Granola cookie boxes\"},{\"cell\":5,\"label\":\"Assorted cereal bags on shelves\"}]}",
+      "ttftMs": 2525,
+      "totalMs": 2747,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 62,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Rösti potato snack bag"
+          },
+          {
+            "cell": 2,
+            "label": "Rösti potato snack bag"
+          },
+          {
+            "cell": 3,
+            "label": "Potato chips bag"
+          },
+          {
+            "cell": 4,
+            "label": "Boxed potato chips"
+          },
+          {
+            "cell": 5,
+            "label": "Potato chips bag"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Rösti potato snack bag\"},{\"cell\":2,\"label\":\"Rösti potato snack bag\"},{\"cell\":3,\"label\":\"Potato chips bag\"},{\"cell\":4,\"label\":\"Boxed potato chips\"},{\"cell\":5,\"label\":\"Potato chips bag\"}]}",
+      "ttftMs": 4289,
+      "totalMs": 5097,
+      "buffered": false,
+      "chunks": 17,
+      "outputTokens": 69,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Rösti potato snack bag"
+          },
+          {
+            "cell": 2,
+            "label": "Rösti potato snack bag"
+          },
+          {
+            "cell": 3,
+            "label": "Potato chips bag"
+          },
+          {
+            "cell": 4,
+            "label": "Boxed potato chips"
+          },
+          {
+            "cell": 5,
+            "label": "Potato chips bag"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Rösti potato snack bag\"},{\"cell\":2,\"label\":\"Rösti potato snack bag\"},{\"cell\":3,\"label\":\"Potato chips bag\"},{\"cell\":4,\"label\":\"Boxed potato chips\"},{\"cell\":5,\"label\":\"Potato chips bag\"}]}",
+      "ttftMs": 1474,
+      "totalMs": 2235,
+      "buffered": false,
+      "chunks": 17,
+      "outputTokens": 69,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Frozen croissant pastries (packaged)"
+          },
+          {
+            "cell": 2,
+            "label": "Frozen rösti potato patties (packaged)"
+          },
+          {
+            "cell": 3,
+            "label": "Frozen potato products in bag"
+          },
+          {
+            "cell": 4,
+            "label": "Boxed frozen potato snacks"
+          },
+          {
+            "cell": 5,
+            "label": "Frozen food in plastic packaging"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Frozen croissant pastries (packaged)\"},{\"cell\":2,\"label\":\"Frozen rösti potato patties (packaged)\"},{\"cell\":3,\"label\":\"Frozen potato products in bag\"},{\"cell\":4,\"label\":\"Boxed frozen potato snacks\"},{\"cell\":5,\"label\":\"Frozen food in plastic packaging\"}]}",
+      "ttftMs": 2126,
+      "totalMs": 2374,
+      "buffered": false,
+      "chunks": 12,
+      "outputTokens": 83,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Frozen croissant pastries (packaged)"
+          },
+          {
+            "cell": 2,
+            "label": "Frozen rösti potato patties (packaged)"
+          },
+          {
+            "cell": 3,
+            "label": "Frozen potato products (packaged)"
+          },
+          {
+            "cell": 4,
+            "label": "Packaged frozen food boxes"
+          },
+          {
+            "cell": 5,
+            "label": "Frozen food package (blurred)"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Frozen croissant pastries (packaged)\"},{\"cell\":2,\"label\":\"Frozen rösti potato patties (packaged)\"},{\"cell\":3,\"label\":\"Frozen potato products (packaged)\"},{\"cell\":4,\"label\":\"Packaged frozen food boxes\"},{\"cell\":5,\"label\":\"Frozen food package (blurred)\"}]}",
+      "ttftMs": 2454,
+      "totalMs": 2713,
+      "buffered": false,
+      "chunks": 19,
+      "outputTokens": 86,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_04_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 35745,
+      "totalMs": 36036,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 2082,
+      "reasoningTokens": 2078,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_04_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_04_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 881,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_04_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1071,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_04_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "McCain Noisettes"
+          },
+          {
+            "cell": 2,
+            "label": "McCain Rosti"
+          },
+          {
+            "cell": 3,
+            "label": "frozen potato nuggets"
+          },
+          {
+            "cell": 4,
+            "label": "frozen potato croquettes"
+          },
+          {
+            "cell": 5,
+            "label": "frozen potato wedges"
+          }
+        ]
+      },
+      "raw": "{\"items\": [{\"cell\": 1, \"label\": \"McCain Noisettes\"}, {\"cell\": 2, \"label\": \"McCain Rosti\"}, {\"cell\": 3, \"label\": \"frozen potato nuggets\"}, {\"cell\": 4, \"label\": \"frozen potato croquettes\"}, {\"cell\": 5, \"label\": \"frozen potato wedges\"}]}",
+      "ttftMs": 2342,
+      "totalMs": 2644,
+      "buffered": false,
+      "chunks": 5,
+      "outputTokens": 78,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_04_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "McCain Noisette potatoes"
+          },
+          {
+            "cell": 2,
+            "label": "McCain Rosti potatoes"
+          },
+          {
+            "cell": 3,
+            "label": "Frozen potato croquettes"
+          },
+          {
+            "cell": 4,
+            "label": "Mashed potato cakes"
+          },
+          {
+            "cell": 5,
+            "label": "Frozen fries"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"McCain Noisette potatoes\"},{\"cell\":2,\"label\":\"McCain Rosti potatoes\"},{\"cell\":3,\"label\":\"Frozen potato croquettes\"},{\"cell\":4,\"label\":\"Mashed potato cakes\"},{\"cell\":5,\"label\":\"Frozen fries\"}]}",
+      "ttftMs": 3843,
+      "totalMs": 4034,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 60,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BRD_01_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Harrys Rustique sliced bread"
+          },
+          {
+            "cell": 2,
+            "label": "sliced whole wheat bread"
+          },
+          {
+            "cell": 3,
+            "label": "La Boulangère Complet Graines whole grain seeded bread"
+          },
+          {
+            "cell": 4,
+            "label": "La Boulangère organic sliced bread"
+          },
+          {
+            "cell": 5,
+            "label": "La Boulangère Bio organic sliced bread"
+          },
+          {
+            "cell": 6,
+            "label": "La Boulangère sliced bread"
+          },
+          {
+            "cell": 7,
+            "label": "sliced bread loaf"
+          },
+          {
+            "cell": 8,
+            "label": "sliced ham"
+          },
+          {
+            "cell": 9,
+            "label": "La Boulangère Tournesol sunflower seed bread"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harrys Rustique sliced bread\"},{\"cell\":2,\"label\":\"sliced whole wheat bread\"},{\"cell\":3,\"label\":\"La Boulangère Complet Graines whole grain seeded bread\"},{\"cell\":4,\"label\":\"La Boulangère organic sliced bread\"},{\"cell\":5,\"label\":\"La Boulangère Bio organic sliced bread\"},{\"cell\":6,\"label\":\"La Boulangère sliced bread\"},{\"cell\":7,\"label\":\"sliced bread loaf\"},{\"cell\":8,\"label\":\"sliced ham\"},{\"cell\":9,\"label\":\"La Boulangère Tournesol sunflower seed bread\"}]}",
+      "ttftMs": 2203,
+      "totalMs": 3960,
+      "buffered": false,
+      "chunks": 40,
+      "outputTokens": 141,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BRD_01_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Harrys Rustique sliced bread"
+          },
+          {
+            "cell": 2,
+            "label": "sliced whole wheat bread"
+          },
+          {
+            "cell": 3,
+            "label": "La Boulangère Complet Graines sliced bread"
+          },
+          {
+            "cell": 4,
+            "label": "La Boulangère organic sliced bread"
+          },
+          {
+            "cell": 5,
+            "label": "La Boulangère Bio sliced bread"
+          },
+          {
+            "cell": 6,
+            "label": "La Boulangère sliced bread"
+          },
+          {
+            "cell": 7,
+            "label": "packaged sliced bread"
+          },
+          {
+            "cell": 8,
+            "label": "packaged sliced ham"
+          },
+          {
+            "cell": 9,
+            "label": "La Boulangère Tournesol sliced bread"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harrys Rustique sliced bread\"},{\"cell\":2,\"label\":\"sliced whole wheat bread\"},{\"cell\":3,\"label\":\"La Boulangère Complet Graines sliced bread\"},{\"cell\":4,\"label\":\"La Boulangère organic sliced bread\"},{\"cell\":5,\"label\":\"La Boulangère Bio sliced bread\"},{\"cell\":6,\"label\":\"La Boulangère sliced bread\"},{\"cell\":7,\"label\":\"packaged sliced bread\"},{\"cell\":8,\"label\":\"packaged sliced ham\"},{\"cell\":9,\"label\":\"La Boulangère Tournesol sliced bread\"}]}",
+      "ttftMs": 1486,
+      "totalMs": 3365,
+      "buffered": false,
+      "chunks": 38,
+      "outputTokens": 136,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BRD_01_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Harrys Rustique sandwich bread"
+          },
+          {
+            "cell": 2,
+            "label": "sliced sandwich bread loaf"
+          },
+          {
+            "cell": 3,
+            "label": "La Boulangère complete grains bread"
+          },
+          {
+            "cell": 4,
+            "label": "La Boulangère organic sandwich bread"
+          },
+          {
+            "cell": 5,
+            "label": "La Boulangère organic whole wheat bread"
+          },
+          {
+            "cell": 6,
+            "label": "La Boulangère sliced bread package"
+          },
+          {
+            "cell": 7,
+            "label": "packaged bread loaf"
+          },
+          {
+            "cell": 8,
+            "label": "sliced ham"
+          },
+          {
+            "cell": 9,
+            "label": "La Boulangère tortillas"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harrys Rustique sandwich bread\"},{\"cell\":2,\"label\":\"sliced sandwich bread loaf\"},{\"cell\":3,\"label\":\"La Boulangère complete grains bread\"},{\"cell\":4,\"label\":\"La Boulangère organic sandwich bread\"},{\"cell\":5,\"label\":\"La Boulangère organic whole wheat bread\"},{\"cell\":6,\"label\":\"La Boulangère sliced bread package\"},{\"cell\":7,\"label\":\"packaged bread loaf\"},{\"cell\":8,\"label\":\"sliced ham\"},{\"cell\":9,\"label\":\"La Boulangère tortillas\"}]}",
+      "ttftMs": 2538,
+      "totalMs": 2740,
+      "buffered": false,
+      "chunks": 18,
+      "outputTokens": 133,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BRD_01_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Harrys Rustique sliced bread"
+          },
+          {
+            "cell": 2,
+            "label": "sliced sandwich bread loaf"
+          },
+          {
+            "cell": 3,
+            "label": "La Boulangère complete grains sliced bread"
+          },
+          {
+            "cell": 4,
+            "label": "La Boulangère organic sliced bread"
+          },
+          {
+            "cell": 5,
+            "label": "La Boulangère Bio sliced bread"
+          },
+          {
+            "cell": 6,
+            "label": "La Boulangère sliced bread package"
+          },
+          {
+            "cell": 7,
+            "label": "packaged sliced bread"
+          },
+          {
+            "cell": 8,
+            "label": "sliced ham"
+          },
+          {
+            "cell": 9,
+            "label": "La Boulangère tortillas wraps"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harrys Rustique sliced bread\"},{\"cell\":2,\"label\":\"sliced sandwich bread loaf\"},{\"cell\":3,\"label\":\"La Boulangère complete grains sliced bread\"},{\"cell\":4,\"label\":\"La Boulangère organic sliced bread\"},{\"cell\":5,\"label\":\"La Boulangère Bio sliced bread\"},{\"cell\":6,\"label\":\"La Boulangère sliced bread package\"},{\"cell\":7,\"label\":\"packaged sliced bread\"},{\"cell\":8,\"label\":\"sliced ham\"},{\"cell\":9,\"label\":\"La Boulangère tortillas wraps\"}]}",
+      "ttftMs": 3267,
+      "totalMs": 3445,
+      "buffered": false,
+      "chunks": 14,
+      "outputTokens": 134,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BRD_01_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 41470,
+      "totalMs": 41868,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 2301,
+      "reasoningTokens": 2297,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BRD_01_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BRD_01_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 899,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BRD_01_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1059,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BRD_01_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Harrys Rustique Bread"
+          },
+          {
+            "cell": 2,
+            "label": "Sliced Bread"
+          },
+          {
+            "cell": 3,
+            "label": "La Boulangere Complet Graines Bread"
+          },
+          {
+            "cell": 4,
+            "label": "La Boulangere Bread"
+          },
+          {
+            "cell": 5,
+            "label": "La Boulangere Bio Bread"
+          },
+          {
+            "cell": 6,
+            "label": "Sliced Bread"
+          },
+          {
+            "cell": 8,
+            "label": "Sliced Bread"
+          },
+          {
+            "cell": 9,
+            "label": "La Boulangere Bread"
+          }
+        ]
+      },
+      "raw": "{\"items\": [{\"cell\": 1, \"label\": \"Harrys Rustique Bread\"}, {\"cell\": 2, \"label\": \"Sliced Bread\"}, {\"cell\": 3, \"label\": \"La Boulangere Complet Graines Bread\"}, {\"cell\": 4, \"label\": \"La Boulangere Bread\"}, {\"cell\": 5, \"label\": \"La Boulangere Bio Bread\"}, {\"cell\": 6, \"label\": \"Sliced Bread\"}, {\"cell\": 8, \"label\": \"Sliced Bread\"}, {\"cell\": 9, \"label\": \"La Boulangere Bread\"}]}",
+      "ttftMs": 2436,
+      "totalMs": 2675,
+      "buffered": false,
+      "chunks": 5,
+      "outputTokens": 127,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BRD_01_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Harry's Rustique bread"
+          },
+          {
+            "cell": 2,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 3,
+            "label": "La Boulangère Complet Grains bread"
+          },
+          {
+            "cell": 4,
+            "label": "La Boulangère bread"
+          },
+          {
+            "cell": 5,
+            "label": "La Boulangère Bio bread"
+          },
+          {
+            "cell": 6,
+            "label": "La Boulangère bread"
+          },
+          {
+            "cell": 7,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 8,
+            "label": "sliced bread"
+          },
+          {
+            "cell": 9,
+            "label": "La Boulangère Tarmes bread"
+          }
+        ]
+      },
+      "raw": "{\n  \"items\": [\n    {\n      \"cell\": 1,\n      \"label\": \"Harry's Rustique bread\"\n    },\n    {\n      \"cell\": 2,\n      \"label\": \"sliced bread\"\n    },\n    {\n      \"cell\": 3,\n      \"label\": \"La Boulangère Complet Grains bread\"\n    },\n    {\n      \"cell\": 4,\n      \"label\": \"La Boulangère bread\"\n    },\n    {\n      \"cell\": 5,\n      \"label\": \"La Boulangère Bio bread\"\n    },\n    {\n      \"cell\": 6,\n      \"label\": \"La Boulangère bread\"\n    },\n    {\n      \"cell\": 7,\n      \"label\": \"sliced bread\"\n    },\n    {\n      \"cell\": 8,\n      \"label\": \"sliced bread\"\n    },\n    {\n      \"cell\": 9,\n      \"label\": \"La Boulangère Tarmes bread\"\n    }\n  ]\n}",
+      "ttftMs": 2045,
+      "totalMs": 2791,
+      "buffered": false,
+      "chunks": 12,
+      "outputTokens": 245,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BSC_03_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Cadbury Fingers Mini chocolate biscuits"
+          },
+          {
+            "cell": 2,
+            "label": "Cadbury Fingers chocolate biscuits"
+          },
+          {
+            "cell": 3,
+            "label": "Bis Cripes snack bag"
+          },
+          {
+            "cell": 4,
+            "label": "Choco Stick milk chocolate sticks"
+          },
+          {
+            "cell": 5,
+            "label": "BN smiley biscuits"
+          },
+          {
+            "cell": 6,
+            "label": "LU Pim's chocolate biscuits"
+          },
+          {
+            "cell": 7,
+            "label": "Choco Twizz milk chocolate sticks"
+          },
+          {
+            "cell": 8,
+            "label": "Caprice chocolate wafer rolls"
+          },
+          {
+            "cell": 9,
+            "label": "Mikado chocolate sticks"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini chocolate biscuits\"},{\"cell\":2,\"label\":\"Cadbury Fingers chocolate biscuits\"},{\"cell\":3,\"label\":\"Bis Cripes snack bag\"},{\"cell\":4,\"label\":\"Choco Stick milk chocolate sticks\"},{\"cell\":5,\"label\":\"BN smiley biscuits\"},{\"cell\":6,\"label\":\"LU Pim's chocolate biscuits\"},{\"cell\":7,\"label\":\"Choco Twizz milk chocolate sticks\"},{\"cell\":8,\"label\":\"Caprice chocolate wafer rolls\"},{\"cell\":9,\"label\":\"Mikado chocolate sticks\"}]}",
+      "ttftMs": 1888,
+      "totalMs": 3516,
+      "buffered": false,
+      "chunks": 36,
+      "outputTokens": 130,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BSC_03_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Cadbury Fingers Mini chocolate biscuit pouch"
+          },
+          {
+            "cell": 2,
+            "label": "Cadbury Fingers chocolate biscuit box"
+          },
+          {
+            "cell": 3,
+            "label": "Bis Cripes chocolate-covered biscuit snack"
+          },
+          {
+            "cell": 4,
+            "label": "Choco Stick milk chocolate wafer sticks"
+          },
+          {
+            "cell": 5,
+            "label": "BN smiling-face sandwich biscuits"
+          },
+          {
+            "cell": 6,
+            "label": "LU Pim's chocolate-covered biscuits"
+          },
+          {
+            "cell": 7,
+            "label": "Choco Twizz milk chocolate snack bars"
+          },
+          {
+            "cell": 8,
+            "label": "Caprice chocolate-covered wafer rolls tin"
+          },
+          {
+            "cell": 9,
+            "label": "Mikado chocolate stick biscuits"
+          }
+        ],
+        "tokens": 220
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini chocolate biscuit pouch\"},{\"cell\":2,\"label\":\"Cadbury Fingers chocolate biscuit box\"},{\"cell\":3,\"label\":\"Bis Cripes chocolate-covered biscuit snack\"},{\"cell\":4,\"label\":\"Choco Stick milk chocolate wafer sticks\"},{\"cell\":5,\"label\":\"BN smiling-face sandwich biscuits\"},{\"cell\":6,\"label\":\"LU Pim's chocolate-covered biscuits\"},{\"cell\":7,\"label\":\"Choco Twizz milk chocolate snack bars\"},{\"cell\":8,\"label\":\"Caprice chocolate-covered wafer rolls tin\"},{\"cell\":9,\"label\":\"Mikado chocolate stick biscuits\"}],\"tokens\":220}",
+      "ttftMs": 1724,
+      "totalMs": 2415,
+      "buffered": false,
+      "chunks": 44,
+      "outputTokens": 149,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BSC_03_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Cadbury Fingers Mini chocolate biscuit bag"
+          },
+          {
+            "cell": 2,
+            "label": "Cadbury Fingers chocolate biscuit box"
+          },
+          {
+            "cell": 3,
+            "label": "B's Crispes potato chips bag"
+          },
+          {
+            "cell": 4,
+            "label": "Choco Stick milk chocolate sticks box"
+          },
+          {
+            "cell": 5,
+            "label": "BN smiley face biscuits"
+          },
+          {
+            "cell": 6,
+            "label": "LU Pim's chocolate biscuits"
+          },
+          {
+            "cell": 7,
+            "label": "Choco Twizz milk chocolate sticks"
+          },
+          {
+            "cell": 8,
+            "label": "Caprice chocolate wafer rolls tin"
+          },
+          {
+            "cell": 9,
+            "label": "Miyado biscuits"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini chocolate biscuit bag\"},{\"cell\":2,\"label\":\"Cadbury Fingers chocolate biscuit box\"},{\"cell\":3,\"label\":\"B's Crispes potato chips bag\"},{\"cell\":4,\"label\":\"Choco Stick milk chocolate sticks box\"},{\"cell\":5,\"label\":\"BN smiley face biscuits\"},{\"cell\":6,\"label\":\"LU Pim's chocolate biscuits\"},{\"cell\":7,\"label\":\"Choco Twizz milk chocolate sticks\"},{\"cell\":8,\"label\":\"Caprice chocolate wafer rolls tin\"},{\"cell\":9,\"label\":\"Miyado biscuits\"}]}",
+      "ttftMs": 2951,
+      "totalMs": 3383,
+      "buffered": false,
+      "chunks": 26,
+      "outputTokens": 137,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BSC_03_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Cadbury Fingers Mini chocolate biscuit bag"
+          },
+          {
+            "cell": 2,
+            "label": "Cadbury Fingers chocolate biscuit box"
+          },
+          {
+            "cell": 3,
+            "label": "B's Crispies snack bag"
+          },
+          {
+            "cell": 4,
+            "label": "Choco Stick milk chocolate sticks box"
+          },
+          {
+            "cell": 5,
+            "label": "BN smiley face biscuits"
+          },
+          {
+            "cell": 6,
+            "label": "LU Pim's chocolate biscuits"
+          },
+          {
+            "cell": 7,
+            "label": "Choco Twizz milk chocolate sticks"
+          },
+          {
+            "cell": 8,
+            "label": "Caprice chocolate wafer rolls tin"
+          },
+          {
+            "cell": 9,
+            "label": "Miyado biscuits"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini chocolate biscuit bag\"},{\"cell\":2,\"label\":\"Cadbury Fingers chocolate biscuit box\"},{\"cell\":3,\"label\":\"B's Crispies snack bag\"},{\"cell\":4,\"label\":\"Choco Stick milk chocolate sticks box\"},{\"cell\":5,\"label\":\"BN smiley face biscuits\"},{\"cell\":6,\"label\":\"LU Pim's chocolate biscuits\"},{\"cell\":7,\"label\":\"Choco Twizz milk chocolate sticks\"},{\"cell\":8,\"label\":\"Caprice chocolate wafer rolls tin\"},{\"cell\":9,\"label\":\"Miyado biscuits\"}]}",
+      "ttftMs": 2212,
+      "totalMs": 2682,
+      "buffered": false,
+      "chunks": 24,
+      "outputTokens": 136,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BSC_03_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 55103,
+      "totalMs": 55212,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 3254,
+      "reasoningTokens": 3250,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BSC_03_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 4645,
+      "totalMs": 4806,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 143,
+      "reasoningTokens": 139,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BSC_03_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1064,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BSC_03_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 887,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BSC_03_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Cadbury Fingers Mini"
+          },
+          {
+            "cell": 2,
+            "label": "Cadbury Fingers"
+          },
+          {
+            "cell": 3,
+            "label": "Biscuits Crepes"
+          },
+          {
+            "cell": 4,
+            "label": "Choco Stick"
+          },
+          {
+            "cell": 5,
+            "label": "BN biscuits"
+          },
+          {
+            "cell": 6,
+            "label": "LU biscuits"
+          },
+          {
+            "cell": 7,
+            "label": "Choco Twizz"
+          },
+          {
+            "cell": 8,
+            "label": "Caprice wafer rolls"
+          },
+          {
+            "cell": 9,
+            "label": "Mikado"
+          }
+        ]
+      },
+      "raw": "{\"items\": [\n  {\"cell\": 1, \"label\": \"Cadbury Fingers Mini\"},\n  {\"cell\": 2, \"label\": \"Cadbury Fingers\"},\n  {\"cell\": 3, \"label\": \"Biscuits Crepes\"},\n  {\"cell\": 4, \"label\": \"Choco Stick\"},\n  {\"cell\": 5, \"label\": \"BN biscuits\"},\n  {\"cell\": 6, \"label\": \"LU biscuits\"},\n  {\"cell\": 7, \"label\": \"Choco Twizz\"},\n  {\"cell\": 8, \"label\": \"Caprice wafer rolls\"},\n  {\"cell\": 9, \"label\": \"Mikado\"}\n]}",
+      "ttftMs": 2206,
+      "totalMs": 2582,
+      "buffered": false,
+      "chunks": 7,
+      "outputTokens": 151,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BSC_03_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Cadbury Fingers Mini"
+          },
+          {
+            "cell": 2,
+            "label": "Cadbury Fingers"
+          },
+          {
+            "cell": 3,
+            "label": "Biscuits Crepes"
+          },
+          {
+            "cell": 4,
+            "label": "Choco Stick Chocolat Au Lait"
+          },
+          {
+            "cell": 5,
+            "label": "BN Biscuits"
+          },
+          {
+            "cell": 6,
+            "label": "LU Pits Cœurs Biscuit"
+          },
+          {
+            "cell": 7,
+            "label": "Choco Twizz Chocolat Lait"
+          },
+          {
+            "cell": 8,
+            "label": "Caprice Wafer Rolls"
+          },
+          {
+            "cell": 9,
+            "label": "Mikado Biscuits"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini\"},{\"cell\":2,\"label\":\"Cadbury Fingers\"},{\"cell\":3,\"label\":\"Biscuits Crepes\"},{\"cell\":4,\"label\":\"Choco Stick Chocolat Au Lait\"},{\"cell\":5,\"label\":\"BN Biscuits\"},{\"cell\":6,\"label\":\"LU Pits Cœurs Biscuit\"},{\"cell\":7,\"label\":\"Choco Twizz Chocolat Lait\"},{\"cell\":8,\"label\":\"Caprice Wafer Rolls\"},{\"cell\":9,\"label\":\"Mikado Biscuits\"}]}",
+      "ttftMs": 2913,
+      "totalMs": 3203,
+      "buffered": false,
+      "chunks": 5,
+      "outputTokens": 112,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BSC_03_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Knorr soup mix family pack (15 sachets)"
+          },
+          {
+            "cell": 2,
+            "label": "Instant soup sachet on clip"
+          },
+          {
+            "cell": 3,
+            "label": "Soup sachet with price label/barcode"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Knorr soup mix family pack (15 sachets)\"},{\"cell\":2,\"label\":\"Instant soup sachet on clip\"},{\"cell\":3,\"label\":\"Soup sachet with price label/barcode\"}]}",
+      "ttftMs": 2410,
+      "totalMs": 2750,
+      "buffered": false,
+      "chunks": 16,
+      "outputTokens": 57,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "BSC_03_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Knorr soup mix family pack (15 sachets)"
+          },
+          {
+            "cell": 2,
+            "label": "Blue packaged food product on shelf"
+          },
+          {
+            "cell": 3,
+            "label": "Blue packaged food product with barcode label"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Knorr soup mix family pack (15 sachets)\"},{\"cell\":2,\"label\":\"Blue packaged food product on shelf\"},{\"cell\":3,\"label\":\"Blue packaged food product with barcode label\"}]}",
+      "ttftMs": 1910,
+      "totalMs": 2635,
+      "buffered": false,
+      "chunks": 17,
+      "outputTokens": 54,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BSC_03_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Knorr soup mix family pack"
+          },
+          {
+            "cell": 2,
+            "label": "packaged food product with red label"
+          },
+          {
+            "cell": 3,
+            "label": "packaged food product with barcode"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Knorr soup mix family pack\"},{\"cell\":2,\"label\":\"packaged food product with red label\"},{\"cell\":3,\"label\":\"packaged food product with barcode\"}]}",
+      "ttftMs": 2663,
+      "totalMs": 2701,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 50,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "BSC_03_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Knorr soup mix family pack"
+          },
+          {
+            "cell": 2,
+            "label": "packaged food product"
+          },
+          {
+            "cell": 3,
+            "label": "packaged food product"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Knorr soup mix family pack\"},{\"cell\":2,\"label\":\"packaged food product\"},{\"cell\":3,\"label\":\"packaged food product\"}]}",
+      "ttftMs": 2364,
+      "totalMs": 2407,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 44,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BSC_03_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 22379,
+      "totalMs": 22446,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 1128,
+      "reasoningTokens": 1124,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "BSC_03_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BSC_03_g2|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 879,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "BSC_03_g2|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1045,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BSC_03_g2|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Knop crackers"
+          },
+          {
+            "cell": 2,
+            "label": "Knop crackers"
+          },
+          {
+            "cell": 3,
+            "label": "Knop crackers package"
+          }
+        ]
+      },
+      "raw": "{\n  \"items\": [\n    {\n      \"cell\": 1,\n      \"label\": \"Knop crackers\"\n    },\n    {\n      \"cell\": 2,\n      \"label\": \"Knop crackers\"\n    },\n    {\n      \"cell\": 3,\n      \"label\": \"Knop crackers package\"\n    }\n  ]\n}",
+      "ttftMs": 2305,
+      "totalMs": 2524,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 85,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "BSC_03_g2|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "{\"items\":",
+      "ttftMs": 2830,
+      "totalMs": 2866,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 3,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_01_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Magnum Mini Double Caramel ice cream bars"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum Golden Toffee ice cream bars"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum Caramel & Almond Waffle ice cream bars"
+          },
+          {
+            "cell": 4,
+            "label": "Auchan Chocolate ice cream cones"
+          },
+          {
+            "cell": 5,
+            "label": "Extrême Vanilla ice cream cones"
+          },
+          {
+            "cell": 6,
+            "label": "Auchan Café coffee ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Auchan Chocolate Pistachio ice cream cones"
+          },
+          {
+            "cell": 8,
+            "label": "Extrême Peanut & Caramel ice cream cones"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum White Chocolate ice cream bars"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Magnum Mini Double Caramel ice cream bars\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee ice cream bars\"},{\"cell\":3,\"label\":\"Magnum Caramel & Almond Waffle ice cream bars\"},{\"cell\":4,\"label\":\"Auchan Chocolate ice cream cones\"},{\"cell\":5,\"label\":\"Extrême Vanilla ice cream cones\"},{\"cell\":6,\"label\":\"Auchan Café coffee ice cream cones\"},{\"cell\":7,\"label\":\"Auchan Chocolate Pistachio ice cream cones\"},{\"cell\":8,\"label\":\"Extrême Peanut & Caramel ice cream cones\"},{\"cell\":9,\"label\":\"Magnum White Chocolate ice cream bars\"}]}",
+      "ttftMs": 2282,
+      "totalMs": 4183,
+      "buffered": false,
+      "chunks": 35,
+      "outputTokens": 154,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_01_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Magnum Mini Double Caramel ice cream bars"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum Golden Toffee ice cream bars"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum Caramel & Almond Waffle ice cream bars"
+          },
+          {
+            "cell": 4,
+            "label": "Auchan Chocolate ice cream cones"
+          },
+          {
+            "cell": 5,
+            "label": "Extrême Vanilla ice cream cones"
+          },
+          {
+            "cell": 6,
+            "label": "Auchan Café coffee ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Auchan Chocolate Pistachio ice cream cones"
+          },
+          {
+            "cell": 8,
+            "label": "Extrême Peanut & Caramel ice cream cones"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum White Chocolate ice cream bars"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Magnum Mini Double Caramel ice cream bars\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee ice cream bars\"},{\"cell\":3,\"label\":\"Magnum Caramel & Almond Waffle ice cream bars\"},{\"cell\":4,\"label\":\"Auchan Chocolate ice cream cones\"},{\"cell\":5,\"label\":\"Extrême Vanilla ice cream cones\"},{\"cell\":6,\"label\":\"Auchan Café coffee ice cream cones\"},{\"cell\":7,\"label\":\"Auchan Chocolate Pistachio ice cream cones\"},{\"cell\":8,\"label\":\"Extrême Peanut & Caramel ice cream cones\"},{\"cell\":9,\"label\":\"Magnum White Chocolate ice cream bars\"}]}",
+      "ttftMs": 1166,
+      "totalMs": 2782,
+      "buffered": false,
+      "chunks": 36,
+      "outputTokens": 154,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_01_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Magnum Mini Double Caramel ice cream bars"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum Golden Toffee ice cream bars"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum Caramel & Almond Waffle ice cream bars"
+          },
+          {
+            "cell": 4,
+            "label": "Auchan Chocolate ice cream cones"
+          },
+          {
+            "cell": 5,
+            "label": "Extrême Vanilla ice cream cones"
+          },
+          {
+            "cell": 6,
+            "label": "Auchan Café (coffee) ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Auchan Chocolate Pistachio ice cream cones"
+          },
+          {
+            "cell": 8,
+            "label": "Extrême Peanut & Caramel ice cream cones"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum White Chocolate ice cream bars"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Magnum Mini Double Caramel ice cream bars\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee ice cream bars\"},{\"cell\":3,\"label\":\"Magnum Caramel & Almond Waffle ice cream bars\"},{\"cell\":4,\"label\":\"Auchan Chocolate ice cream cones\"},{\"cell\":5,\"label\":\"Extrême Vanilla ice cream cones\"},{\"cell\":6,\"label\":\"Auchan Café (coffee) ice cream cones\"},{\"cell\":7,\"label\":\"Auchan Chocolate Pistachio ice cream cones\"},{\"cell\":8,\"label\":\"Extrême Peanut & Caramel ice cream cones\"},{\"cell\":9,\"label\":\"Magnum White Chocolate ice cream bars\"}]}",
+      "ttftMs": 2912,
+      "totalMs": 3242,
+      "buffered": false,
+      "chunks": 18,
+      "outputTokens": 158,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_01_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Magnum Mini Double Caramel ice cream bars"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum Golden Toffee ice cream bars"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum Caramel & Almond Waffle ice cream bars"
+          },
+          {
+            "cell": 4,
+            "label": "Auchan Chocolate ice cream cones"
+          },
+          {
+            "cell": 5,
+            "label": "Extreme Vanilla ice cream cones"
+          },
+          {
+            "cell": 6,
+            "label": "Auchan Café (coffee) ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Auchan Chocolate Pistachio ice cream cones"
+          },
+          {
+            "cell": 8,
+            "label": "Extreme Peanut & Caramel ice cream cones"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum White Chocolate ice cream bars"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Magnum Mini Double Caramel ice cream bars\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee ice cream bars\"},{\"cell\":3,\"label\":\"Magnum Caramel & Almond Waffle ice cream bars\"},{\"cell\":4,\"label\":\"Auchan Chocolate ice cream cones\"},{\"cell\":5,\"label\":\"Extreme Vanilla ice cream cones\"},{\"cell\":6,\"label\":\"Auchan Café (coffee) ice cream cones\"},{\"cell\":7,\"label\":\"Auchan Chocolate Pistachio ice cream cones\"},{\"cell\":8,\"label\":\"Extreme Peanut & Caramel ice cream cones\"},{\"cell\":9,\"label\":\"Magnum White Chocolate ice cream bars\"}]}",
+      "ttftMs": 2820,
+      "totalMs": 3232,
+      "buffered": false,
+      "chunks": 19,
+      "outputTokens": 156,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_01_g1|r1",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_01_g1|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 44944,
+      "totalMs": 45009,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 2502,
+      "reasoningTokens": 2498,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_01_g1|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1063,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_01_g1|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 913,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_01_g1|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Magnum Mini Double Caramel Ice Cream"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum Golden Toffee Ice Cream"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum Caramel & Almond Waffle Ice Cream"
+          },
+          {
+            "cell": 4,
+            "label": "Auchan Chocolat Ice Cream Cone"
+          },
+          {
+            "cell": 5,
+            "label": "Extrême Vanille Ice Cream Cone"
+          },
+          {
+            "cell": 6,
+            "label": "Auchan Café Ice Cream Cone"
+          },
+          {
+            "cell": 7,
+            "label": "Auchan Chocolat Pistache Ice Cream Cone"
+          },
+          {
+            "cell": 8,
+            "label": "Extrême Peanuts & Caramel Ice Cream Cone"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum White Chocolate Ice Cream"
+          }
+        ]
+      },
+      "raw": "{\"items\": [{\"cell\": 1, \"label\": \"Magnum Mini Double Caramel Ice Cream\"}, {\"cell\": 2, \"label\": \"Magnum Golden Toffee Ice Cream\"}, {\"cell\": 3, \"label\": \"Magnum Caramel & Almond Waffle Ice Cream\"}, {\"cell\": 4, \"label\": \"Auchan Chocolat Ice Cream Cone\"}, {\"cell\": 5, \"label\": \"Extr\\u00eame Vanille Ice Cream Cone\"}, {\"cell\": 6, \"label\": \"Auchan Caf\\u00e9 Ice Cream Cone\"}, {\"cell\": 7, \"label\": \"Auchan Chocolat Pistache Ice Cream Cone\"}, {\"cell\": 8, \"label\": \"Extr\\u00eame Peanuts & Caramel Ice Cream Cone\"}, {\"cell\": 9, \"label\": \"Magnum White Chocolate Ice Cream\"}]}",
+      "ttftMs": 1995,
+      "totalMs": 2485,
+      "buffered": false,
+      "chunks": 8,
+      "outputTokens": 188,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_01_g1|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Magnum Mini Double Caramel Ice Cream"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum Golden Toffee Ice Cream"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum Caramel and Almond Waffle Ice Cream"
+          },
+          {
+            "cell": 4,
+            "label": "Auchan Chocolat Ice Cream Cone"
+          },
+          {
+            "cell": 5,
+            "label": "Nestle Extreme Vanille Ice Cream Cone"
+          },
+          {
+            "cell": 6,
+            "label": "Auchan Cafe Ice Cream Cone"
+          },
+          {
+            "cell": 7,
+            "label": "Auchan Chocolat Pistache Ice Cream Cone"
+          },
+          {
+            "cell": 8,
+            "label": "Nestle Extreme Peanuts and Caramel Ice Cream Cone"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum White Chocolate Ice Cream"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Magnum Mini Double Caramel Ice Cream\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee Ice Cream\"},{\"cell\":3,\"label\":\"Magnum Caramel and Almond Waffle Ice Cream\"},{\"cell\":4,\"label\":\"Auchan Chocolat Ice Cream Cone\"},{\"cell\":5,\"label\":\"Nestle Extreme Vanille Ice Cream Cone\"},{\"cell\":6,\"label\":\"Auchan Cafe Ice Cream Cone\"},{\"cell\":7,\"label\":\"Auchan Chocolat Pistache Ice Cream Cone\"},{\"cell\":8,\"label\":\"Nestle Extreme Peanuts and Caramel Ice Cream Cone\"},{\"cell\":9,\"label\":\"Magnum White Chocolate Ice Cream\"}]}",
+      "ttftMs": 3283,
+      "totalMs": 3680,
+      "buffered": false,
+      "chunks": 7,
+      "outputTokens": 138,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_01_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Extreme vanilla praline ice cream cones"
+          },
+          {
+            "cell": 2,
+            "label": "Packaged ice cream product (back of box)"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum ice cream bars"
+          },
+          {
+            "cell": 4,
+            "label": "Angel's ice cream dessert"
+          },
+          {
+            "cell": 5,
+            "label": "Ferrero Collection chocolates"
+          },
+          {
+            "cell": 6,
+            "label": "Extreme vanilla praline ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Ice cream bar package"
+          },
+          {
+            "cell": 8,
+            "label": "Ice cream product on freezer shelf"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum ice cream bars"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extreme vanilla praline ice cream cones\"},{\"cell\":2,\"label\":\"Packaged ice cream product (back of box)\"},{\"cell\":3,\"label\":\"Magnum ice cream bars\"},{\"cell\":4,\"label\":\"Angel's ice cream dessert\"},{\"cell\":5,\"label\":\"Ferrero Collection chocolates\"},{\"cell\":6,\"label\":\"Extreme vanilla praline ice cream cones\"},{\"cell\":7,\"label\":\"Ice cream bar package\"},{\"cell\":8,\"label\":\"Ice cream product on freezer shelf\"},{\"cell\":9,\"label\":\"Magnum ice cream bars\"}]}",
+      "ttftMs": 2597,
+      "totalMs": 4130,
+      "buffered": false,
+      "chunks": 37,
+      "outputTokens": 133,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_01_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Extreme vanilla praline ice cream cones"
+          },
+          {
+            "cell": 2,
+            "label": "Packaged ice cream bars (back of box)"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum ice cream bars"
+          },
+          {
+            "cell": 4,
+            "label": "Angel's ice cream bars"
+          },
+          {
+            "cell": 5,
+            "label": "Ferrero Collection chocolates"
+          },
+          {
+            "cell": 6,
+            "label": "Extreme vanilla praline ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Ice cream bars in freezer"
+          },
+          {
+            "cell": 8,
+            "label": "Ice cream products on freezer shelf"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum ice cream bars"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extreme vanilla praline ice cream cones\"},{\"cell\":2,\"label\":\"Packaged ice cream bars (back of box)\"},{\"cell\":3,\"label\":\"Magnum ice cream bars\"},{\"cell\":4,\"label\":\"Angel's ice cream bars\"},{\"cell\":5,\"label\":\"Ferrero Collection chocolates\"},{\"cell\":6,\"label\":\"Extreme vanilla praline ice cream cones\"},{\"cell\":7,\"label\":\"Ice cream bars in freezer\"},{\"cell\":8,\"label\":\"Ice cream products on freezer shelf\"},{\"cell\":9,\"label\":\"Magnum ice cream bars\"}]}",
+      "ttftMs": 1503,
+      "totalMs": 3119,
+      "buffered": false,
+      "chunks": 39,
+      "outputTokens": 134,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_01_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Extrême Vanilla Praline ice cream box"
+          },
+          {
+            "cell": 2,
+            "label": "Ice cream tub with nutrition label"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum ice cream bars box"
+          },
+          {
+            "cell": 4,
+            "label": "Angelys ice cream box"
+          },
+          {
+            "cell": 5,
+            "label": "Espresso Collection ice cream box"
+          },
+          {
+            "cell": 6,
+            "label": "Extrême Vanilla Praline ice cream box"
+          },
+          {
+            "cell": 7,
+            "label": "Ice cream box with chocolate bar"
+          },
+          {
+            "cell": 8,
+            "label": "Ice cream box on freezer shelf"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum Mint ice cream box"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême Vanilla Praline ice cream box\"},{\"cell\":2,\"label\":\"Ice cream tub with nutrition label\"},{\"cell\":3,\"label\":\"Magnum ice cream bars box\"},{\"cell\":4,\"label\":\"Angelys ice cream box\"},{\"cell\":5,\"label\":\"Espresso Collection ice cream box\"},{\"cell\":6,\"label\":\"Extrême Vanilla Praline ice cream box\"},{\"cell\":7,\"label\":\"Ice cream box with chocolate bar\"},{\"cell\":8,\"label\":\"Ice cream box on freezer shelf\"},{\"cell\":9,\"label\":\"Magnum Mint ice cream box\"}]}",
+      "ttftMs": 2426,
+      "totalMs": 2873,
+      "buffered": false,
+      "chunks": 24,
+      "outputTokens": 142,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_01_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Extrême Vanilla Praline ice cream box"
+          },
+          {
+            "cell": 2,
+            "label": "Ice cream box back with barcode"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum ice cream bars box"
+          },
+          {
+            "cell": 4,
+            "label": "Angel's ice cream box"
+          },
+          {
+            "cell": 5,
+            "label": "Carte d'Or ice cream box"
+          },
+          {
+            "cell": 6,
+            "label": "Extrême Vanilla Praline ice cream box"
+          },
+          {
+            "cell": 7,
+            "label": "Ice cream box with vanilla and chocolate bar"
+          },
+          {
+            "cell": 8,
+            "label": "Ice cream box on freezer shelf"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum Mini ice cream box"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême Vanilla Praline ice cream box\"},{\"cell\":2,\"label\":\"Ice cream box back with barcode\"},{\"cell\":3,\"label\":\"Magnum ice cream bars box\"},{\"cell\":4,\"label\":\"Angel's ice cream box\"},{\"cell\":5,\"label\":\"Carte d'Or ice cream box\"},{\"cell\":6,\"label\":\"Extrême Vanilla Praline ice cream box\"},{\"cell\":7,\"label\":\"Ice cream box with vanilla and chocolate bar\"},{\"cell\":8,\"label\":\"Ice cream box on freezer shelf\"},{\"cell\":9,\"label\":\"Magnum Mini ice cream box\"}]}",
+      "ttftMs": 2180,
+      "totalMs": 2838,
+      "buffered": false,
+      "chunks": 33,
+      "outputTokens": 145,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_01_g2|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 55232,
+      "totalMs": 55366,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 3508,
+      "reasoningTokens": 3504,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_01_g2|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 41569,
+      "totalMs": 41686,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 2486,
+      "reasoningTokens": 2482,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_01_g2|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 907,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_01_g2|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 1063,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_01_g2|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Nestle Extreme Vanille Praline ice cream cone"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum ice cream box"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum ice cream box"
+          },
+          {
+            "cell": 4,
+            "label": "Angelys ice cream box"
+          },
+          {
+            "cell": 5,
+            "label": "Ferrero Collection ice cream box"
+          },
+          {
+            "cell": 6,
+            "label": "Nestle Extreme Vanille Praline ice cream cone"
+          },
+          {
+            "cell": 7,
+            "label": "ice cream box"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum mini ice cream box"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Nestle Extreme Vanille Praline ice cream cone\"},{\"cell\":2,\"label\":\"Magnum ice cream box\"},{\"cell\":3,\"label\":\"Magnum ice cream box\"},{\"cell\":4,\"label\":\"Angelys ice cream box\"},{\"cell\":5,\"label\":\"Ferrero Collection ice cream box\"},{\"cell\":6,\"label\":\"Nestle Extreme Vanille Praline ice cream cone\"},{\"cell\":7,\"label\":\"ice cream box\"},{\"cell\":9,\"label\":\"Magnum mini ice cream box\"}]}",
+      "ttftMs": 1972,
+      "totalMs": 2267,
+      "buffered": false,
+      "chunks": 5,
+      "outputTokens": 113,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_01_g2|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Nestle Extrême ice cream cones"
+          },
+          {
+            "cell": 2,
+            "label": "Magnum ice cream boxes"
+          },
+          {
+            "cell": 3,
+            "label": "Magnum ice cream box"
+          },
+          {
+            "cell": 4,
+            "label": "Angelys ice cream box"
+          },
+          {
+            "cell": 5,
+            "label": "Ferrero Collection ice cream box"
+          },
+          {
+            "cell": 6,
+            "label": "Nestle Extrême ice cream cones"
+          },
+          {
+            "cell": 7,
+            "label": "Magnum ice cream box"
+          },
+          {
+            "cell": 8,
+            "label": "ice cream box"
+          },
+          {
+            "cell": 9,
+            "label": "Magnum mini ice cream box"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Nestle Extrême ice cream cones\"},{\"cell\":2,\"label\":\"Magnum ice cream boxes\"},{\"cell\":3,\"label\":\"Magnum ice cream box\"},{\"cell\":4,\"label\":\"Angelys ice cream box\"},{\"cell\":5,\"label\":\"Ferrero Collection ice cream box\"},{\"cell\":6,\"label\":\"Nestle Extrême ice cream cones\"},{\"cell\":7,\"label\":\"Magnum ice cream box\"},{\"cell\":8,\"label\":\"ice cream box\"},{\"cell\":9,\"label\":\"Magnum mini ice cream box\"}]}",
+      "ttftMs": 3085,
+      "totalMs": 3472,
+      "buffered": false,
+      "chunks": 6,
+      "outputTokens": 119,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_01_g3|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Vanilla chocolate ice cream tub"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Vanilla chocolate ice cream tub\"}]}",
+      "ttftMs": 1974,
+      "totalMs": 2320,
+      "buffered": false,
+      "chunks": 6,
+      "outputTokens": 19,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "provider": "openkodo",
+      "key": "FRZ_01_g3|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "Vanilla chocolate ice cream tub"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Vanilla chocolate ice cream tub\"}]}",
+      "ttftMs": 1703,
+      "totalMs": 1878,
+      "buffered": false,
+      "chunks": 6,
+      "outputTokens": 19,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_01_g3|r1",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "vanilla chocolate ice cream tub"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"vanilla chocolate ice cream tub\"}]}",
+      "ttftMs": 2341,
+      "totalMs": 2380,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 20,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "provider": "openkodo",
+      "key": "FRZ_01_g3|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "vanilla chocolate ice cream tub"
+          }
+        ]
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"vanilla chocolate ice cream tub\"}]}",
+      "ttftMs": 2154,
+      "totalMs": 2188,
+      "buffered": true,
+      "chunks": 1,
+      "outputTokens": 20,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_01_g3|r1",
+      "returnedModel": null,
+      "httpStatus": 0,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 0,
+      "buffered": false,
+      "chunks": 0,
+      "outputTokens": 0,
+      "reasoningTokens": 0,
+      "error": "This operation was aborted"
+    },
+    {
+      "model": "glm-5.3",
+      "provider": "openkodo",
+      "key": "FRZ_01_g3|r2",
+      "returnedModel": null,
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": []
+      },
+      "raw": "{\"items\":[]}",
+      "ttftMs": 18137,
+      "totalMs": 18232,
+      "buffered": false,
+      "chunks": 4,
+      "outputTokens": 1033,
+      "reasoningTokens": 1029,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_01_g3|r1",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 870,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "provider": "gemini",
+      "key": "FRZ_01_g3|r2",
+      "returnedModel": "gemini-3.5-flash",
+      "httpStatus": 200,
+      "validJson": false,
+      "parsed": null,
+      "raw": "",
+      "ttftMs": null,
+      "totalMs": 864,
+      "buffered": true,
+      "chunks": 0,
+      "outputTokens": null,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_01_g3|r1",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "chocolate vanilla cookies"
+          }
+        ]
+      },
+      "raw": "{\n  \"items\": [\n    {\n      \"cell\": 1,\n      \"label\": \"chocolate vanilla cookies\"\n    }\n  ]\n}",
+      "ttftMs": 2366,
+      "totalMs": 2503,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 36,
+      "reasoningTokens": 0,
+      "error": null
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "key": "FRZ_01_g3|r2",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "httpStatus": 200,
+      "validJson": true,
+      "parsed": {
+        "items": [
+          {
+            "cell": 1,
+            "label": "vanilla chocolate pastry"
+          }
+        ]
+      },
+      "raw": "{\n  \"items\": [\n    {\n      \"cell\": 1,\n      \"label\": \"vanilla chocolate pastry\"\n    }\n  ]\n}",
+      "ttftMs": 1581,
+      "totalMs": 1721,
+      "buffered": false,
+      "chunks": 3,
+      "outputTokens": 37,
+      "reasoningTokens": 0,
+      "error": null
+    }
+  ],
+  "gridCount": 13,
+  "grids": [
+    {
+      "gridId": "FRG_02_g1",
+      "frameId": "FRG_02",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Moutarde de Dijon 525 g"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Bocal confiture (couvercle quadrillé)"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Pâte / confiture jar (couvercle rouge)"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Lee Kum Kee sauce bottle"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "Miel de Fleurs (petit bocal)"
+        },
+        {
+          "cell": 6,
+          "item_no": 6,
+          "food_name": "Saucisson sec emballé"
+        }
+      ]
+    },
+    {
+      "gridId": "FRG_05_g1",
+      "frameId": "FRG_05",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Miel de Fleurs 500 g"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Prepared food container (yellow lid)"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Basque burnt cheesecake"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "SUNQUEEN salad / produce bag"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "Bocal confiture (couvercle quadrillé)"
+        },
+        {
+          "cell": 6,
+          "item_no": 6,
+          "food_name": "Miel de Fleurs (petit bocal)"
+        },
+        {
+          "cell": 7,
+          "item_no": 7,
+          "food_name": "Pâte / confiture jar (couvercle rouge)"
+        },
+        {
+          "cell": 8,
+          "item_no": 8,
+          "food_name": "Sauce soja bottle"
+        },
+        {
+          "cell": 9,
+          "item_no": 9,
+          "food_name": "Par Amour du Goût jar"
+        }
+      ]
+    },
+    {
+      "gridId": "FRG_05_g2",
+      "frameId": "FRG_05",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 10,
+          "food_name": "Crème / dessert tub"
+        },
+        {
+          "cell": 2,
+          "item_no": 11,
+          "food_name": "Saucisson sec emballé"
+        }
+      ]
+    },
+    {
+      "gridId": "FRG_06_g1",
+      "frameId": "FRG_06",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Frozen chicken pieces (bulk bag)"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Frozen white fish fillets (bulk bag)"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Unidentified frozen bundle"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Unidentified pale frozen bundle"
+        }
+      ]
+    },
+    {
+      "gridId": "BRD_04_g1",
+      "frameId": "BRD_04",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Harrys American Sandwich Nature"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Auchan Pain de Mie Complet Spécial Sandwich"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Auchan Carré de Mie Complet"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Jacquet Classic Nature"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "Harrys 100% Mie (purple pack)"
+        },
+        {
+          "cell": 6,
+          "item_no": 6,
+          "food_name": "Unidentified small brioche packs"
+        }
+      ]
+    },
+    {
+      "gridId": "BSC_04_g1",
+      "frameId": "BSC_04",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Granola Biscuits Éclats Chocolat"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Granola L'Original Lait"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Auchan Cookies Chocolat"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Granola Cookies"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "Unidentified yellow cookie boxes"
+        }
+      ]
+    },
+    {
+      "gridId": "FRZ_04_g1",
+      "frameId": "FRZ_04",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "McCain Noisette"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "McCain Rösti"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "McCain Frites"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Findus Gratin Dauphinois"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "Unidentified frozen pastry bags"
+        }
+      ]
+    },
+    {
+      "gridId": "BRD_01_g1",
+      "frameId": "BRD_01",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Harrys Rustique Seigle et Graines"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Jacquet Pain de Mie Rustique Complet"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "La Boulangère Complet Graines"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "La Boulangère Avoine & Graines"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "La Boulangère Bio Complet"
+        },
+        {
+          "cell": 6,
+          "item_no": 6,
+          "food_name": "La Boulangère Toustique"
+        },
+        {
+          "cell": 7,
+          "item_no": 7,
+          "food_name": "Unidentified burger buns pack"
+        },
+        {
+          "cell": 8,
+          "item_no": 8,
+          "food_name": "Unidentified clear-wrapped loaf"
+        },
+        {
+          "cell": 9,
+          "item_no": 9,
+          "food_name": "Unidentified green-pack La Boulangère loaf"
+        }
+      ]
+    },
+    {
+      "gridId": "BSC_03_g1",
+      "frameId": "BSC_03",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Cadbury Fingers Mini"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Cadbury Fingers"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Bis Crêpes"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Choco Stick"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "BN Biscuits"
+        },
+        {
+          "cell": 6,
+          "item_no": 6,
+          "food_name": "LU P'tit Choco"
+        },
+        {
+          "cell": 7,
+          "item_no": 7,
+          "food_name": "Choco Twizz Lait"
+        },
+        {
+          "cell": 8,
+          "item_no": 8,
+          "food_name": "Caprice"
+        },
+        {
+          "cell": 9,
+          "item_no": 9,
+          "food_name": "LU Mikado"
+        }
+      ]
+    },
+    {
+      "gridId": "BSC_03_g2",
+      "frameId": "BSC_03",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 10,
+          "food_name": "Knoppers Family Pack"
+        },
+        {
+          "cell": 2,
+          "item_no": 11,
+          "food_name": "Unidentified purple chips packs"
+        },
+        {
+          "cell": 3,
+          "item_no": 12,
+          "food_name": "Unidentified cookie chips pack"
+        }
+      ]
+    },
+    {
+      "gridId": "FRZ_01_g1",
+      "frameId": "FRZ_01",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 1,
+          "food_name": "Magnum Mini Double Caramel"
+        },
+        {
+          "cell": 2,
+          "item_no": 2,
+          "food_name": "Magnum Golden Toffee"
+        },
+        {
+          "cell": 3,
+          "item_no": 3,
+          "food_name": "Magnum Caramel & Almond Waffle"
+        },
+        {
+          "cell": 4,
+          "item_no": 4,
+          "food_name": "Auchan Chocolat"
+        },
+        {
+          "cell": 5,
+          "item_no": 5,
+          "food_name": "Extrême Vanille"
+        },
+        {
+          "cell": 6,
+          "item_no": 6,
+          "food_name": "Auchan Café"
+        },
+        {
+          "cell": 7,
+          "item_no": 7,
+          "food_name": "Auchan Chocolat Pistache"
+        },
+        {
+          "cell": 8,
+          "item_no": 8,
+          "food_name": "Extrême Peanut & Caramel"
+        },
+        {
+          "cell": 9,
+          "item_no": 9,
+          "food_name": "Magnum White Chocolate"
+        }
+      ]
+    },
+    {
+      "gridId": "FRZ_01_g2",
+      "frameId": "FRZ_01",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 10,
+          "food_name": "Extrême Vanille Praliné"
+        },
+        {
+          "cell": 2,
+          "item_no": 11,
+          "food_name": "Unidentified white box gold M"
+        },
+        {
+          "cell": 3,
+          "item_no": 12,
+          "food_name": "L'Angelys Chocolat"
+        },
+        {
+          "cell": 4,
+          "item_no": 13,
+          "food_name": "L'Angelys Vanille"
+        },
+        {
+          "cell": 5,
+          "item_no": 14,
+          "food_name": "Ferrero Collection"
+        },
+        {
+          "cell": 6,
+          "item_no": 15,
+          "food_name": "Auchan Crème Brûlée"
+        },
+        {
+          "cell": 7,
+          "item_no": 16,
+          "food_name": "Extrême Café"
+        },
+        {
+          "cell": 8,
+          "item_no": 17,
+          "food_name": "Extrême Menthe Chocolat"
+        },
+        {
+          "cell": 9,
+          "item_no": 18,
+          "food_name": "Magnum Mini x10"
+        }
+      ]
+    },
+    {
+      "gridId": "FRZ_01_g3",
+      "frameId": "FRZ_01",
+      "cells": [
+        {
+          "cell": 1,
+          "item_no": 19,
+          "food_name": "Auchan Vanille Chocolat"
+        }
+      ]
+    }
+  ]
+}
