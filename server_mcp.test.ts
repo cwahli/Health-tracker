@@ -237,6 +237,7 @@ describe('MCP OAuth 2.1 & Streamable HTTP Handshake Spike', () => {
       expect(tokenData.token_type).toBe('Bearer');
       expect(tokenData.refresh_token).toMatch(/^mcp_rt_/);
       expect(tokenData.scope).toBe('mcp:full');
+      expect(tokenData.expires_in).toBe(365 * 24 * 60 * 60);
 
       // 4. Code Replay protection -> code cannot be used a second time
       const replayRes = await fetch(`${baseUrl}/api/oauth/token`, {
@@ -265,6 +266,7 @@ describe('MCP OAuth 2.1 & Streamable HTTP Handshake Spike', () => {
       expect(refreshRes.status).toBe(200);
       const refreshData = await refreshRes.json();
       expect(refreshData.access_token).toBeTruthy();
+      expect(refreshData.expires_in).toBe(365 * 24 * 60 * 60);
     });
 
     it('authenticates via Google OAuth Firebase ID token and binds canonical UID', async () => {
@@ -2787,6 +2789,45 @@ describe('MCP settings credentials', () => {
     expect(rejected.status).toBe(401);
 
     const tokensA = await connectClient(tokenA, body.client_id, body.client_secret);
+
+    // A refresh works with the refresh token and client_id alone (no client_secret), and returns a 365-day token.
+    const refreshNoSecret = await fetch(`${baseUrl}/api/oauth/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        grant_type: 'refresh_token',
+        refresh_token: tokensA.refresh_token,
+        client_id: body.client_id,
+      }),
+    });
+    expect(refreshNoSecret.status).toBe(200);
+    const refreshNoSecretBody = await refreshNoSecret.json();
+    expect(refreshNoSecretBody.access_token).toBeTruthy();
+    expect(refreshNoSecretBody.expires_in).toBe(365 * 24 * 60 * 60);
+
+    // A presented but wrong secret is still refused, and a mismatched client_id is refused.
+    const refreshWrongSecret = await fetch(`${baseUrl}/api/oauth/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        grant_type: 'refresh_token',
+        refresh_token: tokensA.refresh_token,
+        client_id: body.client_id,
+        client_secret: 'not-the-secret',
+      }),
+    });
+    expect(refreshWrongSecret.status).toBe(401);
+    const refreshWrongClient = await fetch(`${baseUrl}/api/oauth/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        grant_type: 'refresh_token',
+        refresh_token: tokensA.refresh_token,
+        client_id: 'mcp_client_not_this_one',
+      }),
+    });
+    expect(refreshWrongClient.status).toBe(400);
+
     const listed = await fetch(`${baseUrl}/api/mcp/settings`, { headers: { Authorization: `Bearer ${tokenA}` } });
     const list = await listed.json();
     expect(JSON.stringify(list)).not.toContain(body.client_secret);

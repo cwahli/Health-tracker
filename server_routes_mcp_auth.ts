@@ -275,6 +275,29 @@ async function rejectIfClientUnusable(clientId: string | undefined, req: Request
   return false;
 }
 
+/**
+ * Refresh grant only: the refresh token itself proves the client, so a missing
+ * client_secret is allowed. A revoked client is still refused, and a presented
+ * but wrong secret is still refused.
+ */
+async function rejectIfRefreshClientUnusable(clientId: string | undefined, req: Request, res: Response): Promise<boolean> {
+  if (!clientId) return false;
+  const client = await findMcpClient(clientId);
+  if (!client) return false;
+  if (client.revoked_at) {
+    res.status(400).json({ error: 'invalid_grant', error_description: 'Client has been revoked' });
+    return true;
+  }
+  if (client.client_secret_hash && presentedClientSecret(req) && !secretMatches(client, req)) {
+    res.status(401).json({ error: 'invalid_client', error_description: 'Client secret is wrong' });
+    return true;
+  }
+  return false;
+}
+
+/** MCP access and refresh tokens last 365 days so Gemini does not re-ask every 30 days. */
+export const MCP_TOKEN_TTL_SEC = 365 * 24 * 60 * 60;
+
 async function sessionFromRequest(req: Request): Promise<{ uid: string; email?: string } | null> {
   const header = String(req.headers.authorization || '');
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -906,11 +929,12 @@ mcpAuthRouter.post('/api/oauth/token', async (req: Request, res: Response) => {
         uid: storedCode.firebase_uid,
         email: storedCode.user_email || `${storedCode.firebase_uid}@mcp.client`,
         nickname: 'Gemini MCP',
-        userType: 'Standard'
+        userType: 'Standard',
+        exp: Math.floor(Date.now() / 1000) + MCP_TOKEN_TTL_SEC,
       });
 
       const refreshToken = `mcp_rt_${crypto.randomBytes(32).toString('base64url')}`;
-      const refreshExpiresAt = Date.now() + (90 * 24 * 60 * 60 * 1000); // 90 days
+      const refreshExpiresAt = Date.now() + (MCP_TOKEN_TTL_SEC * 1000);
 
       const refreshRecord: StoredMcpRefreshToken = {
         token: refreshToken,
@@ -932,7 +956,7 @@ mcpAuthRouter.post('/api/oauth/token', async (req: Request, res: Response) => {
       return res.json({
         access_token: accessToken,
         token_type: 'Bearer',
-        expires_in: 30 * 24 * 60 * 60,
+        expires_in: MCP_TOKEN_TTL_SEC,
         refresh_token: refreshToken,
         scope: 'mcp:full'
       });
@@ -961,19 +985,28 @@ mcpAuthRouter.post('/api/oauth/token', async (req: Request, res: Response) => {
         });
       }
 
-      if (await rejectIfClientUnusable(storedRt.client_id, req, res)) return;
+      const presentedClientId = String(req.body?.client_id || '').trim();
+      if (presentedClientId && presentedClientId !== storedRt.client_id) {
+        return res.status(400).json({
+          error: 'invalid_grant',
+          error_description: 'client_id does not match refresh token'
+        });
+      }
+
+      if (await rejectIfRefreshClientUnusable(storedRt.client_id, req, res)) return;
 
       const newAccessToken = signSessionToken({
         uid: storedRt.firebase_uid,
         email: `${storedRt.firebase_uid}@mcp.client`,
         nickname: 'Gemini MCP',
-        userType: 'Standard'
+        userType: 'Standard',
+        exp: Math.floor(Date.now() / 1000) + MCP_TOKEN_TTL_SEC,
       });
 
       return res.json({
         access_token: newAccessToken,
         token_type: 'Bearer',
-        expires_in: 30 * 24 * 60 * 60,
+        expires_in: MCP_TOKEN_TTL_SEC,
         refresh_token,
         scope: 'mcp:full'
       });
