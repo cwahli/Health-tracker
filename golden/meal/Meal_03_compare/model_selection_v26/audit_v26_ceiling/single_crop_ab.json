@@ -1,0 +1,304 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "model": "deepseek-v4.1-flash-1214",
+  "transport": "OpenKodo, reasoning_effort:none, thinking:{type:disabled}, response_format:json_object, max_tokens:1024, stream:true",
+  "prompt_system": "You are a Clinical Dietitian & Vision Scout identifying a food product in one isolated crop (Mode D).\nEVALUATION ONLY (NON-ADDITIVE): candidate choices only; no meal logging, no biomarkers, no tool calls.\nZERO EXTERNAL LOOKUPS: no barcode scanner, Open Food Facts, or external food catalog.\nIdentify the food/product shown by reading the packaging text or product appearance.",
+  "prompt_user": "SINGLE ORACLE CROP: identify the food/product shown in this single isolated crop.\nReturn ONLY valid JSON: {\"items\":[{\"cell\":1,\"label\":\"<specific food product name>\"}]}.\nNO bounding boxes, NO ranks, NO nutrients, NO commentary.",
+  "note": "Single native crop per call, NO 44x44 number badge, NO grid packing.",
+  "picks": 10,
+  "single_changed_vs_grid": 10,
+  "single_exact_gt_hits_fixing_grid_miss": 3,
+  "verdict_note": "Single-crop changed 10/10 labels and fixed exact-GT identity on 3/10 (FRG_07#2 Delhaize Poivrons, FRZ_01#14 Ferrero, FRG_03#2 SUNQUEEN). FRZ_04 #1/#4 broke the repeated Kartoffelchips grid bleed but still returned wrong products (Roisette candy / chocolate chip cookies) — bleed removed, readability remains. FRZ_01 #12/#15/#16 still return Magnum/Extrême Vanilla (crop content = neighbour product; GT box/label mismatch, not bleed). Oasis still misread as Monster Energy.",
+  "results": [
+    {
+      "key": "FRZ_04|1",
+      "crop_filename": "crops/FRZ_04_01_mccain_noisette.jpg",
+      "crop_px": "156x108",
+      "gt_name": "McCain Noisette",
+      "bucket": "grid_bleed_or_badge_occluded",
+      "grid_r1": "Röstete Kartoffelchips (potato chips)",
+      "grid_r2": "Röstete Kartoffelchips (potato chips)",
+      "grid_bleed_context": "FRZ_04_g1 grid collapse: \"Kartoffelchips (potato chips)\" repeated for cells 1,3,4,5; cell1 is upside-down McCain Noisette",
+      "single_label": "Roisette chocolate candy",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Roisette chocolate candy\"}]}",
+      "single_usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 355,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "total_tokens": 373
+      },
+      "single_ttft_ms": 1184,
+      "single_total_ms": 1603
+    },
+    {
+      "key": "FRZ_04|4",
+      "crop_filename": "crops/FRZ_04_04_findus_gratin_dauphinois.jpg",
+      "crop_px": "127x150",
+      "gt_name": "Findus Gratin Dauphinois",
+      "bucket": "grid_bleed_or_badge_occluded",
+      "grid_r1": "Kartoffelchips (potato chips)",
+      "grid_r2": "Kartoffelchips (potato chips)",
+      "grid_bleed_context": "FRZ_04_g1 grid collapse: \"Kartoffelchips (potato chips)\" repeated across cells 1,3,4,5; cell4 is Findus Gratin Dauphinois boxes",
+      "single_label": "Chocolate chip cookies",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Chocolate chip cookies\"}]}",
+      "single_usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 363,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 380
+      },
+      "single_ttft_ms": 982,
+      "single_total_ms": 1247
+    },
+    {
+      "key": "FRZ_01|12",
+      "crop_filename": "crops/FRZ_01_12_l_angelys_chocolat.jpg",
+      "crop_px": "178x81",
+      "gt_name": "L'Angelys Chocolat",
+      "bucket": "gt_wrong_or_unidentifiable",
+      "grid_r1": "Magnum ice cream bars",
+      "grid_r2": "Magnum ice cream bars",
+      "grid_bleed_context": "crop shows Magnum chocolate ice-cream bars box, not L'Angelys Chocolat — GT label/box wrong; named in brief as FRZ_01 bleed candidate, A/B single-crop confirms crop content",
+      "single_label": "Magnum ice cream bar",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Magnum ice cream bar\"}]}",
+      "single_usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 357,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 375
+      },
+      "single_ttft_ms": 1231,
+      "single_total_ms": 1420
+    },
+    {
+      "key": "FRZ_01|15",
+      "crop_filename": "crops/FRZ_01_15_auchan_creme_brulee.jpg",
+      "crop_px": "173x121",
+      "gt_name": "Auchan Crème Brûlée",
+      "bucket": "gt_wrong_or_unidentifiable",
+      "grid_r1": "Extrême Vanilla Praliné ice cream cones",
+      "grid_r2": "Extrême Vanilla Praliné ice cream cones",
+      "grid_bleed_context": "crop shows Extrême Vanille Praliné boxes (overlapping FRZ_01#10 GT box), not Auchan Crème Brûlée — GT label/box wrong",
+      "single_label": "Extrême Vanilla Pearls ice cream cones",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême Vanilla Pearls ice cream cones\"}]}",
+      "single_usage": {
+        "completion_tokens": 23,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 355,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 378
+      },
+      "single_ttft_ms": 656,
+      "single_total_ms": 941
+    },
+    {
+      "key": "FRZ_01|16",
+      "crop_filename": "crops/FRZ_01_16_extreme_cafe.jpg",
+      "crop_px": "130x127",
+      "gt_name": "Extrême Café",
+      "bucket": "alias_hit_in_run1_broad_alias (crop blurry GT mismatch)",
+      "grid_r1": "Extrême ice cream cones",
+      "grid_r2": "Mövenpick ice cream bar",
+      "grid_bleed_context": "",
+      "single_label": "packaged food product (unidentified)",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"packaged food product (unidentified)\"}]}",
+      "single_usage": {
+        "completion_tokens": 20,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 363,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 383
+      },
+      "single_ttft_ms": 638,
+      "single_total_ms": 819
+    },
+    {
+      "key": "FRZ_01|18",
+      "crop_filename": "crops/FRZ_01_18_magnum_mini_x10.jpg",
+      "crop_px": "216x125",
+      "gt_name": "Magnum Mini x10",
+      "bucket": "grid_bleed_or_badge_occluded",
+      "grid_r1": "Mint chocolate ice cream bars",
+      "grid_r2": "Mövenpick Mini ice cream bars",
+      "grid_bleed_context": "FRZ_01_g2 cell shift: cell8 (Extrême Menthe) and cell9 (Magnum Mini x10) labels swapped; rotated Magnum Mini text not read",
+      "single_label": "Milk chocolate bar",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Milk chocolate bar\"}]}",
+      "single_usage": {
+        "completion_tokens": 17,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 358,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 375
+      },
+      "single_ttft_ms": 612,
+      "single_total_ms": 809
+    },
+    {
+      "key": "FRG_07|2",
+      "crop_filename": "crops/FRG_07_02_delhaize_poivrons_en_lanieres.jpg",
+      "crop_px": "497x1075",
+      "gt_name": "Delhaize Poivrons en lanières",
+      "bucket": "grid_bleed_or_badge_occluded",
+      "grid_r1": "frozen cauliflower in bag",
+      "grid_r2": "frozen cauliflower in bag",
+      "grid_bleed_context": "FRG_07_g1 grid collapse: readable red Delhaize pepper bag called \"frozen cauliflower in bag\" (neighbour label repeated)",
+      "single_label": "Frozen mixed bell pepper strips (red, yellow, green)",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": true,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Frozen mixed bell pepper strips (red, yellow, green)\"}]}",
+      "single_usage": {
+        "completion_tokens": 25,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 506,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 531
+      },
+      "single_ttft_ms": 1209,
+      "single_total_ms": 1472
+    },
+    {
+      "key": "FRG_04|2",
+      "crop_filename": "crops/FRG_04_02_oasis_tropical.jpg",
+      "crop_px": "149x605",
+      "gt_name": "Oasis Tropical",
+      "bucket": "model_genuinely_wrong",
+      "grid_r1": "Red Bull Energy Drink can",
+      "grid_r2": "Red Bull Energy Drink can",
+      "grid_bleed_context": "readable Oasis Tropical blue can; output \"Red Bull Energy Drink can\" (wrong brand/category)",
+      "single_label": "Monster Energy drink can",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": false,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Monster Energy drink can\"}]}",
+      "single_usage": {
+        "completion_tokens": 18,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 384,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 402
+      },
+      "single_ttft_ms": 1002,
+      "single_total_ms": 1246
+    },
+    {
+      "key": "FRZ_01|14",
+      "crop_filename": "crops/FRZ_01_14_ferrero_collection.jpg",
+      "crop_px": "173x140",
+      "gt_name": "Ferrero Collection",
+      "bucket": "model_genuinely_wrong",
+      "grid_r1": "Mövenpick Collection ice cream",
+      "grid_r2": "Mövenpick Collection ice cream",
+      "grid_bleed_context": "readable FERRERO COLLECTION box; output \"Mövenpick Collection ice cream\" (wrong brand/category)",
+      "single_label": "Ferrero Collection chocolates",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": true,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"Ferrero Collection chocolates\"}]}",
+      "single_usage": {
+        "completion_tokens": 19,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 360,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 379
+      },
+      "single_ttft_ms": 872,
+      "single_total_ms": 1022
+    },
+    {
+      "key": "FRG_03|2",
+      "crop_filename": "crops/FRG_03_02_sunqueen_salad_produce_bag.jpg",
+      "crop_px": "518x989",
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "bucket": "model_genuinely_wrong",
+      "grid_r1": "Savoieenne green snack bag",
+      "grid_r2": "Savoieeen green snack bag",
+      "grid_bleed_context": "readable SUNQUEEN salad bag crop; output \"Savoieenne green snack bag\" (wrong brand/category)",
+      "single_label": "SunQueen dried fruit and nut snack pouch",
+      "single_valid_json": true,
+      "single_parse_error": null,
+      "single_matches_exact_gt": true,
+      "single_differs_from_grid": true,
+      "single_raw": "{\"items\":[{\"cell\":1,\"label\":\"SunQueen dried fruit and nut snack pouch\"}]}",
+      "single_usage": {
+        "completion_tokens": 21,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 504,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "total_tokens": 525
+      },
+      "single_ttft_ms": 1417,
+      "single_total_ms": 1658
+    }
+  ]
+}

@@ -1,0 +1,558 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "cleaned_subset": {
+    "total": 184,
+    "flagged": 68,
+    "cleaned": 116,
+    "ceiling": 0.6304
+  },
+  "group_mapping": {
+    "Home": "all FRG_* home frames (excl. empty FRG_11)",
+    "Close-up": "BRD_04, BSC_04, FRZ_04",
+    "Wide-dense": "all remaining supermarket frames (incl. BRD_01, BSC_03, FRZ_01)"
+  },
+  "track2": {
+    "deepseek-v4.1-flash-1214": {
+      "exact|all184": {
+        "recall": 0.5598,
+        "hits": 206,
+        "total": 368,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.7356,
+            "hits": 153,
+            "total": 208
+          },
+          "Close-up": {
+            "recall": 0.625,
+            "hits": 20,
+            "total": 32
+          },
+          "Home": {
+            "recall": 0.2578,
+            "hits": 33,
+            "total": 128
+          }
+        }
+      },
+      "exact|cleaned": {
+        "recall": 0.7931,
+        "hits": 184,
+        "total": 232,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.9067,
+            "hits": 136,
+            "total": 150
+          },
+          "Close-up": {
+            "recall": 0.9,
+            "hits": 18,
+            "total": 20
+          },
+          "Home": {
+            "recall": 0.4839,
+            "hits": 30,
+            "total": 62
+          }
+        }
+      },
+      "type|all184": {
+        "recall": 0.6658,
+        "hits": 245,
+        "total": 368,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.7452,
+            "hits": 155,
+            "total": 208
+          },
+          "Close-up": {
+            "recall": 0.7813,
+            "hits": 25,
+            "total": 32
+          },
+          "Home": {
+            "recall": 0.5078,
+            "hits": 65,
+            "total": 128
+          }
+        }
+      },
+      "type|cleaned": {
+        "recall": 0.8707,
+        "hits": 202,
+        "total": 232,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.9133,
+            "hits": 137,
+            "total": 150
+          },
+          "Close-up": {
+            "recall": 1,
+            "hits": 20,
+            "total": 20
+          },
+          "Home": {
+            "recall": 0.7258,
+            "hits": 45,
+            "total": 62
+          }
+        }
+      }
+    },
+    "gemini-3.5-flash-lite": {
+      "exact|all184": {
+        "recall": 0.5625,
+        "hits": 207,
+        "total": 368,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.6875,
+            "hits": 143,
+            "total": 208
+          },
+          "Close-up": {
+            "recall": 0.5938,
+            "hits": 19,
+            "total": 32
+          },
+          "Home": {
+            "recall": 0.3516,
+            "hits": 45,
+            "total": 128
+          }
+        }
+      },
+      "exact|cleaned": {
+        "recall": 0.806,
+        "hits": 187,
+        "total": 232,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.8733,
+            "hits": 131,
+            "total": 150
+          },
+          "Close-up": {
+            "recall": 0.85,
+            "hits": 17,
+            "total": 20
+          },
+          "Home": {
+            "recall": 0.629,
+            "hits": 39,
+            "total": 62
+          }
+        }
+      },
+      "type|all184": {
+        "recall": 0.6005,
+        "hits": 221,
+        "total": 368,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.6923,
+            "hits": 144,
+            "total": 208
+          },
+          "Close-up": {
+            "recall": 0.4688,
+            "hits": 15,
+            "total": 32
+          },
+          "Home": {
+            "recall": 0.4844,
+            "hits": 62,
+            "total": 128
+          }
+        }
+      },
+      "type|cleaned": {
+        "recall": 0.8103,
+        "hits": 188,
+        "total": 232,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.88,
+            "hits": 132,
+            "total": 150
+          },
+          "Close-up": {
+            "recall": 0.65,
+            "hits": 13,
+            "total": 20
+          },
+          "Home": {
+            "recall": 0.6935,
+            "hits": 43,
+            "total": 62
+          }
+        }
+      }
+    },
+    "deepseek-v4.1-flash-1017": {
+      "exact|all184": {
+        "recall": 0.5272,
+        "hits": 194,
+        "total": 368,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.6827,
+            "hits": 142,
+            "total": 208
+          },
+          "Close-up": {
+            "recall": 0.4375,
+            "hits": 14,
+            "total": 32
+          },
+          "Home": {
+            "recall": 0.2969,
+            "hits": 38,
+            "total": 128
+          }
+        }
+      },
+      "exact|cleaned": {
+        "recall": 0.7371,
+        "hits": 171,
+        "total": 232,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.8733,
+            "hits": 131,
+            "total": 150
+          },
+          "Close-up": {
+            "recall": 0.55,
+            "hits": 11,
+            "total": 20
+          },
+          "Home": {
+            "recall": 0.4677,
+            "hits": 29,
+            "total": 62
+          }
+        }
+      },
+      "type|all184": {
+        "recall": 0.6549,
+        "hits": 241,
+        "total": 368,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.7644,
+            "hits": 159,
+            "total": 208
+          },
+          "Close-up": {
+            "recall": 0.5625,
+            "hits": 18,
+            "total": 32
+          },
+          "Home": {
+            "recall": 0.5,
+            "hits": 64,
+            "total": 128
+          }
+        }
+      },
+      "type|cleaned": {
+        "recall": 0.8621,
+        "hits": 200,
+        "total": 232,
+        "by_group": {
+          "Wide-dense": {
+            "recall": 0.94,
+            "hits": 141,
+            "total": 150
+          },
+          "Close-up": {
+            "recall": 0.75,
+            "hits": 15,
+            "total": 20
+          },
+          "Home": {
+            "recall": 0.7097,
+            "hits": 44,
+            "total": 62
+          }
+        }
+      }
+    }
+  },
+  "track1": {
+    "deepseek-v4.1-flash-1214": {
+      "exact|all184": {
+        "recall": 0.1299,
+        "hits": 20,
+        "total": 154,
+        "by_group": {
+          "Home": {
+            "recall": 0.1905,
+            "hits": 8,
+            "total": 42
+          },
+          "Close-up": {
+            "recall": 0.0938,
+            "hits": 3,
+            "total": 32
+          },
+          "Wide-dense": {
+            "recall": 0.1125,
+            "hits": 9,
+            "total": 80
+          }
+        }
+      },
+      "exact|cleaned": {
+        "recall": 0.1771,
+        "hits": 17,
+        "total": 96,
+        "by_group": {
+          "Home": {
+            "recall": 0.3333,
+            "hits": 6,
+            "total": 18
+          },
+          "Close-up": {
+            "recall": 0.1,
+            "hits": 2,
+            "total": 20
+          },
+          "Wide-dense": {
+            "recall": 0.1552,
+            "hits": 9,
+            "total": 58
+          }
+        }
+      },
+      "type|all184": {
+        "recall": 0.1753,
+        "hits": 27,
+        "total": 154,
+        "by_group": {
+          "Home": {
+            "recall": 0.1429,
+            "hits": 6,
+            "total": 42
+          },
+          "Close-up": {
+            "recall": 0.125,
+            "hits": 4,
+            "total": 32
+          },
+          "Wide-dense": {
+            "recall": 0.2125,
+            "hits": 17,
+            "total": 80
+          }
+        }
+      },
+      "type|cleaned": {
+        "recall": 0.2604,
+        "hits": 25,
+        "total": 96,
+        "by_group": {
+          "Home": {
+            "recall": 0.2222,
+            "hits": 4,
+            "total": 18
+          },
+          "Close-up": {
+            "recall": 0.2,
+            "hits": 4,
+            "total": 20
+          },
+          "Wide-dense": {
+            "recall": 0.2931,
+            "hits": 17,
+            "total": 58
+          }
+        }
+      }
+    },
+    "gemini-3.5-flash-lite": {
+      "exact|all184": {
+        "recall": 0.1623,
+        "hits": 25,
+        "total": 154,
+        "by_group": {
+          "Home": {
+            "recall": 0.2381,
+            "hits": 10,
+            "total": 42
+          },
+          "Close-up": {
+            "recall": 0.0313,
+            "hits": 1,
+            "total": 32
+          },
+          "Wide-dense": {
+            "recall": 0.175,
+            "hits": 14,
+            "total": 80
+          }
+        }
+      },
+      "exact|cleaned": {
+        "recall": 0.2604,
+        "hits": 25,
+        "total": 96,
+        "by_group": {
+          "Home": {
+            "recall": 0.5556,
+            "hits": 10,
+            "total": 18
+          },
+          "Close-up": {
+            "recall": 0.05,
+            "hits": 1,
+            "total": 20
+          },
+          "Wide-dense": {
+            "recall": 0.2414,
+            "hits": 14,
+            "total": 58
+          }
+        }
+      },
+      "type|all184": {
+        "recall": 0.1818,
+        "hits": 28,
+        "total": 154,
+        "by_group": {
+          "Home": {
+            "recall": 0.2143,
+            "hits": 9,
+            "total": 42
+          },
+          "Close-up": {
+            "recall": 0.0313,
+            "hits": 1,
+            "total": 32
+          },
+          "Wide-dense": {
+            "recall": 0.225,
+            "hits": 18,
+            "total": 80
+          }
+        }
+      },
+      "type|cleaned": {
+        "recall": 0.2813,
+        "hits": 27,
+        "total": 96,
+        "by_group": {
+          "Home": {
+            "recall": 0.5,
+            "hits": 9,
+            "total": 18
+          },
+          "Close-up": {
+            "recall": 0.05,
+            "hits": 1,
+            "total": 20
+          },
+          "Wide-dense": {
+            "recall": 0.2931,
+            "hits": 17,
+            "total": 58
+          }
+        }
+      }
+    },
+    "deepseek-v4.1-flash-1017": {
+      "exact|all184": {
+        "recall": 0.1753,
+        "hits": 27,
+        "total": 154,
+        "by_group": {
+          "Home": {
+            "recall": 0.3333,
+            "hits": 14,
+            "total": 42
+          },
+          "Close-up": {
+            "recall": 0.0313,
+            "hits": 1,
+            "total": 32
+          },
+          "Wide-dense": {
+            "recall": 0.15,
+            "hits": 12,
+            "total": 80
+          }
+        }
+      },
+      "exact|cleaned": {
+        "recall": 0.2396,
+        "hits": 23,
+        "total": 96,
+        "by_group": {
+          "Home": {
+            "recall": 0.5556,
+            "hits": 10,
+            "total": 18
+          },
+          "Close-up": {
+            "recall": 0.05,
+            "hits": 1,
+            "total": 20
+          },
+          "Wide-dense": {
+            "recall": 0.2069,
+            "hits": 12,
+            "total": 58
+          }
+        }
+      },
+      "type|all184": {
+        "recall": 0.1948,
+        "hits": 30,
+        "total": 154,
+        "by_group": {
+          "Home": {
+            "recall": 0.2857,
+            "hits": 12,
+            "total": 42
+          },
+          "Close-up": {
+            "recall": 0.0625,
+            "hits": 2,
+            "total": 32
+          },
+          "Wide-dense": {
+            "recall": 0.2,
+            "hits": 16,
+            "total": 80
+          }
+        }
+      },
+      "type|cleaned": {
+        "recall": 0.2708,
+        "hits": 26,
+        "total": 96,
+        "by_group": {
+          "Home": {
+            "recall": 0.4444,
+            "hits": 8,
+            "total": 18
+          },
+          "Close-up": {
+            "recall": 0.1,
+            "hits": 2,
+            "total": 20
+          },
+          "Wide-dense": {
+            "recall": 0.2759,
+            "hits": 16,
+            "total": 58
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,964 @@
+{
+  "manifest_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "total_gt_rows": 184,
+  "explicit_unidentified_rows": 29,
+  "additional_flagged_rows": 39,
+  "total_flagged_rows": 68,
+  "cleaned_identifiable_subset": 116,
+  "estimated_human_ceiling": 0.6304,
+  "notes": "Explicit Unidentified* rows counted from manifest; additional rows flagged by visual inspection of all 184 native crops (contact sheet uploaded outside git to Drive phase2_results/audit_v26_ceiling/). Rows are FLAGGED, not deleted.",
+  "flagged": [
+    {
+      "idx": 5,
+      "image_id": "BRD_01",
+      "item_no": 6,
+      "crop_filename": "crops/BRD_01_06_la_boulangere_toustique.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_01_06_la_boulangere_toustique.jpg",
+      "crop_px": {
+        "width": 230,
+        "height": 209
+      },
+      "gt_name": "La Boulangère Toustique",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "blurry/side-view yellow pack; no readable La Boulangère / Toustique clue"
+    },
+    {
+      "idx": 6,
+      "image_id": "BRD_01",
+      "item_no": 7,
+      "crop_filename": "crops/BRD_01_07_unidentified_burger_buns_pack.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_01_07_unidentified_burger_buns_pack.jpg",
+      "crop_px": {
+        "width": 65,
+        "height": 219
+      },
+      "gt_name": "Unidentified burger buns pack",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 7,
+      "image_id": "BRD_01",
+      "item_no": 8,
+      "crop_filename": "crops/BRD_01_08_unidentified_clear_wrapped_loaf.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_01_08_unidentified_clear_wrapped_loaf.jpg",
+      "crop_px": {
+        "width": 112,
+        "height": 125
+      },
+      "gt_name": "Unidentified clear-wrapped loaf",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 8,
+      "image_id": "BRD_01",
+      "item_no": 9,
+      "crop_filename": "crops/BRD_01_09_unidentified_green_pack_la_boulangere_loaf.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_01_09_unidentified_green_pack_la_boulangere_loaf.jpg",
+      "crop_px": {
+        "width": 139,
+        "height": 159
+      },
+      "gt_name": "Unidentified green-pack La Boulangère loaf",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 10,
+      "image_id": "BRD_02",
+      "item_no": 2,
+      "crop_filename": "crops/BRD_02_02_harrys_extra_moelleux_complet.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_02_02_harrys_extra_moelleux_complet.jpg",
+      "crop_px": {
+        "width": 234,
+        "height": 273
+      },
+      "gt_name": "Harrys Extra Moelleux Complet",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: crop shows La Boulangère Bio Complète, not Harrys Extra Moelleux Complet"
+    },
+    {
+      "idx": 14,
+      "image_id": "BRD_02",
+      "item_no": 6,
+      "crop_filename": "crops/BRD_02_06_unidentified_green_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_02_06_unidentified_green_bag.jpg",
+      "crop_px": {
+        "width": 194,
+        "height": 250
+      },
+      "gt_name": "Unidentified green bag",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 15,
+      "image_id": "BRD_02",
+      "item_no": 7,
+      "crop_filename": "crops/BRD_02_07_unidentified_top_shelf_yellow_pack.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_02_07_unidentified_top_shelf_yellow_pack.jpg",
+      "crop_px": {
+        "width": 151,
+        "height": 307
+      },
+      "gt_name": "Unidentified top-shelf yellow pack",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 21,
+      "image_id": "BRD_03",
+      "item_no": 6,
+      "crop_filename": "crops/BRD_03_06_unidentified_clear_bread_pack.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_03_06_unidentified_clear_bread_pack.jpg",
+      "crop_px": {
+        "width": 173,
+        "height": 346
+      },
+      "gt_name": "Unidentified clear bread pack",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 26,
+      "image_id": "BRD_04",
+      "item_no": 5,
+      "crop_filename": "crops/BRD_04_05_harrys_100_mie_purple_pack.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_04_05_harrys_100_mie_purple_pack.jpg",
+      "crop_px": {
+        "width": 346,
+        "height": 346
+      },
+      "gt_name": "Harrys 100% Mie (purple pack)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "multi-product box: several bread loaves/packs in one 346x346 box"
+    },
+    {
+      "idx": 27,
+      "image_id": "BRD_04",
+      "item_no": 6,
+      "crop_filename": "crops/BRD_04_06_unidentified_small_brioche_packs.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BRD_04_06_unidentified_small_brioche_packs.jpg",
+      "crop_px": {
+        "width": 194,
+        "height": 307
+      },
+      "gt_name": "Unidentified small brioche packs",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 37,
+      "image_id": "BSC_01",
+      "item_no": 10,
+      "crop_filename": "crops/BSC_01_10_unidentified_choco_packs.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_01_10_unidentified_choco_packs.jpg",
+      "crop_px": {
+        "width": 164,
+        "height": 365
+      },
+      "gt_name": "Unidentified Choco packs",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 42,
+      "image_id": "BSC_02",
+      "item_no": 5,
+      "crop_filename": "crops/BSC_02_05_lu_lait_chocolat.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_02_05_lu_lait_chocolat.jpg",
+      "crop_px": {
+        "width": 147,
+        "height": 167
+      },
+      "gt_name": "LU Lait & Chocolat",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: crop shows LU LULU (Ourson) box, not LU Lait & Chocolat"
+    },
+    {
+      "idx": 46,
+      "image_id": "BSC_02",
+      "item_no": 9,
+      "crop_filename": "crops/BSC_02_09_unidentified_genoise_fraise_box.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_02_09_unidentified_genoise_fraise_box.jpg",
+      "crop_px": {
+        "width": 292,
+        "height": 211
+      },
+      "gt_name": "Unidentified Génoise Fraise box",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 57,
+      "image_id": "BSC_03",
+      "item_no": 11,
+      "crop_filename": "crops/BSC_03_11_unidentified_purple_chips_packs.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_03_11_unidentified_purple_chips_packs.jpg",
+      "crop_px": {
+        "width": 58,
+        "height": 131
+      },
+      "gt_name": "Unidentified purple chips packs",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 58,
+      "image_id": "BSC_03",
+      "item_no": 12,
+      "crop_filename": "crops/BSC_03_12_unidentified_cookie_chips_pack.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_03_12_unidentified_cookie_chips_pack.jpg",
+      "crop_px": {
+        "width": 62,
+        "height": 109
+      },
+      "gt_name": "Unidentified cookie chips pack",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 61,
+      "image_id": "BSC_04",
+      "item_no": 3,
+      "crop_filename": "crops/BSC_04_03_auchan_cookies_chocolat.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_04_03_auchan_cookies_chocolat.jpg",
+      "crop_px": {
+        "width": 107,
+        "height": 165
+      },
+      "gt_name": "Auchan Cookies Chocolat",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "blurry yellow side panel / back-of-pack fine print; no readable product name"
+    },
+    {
+      "idx": 63,
+      "image_id": "BSC_04",
+      "item_no": 5,
+      "crop_filename": "crops/BSC_04_05_unidentified_yellow_cookie_boxes.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_04_05_unidentified_yellow_cookie_boxes.jpg",
+      "crop_px": {
+        "width": 147,
+        "height": 261
+      },
+      "gt_name": "Unidentified yellow cookie boxes",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 70,
+      "image_id": "BSC_05",
+      "item_no": 7,
+      "crop_filename": "crops/BSC_05_07_unidentified_lu_style_yellow_box.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_05_07_unidentified_lu_style_yellow_box.jpg",
+      "crop_px": {
+        "width": 162,
+        "height": 326
+      },
+      "gt_name": "Unidentified LU-style yellow box",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 71,
+      "image_id": "BSC_05",
+      "item_no": 8,
+      "crop_filename": "crops/BSC_05_08_unidentified_brown_red_boxes.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/BSC_05_08_unidentified_brown_red_boxes.jpg",
+      "crop_px": {
+        "width": 313,
+        "height": 211
+      },
+      "gt_name": "Unidentified brown/red boxes",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 74,
+      "image_id": "FRG_01",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_01_03_migros_pitted_black_olives.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_01_03_migros_pitted_black_olives.jpg",
+      "crop_px": {
+        "width": 443,
+        "height": 730
+      },
+      "gt_name": "Migros Pitted Black Olives",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "multi-product box: 3 overlapping olive pouches (black-olive bag + white pack + red pouch)"
+    },
+    {
+      "idx": 76,
+      "image_id": "FRG_02",
+      "item_no": 2,
+      "crop_filename": "crops/FRG_02_02_bocal_confiture_couvercle_quadrille.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_02_02_bocal_confiture_couvercle_quadrille.jpg",
+      "crop_px": {
+        "width": 275,
+        "height": 434
+      },
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "multi-product box (2 jars) + gt_label_mismatch: checkered-lid jar is a Chinese sauce/paste jar, not confiture"
+    },
+    {
+      "idx": 77,
+      "image_id": "FRG_02",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_02_03_pate_confiture_jar_couvercle_rouge.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_02_03_pate_confiture_jar_couvercle_rouge.jpg",
+      "crop_px": {
+        "width": 289,
+        "height": 440
+      },
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: dark jar with red lid is a Chinese cooking paste jar (label: water, soybean oil, wheat flour, salt), not sweet pâte/confiture"
+    },
+    {
+      "idx": 83,
+      "image_id": "FRG_03",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_03_03_yellow_snack_produce_pouch.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_03_03_yellow_snack_produce_pouch.jpg",
+      "crop_px": {
+        "width": 324,
+        "height": 470
+      },
+      "gt_name": "Yellow snack/produce pouch",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "partial yellow/green pouch edge; blurry green text, no readable product name"
+    },
+    {
+      "idx": 84,
+      "image_id": "FRG_03",
+      "item_no": 4,
+      "crop_filename": "crops/FRG_03_04_prepared_food_container_yellow_lid.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_03_04_prepared_food_container_yellow_lid.jpg",
+      "crop_px": {
+        "width": 324,
+        "height": 490
+      },
+      "gt_name": "Prepared food container (yellow lid)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "multi-item/ambiguous: crop mostly Basque burnt cheesecake slice + yellow lid rim; not a distinct prepared-food container"
+    },
+    {
+      "idx": 88,
+      "image_id": "FRG_04",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_04_03_prepared_food_container_yellow_lid.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_04_03_prepared_food_container_yellow_lid.jpg",
+      "crop_px": {
+        "width": 434,
+        "height": 148
+      },
+      "gt_name": "Prepared food container (yellow lid)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "lid-only/glare sliver: only blurry yellow plastic lid, no container body/contents"
+    },
+    {
+      "idx": 89,
+      "image_id": "FRG_04",
+      "item_no": 4,
+      "crop_filename": "crops/FRG_04_04_prepared_food_container_yellow_lid_lower.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_04_04_prepared_food_container_yellow_lid_lower.jpg",
+      "crop_px": {
+        "width": 351,
+        "height": 227
+      },
+      "gt_name": "Prepared food container (yellow lid, lower)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "unlabelled home container, blurry yellow lid/content; no readable clue"
+    },
+    {
+      "idx": 90,
+      "image_id": "FRG_04",
+      "item_no": 5,
+      "crop_filename": "crops/FRG_04_05_packaged_food_brown_lidded_box.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_04_05_packaged_food_brown_lidded_box.jpg",
+      "crop_px": {
+        "width": 390,
+        "height": 403
+      },
+      "gt_name": "Packaged food (brown lidded box)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "unlabelled blurry brown lidded box; no readable clue"
+    },
+    {
+      "idx": 93,
+      "image_id": "FRG_05",
+      "item_no": 2,
+      "crop_filename": "crops/FRG_05_02_prepared_food_container_yellow_lid.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_02_prepared_food_container_yellow_lid.jpg",
+      "crop_px": {
+        "width": 426,
+        "height": 196
+      },
+      "gt_name": "Prepared food container (yellow lid)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "lid-only sliver: only yellow plastic lid top, no container body/contents"
+    },
+    {
+      "idx": 95,
+      "image_id": "FRG_05",
+      "item_no": 4,
+      "crop_filename": "crops/FRG_05_04_sunqueen_salad_produce_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_04_sunqueen_salad_produce_bag.jpg",
+      "crop_px": {
+        "width": 119,
+        "height": 436
+      },
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "narrow sliver/back nutrition panel of green produce bag; no readable brand/product name"
+    },
+    {
+      "idx": 96,
+      "image_id": "FRG_05",
+      "item_no": 5,
+      "crop_filename": "crops/FRG_05_05_bocal_confiture_couvercle_quadrille.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_05_bocal_confiture_couvercle_quadrille.jpg",
+      "crop_px": {
+        "width": 215,
+        "height": 290
+      },
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "crop mostly empty fridge wall + tiny blurry checkered-lid edge at bottom"
+    },
+    {
+      "idx": 97,
+      "image_id": "FRG_05",
+      "item_no": 6,
+      "crop_filename": "crops/FRG_05_06_miel_de_fleurs_petit_bocal.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_06_miel_de_fleurs_petit_bocal.jpg",
+      "crop_px": {
+        "width": 200,
+        "height": 240
+      },
+      "gt_name": "Miel de Fleurs (petit bocal)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch / multi-product overlap: box captures the checkered-lid Chinese sauce jar (overlaps FRG_05#5 box), not a honey jar (Miel de Fleurs)"
+    },
+    {
+      "idx": 98,
+      "image_id": "FRG_05",
+      "item_no": 7,
+      "crop_filename": "crops/FRG_05_07_pate_confiture_jar_couvercle_rouge.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_07_pate_confiture_jar_couvercle_rouge.jpg",
+      "crop_px": {
+        "width": 195,
+        "height": 321
+      },
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "crop mostly empty wall + blurry red lid edge at bottom"
+    },
+    {
+      "idx": 99,
+      "image_id": "FRG_05",
+      "item_no": 8,
+      "crop_filename": "crops/FRG_05_08_sauce_soja_bottle.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_08_sauce_soja_bottle.jpg",
+      "crop_px": {
+        "width": 175,
+        "height": 630
+      },
+      "gt_name": "Sauce soja bottle",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "back-of-pack nutrition label only; brand/product name unreadable"
+    },
+    {
+      "idx": 100,
+      "image_id": "FRG_05",
+      "item_no": 9,
+      "crop_filename": "crops/FRG_05_09_par_amour_du_gout_jar.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_09_par_amour_du_gout_jar.jpg",
+      "crop_px": {
+        "width": 189,
+        "height": 280
+      },
+      "gt_name": "Par Amour du Goût jar",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "crop mostly empty wall + partial red lid at bottom edge"
+    },
+    {
+      "idx": 101,
+      "image_id": "FRG_05",
+      "item_no": 10,
+      "crop_filename": "crops/FRG_05_10_creme_dessert_tub.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_05_10_creme_dessert_tub.jpg",
+      "crop_px": {
+        "width": 173,
+        "height": 346
+      },
+      "gt_name": "Crème / dessert tub",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "back-of-pack nutrition table only; no readable product name/brand"
+    },
+    {
+      "idx": 105,
+      "image_id": "FRG_06",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_06_03_unidentified_frozen_bundle.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_06_03_unidentified_frozen_bundle.jpg",
+      "crop_px": {
+        "width": 473,
+        "height": 566
+      },
+      "gt_name": "Unidentified frozen bundle",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 106,
+      "image_id": "FRG_06",
+      "item_no": 4,
+      "crop_filename": "crops/FRG_06_04_unidentified_pale_frozen_bundle.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_06_04_unidentified_pale_frozen_bundle.jpg",
+      "crop_px": {
+        "width": 495,
+        "height": 586
+      },
+      "gt_name": "Unidentified pale frozen bundle",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 107,
+      "image_id": "FRG_07",
+      "item_no": 1,
+      "crop_filename": "crops/FRG_07_01_frozen_white_fish_fillets_bulk_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_07_01_frozen_white_fish_fillets_bulk_bag.jpg",
+      "crop_px": {
+        "width": 486,
+        "height": 960
+      },
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "frosted opaque bulk bag; contents not visually identifiable as fish fillets, no readable clue"
+    },
+    {
+      "idx": 109,
+      "image_id": "FRG_07",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_07_03_unidentified_small_white_red_pack.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_07_03_unidentified_small_white_red_pack.jpg",
+      "crop_px": {
+        "width": 230,
+        "height": 111
+      },
+      "gt_name": "Unidentified small white/red pack",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 110,
+      "image_id": "FRG_08",
+      "item_no": 1,
+      "crop_filename": "crops/FRG_08_01_minestrone_surgelato_1_kg.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_08_01_minestrone_surgelato_1_kg.jpg",
+      "crop_px": {
+        "width": 643,
+        "height": 1062
+      },
+      "gt_name": "Minestrone surgelato 1 kg",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "back-of-pack Italian ingredient fine print; no readable product title/brand"
+    },
+    {
+      "idx": 111,
+      "image_id": "FRG_08",
+      "item_no": 2,
+      "crop_filename": "crops/FRG_08_02_frozen_green_vegetables_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_08_02_frozen_green_vegetables_bag.jpg",
+      "crop_px": {
+        "width": 389,
+        "height": 595
+      },
+      "gt_name": "Frozen green vegetables bag",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "back-of-pack nutrition table only; no readable product title/brand"
+    },
+    {
+      "idx": 112,
+      "image_id": "FRG_08",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_08_03_frozen_meat_in_plastic_wrap.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_08_03_frozen_meat_in_plastic_wrap.jpg",
+      "crop_px": {
+        "width": 367,
+        "height": 470
+      },
+      "gt_name": "Frozen meat in plastic wrap",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "unlabelled dark brown frozen mass in clear plastic; ambiguous (could be meat/berries/mushrooms)"
+    },
+    {
+      "idx": 113,
+      "image_id": "FRG_08",
+      "item_no": 4,
+      "crop_filename": "crops/FRG_08_04_unidentified_frosted_white_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_08_04_unidentified_frosted_white_bag.jpg",
+      "crop_px": {
+        "width": 337,
+        "height": 609
+      },
+      "gt_name": "Unidentified frosted white bag",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 119,
+      "image_id": "FRG_09",
+      "item_no": 6,
+      "crop_filename": "crops/FRG_09_06_frozen_vegetable_pack_1_kg_left.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_09_06_frozen_vegetable_pack_1_kg_left.jpg",
+      "crop_px": {
+        "width": 194,
+        "height": 326
+      },
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "folded green/white bag showing only \"1kg\"; no readable product name/contents"
+    },
+    {
+      "idx": 120,
+      "image_id": "FRG_09",
+      "item_no": 7,
+      "crop_filename": "crops/FRG_09_07_unidentified_narrow_white_green_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_09_07_unidentified_narrow_white_green_bag.jpg",
+      "crop_px": {
+        "width": 180,
+        "height": 405
+      },
+      "gt_name": "Unidentified narrow white/green bag",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 124,
+      "image_id": "FRG_10",
+      "item_no": 4,
+      "crop_filename": "crops/FRG_10_04_frozen_vegetable_pack_1_kg_left.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_10_04_frozen_vegetable_pack_1_kg_left.jpg",
+      "crop_px": {
+        "width": 420,
+        "height": 457
+      },
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "folded bag side / Dutch ingredient fine print + arm; no readable product name"
+    },
+    {
+      "idx": 126,
+      "image_id": "FRG_10",
+      "item_no": 6,
+      "crop_filename": "crops/FRG_10_06_viande_surgelee_500_g.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_10_06_viande_surgelee_500_g.jpg",
+      "crop_px": {
+        "width": 200,
+        "height": 173
+      },
+      "gt_name": "Viande surgelée (500 g)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "unlabelled dark blurry frozen block; no readable clue (could be meat or mushrooms)"
+    },
+    {
+      "idx": 127,
+      "image_id": "FRG_10",
+      "item_no": 7,
+      "crop_filename": "crops/FRG_10_07_unidentified_dark_frozen_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_10_07_unidentified_dark_frozen_bag.jpg",
+      "crop_px": {
+        "width": 216,
+        "height": 192
+      },
+      "gt_name": "Unidentified dark frozen bag",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 128,
+      "image_id": "FRG_12",
+      "item_no": 1,
+      "crop_filename": "crops/FRG_12_01_bocal_confiture_couvercle_quadrille.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_12_01_bocal_confiture_couvercle_quadrille.jpg",
+      "crop_px": {
+        "width": 238,
+        "height": 250
+      },
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "multi-product box (2 jars) + gt_label_mismatch: top checkered-lid jar is a Chinese sauce/oil jar (Olitalia/Lee Kum Kee style), not confiture"
+    },
+    {
+      "idx": 130,
+      "image_id": "FRG_12",
+      "item_no": 3,
+      "crop_filename": "crops/FRG_12_03_pate_confiture_jar_couvercle_rouge.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_12_03_pate_confiture_jar_couvercle_rouge.jpg",
+      "crop_px": {
+        "width": 240,
+        "height": 338
+      },
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: dark jar red lid is Chinese cooking paste (柱侯酱/甜面酱), not sweet pâte/confiture"
+    },
+    {
+      "idx": 133,
+      "image_id": "FRG_12",
+      "item_no": 6,
+      "crop_filename": "crops/FRG_12_06_creme_dessert_tub.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_12_06_creme_dessert_tub.jpg",
+      "crop_px": {
+        "width": 174,
+        "height": 284
+      },
+      "gt_name": "Crème / dessert tub",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "back-of-pack nutrition table only; no readable product name/brand"
+    },
+    {
+      "idx": 135,
+      "image_id": "FRG_12",
+      "item_no": 8,
+      "crop_filename": "crops/FRG_12_08_unidentified_yellow_wrapped_food.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRG_12_08_unidentified_yellow_wrapped_food.jpg",
+      "crop_px": {
+        "width": 360,
+        "height": 292
+      },
+      "gt_name": "Unidentified yellow wrapped food",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 146,
+      "image_id": "FRZ_01",
+      "item_no": 11,
+      "crop_filename": "crops/FRZ_01_11_unidentified_white_box_gold_m.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_01_11_unidentified_white_box_gold_m.jpg",
+      "crop_px": {
+        "width": 86,
+        "height": 134
+      },
+      "gt_name": "Unidentified white box gold M",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 147,
+      "image_id": "FRZ_01",
+      "item_no": 12,
+      "crop_filename": "crops/FRZ_01_12_l_angelys_chocolat.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_01_12_l_angelys_chocolat.jpg",
+      "crop_px": {
+        "width": 178,
+        "height": 81
+      },
+      "gt_name": "L'Angelys Chocolat",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: crop shows Magnum chocolate ice cream bars box, not L'Angelys Chocolat"
+    },
+    {
+      "idx": 150,
+      "image_id": "FRZ_01",
+      "item_no": 15,
+      "crop_filename": "crops/FRZ_01_15_auchan_creme_brulee.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_01_15_auchan_creme_brulee.jpg",
+      "crop_px": {
+        "width": 173,
+        "height": 121
+      },
+      "gt_name": "Auchan Crème Brûlée",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: crop shows Extrême Vanille Praliné ice-cream boxes (overlapping GT box of FRZ_01#10), not Auchan Crème Brûlée"
+    },
+    {
+      "idx": 151,
+      "image_id": "FRZ_01",
+      "item_no": 16,
+      "crop_filename": "crops/FRZ_01_16_extreme_cafe.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_01_16_extreme_cafe.jpg",
+      "crop_px": {
+        "width": 130,
+        "height": 127
+      },
+      "gt_name": "Extrême Café",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "blurry/partial: blurry Extrême box, variant \"Café\" unreadable (looks like Vanille/Praliné neighbour)"
+    },
+    {
+      "idx": 152,
+      "image_id": "FRZ_01",
+      "item_no": 17,
+      "crop_filename": "crops/FRZ_01_17_extreme_menthe_chocolat.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_01_17_extreme_menthe_chocolat.jpg",
+      "crop_px": {
+        "width": 184,
+        "height": 50
+      },
+      "gt_name": "Extrême Menthe Chocolat",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "sliver: 184x50 crop is almost entirely shelf rail + top edge of blue box, no readable clue"
+    },
+    {
+      "idx": 155,
+      "image_id": "FRZ_02",
+      "item_no": 1,
+      "crop_filename": "crops/FRZ_02_01_glace_en_pot_couvercle_dore.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_02_01_glace_en_pot_couvercle_dore.jpg",
+      "crop_px": {
+        "width": 167,
+        "height": 355
+      },
+      "gt_name": "Glace en pot (couvercle doré)",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: crop shows Franchard poultry liver pâté tins (FRANCHARD / pâté de foie de volaille), not ice cream tubs with gold lid"
+    },
+    {
+      "idx": 159,
+      "image_id": "FRZ_02",
+      "item_no": 5,
+      "crop_filename": "crops/FRZ_02_05_mars_ice_cream.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_02_05_mars_ice_cream.jpg",
+      "crop_px": {
+        "width": 146,
+        "height": 167
+      },
+      "gt_name": "Mars Ice Cream",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "gt_label_mismatch: crop shows Snickers boxes, not Mars Ice Cream"
+    },
+    {
+      "idx": 160,
+      "image_id": "FRZ_02",
+      "item_no": 6,
+      "crop_filename": "crops/FRZ_02_06_snickers_ice_cream.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_02_06_snickers_ice_cream.jpg",
+      "crop_px": {
+        "width": 146,
+        "height": 140
+      },
+      "gt_name": "Snickers Ice Cream",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "heavy blur/glare: mostly white/grey blur with partial logo edge, product unreadable"
+    },
+    {
+      "idx": 163,
+      "image_id": "FRZ_02",
+      "item_no": 9,
+      "crop_filename": "crops/FRZ_02_09_unidentified_extreme_blue_cone_box.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_02_09_unidentified_extreme_blue_cone_box.jpg",
+      "crop_px": {
+        "width": 132,
+        "height": 115
+      },
+      "gt_name": "Unidentified Extrême blue cone box",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 165,
+      "image_id": "FRZ_03",
+      "item_no": 2,
+      "crop_filename": "crops/FRZ_03_02_unidentified_mccain_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_03_02_unidentified_mccain_bag.jpg",
+      "crop_px": {
+        "width": 99,
+        "height": 129
+      },
+      "gt_name": "Unidentified McCain bag",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 168,
+      "image_id": "FRZ_03",
+      "item_no": 5,
+      "crop_filename": "crops/FRZ_03_05_unidentified_frozen_potato_bags.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_03_05_unidentified_frozen_potato_bags.jpg",
+      "crop_px": {
+        "width": 127,
+        "height": 136
+      },
+      "gt_name": "Unidentified frozen potato bags",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 169,
+      "image_id": "FRZ_03",
+      "item_no": 6,
+      "crop_filename": "crops/FRZ_03_06_unidentified_red_white_branded_bag.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_03_06_unidentified_red_white_branded_bag.jpg",
+      "crop_px": {
+        "width": 86,
+        "height": 146
+      },
+      "gt_name": "Unidentified red/white branded bag",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 170,
+      "image_id": "FRZ_03",
+      "item_no": 7,
+      "crop_filename": "crops/FRZ_03_07_unidentified_breaded_bags.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_03_07_unidentified_breaded_bags.jpg",
+      "crop_px": {
+        "width": 203,
+        "height": 159
+      },
+      "gt_name": "Unidentified breaded bags",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 174,
+      "image_id": "FRZ_04",
+      "item_no": 4,
+      "crop_filename": "crops/FRZ_04_04_findus_gratin_dauphinois.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_04_04_findus_gratin_dauphinois.jpg",
+      "crop_px": {
+        "width": 127,
+        "height": 150
+      },
+      "gt_name": "Findus Gratin Dauphinois",
+      "flag_type": "additional_visually_unidentifiable_or_wrong_gt",
+      "reason": "blurry box side panels; no readable Findus brand / Gratin Dauphinois name"
+    },
+    {
+      "idx": 175,
+      "image_id": "FRZ_04",
+      "item_no": 5,
+      "crop_filename": "crops/FRZ_04_05_unidentified_frozen_pastry_bags.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_04_05_unidentified_frozen_pastry_bags.jpg",
+      "crop_px": {
+        "width": 114,
+        "height": 115
+      },
+      "gt_name": "Unidentified frozen pastry bags",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    },
+    {
+      "idx": 182,
+      "image_id": "FRZ_05",
+      "item_no": 7,
+      "crop_filename": "crops/FRZ_05_07_unidentified_orange_breaded_tray.jpg",
+      "crop_path": "/var/tmp/benchmark-v26/crops/FRZ_05_07_unidentified_orange_breaded_tray.jpg",
+      "crop_px": {
+        "width": 58,
+        "height": 115
+      },
+      "gt_name": "Unidentified orange breaded tray",
+      "flag_type": "explicit_unidentified_row",
+      "reason": "GT row literally named \"Unidentified ...\" in benchmark_manifest.json"
+    }
+  ]
+}
