@@ -2609,7 +2609,52 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       if (out.refreshIntervalSec == null && agentwatch && agentwatch.refreshIntervalSec != null) {
         out.refreshIntervalSec = agentwatch.refreshIntervalSec;
       }
+      if (agentwatch && agentwatch.cron && typeof agentwatch.cron === 'object') {
+        out.cron = mergeCronDocs(out.cron, agentwatch.cron);
+      }
       return out;
+    }
+
+    function mergeCronDocs(base, extra) {
+      const baseDoc = base && typeof base === 'object' ? base : {};
+      const extraDoc = extra && typeof extra === 'object' ? extra : {};
+      const jobs = new Map();
+      for (const doc of [baseDoc, extraDoc]) {
+        const rows = Array.isArray(doc.jobs) ? doc.jobs : [];
+        for (const job of rows) {
+          if (!job || typeof job !== 'object') continue;
+          const machine = String(job.machine || '').trim().toLowerCase();
+          const name = String(job.id || job.name || '').trim();
+          if (!machine || !name) continue;
+          jobs.set(machine + '|' + name, job);
+        }
+      }
+      const history = [];
+      const seen = new Set();
+      for (const doc of [extraDoc, baseDoc]) {
+        const rows = Array.isArray(doc.history) ? doc.history : [];
+        for (const row of rows) {
+          if (!row || typeof row !== 'object') continue;
+          const key = [row.at, row.machine, row.job, row.action, row.result].join('|');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          history.push(row);
+        }
+      }
+      history.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+      const outJobs = [...jobs.values()];
+      outJobs.sort((a, b) => {
+        const tone = (j) => j.stale || j.overdue || /failed|failure|error/i.test(String(j.last_result || '')) ? 0 : 1;
+        return tone(a) - tone(b) || String(a.machine || '').localeCompare(String(b.machine || ''))
+          || String(a.name || '').localeCompare(String(b.name || ''));
+      });
+      return {
+        schema: 'fleet-cron/v1',
+        generated_at: String(extraDoc.generated_at || baseDoc.generated_at || ''),
+        enabled_count: outJobs.filter((job) => job.enabled === true).length,
+        jobs: outJobs,
+        history: history.slice(0, 100),
+      };
     }
 
     if (url.pathname === '/fleet/api/state') {
@@ -2915,6 +2960,35 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           action = { type: 'set_watch', on: parsed.on };
         } else if (kind === 'owner_marker') {
           action = { type: 'owner_marker', number: parsed.number, marker: parsed.marker };
+        } else if (kind === 'cron_change') {
+          action = {
+            type: 'cron_change',
+            machine: parsed.machine,
+            job: parsed.job,
+            interval_s: parsed.interval_s,
+            actor: parsed.actor || 'fleet-v14',
+          };
+        } else if (kind === 'cron_check') {
+          action = {
+            type: 'cron_check',
+            machine: parsed.machine,
+            job: parsed.job,
+            actor: parsed.actor || 'fleet-v14',
+          };
+        } else if (kind === 'cron_pause') {
+          action = {
+            type: 'cron_pause',
+            machine: parsed.machine,
+            job: parsed.job,
+            paused: parsed.paused !== false,
+            actor: parsed.actor || 'fleet-v14',
+          };
+        } else if (kind === 'cron_refresh') {
+          action = {
+            type: 'cron_refresh',
+            machine: parsed.machine || '',
+            actor: parsed.actor || 'fleet-v14',
+          };
         } else {
           res.writeHead(400, { 'content-type': 'application/json' });
           return res.end(JSON.stringify({ ok: false, error: 'unknown settings kind' }));
@@ -2992,7 +3066,14 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           if (parsed && parsed.unified) {
             const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
               || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
-            const recorded = recordFleetUnifiedStatus(parsed.unified, { persistPath: unifiedPersist });
+            const existing = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+            const incoming = parsed.unified && typeof parsed.unified === 'object'
+              ? { ...parsed.unified }
+              : parsed.unified;
+            if (incoming && typeof incoming === 'object' && incoming.cron) {
+              incoming.cron = mergeCronDocs(existing?.cron, incoming.cron);
+            }
+            const recorded = recordFleetUnifiedStatus(incoming, { persistPath: unifiedPersist });
             unifiedOk = recorded.ok;
             if (recorded.ok) {
               broadcastFleetEvent('unified', recorded.unified);

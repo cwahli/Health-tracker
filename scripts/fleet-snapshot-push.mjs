@@ -742,6 +742,130 @@ export async function executeMacAction(action, options = {}) {
       return { id, ok: true, message: `Refresh interval set to ${interval}s`, at };
     }
 
+    if (action.type === 'cron_change' || action.type === 'cron_check'
+        || action.type === 'cron_pause' || action.type === 'cron_refresh') {
+      const type = action.type;
+      const machine = String(action.machine || '').trim().toLowerCase();
+      const job = String(action.job || 'all').trim();
+      const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
+      const sageRoot = process.env.FLEET_SAGE_ROOT
+        || path.join(home, 'src', 'work', 'sage-prototypes');
+      const localScript = path.join(sageRoot, 'tooling', 'fleet', 'cron-control.py');
+
+      if (type === 'cron_refresh') {
+        if (!machine) {
+          let refreshed = 0;
+          if (fs.existsSync(localScript)) {
+            const macOut = runCmd(process.env.PYTHON || 'python3',
+              [localScript, '--json', '--machine', 'mac'], 15000);
+            try {
+              const doc = JSON.parse(macOut);
+              if (doc && doc.schema === 'fleet-cron/v1') {
+                const cache = path.join(home, '.fleet', 'mac-cron.json');
+                fs.mkdirSync(path.dirname(cache), { recursive: true });
+                fs.writeFileSync(cache, JSON.stringify(doc, null, 2) + '\n');
+                refreshed += 1;
+              }
+            } catch { /* refresh remains best-effort */ }
+          }
+          for (const host of ['vps2', 'vps4']) {
+            const hostScript = host === 'vps2'
+              ? '/home/administrator/sage-prototypes/tooling/fleet/cron-control.py'
+              : '/home/agentuser/sage-prototypes/tooling/fleet/cron-control.py';
+            runCmd('/usr/bin/ssh',
+              ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', host,
+                'python3', hostScript, '--action', 'refresh', '--machine', host, '--actor', actor],
+              20000);
+            refreshed += 1;
+          }
+          return { id, ok: true, message: `Cron refresh queued across ${refreshed + 1} locations`, at };
+        }
+      }
+
+      if (machine === 'mac') {
+        if (!fs.existsSync(localScript)) {
+          return { id, ok: false, message: 'Mac cron-control.py is not installed', at };
+        }
+        const args = [localScript];
+        if (type === 'cron_change') {
+          const interval = Number(action.interval_s);
+          if (!Number.isInteger(interval)) {
+            return { id, ok: false, message: `Refused invalid cron interval ${action.interval_s}`, at };
+          }
+          args.push('--action', 'change', '--machine', 'mac', '--job', job,
+            '--interval-s', String(interval), '--actor', actor);
+        } else if (type === 'cron_check') {
+          args.push('--action', 'check-now', '--machine', 'mac', '--job', job, '--actor', actor);
+        } else if (type === 'cron_pause') {
+          args.push('--action', action.paused !== false ? 'pause' : 'resume',
+            '--machine', 'mac', '--job', job, '--actor', actor);
+        } else if (type === 'cron_refresh') {
+          args.push('--json', '--machine', 'mac');
+        }
+        const out = runCmd(process.env.PYTHON || 'python3', args, 60000);
+        let parsed = null;
+        try { parsed = JSON.parse(out); } catch { /* text result */ }
+        if (parsed && parsed.schema === 'fleet-cron/v1') {
+          const cache = path.join(home, '.fleet', 'mac-cron.json');
+          fs.mkdirSync(path.dirname(cache), { recursive: true });
+          fs.writeFileSync(cache, JSON.stringify(parsed, null, 2) + '\n');
+          return { id, ok: true, message: 'Mac cron state refreshed', at };
+        }
+        if (parsed && parsed.ok !== true) {
+          return { id, ok: false, message: parsed.error || 'Mac cron action refused', at };
+        }
+        if (!String(out).trim()) {
+          return { id, ok: false, message: 'Mac cron action returned no result', at };
+        }
+        return { id, ok: true, message: String(out).trim().slice(0, 200), at };
+      }
+
+      if (machine === 'vps2' || machine === 'vps4') {
+        const hostScript = machine === 'vps2'
+          ? '/home/administrator/sage-prototypes/tooling/fleet/cron-control.py'
+          : '/home/agentuser/sage-prototypes/tooling/fleet/cron-control.py';
+        const remoteArgs = [hostScript];
+        if (type === 'cron_change') {
+          const interval = Number(action.interval_s);
+          if (!Number.isInteger(interval)) {
+            return { id, ok: false, message: `Refused invalid cron interval ${action.interval_s}`, at };
+          }
+          remoteArgs.push('--action', 'change', '--machine', machine, '--job', job,
+            '--interval-s', String(interval), '--actor', actor);
+        } else if (type === 'cron_check') {
+          remoteArgs.push('--action', 'check-now', '--machine', machine, '--job', job, '--actor', actor);
+        } else if (type === 'cron_pause') {
+          remoteArgs.push('--action', action.paused !== false ? 'pause' : 'resume',
+            '--machine', machine, '--job', job, '--actor', actor);
+        } else if (type === 'cron_refresh') {
+          remoteArgs.push('--json', '--machine', machine);
+        }
+        const out = runCmd('/usr/bin/ssh',
+          ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', machine,
+            'python3', ...remoteArgs],
+          60000);
+        let parsed = null;
+        try { parsed = JSON.parse(out); } catch { /* text */ }
+        if (parsed && parsed.schema === 'fleet-cron/v1') {
+          return { id, ok: true, message: `${machine} cron state refreshed`, at };
+        }
+        if (parsed && parsed.ok === false) {
+          return { id, ok: false, message: parsed.error || `${machine} cron action refused`, at };
+        }
+        if (!String(out).trim()) {
+          return { id, ok: false, message: `${machine} cron action returned no result`, at };
+        }
+        return { id, ok: true, message: String(out).trim().slice(0, 200), at };
+      }
+
+      if (machine === 'vps3') {
+        if (type === 'cron_refresh') {
+          return { id, ok: true, message: 'VPS3 cron inventory refresh queued', at };
+        }
+        return { id, ok: false, message: 'VPS3 scheduled jobs are inventory-only', at };
+      }
+    }
+
     if (action.type === 'set_project_policy') {
       const slug = String(action.slug || '').trim().toLowerCase();
       const tier = String(action.tier || '').trim().toLowerCase();
@@ -864,6 +988,49 @@ export function readFleetSnapshotFile(filePath) {
   return null;
 }
 
+export function readMacCronSnapshot() {
+  const candidates = [
+    process.env.FLEET_MAC_CRON_PATH,
+    path.join(os.homedir(), '.fleet', 'mac-cron.json'),
+  ].filter(Boolean);
+  for (const filePath of candidates) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (parsed && typeof parsed === 'object'
+          && parsed.schema === 'fleet-cron/v1'
+          && Array.isArray(parsed.jobs)) {
+        return parsed;
+      }
+    } catch {
+      // Missing or malformed local cron state is honest no-telemetry.
+    }
+  }
+
+  const sageRoot = process.env.FLEET_SAGE_ROOT
+    || path.join(os.homedir(), 'src', 'work', 'sage-prototypes');
+  const script = path.join(sageRoot, 'tooling', 'fleet', 'cron-control.py');
+  if (!fs.existsSync(script)) return null;
+  try {
+    const out = execFileSync(process.env.PYTHON || 'python3',
+      [script, '--json', '--machine', 'mac'], {
+        cwd: sageRoot,
+        encoding: 'utf8',
+        timeout: 15000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    const parsed = JSON.parse(out);
+    if (parsed && parsed.schema === 'fleet-cron/v1') {
+      const cache = path.join(os.homedir(), '.fleet', 'mac-cron.json');
+      fs.mkdirSync(path.dirname(cache), { recursive: true });
+      fs.writeFileSync(cache, JSON.stringify(parsed, null, 2) + '\n');
+      return parsed;
+    }
+  } catch {
+    // The snapshot remains truthful: discovery can fail without blocking Fleet.
+  }
+  return null;
+}
+
 export async function pushSnapshot({
   sourceUrl = 'http://127.0.0.1:8765/status.json',
   gatewayUrl = 'https://app.health-tracker.co.uk',
@@ -897,6 +1064,47 @@ export async function pushSnapshot({
   let unified = fleetSnapshot;
   if (!unified && fleetSnapshotFile) {
     unified = readFleetSnapshotFile(fleetSnapshotFile);
+  }
+  const macCron = readMacCronSnapshot();
+  if (macCron && typeof macCron === 'object') {
+    const base = unified && typeof unified === 'object' ? { ...unified } : {};
+    const baseCron = base.cron && typeof base.cron === 'object' ? base.cron : {};
+    const jobs = new Map();
+    for (const doc of [baseCron, macCron]) {
+      for (const job of Array.isArray(doc.jobs) ? doc.jobs : []) {
+        if (!job || typeof job !== 'object') continue;
+        const machine = String(job.machine || '').trim().toLowerCase();
+        const name = String(job.id || job.name || '').trim();
+        if (!machine || !name) continue;
+        jobs.set(machine + '|' + name, job);
+      }
+    }
+    const history = [];
+    const seen = new Set();
+    for (const doc of [macCron, baseCron]) {
+      for (const row of Array.isArray(doc.history) ? doc.history : []) {
+        if (!row || typeof row !== 'object') continue;
+        const key = [row.at, row.machine, row.job, row.action, row.result].join('|');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        history.push(row);
+      }
+    }
+    history.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    const outJobs = [...jobs.values()];
+    outJobs.sort((a, b) => {
+      const tone = (j) => j.stale || j.overdue || /failed|failure|error/i.test(String(j.last_result || '')) ? 0 : 1;
+      return tone(a) - tone(b) || String(a.machine || '').localeCompare(String(b.machine || ''))
+        || String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    base.cron = {
+      schema: 'fleet-cron/v1',
+      generated_at: String(macCron.generated_at || baseCron.generated_at || ''),
+      enabled_count: outJobs.filter((job) => job.enabled === true).length,
+      jobs: outJobs,
+      history: history.slice(0, 100),
+    };
+    unified = base;
   }
 
   // #1555: a host with no legacy status.json (the VPS2 producer) sends the
