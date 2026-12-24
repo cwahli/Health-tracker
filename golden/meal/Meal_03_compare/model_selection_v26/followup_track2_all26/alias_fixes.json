@@ -1,0 +1,66 @@
+{
+  "fixes": [
+    {
+      "image_id": "FRG_09",
+      "item_no": 5,
+      "add_aliases": [
+        "marrons entiers"
+      ]
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 3,
+      "add_aliases": [
+        "dos de colin dalaska",
+        "dos de colin dalaska format familial",
+        "colin dalaska format familial",
+        "cabillaud familial surgele"
+      ]
+    },
+    {
+      "image_id": "FRZ_05",
+      "item_no": 6,
+      "add_aliases": [
+        "produit surgele",
+        "produit surgele en barquette",
+        "filet de poisson pane surgele"
+      ]
+    },
+    {
+      "image_id": "BSC_02",
+      "item_no": 1,
+      "add_aliases": [
+        "genoise fourree fraise",
+        "poulain genoise fraise"
+      ]
+    },
+    {
+      "image_id": "FRG_10",
+      "item_no": 5,
+      "add_aliases": [
+        "frozen vegetable bag brown label legumes"
+      ]
+    },
+    {
+      "image_id": "FRZ_02",
+      "item_no": 4,
+      "add_aliases": [
+        "vanille and chocolat biscuits"
+      ]
+    },
+    {
+      "image_id": "BSC_03",
+      "item_no": 6,
+      "add_aliases": [
+        "lu pims chocolat"
+      ]
+    },
+    {
+      "image_id": "BSC_05",
+      "item_no": 3,
+      "add_aliases": [
+        "ptit deli bio chocolat au lait fourrage noisettes"
+      ]
+    }
+  ]
+}

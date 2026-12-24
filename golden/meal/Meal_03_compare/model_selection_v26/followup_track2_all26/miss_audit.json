@@ -1,0 +1,2514 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "total_misses": 278,
+  "definitions": {
+    "correct-but-alias-too-strict": "model identified the same product with a valid French/English/brand variant missing from aliases",
+    "too generic": "model output only a generic category (sauce, bread, ice cream, cookies, etc.) without product identity",
+    "wrong": "model output names a different product",
+    "unreadable crop": "GT item itself is Unidentified/unreadable crop (GT notes say label unreadable)"
+  },
+  "misses": [
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_01",
+      "item_no": 2,
+      "gt_name": "Jacquet Pain de Mie Rustique Complet",
+      "model_outputs": "r1: Harry's American Sandwich Rustique | r2: Harrys American Sandwich Rustique",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_01",
+      "item_no": 4,
+      "gt_name": "La Boulangère Avoine & Graines",
+      "model_outputs": "r1: La Boulangère Seigle Graines | r2: La Boulangere Seigle Graines",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_01",
+      "item_no": 7,
+      "gt_name": "Unidentified burger buns pack",
+      "model_outputs": "r1: <none> | r2: <none>",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_01",
+      "item_no": 8,
+      "gt_name": "Unidentified clear-wrapped loaf",
+      "model_outputs": "r1: <none> | r2: <none>",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_02",
+      "item_no": 2,
+      "gt_name": "Harrys Extra Moelleux Complet",
+      "model_outputs": "r1: La Boulangere Bio Complet Sans Sucres Ajoutes sliced bread | r2: La Boulangere Bio Pain de Mie Complet Sans Sucres Ajoutes [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_02",
+      "item_no": 5,
+      "gt_name": "Auchan Bio Pain de Mie Nature",
+      "model_outputs": "r1: Bio Special Sandwich Nature sliced bread | r2: Bio Special Sandwich Nature sliced bread",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_02",
+      "item_no": 6,
+      "gt_name": "Unidentified green bag",
+      "model_outputs": "r1: Sliced sandwich bread | r2: Sliced bread",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_02",
+      "item_no": 7,
+      "gt_name": "Unidentified top-shelf yellow pack",
+      "model_outputs": "r1: Assorted sliced bread loaves | r2: Jacquet and Bio sliced breads",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_03",
+      "item_no": 6,
+      "gt_name": "Unidentified clear bread pack",
+      "model_outputs": "r1: Pain de mie complet | r2: Pain de Mie Sliced Bread",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BRD_04",
+      "item_no": 6,
+      "gt_name": "Unidentified small brioche packs",
+      "model_outputs": "r1: Jacquet sliced bread | r2: Jacquet sliced bread",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_01",
+      "item_no": 10,
+      "gt_name": "Unidentified Choco packs",
+      "model_outputs": "r1: Auchan Fines Gaufrettes Framboise | r2: Auchan Fines Gaufrettes Framboise",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_02",
+      "item_no": 5,
+      "gt_name": "LU Lait & Chocolat",
+      "model_outputs": "r1: Lu LULU Ourson Biscuits | r2: Lu LULU L'Ourson biscuit",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_03",
+      "item_no": 6,
+      "gt_name": "LU P'tit Choco",
+      "model_outputs": "r1: LU Petit Coeur | r2: LU Petit Ourson Biscuits",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_03",
+      "item_no": 10,
+      "gt_name": "Knoppers Family Pack",
+      "model_outputs": "r1: Knop Family Pack | r2: Knop Family Pack",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_03",
+      "item_no": 11,
+      "gt_name": "Unidentified purple chips packs",
+      "model_outputs": "r1: Giants cereal box | r2: Snack Box",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_03",
+      "item_no": 12,
+      "gt_name": "Unidentified cookie chips pack",
+      "model_outputs": "r1: book or manual | r2: Packaged Product",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_04",
+      "item_no": 3,
+      "gt_name": "Auchan Cookies Chocolat",
+      "model_outputs": "r1: Yellow packaged food boxes | r2: <none>",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_04",
+      "item_no": 5,
+      "gt_name": "Unidentified yellow cookie boxes",
+      "model_outputs": "r1: Packaged food items on shelf | r2: <none>",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_04",
+      "item_no": 1,
+      "gt_name": "Granola Biscuits Éclats Chocolat",
+      "model_outputs": "r1: LU Granola Cookies [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_04",
+      "item_no": 2,
+      "gt_name": "Granola L'Original Lait",
+      "model_outputs": "r1: LU Granola display box [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_04",
+      "item_no": 4,
+      "gt_name": "Granola Cookies",
+      "model_outputs": "r1: LU Granola display box [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_05",
+      "item_no": 7,
+      "gt_name": "Unidentified LU-style yellow box",
+      "model_outputs": "r1: Lu Prince Biscuits | r2: Lu Lait Figolu",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "BSC_05",
+      "item_no": 8,
+      "gt_name": "Unidentified brown/red boxes",
+      "model_outputs": "r1: Auchan Sprits Au Beurre | r2: Auchan Sprits Pur Beurre",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_02",
+      "item_no": 1,
+      "gt_name": "Moutarde de Dijon 525 g",
+      "model_outputs": "r1: peanut butter jar | r2: peanut butter jar",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_02",
+      "item_no": 2,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: honey jar | r2: honey jar",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_02",
+      "item_no": 3,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: sauce jar | r2: pad thai sauce jar",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_02",
+      "item_no": 4,
+      "gt_name": "Lee Kum Kee sauce bottle",
+      "model_outputs": "r1: bottle [hit] | r2: oil bottle",
+      "classification": "too generic",
+      "per_repeat_classes": "r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_03",
+      "item_no": 3,
+      "gt_name": "Yellow snack/produce pouch",
+      "model_outputs": "r1: Salad bag | r2: Packaged salad greens",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_03",
+      "item_no": 4,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Basque burnt cheesecake | r2: Basque burnt cheesecake",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_03",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Amour du Gout jar [hit] | r2: Jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_04",
+      "item_no": 3,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Yellow container | r2: Container with yellow lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_04",
+      "item_no": 4,
+      "gt_name": "Prepared food container (yellow lid, lower)",
+      "model_outputs": "r1: Yellow container | r2: Container with yellow lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_04",
+      "item_no": 5,
+      "gt_name": "Packaged food (brown lidded box)",
+      "model_outputs": "r1: Chocolate bars | r2: Chocolate bars",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_04",
+      "item_no": 6,
+      "gt_name": "Chocolate cake",
+      "model_outputs": "r1: Black bun | r2: Black sphere cake [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_04",
+      "item_no": 2,
+      "gt_name": "Oasis Tropical",
+      "model_outputs": "r1: Orangina soda can [hit] | r2: Energy drink can",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 1,
+      "gt_name": "Miel de Fleurs 500 g",
+      "model_outputs": "r1: <none> | r2: Organic Miso paste",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 2,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: <none> | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 4,
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "model_outputs": "r1: <none> | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 5,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: <none> | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 6,
+      "gt_name": "Miel de Fleurs (petit bocal)",
+      "model_outputs": "r1: jam jar | r2: Jam jar",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 8,
+      "gt_name": "Sauce soja bottle",
+      "model_outputs": "r1: condiment bottle | r2: Bottle of sauce [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 9,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: jam jar | r2: Jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 10,
+      "gt_name": "Crème / dessert tub",
+      "model_outputs": "r1: peanut butter | r2: nutritional information food tub",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_05",
+      "item_no": 11,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: instant coffee | r2: packaged food item",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_06",
+      "item_no": 2,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "model_outputs": "r1: plastic wrap | r2: white food product in plastic wrap",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_06",
+      "item_no": 3,
+      "gt_name": "Unidentified frozen bundle",
+      "model_outputs": "r1: chicken piece in plastic wrap | r2: chicken piece in plastic wrap",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_06",
+      "item_no": 4,
+      "gt_name": "Unidentified pale frozen bundle",
+      "model_outputs": "r1: chicken piece in plastic wrap | r2: chicken piece in plastic wrap",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_07",
+      "item_no": 3,
+      "gt_name": "Unidentified small white/red pack",
+      "model_outputs": "r1: frozen fish fillet | r2: Frozen bread",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_07",
+      "item_no": 1,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "model_outputs": "r1: frozen whole fish [hit] | r2: Frozen whole chicken",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_08",
+      "item_no": 1,
+      "gt_name": "Minestrone surgelato 1 kg",
+      "model_outputs": "r1: frozen vegetable mix packaging | r2: frozen vegetable mix bag",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_08",
+      "item_no": 2,
+      "gt_name": "Frozen green vegetables bag",
+      "model_outputs": "r1: frozen vegetable mix packaging | r2: frozen vegetable mix bag",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_08",
+      "item_no": 3,
+      "gt_name": "Frozen meat in plastic wrap",
+      "model_outputs": "r1: frozen vegetable mix packaging | r2: frozen vegetable mix bag",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_08",
+      "item_no": 4,
+      "gt_name": "Unidentified frosted white bag",
+      "model_outputs": "r1: frozen vegetable mix packaging | r2: frozen vegetable mix bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_09",
+      "item_no": 4,
+      "gt_name": "Viande surgelée (1 kg)",
+      "model_outputs": "r1: frozen vegetable bag | r2: frozen vegetable bag",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_09",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "model_outputs": "r1: whole chestnuts | r2: marrons entiers",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_09",
+      "item_no": 6,
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "model_outputs": "r1: frozen green beans | r2: frozen vegetable bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_09",
+      "item_no": 7,
+      "gt_name": "Unidentified narrow white/green bag",
+      "model_outputs": "r1: frozen green beans | r2: frozen vegetable bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_09",
+      "item_no": 3,
+      "gt_name": "Légumes surgelés (green mix)",
+      "model_outputs": "r1: frozen diced green vegetables [hit] | r2: aloe vera cubes",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_10",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "model_outputs": "r1: chopped green onions | r2: chopped green onions",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_10",
+      "item_no": 4,
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "model_outputs": "r1: savoy cabbage | r2: savoy cabbage",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_10",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "model_outputs": "r1: lentils | r2: lentils",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_10",
+      "item_no": 6,
+      "gt_name": "Viande surgelée (500 g)",
+      "model_outputs": "r1: morel mushrooms | r2: morel mushrooms",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_10",
+      "item_no": 7,
+      "gt_name": "Unidentified dark frozen bag",
+      "model_outputs": "r1: chopped vegetables | r2: savoy cabbage",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_10",
+      "item_no": 3,
+      "gt_name": "Légumes surgelés (green mix)",
+      "model_outputs": "r1: chopped vegetables [hit] | r2: frozen green beans",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_12",
+      "item_no": 1,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: jar of condiment with yellow lid | r2: jar of honey with honeycomb pattern lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_12",
+      "item_no": 3,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: jar of chili paste | r2: jar of Chinese chili paste",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_12",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: jar of mustard | r2: jar of mustard with Amour du Goût label",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_12",
+      "item_no": 6,
+      "gt_name": "Crème / dessert tub",
+      "model_outputs": "r1: tub of spread with nutritional info | r2: tub of food with nutritional information label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRG_12",
+      "item_no": 8,
+      "gt_name": "Unidentified yellow wrapped food",
+      "model_outputs": "r1: spreadable cheese | r2: yellow spread in packaging",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 12,
+      "gt_name": "L'Angelys Chocolat",
+      "model_outputs": "r1: Magnum Almond Ice Cream Multipack | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 15,
+      "gt_name": "Auchan Crème Brûlée",
+      "model_outputs": "r1: Nestle Extrême Vanille Praliné Ice Cream Cones | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 16,
+      "gt_name": "Extrême Café",
+      "model_outputs": "r1: Magnum Ice Cream Multipack | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 17,
+      "gt_name": "Extrême Menthe Chocolat",
+      "model_outputs": "r1: Ice cream boxes | r2: <none>",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 10,
+      "gt_name": "Extrême Vanille Praliné",
+      "model_outputs": "r1: Nestle Extrême Vanille Praliné Ice Cream Cones [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 11,
+      "gt_name": "Unidentified white box gold M",
+      "model_outputs": "r1: Magnum Ice Cream Boxes [hit] | r2: <none>",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 13,
+      "gt_name": "L'Angelys Vanille",
+      "model_outputs": "r1: Angelys Ice Cream [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 14,
+      "gt_name": "Ferrero Collection",
+      "model_outputs": "r1: Ferrero Collection Experience Ice Cream Box [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_01",
+      "item_no": 18,
+      "gt_name": "Magnum Mini x10",
+      "model_outputs": "r1: Magnum Mini Ice Cream Multipack [hit] | r2: <none>",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 1,
+      "gt_name": "Glace en pot (couvercle doré)",
+      "model_outputs": "r1: <none> | r2: Franchard jars",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 2,
+      "gt_name": "Auchan Bio Glace Pot",
+      "model_outputs": "r1: <none> | r2: Auchan Bio ice cream tubs [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 3,
+      "gt_name": "Auchan Assortiment de Mignardises",
+      "model_outputs": "r1: <none> | r2: Auchan Assortiment de Mignardises [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 4,
+      "gt_name": "Auchan Vanille Chocolat",
+      "model_outputs": "r1: <none> | r2: Vanille Chocolat ice cream boxes [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 5,
+      "gt_name": "Mars Ice Cream",
+      "model_outputs": "r1: <none> | r2: Snickers Ice Cream multipack [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 6,
+      "gt_name": "Snickers Ice Cream",
+      "model_outputs": "r1: <none> | r2: Snickers Ice Cream bars [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 7,
+      "gt_name": "Auchan Bâtonnets",
+      "model_outputs": "r1: <none> | r2: Bâtonnets ice cream [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 8,
+      "gt_name": "Extrême Sorbet Citron Framboise",
+      "model_outputs": "r1: <none> | r2: Nestlé Xtreme Sorbets Citrons & Framboise [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_02",
+      "item_no": 9,
+      "gt_name": "Unidentified Extrême blue cone box",
+      "model_outputs": "r1: <none> | r2: Poppies dessert",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_03",
+      "item_no": 5,
+      "gt_name": "Unidentified frozen potato bags",
+      "model_outputs": "r1: McCain Frites | r2: McCain Fries",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_03",
+      "item_no": 6,
+      "gt_name": "Unidentified red/white branded bag",
+      "model_outputs": "r1: McCain Frites | r2: McCain Wedges",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_03",
+      "item_no": 7,
+      "gt_name": "Unidentified breaded bags",
+      "model_outputs": "r1: McCain Frites | r2: McCain Fries",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_04",
+      "item_no": 4,
+      "gt_name": "Findus Gratin Dauphinois",
+      "model_outputs": "r1: McCain Pommes Croquette | r2: McCain Croustilles",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_04",
+      "item_no": 5,
+      "gt_name": "Unidentified frozen pastry bags",
+      "model_outputs": "r1: McCain Frites | r2: McCain Frites",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_05",
+      "item_no": 3,
+      "gt_name": "Findus Colin d'Alaska Format Familial",
+      "model_outputs": "r1: Dos de Colin d'Alaska | r2: Dos de Colin d'Alaska Format Familial",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_05",
+      "item_no": 6,
+      "gt_name": "Poisson surgelé portion",
+      "model_outputs": "r1: Produit surgelé | r2: Produit surgelé en barquette",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "image_id": "FRZ_05",
+      "item_no": 7,
+      "gt_name": "Unidentified orange breaded tray",
+      "model_outputs": "r1: Produit surgelé | r2: Poisson surgelé",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_01",
+      "item_no": 4,
+      "gt_name": "La Boulangère Avoine & Graines",
+      "model_outputs": "r1: La Boulangère Bio bread | r2: La Boulangère Campagne bread",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_01",
+      "item_no": 7,
+      "gt_name": "Unidentified burger buns pack",
+      "model_outputs": "r1: sliced sandwich bread | r2: sliced bread loaf",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_01",
+      "item_no": 8,
+      "gt_name": "Unidentified clear-wrapped loaf",
+      "model_outputs": "r1: sliced ham | r2: sliced ham",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_02",
+      "item_no": 6,
+      "gt_name": "Unidentified green bag",
+      "model_outputs": "r1: Pain de mie aux graines | r2: Pain de mie aux graines (marque non lisible)",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_02",
+      "item_no": 7,
+      "gt_name": "Unidentified top-shelf yellow pack",
+      "model_outputs": "r1: Jacquet pain de mie et Bio pain de mie nature | r2: Jacquet pain de mie et Bio pain de mie nature",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_03",
+      "item_no": 6,
+      "gt_name": "Unidentified clear bread pack",
+      "model_outputs": "r1: Pain de mie tranché en sachet | r2: Pain de mie tranché en sachet",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BRD_04",
+      "item_no": 6,
+      "gt_name": "Unidentified small brioche packs",
+      "model_outputs": "r1: Jacquet pain de mie classique | r2: Jacquet pain de mie classique",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_01",
+      "item_no": 10,
+      "gt_name": "Unidentified Choco packs",
+      "model_outputs": "r1: Anchor Finest Strawberry Yoghurt | r2: Anchor Finest Strawberry Yoghurt",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_02",
+      "item_no": 1,
+      "gt_name": "Auchan Génoise Chocolat Noir Fraise",
+      "model_outputs": "r1: Génoise fourrée fraise | r2: Génoise Chocolat Noir Fraise [hit]",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_02",
+      "item_no": 2,
+      "gt_name": "Auchan Génoise Chocolat Noir Orange",
+      "model_outputs": "r1: Génoise fourrée orange | r2: Génoise Chocolat Noir Orange [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_02",
+      "item_no": 3,
+      "gt_name": "Auchan Génoise Cerise",
+      "model_outputs": "r1: Génoise fourrée | r2: Génoise [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_02",
+      "item_no": 5,
+      "gt_name": "LU Lait & Chocolat",
+      "model_outputs": "r1: LUCO biscuits | r2: LUCO",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_03",
+      "item_no": 6,
+      "gt_name": "LU P'tit Choco",
+      "model_outputs": "r1: LU Pims | r2: LU Pims",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_03",
+      "item_no": 10,
+      "gt_name": "Knoppers Family Pack",
+      "model_outputs": "r1: Knorr Family Pack 15x bouillon cubes | r2: Knorr Family Pack 15x bouillon cubes",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_03",
+      "item_no": 11,
+      "gt_name": "Unidentified purple chips packs",
+      "model_outputs": "r1: Blue and red packaged food product on shelf | r2: Blue and red packaged food product on shelf",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_03",
+      "item_no": 12,
+      "gt_name": "Unidentified cookie chips pack",
+      "model_outputs": "r1: Blue packaged food product with barcode label | r2: Blue packaged food product with barcode label",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_04",
+      "item_no": 3,
+      "gt_name": "Auchan Cookies Chocolat",
+      "model_outputs": "r1: Yellow boxed cereal or biscuits | r2: Yellow packaged food box",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_04",
+      "item_no": 5,
+      "gt_name": "Unidentified yellow cookie boxes",
+      "model_outputs": "r1: Bagged grain or legume products on shelf | r2: Packaged grain products on shelf",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "BSC_05",
+      "item_no": 8,
+      "gt_name": "Unidentified brown/red boxes",
+      "model_outputs": "r1: Auchan Sprits | r2: Auchan Sprits",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_02",
+      "item_no": 2,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: Chinese chili oil / chili sauce jar with red-and-yellow checkered lid | r2: Chinese chili oil / chili sauce jar with red-and-yellow checkered lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_02",
+      "item_no": 3,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: Dark jar with red lid and brown patterned label (sauce/paste) | r2: Dark jar with red lid and Chinese-character label (sauce/paste)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_02",
+      "item_no": 4,
+      "gt_name": "Lee Kum Kee sauce bottle",
+      "model_outputs": "r1: Glass bottle with red neck label and yellow back label (oil/vinegar) | r2: Glass bottle with red neck label and yellow back label (sauce/condiment) [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_02",
+      "item_no": 6,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: White wrapped snack bar with chocolate swirl (cereal/energy bar) | r2: Wrapped snack bar / confection with chocolate swirl print",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_03",
+      "item_no": 2,
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "model_outputs": "r1: Savoieenne green snack bag | r2: Savoieeen green snack bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_03",
+      "item_no": 3,
+      "gt_name": "Yellow snack/produce pouch",
+      "model_outputs": "r1: Green and yellow snack bag | r2: Yellow and green snack bag",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_03",
+      "item_no": 4,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Black sesame and cream sponge cake slice | r2: Black sesame and cream layered cake",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_03",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Yellow jar with red lid | r2: Yellow jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_04",
+      "item_no": 2,
+      "gt_name": "Oasis Tropical",
+      "model_outputs": "r1: Red Bull Energy Drink can | r2: Red Bull Energy Drink can",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_04",
+      "item_no": 3,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Yellow lemon-flavored jelly or pudding in a container | r2: Yellow lemon-flavored jelly or pudding in a container",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_04",
+      "item_no": 4,
+      "gt_name": "Prepared food container (yellow lid, lower)",
+      "model_outputs": "r1: Yellow custard or pudding in a jar | r2: Yellow custard or pudding in a jar",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_04",
+      "item_no": 5,
+      "gt_name": "Packaged food (brown lidded box)",
+      "model_outputs": "r1: Brown chocolate pudding or mousse in a container | r2: Brown chocolate pudding or mousse in a container",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_04",
+      "item_no": 6,
+      "gt_name": "Chocolate cake",
+      "model_outputs": "r1: Black sesame or charcoal pastry with yellow filling | r2: Black sesame or charcoal pastry with yellow filling",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 2,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Yellow plastic container with bright yellow lid | r2: Yellow plastic container with bright yellow lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 3,
+      "gt_name": "Basque burnt cheesecake",
+      "model_outputs": "r1: Yellow-lidded jar with dark black top layer over pale contents | r2: Round cheese wheel with black rind and yellow wax",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 4,
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "model_outputs": "r1: Clear glass bottle with white label | r2: Glass bottle with white label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 5,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: Jar with reddish-brown lid (partially visible) | r2: Jar with orange-brown lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 6,
+      "gt_name": "Miel de Fleurs (petit bocal)",
+      "model_outputs": "r1: Jar with red and yellow checkered lid | r2: Jar with red and yellow checkered lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 7,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: Jar with red lid | r2: Jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 8,
+      "gt_name": "Sauce soja bottle",
+      "model_outputs": "r1: Glass bottle with red cap and red neck label | r2: Glass bottle with red cap and red neck label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 9,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Jar with red lid | r2: Jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 10,
+      "gt_name": "Crème / dessert tub",
+      "model_outputs": "r1: canned soup (nutrition label visible) | r2: canned soup (nutrition label visible)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_05",
+      "item_no": 11,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: instant noodle cup | r2: instant noodle cup",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_06",
+      "item_no": 2,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "model_outputs": "r1: white plastic container | r2: white plastic container",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_06",
+      "item_no": 3,
+      "gt_name": "Unidentified frozen bundle",
+      "model_outputs": "r1: raw chicken breast in plastic wrap | r2: raw chicken breast in plastic wrap",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_06",
+      "item_no": 4,
+      "gt_name": "Unidentified pale frozen bundle",
+      "model_outputs": "r1: raw chicken breast in plastic wrap | r2: raw chicken breast in plastic wrap",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_07",
+      "item_no": 1,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "model_outputs": "r1: frozen cauliflower florets | r2: frozen cauliflower florets",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_07",
+      "item_no": 2,
+      "gt_name": "Delhaize Poivrons en lanières",
+      "model_outputs": "r1: frozen cauliflower in bag | r2: frozen cauliflower in bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_07",
+      "item_no": 3,
+      "gt_name": "Unidentified small white/red pack",
+      "model_outputs": "r1: frozen cauliflower | r2: frozen cauliflower",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_08",
+      "item_no": 1,
+      "gt_name": "Minestrone surgelato 1 kg",
+      "model_outputs": "r1: Green and white food packaging with printed ingredient text | r2: Green and white food packaging with printed product information",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_08",
+      "item_no": 2,
+      "gt_name": "Frozen green vegetables bag",
+      "model_outputs": "r1: Green and white food packaging with nutrition table | r2: Green and white food packaging with nutrition table",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_08",
+      "item_no": 3,
+      "gt_name": "Frozen meat in plastic wrap",
+      "model_outputs": "r1: Dark brown food item in clear plastic inside green and white packaging | r2: Dark brown food product in clear plastic packaging",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_08",
+      "item_no": 4,
+      "gt_name": "Unidentified frosted white bag",
+      "model_outputs": "r1: Dark brown food item in clear plastic inside green and white packaging | r2: Dark brown food product in clear plastic packaging",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_09",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "model_outputs": "r1: Frozen chopped green vegetables | r2: Frozen chopped green vegetables in clear bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_09",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "model_outputs": "r1: Frozen green beans (haricots verts) | r2: Frozen green beans (haricots verts) in brown and green bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_09",
+      "item_no": 6,
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "model_outputs": "r1: Frozen green beans 1kg bag | r2: Frozen food in white and green 1 kg bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_09",
+      "item_no": 7,
+      "gt_name": "Unidentified narrow white/green bag",
+      "model_outputs": "r1: Frozen green beans 1kg bag | r2: Frozen food in white and green 1 kg bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_09",
+      "item_no": 4,
+      "gt_name": "Viande surgelée (1 kg)",
+      "model_outputs": "r1: Frozen meat in plastic bag [hit] | r2: Frozen food in white and green 1 kg bag",
+      "classification": "too generic",
+      "per_repeat_classes": "r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_10",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "model_outputs": "r1: Frozen green beans and cauliflower florets | r2: Frozen green beans and cauliflower florets",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_10",
+      "item_no": 3,
+      "gt_name": "Légumes surgelés (green mix)",
+      "model_outputs": "r1: Frozen broccoli florets | r2: Frozen broccoli florets",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_10",
+      "item_no": 4,
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "model_outputs": "r1: Frozen green vegetable bag (back label) | r2: Frozen green vegetable bag (back label)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_10",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "model_outputs": "r1: Frozen vegetable bag (brown label) | r2: Frozen vegetable bag (brown label, 'LÉGUMES')",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_10",
+      "item_no": 6,
+      "gt_name": "Viande surgelée (500 g)",
+      "model_outputs": "r1: Dried morel mushrooms | r2: Frozen morel mushrooms",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_10",
+      "item_no": 7,
+      "gt_name": "Unidentified dark frozen bag",
+      "model_outputs": "r1: Frozen green beans | r2: Frozen green beans",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_12",
+      "item_no": 1,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: Lee Kum Kee oyster sauce jar | r2: Olitalia 味 调味油/芝麻油",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_12",
+      "item_no": 3,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: Dark sauce jar with red lid | r2: Chinese dark sauce jar (柱侯酱/甜面酱)",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_12",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Canned meat with red label | r2: L'amour du goût canned food (meat/vegetable)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_12",
+      "item_no": 6,
+      "gt_name": "Crème / dessert tub",
+      "model_outputs": "r1: Canned food with nutrition label | r2: Canned food with nutrition label (France)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_12",
+      "item_no": 7,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: White packaged food roll | r2: Sachet of sugar (Sucre)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRG_12",
+      "item_no": 8,
+      "gt_name": "Unidentified yellow wrapped food",
+      "model_outputs": "r1: Yellow food pieces in plastic bag [hit] | r2: Yellow fruit pieces in plastic bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 11,
+      "gt_name": "Unidentified white box gold M",
+      "model_outputs": "r1: Mövenpick ice cream multipack | r2: Mövenpick ice cream tub",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 12,
+      "gt_name": "L'Angelys Chocolat",
+      "model_outputs": "r1: Magnum ice cream bars | r2: Magnum ice cream bars",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 13,
+      "gt_name": "L'Angelys Vanille",
+      "model_outputs": "r1: Angel's ice cream cones | r2: Angel's ice cream",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 14,
+      "gt_name": "Ferrero Collection",
+      "model_outputs": "r1: Mövenpick Collection ice cream | r2: Mövenpick Collection ice cream",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 15,
+      "gt_name": "Auchan Crème Brûlée",
+      "model_outputs": "r1: Extrême Vanilla Praliné ice cream cones | r2: Extrême Vanilla Praliné ice cream cones",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 17,
+      "gt_name": "Extrême Menthe Chocolat",
+      "model_outputs": "r1: Magnum ice cream bars | r2: Mövenpick ice cream tub",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 18,
+      "gt_name": "Magnum Mini x10",
+      "model_outputs": "r1: Mint chocolate ice cream bars | r2: Mövenpick Mini ice cream bars",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_01",
+      "item_no": 16,
+      "gt_name": "Extrême Café",
+      "model_outputs": "r1: Extrême ice cream cones [hit] | r2: Mövenpick ice cream bar",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_02",
+      "item_no": 1,
+      "gt_name": "Glace en pot (couvercle doré)",
+      "model_outputs": "r1: Franchard pâté de foie de volaille | r2: Franchard pâté de foie de volaille",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_02",
+      "item_no": 2,
+      "gt_name": "Auchan Bio Glace Pot",
+      "model_outputs": "r1: Bio yaourt nature | r2: Bio yaourt nature",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_02",
+      "item_no": 5,
+      "gt_name": "Mars Ice Cream",
+      "model_outputs": "r1: Snickers barre chocolatée | r2: Snickers bar",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_02",
+      "item_no": 9,
+      "gt_name": "Unidentified Extrême blue cone box",
+      "model_outputs": "r1: Glace en bac | r2: Glace en bac",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_02",
+      "item_no": 4,
+      "gt_name": "Auchan Vanille Chocolat",
+      "model_outputs": "r1: Vanille chocolat glace [hit] | r2: Vanille & Chocolat biscuits",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_03",
+      "item_no": 6,
+      "gt_name": "Unidentified red/white branded bag",
+      "model_outputs": "r1: frozen potato product | r2: frozen potato product",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_03",
+      "item_no": 7,
+      "gt_name": "Unidentified breaded bags",
+      "model_outputs": "r1: frozen potato products | r2: frozen potato bags",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_04",
+      "item_no": 1,
+      "gt_name": "McCain Noisette",
+      "model_outputs": "r1: Röstete Kartoffelchips (potato chips) | r2: Röstete Kartoffelchips (potato chips)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_04",
+      "item_no": 4,
+      "gt_name": "Findus Gratin Dauphinois",
+      "model_outputs": "r1: Kartoffelchips (potato chips) | r2: Kartoffelchips (potato chips)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_04",
+      "item_no": 5,
+      "gt_name": "Unidentified frozen pastry bags",
+      "model_outputs": "r1: Kartoffelchips (potato chips) | r2: Kartoffelchips (potato chips)",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_05",
+      "item_no": 3,
+      "gt_name": "Findus Colin d'Alaska Format Familial",
+      "model_outputs": "r1: Colin d'Alaska format familial | r2: Colin d'Alaska format familial",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "image_id": "FRZ_05",
+      "item_no": 7,
+      "gt_name": "Unidentified orange breaded tray",
+      "model_outputs": "r1: Frozen fish fillet | r2: Frozen fish fillet in clear packaging",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_01",
+      "item_no": 4,
+      "gt_name": "La Boulangère Avoine & Graines",
+      "model_outputs": "r1: La Boulangère pain de mie | r2: La Boulangère pain de mie",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_01",
+      "item_no": 7,
+      "gt_name": "Unidentified burger buns pack",
+      "model_outputs": "r1: pain de mie emballé | r2: pain de mie emballé",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_01",
+      "item_no": 8,
+      "gt_name": "Unidentified clear-wrapped loaf",
+      "model_outputs": "r1: jambon fumé | r2: jambon fumé",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_02",
+      "item_no": 2,
+      "gt_name": "Harrys Extra Moelleux Complet",
+      "model_outputs": "r1: La Boulangère Bio Complete sliced bread | r2: La Boulangère Bio Complete sliced bread",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_02",
+      "item_no": 5,
+      "gt_name": "Auchan Bio Pain de Mie Nature",
+      "model_outputs": "r1: Bio Nature sliced bread | r2: Bio Nature sliced bread",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_02",
+      "item_no": 6,
+      "gt_name": "Unidentified green bag",
+      "model_outputs": "r1: Sliced white bread with grains | r2: Sliced white bread with raisins",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_02",
+      "item_no": 7,
+      "gt_name": "Unidentified top-shelf yellow pack",
+      "model_outputs": "r1: Jacquet and Bio Nature sliced bread loaves | r2: Jacquet and Bio Nature sliced bread loaves",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_03",
+      "item_no": 6,
+      "gt_name": "Unidentified clear bread pack",
+      "model_outputs": "r1: Pain de mie tranché | r2: Pain de mie tranché",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_04",
+      "item_no": 6,
+      "gt_name": "Unidentified small brioche packs",
+      "model_outputs": "r1: Jacquet Classic sandwich bread | r2: Harrys American Sandwich bread loaves on shelf",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BRD_04",
+      "item_no": 4,
+      "gt_name": "Jacquet Classic Nature",
+      "model_outputs": "r1: Jacquet Classic American sandwich bread [hit] | r2: Harrys American Sandwich Classic",
+      "classification": "wrong",
+      "per_repeat_classes": "r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_01",
+      "item_no": 10,
+      "gt_name": "Unidentified Choco packs",
+      "model_outputs": "r1: Andros Fraise Framboise fruit spread | r2: Andros Fraise Framboise fruit spread",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_02",
+      "item_no": 1,
+      "gt_name": "Auchan Génoise Chocolat Noir Fraise",
+      "model_outputs": "r1: Poulain Genoise Fraise | r2: Poulain Genoise Fraise",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_02",
+      "item_no": 2,
+      "gt_name": "Auchan Génoise Chocolat Noir Orange",
+      "model_outputs": "r1: Poulain Genoise Orange | r2: Poulain Genoise Orange",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_02",
+      "item_no": 5,
+      "gt_name": "LU Lait & Chocolat",
+      "model_outputs": "r1: LU Lulu chocolate biscuits | r2: LU Lulu chocolate sponge cakes",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_03",
+      "item_no": 3,
+      "gt_name": "Bis Crêpes",
+      "model_outputs": "r1: B's Crispies | r2: B's Crispies",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_03",
+      "item_no": 6,
+      "gt_name": "LU P'tit Choco",
+      "model_outputs": "r1: LU Pim's Chocolat | r2: LU Pim's Chocolat",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_03",
+      "item_no": 10,
+      "gt_name": "Knoppers Family Pack",
+      "model_outputs": "r1: Knorr Family Pack soup mix | r2: Knorr Family Pack soup mix",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_03",
+      "item_no": 11,
+      "gt_name": "Unidentified purple chips packs",
+      "model_outputs": "r1: Blue packaged food product with red label | r2: Knorr soup mix sachet",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_03",
+      "item_no": 12,
+      "gt_name": "Unidentified cookie chips pack",
+      "model_outputs": "r1: Blue packaged food product with barcode label | r2: Knorr soup mix sachet",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_04",
+      "item_no": 1,
+      "gt_name": "Granola Biscuits Éclats Chocolat",
+      "model_outputs": "r1: Cheerios Chocolate Oat Crunch cereal box | r2: Cheerios Chocolate Oat Crunch cereal box",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_04",
+      "item_no": 2,
+      "gt_name": "Granola L'Original Lait",
+      "model_outputs": "r1: Cheerios cereal box | r2: Cheerios cereal box",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_04",
+      "item_no": 3,
+      "gt_name": "Auchan Cookies Chocolat",
+      "model_outputs": "r1: yellow cereal box | r2: yellow cereal box",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_04",
+      "item_no": 4,
+      "gt_name": "Granola Cookies",
+      "model_outputs": "r1: Cheerios cereal box | r2: Cheerios cereal box",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_04",
+      "item_no": 5,
+      "gt_name": "Unidentified yellow cookie boxes",
+      "model_outputs": "r1: assorted cereal boxes on shelf | r2: cereal boxes on store shelf",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_05",
+      "item_no": 3,
+      "gt_name": "Auchan Barquettes Chocolat Noisettes",
+      "model_outputs": "r1: P'tit Déli Chocolat au Lait Fourrage | r2: P'tit Déli BIO Chocolat au Lait Fourrage Noisettes",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:correct-but-alias-too-strict"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_05",
+      "item_no": 7,
+      "gt_name": "Unidentified LU-style yellow box",
+      "model_outputs": "r1: LU Petit Beurre | r2: LU Petit Beurre",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "BSC_05",
+      "item_no": 8,
+      "gt_name": "Unidentified brown/red boxes",
+      "model_outputs": "r1: Auchan Sprits | r2: Auchan Sprits",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_02",
+      "item_no": 2,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: Miel de fleurs | r2: Miel de fleurs",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_02",
+      "item_no": 3,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: Miel de fleurs | r2: Miel de fleurs",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_02",
+      "item_no": 4,
+      "gt_name": "Lee Kum Kee sauce bottle",
+      "model_outputs": "r1: Huile d'olive | r2: Huile d'olive",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_02",
+      "item_no": 6,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: Galettes de riz soufflé | r2: Galettes de riz soufflé",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_03",
+      "item_no": 2,
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "model_outputs": "r1: Soulgreen vegetable snack pack | r2: Sanoliveen green snack bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_03",
+      "item_no": 3,
+      "gt_name": "Yellow snack/produce pouch",
+      "model_outputs": "r1: Soulgreen green snack bag | r2: Green packaged snack bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_03",
+      "item_no": 4,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Basque burnt cheesecake slice | r2: Burnt basque cheesecake in container",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_03",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Yellow fruit juice bottle | r2: Yellow beverage bottle with red cap",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_04",
+      "item_no": 2,
+      "gt_name": "Oasis Tropical",
+      "model_outputs": "r1: Cadbury chocolate bar | r2: Cadbury Dairy Milk chocolate bar",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_04",
+      "item_no": 5,
+      "gt_name": "Packaged food (brown lidded box)",
+      "model_outputs": "r1: brown food in clear container | r2: clear plastic container with brown food",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 2,
+      "gt_name": "Prepared food container (yellow lid)",
+      "model_outputs": "r1: Yellow plastic lid / container top | r2: Yellow plastic lid / container top",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 3,
+      "gt_name": "Basque burnt cheesecake",
+      "model_outputs": "r1: Black-sesame-topped bread roll with yellow lid behind | r2: Black-sesame-topped bread roll with yellow lid behind",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 4,
+      "gt_name": "SUNQUEEN salad / produce bag",
+      "model_outputs": "r1: Bottle with label (partially visible) | r2: Bottle with label (partially visible)",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 5,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: Jar with red lid (partially visible) | r2: Jar with red lid (partially visible)",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 6,
+      "gt_name": "Miel de Fleurs (petit bocal)",
+      "model_outputs": "r1: Jar with red and yellow checkered lid | r2: Jar with red and yellow checkered lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 7,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: Jar with red lid | r2: Jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 8,
+      "gt_name": "Sauce soja bottle",
+      "model_outputs": "r1: Glass bottle with red cap and red neck label | r2: Glass bottle with red cap and red neck label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 9,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Jar with red lid | r2: Jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 10,
+      "gt_name": "Crème / dessert tub",
+      "model_outputs": "r1: canned soup with nutrition label | r2: canned soup with nutrition label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_05",
+      "item_no": 11,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: packaged food product with label | r2: packaged food product with label",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_06",
+      "item_no": 2,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "model_outputs": "r1: plastic-wrapped white food | r2: white plastic spoon",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_06",
+      "item_no": 3,
+      "gt_name": "Unidentified frozen bundle",
+      "model_outputs": "r1: plastic-wrapped cooked chicken | r2: plastic-wrapped cooked chicken",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_06",
+      "item_no": 4,
+      "gt_name": "Unidentified pale frozen bundle",
+      "model_outputs": "r1: plastic-wrapped cooked chicken | r2: plastic-wrapped cooked chicken",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_07",
+      "item_no": 1,
+      "gt_name": "Frozen white fish fillets (bulk bag)",
+      "model_outputs": "r1: Frozen cauliflower florets in plastic bag | r2: frozen cauliflower florets in plastic bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_07",
+      "item_no": 2,
+      "gt_name": "Delhaize Poivrons en lanières",
+      "model_outputs": "r1: Frozen cauliflower florets in plastic bag with red packaging | r2: frozen food in plastic bag with red packaging",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_07",
+      "item_no": 3,
+      "gt_name": "Unidentified small white/red pack",
+      "model_outputs": "r1: Frozen food item in plastic wrap | r2: frozen food in plastic bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_08",
+      "item_no": 1,
+      "gt_name": "Minestrone surgelato 1 kg",
+      "model_outputs": "r1: Green packaged food bag with nutrition label | r2: green packaged food bag with nutrition label",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_08",
+      "item_no": 2,
+      "gt_name": "Frozen green vegetables bag",
+      "model_outputs": "r1: Green packaged food bag with nutrition facts label | r2: green packaged food bag with nutrition label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_08",
+      "item_no": 3,
+      "gt_name": "Frozen meat in plastic wrap",
+      "model_outputs": "r1: Green and white packaged food bag with dark contents | r2: dark brown food in green and white packaging",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_08",
+      "item_no": 4,
+      "gt_name": "Unidentified frosted white bag",
+      "model_outputs": "r1: Green and white packaged food bag with dark contents | r2: dark brown food in green and white packaging",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_09",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "model_outputs": "r1: Chopped celery in clear plastic bag | r2: frozen chopped celery in clear bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_09",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "model_outputs": "r1: Frozen whole green beans (haricots entiers) in brown packaging | r2: frozen whole green beans (haricots verts entiers)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_09",
+      "item_no": 6,
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "model_outputs": "r1: Frozen green beans 1kg in green/white packaging | r2: frozen green vegetables 1kg bag [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_09",
+      "item_no": 7,
+      "gt_name": "Unidentified narrow white/green bag",
+      "model_outputs": "r1: Frozen green beans 1kg in green/white packaging | r2: frozen green vegetables 1kg bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_10",
+      "item_no": 2,
+      "gt_name": "Poireaux coupés",
+      "model_outputs": "r1: frozen green beans | r2: frozen green vegetables in plastic bag",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_10",
+      "item_no": 3,
+      "gt_name": "Légumes surgelés (green mix)",
+      "model_outputs": "r1: frozen broccoli florets | r2: frozen broccoli florets",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_10",
+      "item_no": 4,
+      "gt_name": "Frozen vegetable pack 1 kg (left)",
+      "model_outputs": "r1: frozen green peas | r2: frozen green vegetables in plastic bag [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_10",
+      "item_no": 5,
+      "gt_name": "Légumes anciens (ENTIÈRES bag)",
+      "model_outputs": "r1: frozen whole green beans | r2: frozen whole green beans (haricots verts entiers)",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_10",
+      "item_no": 6,
+      "gt_name": "Viande surgelée (500 g)",
+      "model_outputs": "r1: morel mushrooms | r2: morel mushrooms",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_10",
+      "item_no": 7,
+      "gt_name": "Unidentified dark frozen bag",
+      "model_outputs": "r1: frozen green beans | r2: frozen green vegetables in plastic bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 1,
+      "gt_name": "Bocal confiture (couvercle quadrillé)",
+      "model_outputs": "r1: honey jar with checkered lid | r2: Honey jar with checkered lid",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 3,
+      "gt_name": "Pâte / confiture jar (couvercle rouge)",
+      "model_outputs": "r1: dark sauce jar with red lid | r2: Dark sauce jar with red lid",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 4,
+      "gt_name": "Sauce soja bottle",
+      "model_outputs": "r1: glass bottle with red cap | r2: Soy sauce bottle [hit]",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 5,
+      "gt_name": "Par Amour du Goût jar",
+      "model_outputs": "r1: Amour du Goût canned food | r2: Amour du Goût canned meat pâté",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 6,
+      "gt_name": "Crème / dessert tub",
+      "model_outputs": "r1: canned food with nutrition label | r2: Canned food with nutrition label",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 7,
+      "gt_name": "Saucisson sec emballé",
+      "model_outputs": "r1: wrapped food roll | r2: Wrapped bread/roll",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRG_12",
+      "item_no": 8,
+      "gt_name": "Unidentified yellow wrapped food",
+      "model_outputs": "r1: yellow food pieces in plastic bag [hit] | r2: Sliced yellow fruit in plastic bag",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 11,
+      "gt_name": "Unidentified white box gold M",
+      "model_outputs": "r1: Yellow ice cream tub packaging | r2: Ice cream tub packaging (unidentified)",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 12,
+      "gt_name": "L'Angelys Chocolat",
+      "model_outputs": "r1: Magnum ice cream bars box | r2: Magnum ice cream bars",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 13,
+      "gt_name": "L'Angelys Vanille",
+      "model_outputs": "r1: Angel's ice cream tub | r2: Angel's ice cream tub",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 14,
+      "gt_name": "Ferrero Collection",
+      "model_outputs": "r1: Tesoro Collection chocolate ice cream box | r2: Tesori Collection ice cream",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 15,
+      "gt_name": "Auchan Crème Brûlée",
+      "model_outputs": "r1: Extreme Vanilla Praline ice cream cones box | r2: Extreme Vanilla Praline ice cream cones",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 17,
+      "gt_name": "Extrême Menthe Chocolat",
+      "model_outputs": "r1: Ice cream box packaging | r2: Ice cream packaging (unidentified)",
+      "classification": "too generic",
+      "per_repeat_classes": "r1:too generic, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_01",
+      "item_no": 16,
+      "gt_name": "Extrême Café",
+      "model_outputs": "r1: Extreme ice cream cone box [hit] | r2: Ice cream tub with chocolate bar",
+      "classification": "too generic",
+      "per_repeat_classes": "r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_02",
+      "item_no": 1,
+      "gt_name": "Glace en pot (couvercle doré)",
+      "model_outputs": "r1: Francharu pâté | r2: Francharu pâté",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_02",
+      "item_no": 2,
+      "gt_name": "Auchan Bio Glace Pot",
+      "model_outputs": "r1: Bio organic yogurt cups | r2: Bio yogurt",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:too generic"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_02",
+      "item_no": 5,
+      "gt_name": "Mars Ice Cream",
+      "model_outputs": "r1: Snickers bars | r2: Snickers bar",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_02",
+      "item_no": 9,
+      "gt_name": "Unidentified Extrême blue cone box",
+      "model_outputs": "r1: Frozen dessert box | r2: Glace",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_03",
+      "item_no": 5,
+      "gt_name": "Unidentified frozen potato bags",
+      "model_outputs": "r1: McCain frozen fries bag | r2: McCain Fries",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_03",
+      "item_no": 6,
+      "gt_name": "Unidentified red/white branded bag",
+      "model_outputs": "r1: frozen fries bag | r2: McCain Fries",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_03",
+      "item_no": 7,
+      "gt_name": "Unidentified breaded bags",
+      "model_outputs": "r1: frozen potato products in freezer | r2: McCain Frozen Fries",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_04",
+      "item_no": 3,
+      "gt_name": "McCain Frites",
+      "model_outputs": "r1: Potato croquettes | r2: Potato croquettes",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_04",
+      "item_no": 4,
+      "gt_name": "Findus Gratin Dauphinois",
+      "model_outputs": "r1: Potato pancakes | r2: Breaded chicken nuggets",
+      "classification": "wrong",
+      "per_repeat_classes": "r1:wrong, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_04",
+      "item_no": 5,
+      "gt_name": "Unidentified frozen pastry bags",
+      "model_outputs": "r1: Potato product | r2: Frozen pastry [hit]",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_05",
+      "item_no": 3,
+      "gt_name": "Findus Colin d'Alaska Format Familial",
+      "model_outputs": "r1: Cabillaud familial surgelé | r2: Pêche Océan dos de cabillaud",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_05",
+      "item_no": 6,
+      "gt_name": "Poisson surgelé portion",
+      "model_outputs": "r1: Filet de poisson pané surgelé | r2: Smoked salmon pack",
+      "classification": "correct-but-alias-too-strict",
+      "per_repeat_classes": "r1:correct-but-alias-too-strict, r2:wrong"
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "image_id": "FRZ_05",
+      "item_no": 7,
+      "gt_name": "Unidentified orange breaded tray",
+      "model_outputs": "r1: Filet de poisson surgelé | r2: Frozen fish fillet",
+      "classification": "unreadable crop",
+      "per_repeat_classes": "r1:unreadable crop, r2:unreadable crop"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+[
+  {
+    "gridId": "BRD_01_g1",
+    "frameId": "BRD_01",
+    "cells": 9
+  },
+  {
+    "gridId": "BRD_02_g1",
+    "frameId": "BRD_02",
+    "cells": 7
+  },
+  {
+    "gridId": "BRD_03_g1",
+    "frameId": "BRD_03",
+    "cells": 6
+  },
+  {
+    "gridId": "BRD_04_g1",
+    "frameId": "BRD_04",
+    "cells": 6
+  },
+  {
+    "gridId": "BSC_01_g1",
+    "frameId": "BSC_01",
+    "cells": 9
+  },
+  {
+    "gridId": "BSC_01_g2",
+    "frameId": "BSC_01",
+    "cells": 1
+  },
+  {
+    "gridId": "BSC_02_g1",
+    "frameId": "BSC_02",
+    "cells": 9
+  },
+  {
+    "gridId": "BSC_03_g1",
+    "frameId": "BSC_03",
+    "cells": 9
+  },
+  {
+    "gridId": "BSC_03_g2",
+    "frameId": "BSC_03",
+    "cells": 3
+  },
+  {
+    "gridId": "BSC_04_g1",
+    "frameId": "BSC_04",
+    "cells": 5
+  },
+  {
+    "gridId": "BSC_05_g1",
+    "frameId": "BSC_05",
+    "cells": 8
+  },
+  {
+    "gridId": "FRG_01_g1",
+    "frameId": "FRG_01",
+    "cells": 3
+  },
+  {
+    "gridId": "FRG_02_g1",
+    "frameId": "FRG_02",
+    "cells": 6
+  },
+  {
+    "gridId": "FRG_03_g1",
+    "frameId": "FRG_03",
+    "cells": 5
+  },
+  {
+    "gridId": "FRG_04_g1",
+    "frameId": "FRG_04",
+    "cells": 6
+  },
+  {
+    "gridId": "FRG_05_g1",
+    "frameId": "FRG_05",
+    "cells": 9
+  },
+  {
+    "gridId": "FRG_05_g2",
+    "frameId": "FRG_05",
+    "cells": 2
+  },
+  {
+    "gridId": "FRG_06_g1",
+    "frameId": "FRG_06",
+    "cells": 4
+  },
+  {
+    "gridId": "FRG_07_g1",
+    "frameId": "FRG_07",
+    "cells": 3
+  },
+  {
+    "gridId": "FRG_08_g1",
+    "frameId": "FRG_08",
+    "cells": 4
+  },
+  {
+    "gridId": "FRG_09_g1",
+    "frameId": "FRG_09",
+    "cells": 7
+  },
+  {
+    "gridId": "FRG_10_g1",
+    "frameId": "FRG_10",
+    "cells": 7
+  },
+  {
+    "gridId": "FRG_12_g1",
+    "frameId": "FRG_12",
+    "cells": 8
+  },
+  {
+    "gridId": "FRZ_01_g1",
+    "frameId": "FRZ_01",
+    "cells": 9
+  },
+  {
+    "gridId": "FRZ_01_g2",
+    "frameId": "FRZ_01",
+    "cells": 9
+  },
+  {
+    "gridId": "FRZ_01_g3",
+    "frameId": "FRZ_01",
+    "cells": 1
+  },
+  {
+    "gridId": "FRZ_02_g1",
+    "frameId": "FRZ_02",
+    "cells": 9
+  },
+  {
+    "gridId": "FRZ_03_g1",
+    "frameId": "FRZ_03",
+    "cells": 7
+  },
+  {
+    "gridId": "FRZ_04_g1",
+    "frameId": "FRZ_04",
+    "cells": 5
+  },
+  {
+    "gridId": "FRZ_05_g1",
+    "frameId": "FRZ_05",
+    "cells": 8
+  }
+]
