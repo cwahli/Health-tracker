@@ -23,6 +23,8 @@ Locked Benchmark v2.6 manifest SHA-256: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888
 | **E12** | `task/974-model-selection-bench` @ `5f146adb` | Full 184-crop GT audit + 10-crop single-vs-grid A/B | **68/184 unidentifiable/wrong → 63.0% human ceiling** (`N_clean=116`); single crop fixed 3/10 (grid bleed) | **Proven:** use v2.7 overlay; `304×304` square cells cause crush/bleed |
 | **E13** | `task/974-model-selection-bench` @ `d99527ee` (Steps 1–2) | Strict Product-Type rescore + **15%-padded single crop + 384px context** (`N=116`) | 3×3 grid: **79.3% Exact / 83.6% Strict** (**90%+ supermarket**). Padded single crop **regressed** to 72.4% / 78.5% (6.7s/item) | **Dead end:** 15% crop padding & 1-call-per-item |
 | **E14** | `task/974-model-selection-bench` @ `d99527ee` (Step 3) | **2×2 overlapping tiles** (`1214` box-only) → padded single crops (10 frames) | Box recall **35.4% `@0.50` / 62.5% `@0.25`**, 0 boxes on `FRG_06`, end-to-end **33.3% / 50.0%**, ~15 min wall | **Dead end:** 4-tile VLM localization + per-box calls |
+| **E15** | `task/974-model-selection-bench` · `model_selection_v26/e15_e16a/` | **Aspect-preserving tight packed grid** (all 26 frames/184 items, ≤6 crops, 0% padding, 28px header above crop, 12px gutter, 41 grids, 1214) | v2.6 cleaned N=116: **75.86% Exact / 75.00% Strict Type** (v2.7 overlay 77.59% / 75.00%), Supermarket 87.06% Strict, p50 **4.08s**, **0/7 grid-collapse repeats**, 100% JSON | **FAIL gate:** worse than 3×3 baseline (79.31% / 83.62%, 2.80s); don't redo packed-grid split |
+| **E16a** | `task/974-model-selection-bench` · `model_selection_v26/e15_e16a/` | **Single full-frame 1024px lean 1214 Pass-1 → conditional E15 packed-grid Pass-2** (10 Track-1 frames) | Pass-1 box recall all 77 **64.94% `@0.25` / 23.38% `@0.50`**; Close-up/Medium (4–10) **74.29% `@0.25`**; `FRG_06` 5 boxes; `FRG_11` 0 FP; end-to-end cleaned **29.17% / 29.17% `@0.25`**; **22.1s/frame** | **FAIL → PIVOT: TRIGGER E16b (retail-pack shelf detector)** |
 
 ---
 
@@ -33,8 +35,8 @@ Locked Benchmark v2.6 manifest SHA-256: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888
 
 ---
 
-## Remaining Gated Roadmap (E15–E17)
-- **E15:** Aspect-preserving tight packed grid (≤6 crops, 0% padding, external cell numbers) on `1214` → target Strict Type **≥88%**, Supermarket **≥92%**, p50 **≤3.0s**, 0 grid-bleed repeats.
-- **E16a:** Single full-frame `1024px` lean `1214` Pass-1 (`scene_type` + `[{label, box_2d}]`) → 1 E15 Pass-2 grid call on 10 Track-1 frames → target Close-up/Medium box recall **≥80% `@0.25`**, `FRG_06` > 0 boxes, `FRG_11` = 0 FP, wall **≤6s/frame**.
-- **E16b (conditional):** Only if E16a fails box recall on shelves — retail-pack shelf detector (SKU-110K / retail ONNX) strictly for `packaged_shelf` → E15 `1214` grid.
+## Remaining Gated Roadmap (E16b–E17)
+- **E15 (DONE — FAIL):** Aspect-preserving tight packed grid failed Strict Type **75.0%** (<88), Supermarket **87.1%** (<92), p50 **4.08s** (>3.0); 0/7 grid-collapse repeats. Do not redo.
+- **E16a (DONE — FAIL → PIVOT):** Lean full-frame Pass-1 → E15 Pass-2 failed Close-up/Medium box recall **74.3% `@0.25`** (<80) and wall **22.1s/frame** (>6s); `FRG_06` 5 boxes / `FRG_11` 0 FP passed. **TRIGGER E16b.**
+- **E16b (TRIGGERED — next):** Retail-pack shelf detector (SKU-110K / retail ONNX) strictly for `packaged_shelf` → E15 `1214` grid.
 - **E17:** Android Chrome `"Move closer (4–10 items)"` cue in `sharpFrameGate.ts` + full-res still (`takePhoto()`) + 2–3 keyframe merge in `sessionInventory.ts` → target **≥90% session recall** on Demo A (`#937`) & Demo B (`#938`).

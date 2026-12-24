@@ -1,0 +1,6184 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "experiment": "E16a",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_spec": "Pass-1: single full frame resized 1024px long edge JPEG q85, lean grounding-only schema (scene_type + label/box_2d), max_tokens 8192; Pass-2 conditional 1-2 E15 aspect-preserving packed-grid calls per frame (<=6 tight native crops, 0% padding, header #cell, 12px gutter, 28px bar, long edge <=1280, q88) upgrading labels and dropping is_food:false",
+  "prompts": {
+    "pass1": {
+      "system": "You are a Vision Scout localizing distinct visible food/beverage products in one grocery/fridge frame.\nEVALUATION ONLY (NON-ADDITIVE): candidate boxes only; no meal logging, no biomarkers, no tool calls.\nZERO EXTERNAL LOOKUPS: no barcode scanner, Open Food Facts, or external food catalog.",
+      "user": "Ground every distinct visible food/beverage product in this image with a tight box and a short coarse name.\nCollapse identical facings of the SAME product into ONE box (the frontmost facing).\nSkip fridge walls, shelves, appliances, empty/unlabelled containers and hands.\nIf the scene is a menu/banner/table dishes/packaged shelf, set scene_type accordingly; on an empty scene set scene_type \"empty\" and return items:[].\nReturn ONLY valid JSON: {\"scene_type\":\"menu_or_banner|table_dishes|packaged_shelf|empty\",\"items\":[{\"label\":\"<short coarse name>\",\"box_2d\":[y0,x0,y1,x1]}]}.\nbox_2d is normalized 0-1000 RELATIVE TO THIS FULL FRAME (y vertical, x horizontal). No commentary, no nutrients, no ranking."
+    },
+    "pass2": {
+      "system": "You are a Vision Scout identifying products in numbered tightly cropped cells from a grocery/fridge frame.\nEVALUATION ONLY (NON-ADDITIVE): candidate identities only; no meal logging, no biomarkers, no tool calls.\nZERO EXTERNAL LOOKUPS: no barcode scanner, Open Food Facts, or external food catalog.",
+      "user": "You receive ONE grid image containing up to 6 tightly cropped numbered cells (#1..#N) from the native frame.\nEach cell has a high-contrast header bar with its cell number ABOVE the crop; crops do NOT overlap.\nInspect EACH numbered cell INDEPENDENTLY. Upgrade its coarse label to an exact SKU/product name from the packaging/appearance.\nIf a cell is NOT a food/beverage product (fridge wall, shelf, appliance, empty/unlabelled container, hand), set \"is_food\": false and name \"\".\nNever repeat or copy a neighbour's label. Return ONLY valid JSON: {\"items\":[{\"cell\":1,\"name\":\"<specific product name>\",\"is_food\":true},...]}.\nNo bounding boxes, no ranks, no nutrients, no commentary."
+    }
+  },
+  "frames": [
+    "FRG_02",
+    "FRG_05",
+    "FRG_06",
+    "BRD_04",
+    "BSC_04",
+    "FRZ_04",
+    "BRD_01",
+    "BSC_03",
+    "FRZ_01",
+    "FRG_11"
+  ],
+  "concurrency": 2,
+  "wall_ms": 118215,
+  "results": [
+    {
+      "frameId": "FRG_02",
+      "gt_count": 6,
+      "density_class": "medium_5_10",
+      "environment": "home_fridge",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "jar of pickled vegetables",
+            "box_2d": [
+              263,
+              42,
+              516,
+              330
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "jar of fermented sauce",
+            "box_2d": [
+              303,
+              350,
+              483,
+              547
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "jar of sauce",
+            "box_2d": [
+              273,
+              545,
+              538,
+              805
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "small jar of honey",
+            "box_2d": [
+              374,
+              389,
+              564,
+              640
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "bottle of sauce",
+            "box_2d": [
+              48,
+              648,
+              557,
+              1000
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "wrapped bar",
+            "box_2d": [
+              559,
+              890,
+              725,
+              965
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "wrapped food package",
+            "box_2d": [
+              469,
+              723,
+              853,
+              915
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "bag of yellow food",
+            "box_2d": [
+              538,
+              24,
+              699,
+              403
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "bag of yellow food",
+            "box_2d": [
+              649,
+              308,
+              865,
+              565
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "jar of pickled vegetables",
+            "box_2d": [
+              263,
+              42,
+              516,
+              330
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "jar of fermented sauce",
+            "box_2d": [
+              303,
+              350,
+              483,
+              547
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "jar of sauce",
+            "box_2d": [
+              273,
+              545,
+              538,
+              805
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "small jar of honey",
+            "box_2d": [
+              374,
+              389,
+              564,
+              640
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "bottle of sauce",
+            "box_2d": [
+              48,
+              648,
+              557,
+              1000
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "wrapped bar",
+            "box_2d": [
+              559,
+              890,
+              725,
+              965
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "wrapped food package",
+            "box_2d": [
+              469,
+              723,
+              853,
+              915
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "bag of yellow food",
+            "box_2d": [
+              538,
+              24,
+              699,
+              403
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "bag of yellow food",
+            "box_2d": [
+              649,
+              308,
+              865,
+              565
+            ]
+          }
+        ],
+        "raw_box_count": 9,
+        "deduped_box_count": 9,
+        "dropped_over_12_cap": 0,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"jar of pickled vegetables\",\"box_2d\":[263,42,516,330]},{\"label\":\"jar of fermented sauce\",\"box_2d\":[303,350,483,547]},{\"label\":\"jar of sauce\",\"box_2d\":[273,545,538,805]},{\"label\":\"small jar of honey\",\"box_2d\":[374,389,564,640]},{\"label\":\"bottle of sauce\",\"box_2d\":[48,648,557,1000]},{\"label\":\"wrapped bar\",\"box_2d\":[559,890,725,965]},{\"label\":\"wrapped food package\",\"box_2d\":[469,723,853,915]},{\"label\":\"bag of yellow food\",\"box_2d\":[538,24,699,403]},{\"label\":\"bag of yellow food\",\"box_2d\":[649,308,865,565]}]}",
+        "latency_ms": 4453,
+        "ttft_ms": 1927,
+        "output_tokens": 202,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "FRG_02_p2_g1",
+            "frameId": "FRG_02",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 747,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Huile d'Olive Vierge Extra - Chuchotés du Vieux Monde (525 g)",
+                "is_food": true
+              },
+              "2": {
+                "name": "Sichuan pepper / Chinese spice jar (red/yellow checkered lid)",
+                "is_food": true
+              },
+              "3": {
+                "name": "Sauce/Dark condiment jar with red lid (Chinese label)",
+                "is_food": true
+              },
+              "4": {
+                "name": "Miel de Fleurs - Coup de Miel au Miel 500g",
+                "is_food": true
+              },
+              "5": {
+                "name": "Sauce/Dark condiment jar with red lid + glass bottle (Chinese label)",
+                "is_food": true
+              },
+              "6": {
+                "name": "",
+                "is_food": false
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Huile d'Olive Vierge Extra - Chuchotés du Vieux Monde (525 g)\",\"is_food\":true},{\"cell\":2,\"name\":\"Sichuan pepper / Chinese spice jar (red/yellow checkered lid)\",\"is_food\":true},{\"cell\":3,\"name\":\"Sauce/Dark condiment jar with red lid (Chinese label)\",\"is_food\":true},{\"cell\":4,\"name\":\"Miel de Fleurs - Coup de Miel au Miel 500g\",\"is_food\":true},{\"cell\":5,\"name\":\"Sauce/Dark condiment jar with red lid + glass bottle (Chinese label)\",\"is_food\":true},{\"cell\":6,\"name\":\"\",\"is_food\":false}]}",
+            "latency_ms": 2362,
+            "ttft_ms": 1711,
+            "output_tokens": 170,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "FRG_02_p2_g2",
+            "frameId": "FRG_02",
+            "batch": [
+              "b7",
+              "b8",
+              "b9"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              }
+            ],
+            "width": 932,
+            "height": 428,
+            "layout": {
+              "rows": [
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Starbucks coffee bag",
+                "is_food": true
+              },
+              "2": {
+                "name": "Cooked yellow potato pieces",
+                "is_food": true
+              },
+              "3": {
+                "name": "Cooked yellow potato pieces",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Starbucks coffee bag\",\"is_food\":true},{\"cell\":2,\"name\":\"Cooked yellow potato pieces\",\"is_food\":true},{\"cell\":3,\"name\":\"Cooked yellow potato pieces\",\"is_food\":true}]}",
+            "latency_ms": 13053,
+            "ttft_ms": 12798,
+            "output_tokens": 60,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b1": {
+            "name": "Huile d'Olive Vierge Extra - Chuchotés du Vieux Monde (525 g)",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRG_02_p2_g1"
+          },
+          "b2": {
+            "name": "Sichuan pepper / Chinese spice jar (red/yellow checkered lid)",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRG_02_p2_g1"
+          },
+          "b3": {
+            "name": "Sauce/Dark condiment jar with red lid (Chinese label)",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRG_02_p2_g1"
+          },
+          "b4": {
+            "name": "Miel de Fleurs - Coup de Miel au Miel 500g",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "FRG_02_p2_g1"
+          },
+          "b5": {
+            "name": "Sauce/Dark condiment jar with red lid + glass bottle (Chinese label)",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "FRG_02_p2_g1"
+          },
+          "b6": {
+            "name": "",
+            "is_food": false,
+            "cell": 6,
+            "gridId": "FRG_02_p2_g1"
+          },
+          "b7": {
+            "name": "Starbucks coffee bag",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRG_02_p2_g2"
+          },
+          "b8": {
+            "name": "Cooked yellow potato pieces",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRG_02_p2_g2"
+          },
+          "b9": {
+            "name": "Cooked yellow potato pieces",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRG_02_p2_g2"
+          }
+        },
+        "latency_ms": 13419
+      },
+      "timing": {
+        "pass1_ms": 4453,
+        "pass2_ms": 13419,
+        "total_ms": 18009
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "FRG_05",
+      "gt_count": 11,
+      "density_class": "dense_11_plus",
+      "environment": "home_fridge",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "honey jar",
+            "box_2d": [
+              45,
+              0,
+              345,
+              190
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "yellow-lidded container",
+            "box_2d": [
+              55,
+              350,
+              205,
+              740
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "cake",
+            "box_2d": [
+              155,
+              300,
+              290,
+              850
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "bottle",
+            "box_2d": [
+              400,
+              385,
+              745,
+              550
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "jar with red lid",
+            "box_2d": [
+              575,
+              205,
+              780,
+              425
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "jar with red lid",
+            "box_2d": [
+              565,
+              535,
+              785,
+              720
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "jar with yellow lid",
+            "box_2d": [
+              605,
+              20,
+              820,
+              235
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "small jar",
+            "box_2d": [
+              665,
+              30,
+              805,
+              215
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "small cup",
+            "box_2d": [
+              745,
+              525,
+              875,
+              665
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "wrapped food",
+            "box_2d": [
+              700,
+              290,
+              1000,
+              520
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "pitcher",
+            "box_2d": [
+              500,
+              660,
+              965,
+              1000
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "honey jar",
+            "box_2d": [
+              45,
+              0,
+              345,
+              190
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "yellow-lidded container",
+            "box_2d": [
+              55,
+              350,
+              205,
+              740
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "cake",
+            "box_2d": [
+              155,
+              300,
+              290,
+              850
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "bottle",
+            "box_2d": [
+              400,
+              385,
+              745,
+              550
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "jar with red lid",
+            "box_2d": [
+              575,
+              205,
+              780,
+              425
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "jar with red lid",
+            "box_2d": [
+              565,
+              535,
+              785,
+              720
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "jar with yellow lid",
+            "box_2d": [
+              605,
+              20,
+              820,
+              235
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "small jar",
+            "box_2d": [
+              665,
+              30,
+              805,
+              215
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "small cup",
+            "box_2d": [
+              745,
+              525,
+              875,
+              665
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "wrapped food",
+            "box_2d": [
+              700,
+              290,
+              1000,
+              520
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "pitcher",
+            "box_2d": [
+              500,
+              660,
+              965,
+              1000
+            ]
+          }
+        ],
+        "raw_box_count": 11,
+        "deduped_box_count": 11,
+        "dropped_over_12_cap": 0,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"honey jar\",\"box_2d\":[45,0,345,190]},{\"label\":\"yellow-lidded container\",\"box_2d\":[55,350,205,740]},{\"label\":\"cake\",\"box_2d\":[155,300,290,850]},{\"label\":\"bottle\",\"box_2d\":[400,385,745,550]},{\"label\":\"jar with red lid\",\"box_2d\":[575,205,780,425]},{\"label\":\"jar with red lid\",\"box_2d\":[565,535,785,720]},{\"label\":\"jar with yellow lid\",\"box_2d\":[605,20,820,235]},{\"label\":\"small jar\",\"box_2d\":[665,30,805,215]},{\"label\":\"small cup\",\"box_2d\":[745,525,875,665]},{\"label\":\"wrapped food\",\"box_2d\":[700,290,1000,520]},{\"label\":\"pitcher\",\"box_2d\":[500,660,965,1000]}]}",
+        "latency_ms": 2801,
+        "ttft_ms": 1457,
+        "output_tokens": 235,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "FRG_05_p2_g2",
+            "frameId": "FRG_05",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              }
+            ],
+            "width": 788,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                2
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Instant coffee jar with gold lid",
+                "is_food": true
+              },
+              "2": {
+                "name": "Instant coffee jar with gold lid",
+                "is_food": true
+              },
+              "3": {
+                "name": "Nutrition label on food container",
+                "is_food": true
+              },
+              "4": {
+                "name": "Muffin mix packet",
+                "is_food": true
+              },
+              "5": {
+                "name": "Glass French press coffee maker",
+                "is_food": false
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Instant coffee jar with gold lid\",\"is_food\":true},{\"cell\":2,\"name\":\"Instant coffee jar with gold lid\",\"is_food\":true},{\"cell\":3,\"name\":\"Nutrition label on food container\",\"is_food\":true},{\"cell\":4,\"name\":\"Muffin mix packet\",\"is_food\":true},{\"cell\":5,\"name\":\"Glass French press coffee maker\",\"is_food\":false}]}",
+            "latency_ms": 1258,
+            "ttft_ms": 787,
+            "output_tokens": 98,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "FRG_05_p2_g1",
+            "frameId": "FRG_05",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 1278,
+            "height": 773,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Organic ground cinnamon, 500 g",
+                "is_food": true
+              },
+              "2": {
+                "name": "",
+                "is_food": false
+              },
+              "3": {
+                "name": "Dark-crust sponge cake",
+                "is_food": true
+              },
+              "4": {
+                "name": "",
+                "is_food": false
+              },
+              "5": {
+                "name": "",
+                "is_food": false
+              },
+              "6": {
+                "name": "",
+                "is_food": false
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Organic ground cinnamon, 500 g\",\"is_food\":true},{\"cell\":2,\"name\":\"\",\"is_food\":false},{\"cell\":3,\"name\":\"Dark-crust sponge cake\",\"is_food\":true},{\"cell\":4,\"name\":\"\",\"is_food\":false},{\"cell\":5,\"name\":\"\",\"is_food\":false},{\"cell\":6,\"name\":\"\",\"is_food\":false}]}",
+            "latency_ms": 7014,
+            "ttft_ms": 2094,
+            "output_tokens": 95,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b7": {
+            "name": "Instant coffee jar with gold lid",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRG_05_p2_g2"
+          },
+          "b8": {
+            "name": "Instant coffee jar with gold lid",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRG_05_p2_g2"
+          },
+          "b9": {
+            "name": "Nutrition label on food container",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRG_05_p2_g2"
+          },
+          "b10": {
+            "name": "Muffin mix packet",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "FRG_05_p2_g2"
+          },
+          "b11": {
+            "name": "Glass French press coffee maker",
+            "is_food": false,
+            "cell": 5,
+            "gridId": "FRG_05_p2_g2"
+          },
+          "b1": {
+            "name": "Organic ground cinnamon, 500 g",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRG_05_p2_g1"
+          },
+          "b2": {
+            "name": "",
+            "is_food": false,
+            "cell": 2,
+            "gridId": "FRG_05_p2_g1"
+          },
+          "b3": {
+            "name": "Dark-crust sponge cake",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRG_05_p2_g1"
+          },
+          "b4": {
+            "name": "",
+            "is_food": false,
+            "cell": 4,
+            "gridId": "FRG_05_p2_g1"
+          },
+          "b5": {
+            "name": "",
+            "is_food": false,
+            "cell": 5,
+            "gridId": "FRG_05_p2_g1"
+          },
+          "b6": {
+            "name": "",
+            "is_food": false,
+            "cell": 6,
+            "gridId": "FRG_05_p2_g1"
+          }
+        },
+        "latency_ms": 7488
+      },
+      "timing": {
+        "pass1_ms": 2801,
+        "pass2_ms": 7488,
+        "total_ms": 10355
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "FRG_06",
+      "gt_count": 4,
+      "density_class": "low_1_4",
+      "environment": "home_freezer",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "frozen durian",
+            "box_2d": [
+              600,
+              180,
+              920,
+              900
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "frozen durian",
+            "box_2d": [
+              480,
+              170,
+              650,
+              700
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "frozen durian",
+            "box_2d": [
+              360,
+              130,
+              520,
+              520
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "frozen durian",
+            "box_2d": [
+              200,
+              600,
+              420,
+              900
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "frozen durian",
+            "box_2d": [
+              520,
+              620,
+              700,
+              980
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "frozen durian",
+            "box_2d": [
+              600,
+              180,
+              920,
+              900
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "frozen durian",
+            "box_2d": [
+              480,
+              170,
+              650,
+              700
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "frozen durian",
+            "box_2d": [
+              360,
+              130,
+              520,
+              520
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "frozen durian",
+            "box_2d": [
+              200,
+              600,
+              420,
+              900
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "frozen durian",
+            "box_2d": [
+              520,
+              620,
+              700,
+              980
+            ]
+          }
+        ],
+        "raw_box_count": 5,
+        "deduped_box_count": 5,
+        "dropped_over_12_cap": 0,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"frozen durian\",\"box_2d\":[600,180,920,900]},{\"label\":\"frozen durian\",\"box_2d\":[480,170,650,700]},{\"label\":\"frozen durian\",\"box_2d\":[360,130,520,520]},{\"label\":\"frozen durian\",\"box_2d\":[200,600,420,900]},{\"label\":\"frozen durian\",\"box_2d\":[520,620,700,980]}]}",
+        "latency_ms": 23481,
+        "ttft_ms": 22932,
+        "output_tokens": 119,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 1,
+        "calls": [
+          {
+            "gridId": "FRG_06_p2_g1",
+            "frameId": "FRG_06",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              }
+            ],
+            "width": 1277,
+            "height": 753,
+            "layout": {
+              "rows": [
+                3,
+                2
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Frozen whole chicken in plastic bag",
+                "is_food": true
+              },
+              "2": {
+                "name": "Frozen whole chicken in plastic bag",
+                "is_food": true
+              },
+              "3": {
+                "name": "Frozen whole chicken in plastic bag",
+                "is_food": true
+              },
+              "4": {
+                "name": "Frozen whole chicken in plastic bag",
+                "is_food": true
+              },
+              "5": {
+                "name": "Frozen whole chicken in plastic bag",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Frozen whole chicken in plastic bag\",\"is_food\":true},{\"cell\":2,\"name\":\"Frozen whole chicken in plastic bag\",\"is_food\":true},{\"cell\":3,\"name\":\"Frozen whole chicken in plastic bag\",\"is_food\":true},{\"cell\":4,\"name\":\"Frozen whole chicken in plastic bag\",\"is_food\":true},{\"cell\":5,\"name\":\"Frozen whole chicken in plastic bag\",\"is_food\":true}]}",
+            "latency_ms": 21442,
+            "ttft_ms": 21029,
+            "output_tokens": 106,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b1": {
+            "name": "Frozen whole chicken in plastic bag",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRG_06_p2_g1"
+          },
+          "b2": {
+            "name": "Frozen whole chicken in plastic bag",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRG_06_p2_g1"
+          },
+          "b3": {
+            "name": "Frozen whole chicken in plastic bag",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRG_06_p2_g1"
+          },
+          "b4": {
+            "name": "Frozen whole chicken in plastic bag",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "FRG_06_p2_g1"
+          },
+          "b5": {
+            "name": "Frozen whole chicken in plastic bag",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "FRG_06_p2_g1"
+          }
+        },
+        "latency_ms": 21664
+      },
+      "timing": {
+        "pass1_ms": 23481,
+        "pass2_ms": 21664,
+        "total_ms": 45177
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "BRD_04",
+      "gt_count": 6,
+      "density_class": "medium_5_10",
+      "environment": "supermarket_bread",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              220,
+              160,
+              360
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              370,
+              150,
+              500
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              520,
+              140,
+              650
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              650,
+              130,
+              790
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              790,
+              120,
+              920
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              920,
+              110,
+              1000
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              200,
+              360,
+              340
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              360,
+              360,
+              500
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              520,
+              360,
+              660
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              660,
+              360,
+              800
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              800,
+              360,
+              940
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              940,
+              360,
+              1000
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              220,
+              160,
+              360
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              370,
+              150,
+              500
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              520,
+              140,
+              650
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              650,
+              130,
+              790
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              790,
+              120,
+              920
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              0,
+              920,
+              110,
+              1000
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              200,
+              360,
+              340
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              360,
+              360,
+              500
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              520,
+              360,
+              660
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              660,
+              360,
+              800
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              800,
+              360,
+              940
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              170,
+              940,
+              360,
+              1000
+            ]
+          },
+          {
+            "id": "b13",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              380,
+              200,
+              560,
+              340
+            ]
+          },
+          {
+            "id": "b14",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              380,
+              360,
+              560,
+              500
+            ]
+          },
+          {
+            "id": "b15",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              380,
+              520,
+              560,
+              660
+            ]
+          },
+          {
+            "id": "b16",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              380,
+              660,
+              560,
+              800
+            ]
+          },
+          {
+            "id": "b17",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              380,
+              800,
+              560,
+              940
+            ]
+          },
+          {
+            "id": "b18",
+            "label": "cornmeal sandwich bread",
+            "box_2d": [
+              380,
+              940,
+              560,
+              1000
+            ]
+          },
+          {
+            "id": "b19",
+            "label": "white bread",
+            "box_2d": [
+              380,
+              0,
+              560,
+              180
+            ]
+          },
+          {
+            "id": "b20",
+            "label": "white bread",
+            "box_2d": [
+              380,
+              180,
+              560,
+              360
+            ]
+          },
+          {
+            "id": "b21",
+            "label": "white bread",
+            "box_2d": [
+              560,
+              0,
+              720,
+              180
+            ]
+          },
+          {
+            "id": "b22",
+            "label": "white bread",
+            "box_2d": [
+              560,
+              180,
+              720,
+              360
+            ]
+          },
+          {
+            "id": "b23",
+            "label": "white bread",
+            "box_2d": [
+              560,
+              360,
+              720,
+              540
+            ]
+          },
+          {
+            "id": "b24",
+            "label": "white bread",
+            "box_2d": [
+              560,
+              540,
+              720,
+              720
+            ]
+          },
+          {
+            "id": "b25",
+            "label": "white bread",
+            "box_2d": [
+              560,
+              720,
+              720,
+              900
+            ]
+          },
+          {
+            "id": "b26",
+            "label": "white bread",
+            "box_2d": [
+              560,
+              900,
+              720,
+              1000
+            ]
+          },
+          {
+            "id": "b27",
+            "label": "white bread",
+            "box_2d": [
+              720,
+              0,
+              900,
+              180
+            ]
+          },
+          {
+            "id": "b28",
+            "label": "white bread",
+            "box_2d": [
+              720,
+              180,
+              900,
+              360
+            ]
+          },
+          {
+            "id": "b29",
+            "label": "white bread",
+            "box_2d": [
+              720,
+              360,
+              900,
+              540
+            ]
+          },
+          {
+            "id": "b30",
+            "label": "white bread",
+            "box_2d": [
+              720,
+              540,
+              900,
+              720
+            ]
+          },
+          {
+            "id": "b31",
+            "label": "white bread",
+            "box_2d": [
+              720,
+              720,
+              900,
+              900
+            ]
+          },
+          {
+            "id": "b32",
+            "label": "white bread",
+            "box_2d": [
+              720,
+              900,
+              900,
+              1000
+            ]
+          },
+          {
+            "id": "b33",
+            "label": "white bread",
+            "box_2d": [
+              900,
+              0,
+              1000,
+              180
+            ]
+          },
+          {
+            "id": "b34",
+            "label": "white bread",
+            "box_2d": [
+              900,
+              180,
+              1000,
+              360
+            ]
+          },
+          {
+            "id": "b35",
+            "label": "white bread",
+            "box_2d": [
+              900,
+              360,
+              1000,
+              540
+            ]
+          },
+          {
+            "id": "b36",
+            "label": "white bread",
+            "box_2d": [
+              900,
+              540,
+              1000,
+              720
+            ]
+          },
+          {
+            "id": "b37",
+            "label": "white bread",
+            "box_2d": [
+              900,
+              720,
+              1000,
+              900
+            ]
+          },
+          {
+            "id": "b38",
+            "label": "white bread",
+            "box_2d": [
+              900,
+              900,
+              1000,
+              1000
+            ]
+          }
+        ],
+        "raw_box_count": 38,
+        "deduped_box_count": 37,
+        "dropped_over_12_cap": 25,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[0,220,160,360]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[0,370,150,500]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[0,520,140,650]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[0,650,130,790]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[0,790,120,920]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[0,920,110,1000]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[170,200,360,340]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[170,360,360,500]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[170,520,360,660]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[170,660,360,800]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[170,800,360,940]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[170,940,360,1000]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[380,200,560,340]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[380,360,560,500]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[380,520,560,660]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[380,660,560,800]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[380,800,560,940]},{\"label\":\"cornmeal sandwich bread\",\"box_2d\":[380,940,560,1000]},{\"label\":\"white bread\",\"box_2d\":[380,0,560,180]},{\"label\":\"white bread\",\"box_2d\":[380,180,560,360]},{\"label\":\"white bread\",\"box_2d\":[560,0,720,180]},{\"label\":\"white bread\",\"box_2d\":[560,180,720,360]},{\"label\":\"white bread\",\"box_2d\":[560,360,720,540]},{\"label\":\"white bread\",\"box_2d\":[560,540,720,720]},{\"label\":\"white bread\",\"box_2d\":[560,720,720,900]},{\"label\":\"white bread\",\"box_2d\":[560,900,720,1000]},{\"label\":\"white bread\",\"box_2d\":[720,0,900,180]},{\"label\":\"white bread\",\"box_2d\":[720,180,900,360]},{\"label\":\"white bread\",\"box_2d\":[720,360,900,540]},{\"label\":\"white bread\",\"box_2d\":[720,540,900,720]},{\"label\":\"white bread\",\"box_2d\":[720,720,900,900]},{\"label\":\"white bread\",\"box_2d\":[720,900,900,1000]},{\"label\":\"white bread\",\"box_2d\":[900,0,1000,180]},{\"label\":\"white bread\",\"box_2d\":[900,180,1000,360]},{\"label\":\"white bread\",\"box_2d\":[900,360,1000,540]},{\"label\":\"white bread\",\"box_2d\":[900,540,1000,720]},{\"label\":\"white bread\",\"box_2d\":[900,720,1000,900]},{\"label\":\"white bread\",\"box_2d\":[900,900,1000,1000]}]}",
+        "latency_ms": 3670,
+        "ttft_ms": 888,
+        "output_tokens": 784,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "BRD_04_p2_g1",
+            "frameId": "BRD_04",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 674,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Pain de mie complet Hoving",
+                "is_food": true
+              },
+              "2": {
+                "name": "Pain de mie complet (back of loaf bag)",
+                "is_food": true
+              },
+              "3": {
+                "name": "Pain de mie complet (side of loaf bag)",
+                "is_food": true
+              },
+              "4": {
+                "name": "Pain de mie complet (front of loaf bag)",
+                "is_food": true
+              },
+              "5": {
+                "name": "Pain de mie complet (back of loaf bag)",
+                "is_food": true
+              },
+              "6": {
+                "name": "Pain de mie complet (back of loaf bag)",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Pain de mie complet Hoving\",\"is_food\":true},{\"cell\":2,\"name\":\"Pain de mie complet (back of loaf bag)\",\"is_food\":true},{\"cell\":3,\"name\":\"Pain de mie complet (side of loaf bag)\",\"is_food\":true},{\"cell\":4,\"name\":\"Pain de mie complet (front of loaf bag)\",\"is_food\":true},{\"cell\":5,\"name\":\"Pain de mie complet (back of loaf bag)\",\"is_food\":true},{\"cell\":6,\"name\":\"Pain de mie complet (back of loaf bag)\",\"is_food\":true}]}",
+            "latency_ms": 1444,
+            "ttft_ms": 793,
+            "output_tokens": 140,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "BRD_04_p2_g2",
+            "frameId": "BRD_04",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              },
+              {
+                "cell": 6,
+                "box_id": "b12"
+              }
+            ],
+            "width": 519,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Pain de mie complet sandwich",
+                "is_food": true
+              },
+              "2": {
+                "name": "Pain de mie complet sandwich",
+                "is_food": true
+              },
+              "3": {
+                "name": "Pain de mie complet sandwich",
+                "is_food": true
+              },
+              "4": {
+                "name": "Pain de mie complet sandwich",
+                "is_food": true
+              },
+              "5": {
+                "name": "Pain de mie complet sandwich",
+                "is_food": true
+              },
+              "6": {
+                "name": "Pain de mie complet sandwich",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Pain de mie complet sandwich\",\"is_food\":true},{\"cell\":2,\"name\":\"Pain de mie complet sandwich\",\"is_food\":true},{\"cell\":3,\"name\":\"Pain de mie complet sandwich\",\"is_food\":true},{\"cell\":4,\"name\":\"Pain de mie complet sandwich\",\"is_food\":true},{\"cell\":5,\"name\":\"Pain de mie complet sandwich\",\"is_food\":true},{\"cell\":6,\"name\":\"Pain de mie complet sandwich\",\"is_food\":true}]}",
+            "latency_ms": 26324,
+            "ttft_ms": 24953,
+            "output_tokens": 113,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b1": {
+            "name": "Pain de mie complet Hoving",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "BRD_04_p2_g1"
+          },
+          "b2": {
+            "name": "Pain de mie complet (back of loaf bag)",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BRD_04_p2_g1"
+          },
+          "b3": {
+            "name": "Pain de mie complet (side of loaf bag)",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BRD_04_p2_g1"
+          },
+          "b4": {
+            "name": "Pain de mie complet (front of loaf bag)",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BRD_04_p2_g1"
+          },
+          "b5": {
+            "name": "Pain de mie complet (back of loaf bag)",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BRD_04_p2_g1"
+          },
+          "b6": {
+            "name": "Pain de mie complet (back of loaf bag)",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BRD_04_p2_g1"
+          },
+          "b7": {
+            "name": "Pain de mie complet sandwich",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "BRD_04_p2_g2"
+          },
+          "b8": {
+            "name": "Pain de mie complet sandwich",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BRD_04_p2_g2"
+          },
+          "b9": {
+            "name": "Pain de mie complet sandwich",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BRD_04_p2_g2"
+          },
+          "b10": {
+            "name": "Pain de mie complet sandwich",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BRD_04_p2_g2"
+          },
+          "b11": {
+            "name": "Pain de mie complet sandwich",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BRD_04_p2_g2"
+          },
+          "b12": {
+            "name": "Pain de mie complet sandwich",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BRD_04_p2_g2"
+          }
+        },
+        "latency_ms": 26692
+      },
+      "timing": {
+        "pass1_ms": 3670,
+        "pass2_ms": 26692,
+        "total_ms": 30412
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "BSC_04",
+      "gt_count": 5,
+      "density_class": "medium_5_10",
+      "environment": "supermarket_biscuit",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "blue cookie box",
+            "box_2d": [
+              145,
+              0,
+              260,
+              120
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "yellow cookie box",
+            "box_2d": [
+              260,
+              280,
+              345,
+              430
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "green cookie bag",
+            "box_2d": [
+              225,
+              590,
+              345,
+              700
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "white cookie bag",
+            "box_2d": [
+              250,
+              650,
+              350,
+              760
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "blue cookie box",
+            "box_2d": [
+              470,
+              0,
+              590,
+              130
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "yellow cookie box",
+            "box_2d": [
+              500,
+              250,
+              610,
+              430
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "white cookie bag",
+            "box_2d": [
+              500,
+              600,
+              610,
+              720
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "blue cookie box",
+            "box_2d": [
+              620,
+              0,
+              700,
+              130
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "yellow cookie box",
+            "box_2d": [
+              640,
+              230,
+              760,
+              430
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "green cookie bag",
+            "box_2d": [
+              650,
+              600,
+              760,
+              700
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "blue cookie box",
+            "box_2d": [
+              760,
+              0,
+              860,
+              130
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "yellow cookie box",
+            "box_2d": [
+              780,
+              300,
+              900,
+              450
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "blue cookie box",
+            "box_2d": [
+              145,
+              0,
+              260,
+              120
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "yellow cookie box",
+            "box_2d": [
+              260,
+              280,
+              345,
+              430
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "green cookie bag",
+            "box_2d": [
+              225,
+              590,
+              345,
+              700
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "white cookie bag",
+            "box_2d": [
+              250,
+              650,
+              350,
+              760
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "blue cookie box",
+            "box_2d": [
+              470,
+              0,
+              590,
+              130
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "yellow cookie box",
+            "box_2d": [
+              500,
+              250,
+              610,
+              430
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "white cookie bag",
+            "box_2d": [
+              500,
+              600,
+              610,
+              720
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "blue cookie box",
+            "box_2d": [
+              620,
+              0,
+              700,
+              130
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "yellow cookie box",
+            "box_2d": [
+              640,
+              230,
+              760,
+              430
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "green cookie bag",
+            "box_2d": [
+              650,
+              600,
+              760,
+              700
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "blue cookie box",
+            "box_2d": [
+              760,
+              0,
+              860,
+              130
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "yellow cookie box",
+            "box_2d": [
+              780,
+              300,
+              900,
+              450
+            ]
+          },
+          {
+            "id": "b13",
+            "label": "blue cookie box",
+            "box_2d": [
+              900,
+              0,
+              1000,
+              130
+            ]
+          }
+        ],
+        "raw_box_count": 13,
+        "deduped_box_count": 13,
+        "dropped_over_12_cap": 1,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"blue cookie box\",\"box_2d\":[145,0,260,120]},{\"label\":\"yellow cookie box\",\"box_2d\":[260,280,345,430]},{\"label\":\"green cookie bag\",\"box_2d\":[225,590,345,700]},{\"label\":\"white cookie bag\",\"box_2d\":[250,650,350,760]},{\"label\":\"blue cookie box\",\"box_2d\":[470,0,590,130]},{\"label\":\"yellow cookie box\",\"box_2d\":[500,250,610,430]},{\"label\":\"white cookie bag\",\"box_2d\":[500,600,610,720]},{\"label\":\"blue cookie box\",\"box_2d\":[620,0,700,130]},{\"label\":\"yellow cookie box\",\"box_2d\":[640,230,760,430]},{\"label\":\"green cookie bag\",\"box_2d\":[650,600,760,700]},{\"label\":\"blue cookie box\",\"box_2d\":[760,0,860,130]},{\"label\":\"yellow cookie box\",\"box_2d\":[780,300,900,450]},{\"label\":\"blue cookie box\",\"box_2d\":[900,0,1000,130]}]}",
+        "latency_ms": 2538,
+        "ttft_ms": 1411,
+        "output_tokens": 275,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "BSC_04_p2_g1",
+            "frameId": "BSC_04",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 882,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Glutino Gluten Free Chocolate Chip Cookies",
+                "is_food": true
+              },
+              "2": {
+                "name": "Yellow boxed snack crackers",
+                "is_food": true
+              },
+              "3": {
+                "name": "Green bagged snack crackers",
+                "is_food": true
+              },
+              "4": {
+                "name": "White bagged snack crackers",
+                "is_food": true
+              },
+              "5": {
+                "name": "Blue boxed chocolate chip cookies",
+                "is_food": true
+              },
+              "6": {
+                "name": "Wasa crispbread",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Glutino Gluten Free Chocolate Chip Cookies\",\"is_food\":true},{\"cell\":2,\"name\":\"Yellow boxed snack crackers\",\"is_food\":true},{\"cell\":3,\"name\":\"Green bagged snack crackers\",\"is_food\":true},{\"cell\":4,\"name\":\"White bagged snack crackers\",\"is_food\":true},{\"cell\":5,\"name\":\"Blue boxed chocolate chip cookies\",\"is_food\":true},{\"cell\":6,\"name\":\"Wasa crispbread\",\"is_food\":true}]}",
+            "latency_ms": 1318,
+            "ttft_ms": 782,
+            "output_tokens": 118,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "BSC_04_p2_g2",
+            "frameId": "BSC_04",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              },
+              {
+                "cell": 6,
+                "box_id": "b12"
+              }
+            ],
+            "width": 1010,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "",
+                "is_food": false
+              },
+              "2": {
+                "name": "Granola chocolate chip cookies",
+                "is_food": true
+              },
+              "3": {
+                "name": "Cookies Chocolat Chips",
+                "is_food": true
+              },
+              "4": {
+                "name": "",
+                "is_food": false
+              },
+              "5": {
+                "name": "",
+                "is_food": false
+              },
+              "6": {
+                "name": "Cookies Chocolat Chips",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"\",\"is_food\":false},{\"cell\":2,\"name\":\"Granola chocolate chip cookies\",\"is_food\":true},{\"cell\":3,\"name\":\"Cookies Chocolat Chips\",\"is_food\":true},{\"cell\":4,\"name\":\"\",\"is_food\":false},{\"cell\":5,\"name\":\"\",\"is_food\":false},{\"cell\":6,\"name\":\"Cookies Chocolat Chips\",\"is_food\":true}]}",
+            "latency_ms": 6955,
+            "ttft_ms": 6188,
+            "output_tokens": 102,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b1": {
+            "name": "Glutino Gluten Free Chocolate Chip Cookies",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "BSC_04_p2_g1"
+          },
+          "b2": {
+            "name": "Yellow boxed snack crackers",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BSC_04_p2_g1"
+          },
+          "b3": {
+            "name": "Green bagged snack crackers",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BSC_04_p2_g1"
+          },
+          "b4": {
+            "name": "White bagged snack crackers",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BSC_04_p2_g1"
+          },
+          "b5": {
+            "name": "Blue boxed chocolate chip cookies",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BSC_04_p2_g1"
+          },
+          "b6": {
+            "name": "Wasa crispbread",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BSC_04_p2_g1"
+          },
+          "b7": {
+            "name": "",
+            "is_food": false,
+            "cell": 1,
+            "gridId": "BSC_04_p2_g2"
+          },
+          "b8": {
+            "name": "Granola chocolate chip cookies",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BSC_04_p2_g2"
+          },
+          "b9": {
+            "name": "Cookies Chocolat Chips",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BSC_04_p2_g2"
+          },
+          "b10": {
+            "name": "",
+            "is_food": false,
+            "cell": 4,
+            "gridId": "BSC_04_p2_g2"
+          },
+          "b11": {
+            "name": "",
+            "is_food": false,
+            "cell": 5,
+            "gridId": "BSC_04_p2_g2"
+          },
+          "b12": {
+            "name": "Cookies Chocolat Chips",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BSC_04_p2_g2"
+          }
+        },
+        "latency_ms": 7472
+      },
+      "timing": {
+        "pass1_ms": 2538,
+        "pass2_ms": 7472,
+        "total_ms": 10043
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "FRZ_04",
+      "gt_count": 5,
+      "density_class": "medium_5_10",
+      "environment": "supermarket_frozen",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "frozen potato bags",
+            "box_2d": [
+              200,
+              0,
+              360,
+              420
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              230,
+              150,
+              360,
+              420
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "frozen potato bags",
+            "box_2d": [
+              370,
+              0,
+              520,
+              420
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "frozen potato bags",
+            "box_2d": [
+              520,
+              0,
+              650,
+              420
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "frozen potato bags",
+            "box_2d": [
+              650,
+              0,
+              790,
+              420
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              220,
+              470,
+              360,
+              760
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "frozen potato bags",
+            "box_2d": [
+              360,
+              470,
+              520,
+              760
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              500,
+              470,
+              650,
+              760
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              630,
+              470,
+              760,
+              760
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "frozen seafood boxes",
+            "box_2d": [
+              280,
+              790,
+              520,
+              980
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "frozen seafood bags",
+            "box_2d": [
+              520,
+              790,
+              700,
+              980
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "frozen potato bags",
+            "box_2d": [
+              200,
+              0,
+              360,
+              420
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              230,
+              150,
+              360,
+              420
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "frozen potato bags",
+            "box_2d": [
+              370,
+              0,
+              520,
+              420
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "frozen potato bags",
+            "box_2d": [
+              520,
+              0,
+              650,
+              420
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "frozen potato bags",
+            "box_2d": [
+              650,
+              0,
+              790,
+              420
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              220,
+              470,
+              360,
+              760
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "frozen potato bags",
+            "box_2d": [
+              360,
+              470,
+              520,
+              760
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              500,
+              470,
+              650,
+              760
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "frozen potato boxes",
+            "box_2d": [
+              630,
+              470,
+              760,
+              760
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "frozen seafood boxes",
+            "box_2d": [
+              280,
+              790,
+              520,
+              980
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "frozen seafood bags",
+            "box_2d": [
+              520,
+              790,
+              700,
+              980
+            ]
+          }
+        ],
+        "raw_box_count": 11,
+        "deduped_box_count": 11,
+        "dropped_over_12_cap": 0,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"frozen potato bags\",\"box_2d\":[200,0,360,420]},{\"label\":\"frozen potato boxes\",\"box_2d\":[230,150,360,420]},{\"label\":\"frozen potato bags\",\"box_2d\":[370,0,520,420]},{\"label\":\"frozen potato bags\",\"box_2d\":[520,0,650,420]},{\"label\":\"frozen potato bags\",\"box_2d\":[650,0,790,420]},{\"label\":\"frozen potato boxes\",\"box_2d\":[220,470,360,760]},{\"label\":\"frozen potato bags\",\"box_2d\":[360,470,520,760]},{\"label\":\"frozen potato boxes\",\"box_2d\":[500,470,650,760]},{\"label\":\"frozen potato boxes\",\"box_2d\":[630,470,760,760]},{\"label\":\"frozen seafood boxes\",\"box_2d\":[280,790,520,980]},{\"label\":\"frozen seafood bags\",\"box_2d\":[520,790,700,980]}]}",
+        "latency_ms": 16793,
+        "ttft_ms": 15368,
+        "output_tokens": 245,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "FRZ_04_p2_g2",
+            "frameId": "FRZ_04",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              }
+            ],
+            "width": 1278,
+            "height": 841,
+            "layout": {
+              "rows": [
+                3,
+                2
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "",
+                "is_food": false
+              },
+              "2": {
+                "name": "Frozen boxed meals and bagged frozen foods",
+                "is_food": true
+              },
+              "3": {
+                "name": "Frozen boxed meals",
+                "is_food": true
+              },
+              "4": {
+                "name": "Frozen food freezer shelves",
+                "is_food": true
+              },
+              "5": {
+                "name": "Bagged frozen foods",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"\",\"is_food\":false},{\"cell\":2,\"name\":\"Frozen boxed meals and bagged frozen foods\",\"is_food\":true},{\"cell\":3,\"name\":\"Frozen boxed meals\",\"is_food\":true},{\"cell\":4,\"name\":\"Frozen food freezer shelves\",\"is_food\":true},{\"cell\":5,\"name\":\"Bagged frozen foods\",\"is_food\":true}]}",
+            "latency_ms": 1429,
+            "ttft_ms": 910,
+            "output_tokens": 95,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "FRZ_04_p2_g1",
+            "frameId": "FRZ_04",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 1280,
+            "height": 633,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "McCain Rösti 600 g",
+                "is_food": true
+              },
+              "2": {
+                "name": "Digestive biscuits box (supermarket own-brand)",
+                "is_food": true
+              },
+              "3": {
+                "name": "McCain Munchy Bites / potato snacks (partially visible, snack freezer)",
+                "is_food": true
+              },
+              "4": {
+                "name": "McCain Hash Browns Rösti 600 g",
+                "is_food": true
+              },
+              "5": {
+                "name": "Breaded chicken fillets / goujons freezer bag",
+                "is_food": true
+              },
+              "6": {
+                "name": "Frozen fried chicken / fish finger cartons (EPLS)",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"McCain Rösti 600 g\",\"is_food\":true},{\"cell\":2,\"name\":\"Digestive biscuits box (supermarket own-brand)\",\"is_food\":true},{\"cell\":3,\"name\":\"McCain Munchy Bites / potato snacks (partially visible, snack freezer)\",\"is_food\":true},{\"cell\":4,\"name\":\"McCain Hash Browns Rösti 600 g\",\"is_food\":true},{\"cell\":5,\"name\":\"Breaded chicken fillets / goujons freezer bag\",\"is_food\":true},{\"cell\":6,\"name\":\"Frozen fried chicken / fish finger cartons (EPLS)\",\"is_food\":true}]}",
+            "latency_ms": 6933,
+            "ttft_ms": 6317,
+            "output_tokens": 152,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b7": {
+            "name": "",
+            "is_food": false,
+            "cell": 1,
+            "gridId": "FRZ_04_p2_g2"
+          },
+          "b8": {
+            "name": "Frozen boxed meals and bagged frozen foods",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRZ_04_p2_g2"
+          },
+          "b9": {
+            "name": "Frozen boxed meals",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRZ_04_p2_g2"
+          },
+          "b10": {
+            "name": "Frozen food freezer shelves",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "FRZ_04_p2_g2"
+          },
+          "b11": {
+            "name": "Bagged frozen foods",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "FRZ_04_p2_g2"
+          },
+          "b1": {
+            "name": "McCain Rösti 600 g",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRZ_04_p2_g1"
+          },
+          "b2": {
+            "name": "Digestive biscuits box (supermarket own-brand)",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRZ_04_p2_g1"
+          },
+          "b3": {
+            "name": "McCain Munchy Bites / potato snacks (partially visible, snack freezer)",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRZ_04_p2_g1"
+          },
+          "b4": {
+            "name": "McCain Hash Browns Rösti 600 g",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "FRZ_04_p2_g1"
+          },
+          "b5": {
+            "name": "Breaded chicken fillets / goujons freezer bag",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "FRZ_04_p2_g1"
+          },
+          "b6": {
+            "name": "Frozen fried chicken / fish finger cartons (EPLS)",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "FRZ_04_p2_g1"
+          }
+        },
+        "latency_ms": 7401
+      },
+      "timing": {
+        "pass1_ms": 16793,
+        "pass2_ms": 7401,
+        "total_ms": 24230
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "BRD_01",
+      "gt_count": 9,
+      "density_class": "medium_5_10",
+      "environment": "supermarket_bread",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "sliced bread",
+            "box_2d": [
+              62,
+              0,
+              178,
+              120
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "sliced bread",
+            "box_2d": [
+              62,
+              150,
+              178,
+              330
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "sliced bread",
+            "box_2d": [
+              62,
+              330,
+              178,
+              480
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "rustic bread",
+            "box_2d": [
+              0,
+              920,
+              80,
+              1000
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "rustic bread",
+            "box_2d": [
+              230,
+              400,
+              350,
+              540
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "rustic bread",
+            "box_2d": [
+              230,
+              620,
+              350,
+              760
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "rustic bread",
+            "box_2d": [
+              230,
+              820,
+              350,
+              1000
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "sliced bread",
+            "box_2d": [
+              270,
+              0,
+              360,
+              160
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "sliced bread",
+            "box_2d": [
+              270,
+              150,
+              360,
+              350
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "sliced bread",
+            "box_2d": [
+              270,
+              350,
+              360,
+              500
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              0,
+              520,
+              100
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              100,
+              520,
+              230
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "sliced bread",
+            "box_2d": [
+              62,
+              0,
+              178,
+              120
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "sliced bread",
+            "box_2d": [
+              62,
+              150,
+              178,
+              330
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "sliced bread",
+            "box_2d": [
+              62,
+              330,
+              178,
+              480
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "rustic bread",
+            "box_2d": [
+              0,
+              920,
+              80,
+              1000
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "rustic bread",
+            "box_2d": [
+              230,
+              400,
+              350,
+              540
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "rustic bread",
+            "box_2d": [
+              230,
+              620,
+              350,
+              760
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "rustic bread",
+            "box_2d": [
+              230,
+              820,
+              350,
+              1000
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "sliced bread",
+            "box_2d": [
+              270,
+              0,
+              360,
+              160
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "sliced bread",
+            "box_2d": [
+              270,
+              150,
+              360,
+              350
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "sliced bread",
+            "box_2d": [
+              270,
+              350,
+              360,
+              500
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              0,
+              520,
+              100
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              100,
+              520,
+              230
+            ]
+          },
+          {
+            "id": "b13",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              230,
+              520,
+              360
+            ]
+          },
+          {
+            "id": "b14",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              360,
+              520,
+              500
+            ]
+          },
+          {
+            "id": "b15",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              500,
+              520,
+              650
+            ]
+          },
+          {
+            "id": "b16",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              650,
+              520,
+              800
+            ]
+          },
+          {
+            "id": "b17",
+            "label": "sliced bread",
+            "box_2d": [
+              380,
+              800,
+              520,
+              1000
+            ]
+          },
+          {
+            "id": "b18",
+            "label": "sliced bread",
+            "box_2d": [
+              420,
+              280,
+              520,
+              420
+            ]
+          },
+          {
+            "id": "b19",
+            "label": "sliced bread",
+            "box_2d": [
+              420,
+              420,
+              520,
+              560
+            ]
+          },
+          {
+            "id": "b20",
+            "label": "sliced bread",
+            "box_2d": [
+              420,
+              560,
+              520,
+              700
+            ]
+          },
+          {
+            "id": "b21",
+            "label": "sliced bread",
+            "box_2d": [
+              420,
+              700,
+              520,
+              840
+            ]
+          },
+          {
+            "id": "b22",
+            "label": "sliced bread",
+            "box_2d": [
+              420,
+              840,
+              520,
+              1000
+            ]
+          },
+          {
+            "id": "b23",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              0,
+              660,
+              100
+            ]
+          },
+          {
+            "id": "b24",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              100,
+              660,
+              220
+            ]
+          },
+          {
+            "id": "b25",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              220,
+              660,
+              360
+            ]
+          },
+          {
+            "id": "b26",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              360,
+              660,
+              500
+            ]
+          },
+          {
+            "id": "b27",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              500,
+              660,
+              640
+            ]
+          },
+          {
+            "id": "b28",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              640,
+              660,
+              780
+            ]
+          },
+          {
+            "id": "b29",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              780,
+              660,
+              920
+            ]
+          },
+          {
+            "id": "b30",
+            "label": "sliced bread",
+            "box_2d": [
+              560,
+              920,
+              660,
+              1000
+            ]
+          },
+          {
+            "id": "b31",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              0,
+              700,
+              100
+            ]
+          },
+          {
+            "id": "b32",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              100,
+              700,
+              220
+            ]
+          },
+          {
+            "id": "b33",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              220,
+              700,
+              360
+            ]
+          },
+          {
+            "id": "b34",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              360,
+              700,
+              500
+            ]
+          },
+          {
+            "id": "b35",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              500,
+              700,
+              640
+            ]
+          },
+          {
+            "id": "b36",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              640,
+              700,
+              780
+            ]
+          },
+          {
+            "id": "b37",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              780,
+              700,
+              920
+            ]
+          },
+          {
+            "id": "b38",
+            "label": "sliced bread",
+            "box_2d": [
+              600,
+              920,
+              700,
+              1000
+            ]
+          },
+          {
+            "id": "b39",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              0,
+              800,
+              100
+            ]
+          },
+          {
+            "id": "b40",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              100,
+              800,
+              220
+            ]
+          },
+          {
+            "id": "b41",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              220,
+              800,
+              360
+            ]
+          },
+          {
+            "id": "b42",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              360,
+              800,
+              500
+            ]
+          },
+          {
+            "id": "b43",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              500,
+              800,
+              640
+            ]
+          },
+          {
+            "id": "b44",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              640,
+              800,
+              780
+            ]
+          },
+          {
+            "id": "b45",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              780,
+              800,
+              920
+            ]
+          },
+          {
+            "id": "b46",
+            "label": "sliced bread",
+            "box_2d": [
+              700,
+              920,
+              800,
+              1000
+            ]
+          },
+          {
+            "id": "b47",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              0,
+              900,
+              100
+            ]
+          },
+          {
+            "id": "b48",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              100,
+              900,
+              220
+            ]
+          },
+          {
+            "id": "b49",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              220,
+              900,
+              360
+            ]
+          },
+          {
+            "id": "b50",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              360,
+              900,
+              500
+            ]
+          },
+          {
+            "id": "b51",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              500,
+              900,
+              640
+            ]
+          },
+          {
+            "id": "b52",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              640,
+              900,
+              780
+            ]
+          },
+          {
+            "id": "b53",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              780,
+              900,
+              920
+            ]
+          },
+          {
+            "id": "b54",
+            "label": "sliced bread",
+            "box_2d": [
+              800,
+              920,
+              900,
+              1000
+            ]
+          },
+          {
+            "id": "b55",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              0,
+              1000,
+              100
+            ]
+          },
+          {
+            "id": "b56",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              100,
+              1000,
+              220
+            ]
+          },
+          {
+            "id": "b57",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              220,
+              1000,
+              360
+            ]
+          },
+          {
+            "id": "b58",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              360,
+              1000,
+              500
+            ]
+          },
+          {
+            "id": "b59",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              500,
+              1000,
+              640
+            ]
+          },
+          {
+            "id": "b60",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              640,
+              1000,
+              780
+            ]
+          },
+          {
+            "id": "b61",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              780,
+              1000,
+              920
+            ]
+          },
+          {
+            "id": "b62",
+            "label": "sliced bread",
+            "box_2d": [
+              900,
+              920,
+              1000,
+              1000
+            ]
+          }
+        ],
+        "raw_box_count": 62,
+        "deduped_box_count": 62,
+        "dropped_over_12_cap": 50,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"sliced bread\",\"box_2d\":[62,0,178,120]},{\"label\":\"sliced bread\",\"box_2d\":[62,150,178,330]},{\"label\":\"sliced bread\",\"box_2d\":[62,330,178,480]},{\"label\":\"rustic bread\",\"box_2d\":[0,920,80,1000]},{\"label\":\"rustic bread\",\"box_2d\":[230,400,350,540]},{\"label\":\"rustic bread\",\"box_2d\":[230,620,350,760]},{\"label\":\"rustic bread\",\"box_2d\":[230,820,350,1000]},{\"label\":\"sliced bread\",\"box_2d\":[270,0,360,160]},{\"label\":\"sliced bread\",\"box_2d\":[270,150,360,350]},{\"label\":\"sliced bread\",\"box_2d\":[270,350,360,500]},{\"label\":\"sliced bread\",\"box_2d\":[380,0,520,100]},{\"label\":\"sliced bread\",\"box_2d\":[380,100,520,230]},{\"label\":\"sliced bread\",\"box_2d\":[380,230,520,360]},{\"label\":\"sliced bread\",\"box_2d\":[380,360,520,500]},{\"label\":\"sliced bread\",\"box_2d\":[380,500,520,650]},{\"label\":\"sliced bread\",\"box_2d\":[380,650,520,800]},{\"label\":\"sliced bread\",\"box_2d\":[380,800,520,1000]},{\"label\":\"sliced bread\",\"box_2d\":[420,280,520,420]},{\"label\":\"sliced bread\",\"box_2d\":[420,420,520,560]},{\"label\":\"sliced bread\",\"box_2d\":[420,560,520,700]},{\"label\":\"sliced bread\",\"box_2d\":[420,700,520,840]},{\"label\":\"sliced bread\",\"box_2d\":[420,840,520,1000]},{\"label\":\"sliced bread\",\"box_2d\":[560,0,660,100]},{\"label\":\"sliced bread\",\"box_2d\":[560,100,660,220]},{\"label\":\"sliced bread\",\"box_2d\":[560,220,660,360]},{\"label\":\"sliced bread\",\"box_2d\":[560,360,660,500]},{\"label\":\"sliced bread\",\"box_2d\":[560,500,660,640]},{\"label\":\"sliced bread\",\"box_2d\":[560,640,660,780]},{\"label\":\"sliced bread\",\"box_2d\":[560,780,660,920]},{\"label\":\"sliced bread\",\"box_2d\":[560,920,660,1000]},{\"label\":\"sliced bread\",\"box_2d\":[600,0,700,100]},{\"label\":\"sliced bread\",\"box_2d\":[600,100,700,220]},{\"label\":\"sliced bread\",\"box_2d\":[600,220,700,360]},{\"label\":\"sliced bread\",\"box_2d\":[600,360,700,500]},{\"label\":\"sliced bread\",\"box_2d\":[600,500,700,640]},{\"label\":\"sliced bread\",\"box_2d\":[600,640,700,780]},{\"label\":\"sliced bread\",\"box_2d\":[600,780,700,920]},{\"label\":\"sliced bread\",\"box_2d\":[600,920,700,1000]},{\"label\":\"sliced bread\",\"box_2d\":[700,0,800,100]},{\"label\":\"sliced bread\",\"box_2d\":[700,100,800,220]},{\"label\":\"sliced bread\",\"box_2d\":[700,220,800,360]},{\"label\":\"sliced bread\",\"box_2d\":[700,360,800,500]},{\"label\":\"sliced bread\",\"box_2d\":[700,500,800,640]},{\"label\":\"sliced bread\",\"box_2d\":[700,640,800,780]},{\"label\":\"sliced bread\",\"box_2d\":[700,780,800,920]},{\"label\":\"sliced bread\",\"box_2d\":[700,920,800,1000]},{\"label\":\"sliced bread\",\"box_2d\":[800,0,900,100]},{\"label\":\"sliced bread\",\"box_2d\":[800,100,900,220]},{\"label\":\"sliced bread\",\"box_2d\":[800,220,900,360]},{\"label\":\"sliced bread\",\"box_2d\":[800,360,900,500]},{\"label\":\"sliced bread\",\"box_2d\":[800,500,900,640]},{\"label\":\"sliced bread\",\"box_2d\":[800,640,900,780]},{\"label\":\"sliced bread\",\"box_2d\":[800,780,900,920]},{\"label\":\"sliced bread\",\"box_2d\":[800,920,900,1000]},{\"label\":\"sliced bread\",\"box_2d\":[900,0,1000,100]},{\"label\":\"sliced bread\",\"box_2d\":[900,100,1000,220]},{\"label\":\"sliced bread\",\"box_2d\":[900,220,1000,360]},{\"label\":\"sliced bread\",\"box_2d\":[900,360,1000,500]},{\"label\":\"sliced bread\",\"box_2d\":[900,500,1000,640]},{\"label\":\"sliced bread\",\"box_2d\":[900,640,1000,780]},{\"label\":\"sliced bread\",\"box_2d\":[900,780,1000,920]},{\"label\":\"sliced bread\",\"box_2d\":[900,920,1000,1000]}]}",
+        "latency_ms": 14085,
+        "ttft_ms": 9365,
+        "output_tokens": 1329,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "BRD_01_p2_g2",
+            "frameId": "BRD_01",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              },
+              {
+                "cell": 6,
+                "box_id": "b12"
+              }
+            ],
+            "width": 1260,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Stonemill 100% Whole Wheat Bread",
+                "is_food": true
+              },
+              "2": {
+                "name": "Stonemill Rustique Bread",
+                "is_food": true
+              },
+              "3": {
+                "name": "Stonemill Rustique Bread",
+                "is_food": true
+              },
+              "4": {
+                "name": "Stonemill Rustique Bread",
+                "is_food": true
+              },
+              "5": {
+                "name": "Sliced Bread Loaf",
+                "is_food": true
+              },
+              "6": {
+                "name": "Sliced Bread Loaf",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Stonemill 100% Whole Wheat Bread\",\"is_food\":true},{\"cell\":2,\"name\":\"Stonemill Rustique Bread\",\"is_food\":true},{\"cell\":3,\"name\":\"Stonemill Rustique Bread\",\"is_food\":true},{\"cell\":4,\"name\":\"Stonemill Rustique Bread\",\"is_food\":true},{\"cell\":5,\"name\":\"Sliced Bread Loaf\",\"is_food\":true},{\"cell\":6,\"name\":\"Sliced Bread Loaf\",\"is_food\":true}]}",
+            "latency_ms": 2538,
+            "ttft_ms": 1941,
+            "output_tokens": 127,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "BRD_01_p2_g1",
+            "frameId": "BRD_01",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 896,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Harry's Rustique multigrain bread",
+                "is_food": true
+              },
+              "2": {
+                "name": "Harry's Rustique bread loaf",
+                "is_food": true
+              },
+              "3": {
+                "name": "Dark packaged bakery item",
+                "is_food": true
+              },
+              "4": {
+                "name": "Harry's Rustique bread bag",
+                "is_food": true
+              },
+              "5": {
+                "name": "Harry's American Sandwich Rustique Sesame and Grains bread",
+                "is_food": true
+              },
+              "6": {
+                "name": "Harry's American Sandwich Rustique Sesame and Grains bread loaf",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Harry's Rustique multigrain bread\",\"is_food\":true},{\"cell\":2,\"name\":\"Harry's Rustique bread loaf\",\"is_food\":true},{\"cell\":3,\"name\":\"Dark packaged bakery item\",\"is_food\":true},{\"cell\":4,\"name\":\"Harry's Rustique bread bag\",\"is_food\":true},{\"cell\":5,\"name\":\"Harry's American Sandwich Rustique Sesame and Grains bread\",\"is_food\":true},{\"cell\":6,\"name\":\"Harry's American Sandwich Rustique Sesame and Grains bread loaf\",\"is_food\":true}]}",
+            "latency_ms": 6353,
+            "ttft_ms": 6255,
+            "output_tokens": 133,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b7": {
+            "name": "Stonemill 100% Whole Wheat Bread",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "BRD_01_p2_g2"
+          },
+          "b8": {
+            "name": "Stonemill Rustique Bread",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BRD_01_p2_g2"
+          },
+          "b9": {
+            "name": "Stonemill Rustique Bread",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BRD_01_p2_g2"
+          },
+          "b10": {
+            "name": "Stonemill Rustique Bread",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BRD_01_p2_g2"
+          },
+          "b11": {
+            "name": "Sliced Bread Loaf",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BRD_01_p2_g2"
+          },
+          "b12": {
+            "name": "Sliced Bread Loaf",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BRD_01_p2_g2"
+          },
+          "b1": {
+            "name": "Harry's Rustique multigrain bread",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "BRD_01_p2_g1"
+          },
+          "b2": {
+            "name": "Harry's Rustique bread loaf",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BRD_01_p2_g1"
+          },
+          "b3": {
+            "name": "Dark packaged bakery item",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BRD_01_p2_g1"
+          },
+          "b4": {
+            "name": "Harry's Rustique bread bag",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BRD_01_p2_g1"
+          },
+          "b5": {
+            "name": "Harry's American Sandwich Rustique Sesame and Grains bread",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BRD_01_p2_g1"
+          },
+          "b6": {
+            "name": "Harry's American Sandwich Rustique Sesame and Grains bread loaf",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BRD_01_p2_g1"
+          }
+        },
+        "latency_ms": 6820
+      },
+      "timing": {
+        "pass1_ms": 14085,
+        "pass2_ms": 6820,
+        "total_ms": 20947
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "BSC_03",
+      "gt_count": 12,
+      "density_class": "dense_11_plus",
+      "environment": "supermarket_biscuit",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              0,
+              290,
+              100
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "Cadbury chocolate",
+            "box_2d": [
+              220,
+              100,
+              300,
+              190
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "Cadbury chocolate",
+            "box_2d": [
+              220,
+              190,
+              290,
+              280
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "purple chocolate bars",
+            "box_2d": [
+              220,
+              280,
+              290,
+              400
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "purple chocolate bars",
+            "box_2d": [
+              220,
+              400,
+              290,
+              500
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              500,
+              290,
+              600
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              600,
+              290,
+              700
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              700,
+              290,
+              800
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              800,
+              290,
+              900
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              900,
+              290,
+              1000
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              0,
+              360,
+              100
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              100,
+              360,
+              200
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              0,
+              290,
+              100
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "Cadbury chocolate",
+            "box_2d": [
+              220,
+              100,
+              300,
+              190
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "Cadbury chocolate",
+            "box_2d": [
+              220,
+              190,
+              290,
+              280
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "purple chocolate bars",
+            "box_2d": [
+              220,
+              280,
+              290,
+              400
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "purple chocolate bars",
+            "box_2d": [
+              220,
+              400,
+              290,
+              500
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              500,
+              290,
+              600
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              600,
+              290,
+              700
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              700,
+              290,
+              800
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              800,
+              290,
+              900
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "chocolate bars",
+            "box_2d": [
+              220,
+              900,
+              290,
+              1000
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              0,
+              360,
+              100
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              100,
+              360,
+              200
+            ]
+          },
+          {
+            "id": "b13",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              200,
+              360,
+              300
+            ]
+          },
+          {
+            "id": "b14",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              300,
+              360,
+              400
+            ]
+          },
+          {
+            "id": "b15",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              400,
+              360,
+              500
+            ]
+          },
+          {
+            "id": "b16",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              500,
+              360,
+              600
+            ]
+          },
+          {
+            "id": "b17",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              600,
+              360,
+              700
+            ]
+          },
+          {
+            "id": "b18",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              700,
+              360,
+              800
+            ]
+          },
+          {
+            "id": "b19",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              800,
+              360,
+              900
+            ]
+          },
+          {
+            "id": "b20",
+            "label": "chocolate bars",
+            "box_2d": [
+              290,
+              900,
+              360,
+              1000
+            ]
+          },
+          {
+            "id": "b21",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              0,
+              430,
+              100
+            ]
+          },
+          {
+            "id": "b22",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              100,
+              430,
+              200
+            ]
+          },
+          {
+            "id": "b23",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              200,
+              430,
+              300
+            ]
+          },
+          {
+            "id": "b24",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              300,
+              430,
+              400
+            ]
+          },
+          {
+            "id": "b25",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              400,
+              430,
+              500
+            ]
+          },
+          {
+            "id": "b26",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              500,
+              430,
+              600
+            ]
+          },
+          {
+            "id": "b27",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              600,
+              430,
+              700
+            ]
+          },
+          {
+            "id": "b28",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              700,
+              430,
+              800
+            ]
+          },
+          {
+            "id": "b29",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              800,
+              430,
+              900
+            ]
+          },
+          {
+            "id": "b30",
+            "label": "chocolate bars",
+            "box_2d": [
+              360,
+              900,
+              430,
+              1000
+            ]
+          },
+          {
+            "id": "b31",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              0,
+              500,
+              100
+            ]
+          },
+          {
+            "id": "b32",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              100,
+              500,
+              200
+            ]
+          },
+          {
+            "id": "b33",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              200,
+              500,
+              300
+            ]
+          },
+          {
+            "id": "b34",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              300,
+              500,
+              400
+            ]
+          },
+          {
+            "id": "b35",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              400,
+              500,
+              500
+            ]
+          },
+          {
+            "id": "b36",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              500,
+              500,
+              600
+            ]
+          },
+          {
+            "id": "b37",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              600,
+              500,
+              700
+            ]
+          },
+          {
+            "id": "b38",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              700,
+              500,
+              800
+            ]
+          },
+          {
+            "id": "b39",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              800,
+              500,
+              900
+            ]
+          },
+          {
+            "id": "b40",
+            "label": "chocolate bars",
+            "box_2d": [
+              430,
+              900,
+              500,
+              1000
+            ]
+          },
+          {
+            "id": "b41",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              0,
+              570,
+              100
+            ]
+          },
+          {
+            "id": "b42",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              100,
+              570,
+              200
+            ]
+          },
+          {
+            "id": "b43",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              200,
+              570,
+              300
+            ]
+          },
+          {
+            "id": "b44",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              300,
+              570,
+              400
+            ]
+          },
+          {
+            "id": "b45",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              400,
+              570,
+              500
+            ]
+          },
+          {
+            "id": "b46",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              500,
+              570,
+              600
+            ]
+          },
+          {
+            "id": "b47",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              600,
+              570,
+              700
+            ]
+          },
+          {
+            "id": "b48",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              700,
+              570,
+              800
+            ]
+          },
+          {
+            "id": "b49",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              800,
+              570,
+              900
+            ]
+          },
+          {
+            "id": "b50",
+            "label": "chocolate bars",
+            "box_2d": [
+              500,
+              900,
+              570,
+              1000
+            ]
+          },
+          {
+            "id": "b51",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              0,
+              640,
+              100
+            ]
+          },
+          {
+            "id": "b52",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              100,
+              640,
+              200
+            ]
+          },
+          {
+            "id": "b53",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              200,
+              640,
+              300
+            ]
+          },
+          {
+            "id": "b54",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              300,
+              640,
+              400
+            ]
+          },
+          {
+            "id": "b55",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              400,
+              640,
+              500
+            ]
+          },
+          {
+            "id": "b56",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              500,
+              640,
+              600
+            ]
+          },
+          {
+            "id": "b57",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              600,
+              640,
+              700
+            ]
+          },
+          {
+            "id": "b58",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              700,
+              640,
+              800
+            ]
+          },
+          {
+            "id": "b59",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              800,
+              640,
+              900
+            ]
+          },
+          {
+            "id": "b60",
+            "label": "chocolate bars",
+            "box_2d": [
+              570,
+              900,
+              640,
+              1000
+            ]
+          },
+          {
+            "id": "b61",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              0,
+              710,
+              100
+            ]
+          },
+          {
+            "id": "b62",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              100,
+              710,
+              200
+            ]
+          },
+          {
+            "id": "b63",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              200,
+              710,
+              300
+            ]
+          },
+          {
+            "id": "b64",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              300,
+              710,
+              400
+            ]
+          },
+          {
+            "id": "b65",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              400,
+              710,
+              500
+            ]
+          },
+          {
+            "id": "b66",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              500,
+              710,
+              600
+            ]
+          },
+          {
+            "id": "b67",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              600,
+              710,
+              700
+            ]
+          },
+          {
+            "id": "b68",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              700,
+              710,
+              800
+            ]
+          },
+          {
+            "id": "b69",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              800,
+              710,
+              900
+            ]
+          },
+          {
+            "id": "b70",
+            "label": "chocolate bars",
+            "box_2d": [
+              640,
+              900,
+              710,
+              1000
+            ]
+          },
+          {
+            "id": "b71",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              0,
+              780,
+              100
+            ]
+          },
+          {
+            "id": "b72",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              100,
+              780,
+              200
+            ]
+          },
+          {
+            "id": "b73",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              200,
+              780,
+              300
+            ]
+          },
+          {
+            "id": "b74",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              300,
+              780,
+              400
+            ]
+          },
+          {
+            "id": "b75",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              400,
+              780,
+              500
+            ]
+          },
+          {
+            "id": "b76",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              500,
+              780,
+              600
+            ]
+          },
+          {
+            "id": "b77",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              600,
+              780,
+              700
+            ]
+          },
+          {
+            "id": "b78",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              700,
+              780,
+              800
+            ]
+          },
+          {
+            "id": "b79",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              800,
+              780,
+              900
+            ]
+          },
+          {
+            "id": "b80",
+            "label": "chocolate bars",
+            "box_2d": [
+              710,
+              900,
+              780,
+              1000
+            ]
+          },
+          {
+            "id": "b81",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              0,
+              850,
+              100
+            ]
+          },
+          {
+            "id": "b82",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              100,
+              850,
+              200
+            ]
+          },
+          {
+            "id": "b83",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              200,
+              850,
+              300
+            ]
+          },
+          {
+            "id": "b84",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              300,
+              850,
+              400
+            ]
+          },
+          {
+            "id": "b85",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              400,
+              850,
+              500
+            ]
+          },
+          {
+            "id": "b86",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              500,
+              850,
+              600
+            ]
+          },
+          {
+            "id": "b87",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              600,
+              850,
+              700
+            ]
+          },
+          {
+            "id": "b88",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              700,
+              850,
+              800
+            ]
+          },
+          {
+            "id": "b89",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              800,
+              850,
+              900
+            ]
+          },
+          {
+            "id": "b90",
+            "label": "chocolate bars",
+            "box_2d": [
+              780,
+              900,
+              850,
+              1000
+            ]
+          }
+        ],
+        "raw_box_count": 90,
+        "deduped_box_count": 90,
+        "dropped_over_12_cap": 78,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"chocolate bars\",\"box_2d\":[220,0,290,100]},{\"label\":\"Cadbury chocolate\",\"box_2d\":[220,100,300,190]},{\"label\":\"Cadbury chocolate\",\"box_2d\":[220,190,290,280]},{\"label\":\"purple chocolate bars\",\"box_2d\":[220,280,290,400]},{\"label\":\"purple chocolate bars\",\"box_2d\":[220,400,290,500]},{\"label\":\"chocolate bars\",\"box_2d\":[220,500,290,600]},{\"label\":\"chocolate bars\",\"box_2d\":[220,600,290,700]},{\"label\":\"chocolate bars\",\"box_2d\":[220,700,290,800]},{\"label\":\"chocolate bars\",\"box_2d\":[220,800,290,900]},{\"label\":\"chocolate bars\",\"box_2d\":[220,900,290,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[290,0,360,100]},{\"label\":\"chocolate bars\",\"box_2d\":[290,100,360,200]},{\"label\":\"chocolate bars\",\"box_2d\":[290,200,360,300]},{\"label\":\"chocolate bars\",\"box_2d\":[290,300,360,400]},{\"label\":\"chocolate bars\",\"box_2d\":[290,400,360,500]},{\"label\":\"chocolate bars\",\"box_2d\":[290,500,360,600]},{\"label\":\"chocolate bars\",\"box_2d\":[290,600,360,700]},{\"label\":\"chocolate bars\",\"box_2d\":[290,700,360,800]},{\"label\":\"chocolate bars\",\"box_2d\":[290,800,360,900]},{\"label\":\"chocolate bars\",\"box_2d\":[290,900,360,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[360,0,430,100]},{\"label\":\"chocolate bars\",\"box_2d\":[360,100,430,200]},{\"label\":\"chocolate bars\",\"box_2d\":[360,200,430,300]},{\"label\":\"chocolate bars\",\"box_2d\":[360,300,430,400]},{\"label\":\"chocolate bars\",\"box_2d\":[360,400,430,500]},{\"label\":\"chocolate bars\",\"box_2d\":[360,500,430,600]},{\"label\":\"chocolate bars\",\"box_2d\":[360,600,430,700]},{\"label\":\"chocolate bars\",\"box_2d\":[360,700,430,800]},{\"label\":\"chocolate bars\",\"box_2d\":[360,800,430,900]},{\"label\":\"chocolate bars\",\"box_2d\":[360,900,430,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[430,0,500,100]},{\"label\":\"chocolate bars\",\"box_2d\":[430,100,500,200]},{\"label\":\"chocolate bars\",\"box_2d\":[430,200,500,300]},{\"label\":\"chocolate bars\",\"box_2d\":[430,300,500,400]},{\"label\":\"chocolate bars\",\"box_2d\":[430,400,500,500]},{\"label\":\"chocolate bars\",\"box_2d\":[430,500,500,600]},{\"label\":\"chocolate bars\",\"box_2d\":[430,600,500,700]},{\"label\":\"chocolate bars\",\"box_2d\":[430,700,500,800]},{\"label\":\"chocolate bars\",\"box_2d\":[430,800,500,900]},{\"label\":\"chocolate bars\",\"box_2d\":[430,900,500,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[500,0,570,100]},{\"label\":\"chocolate bars\",\"box_2d\":[500,100,570,200]},{\"label\":\"chocolate bars\",\"box_2d\":[500,200,570,300]},{\"label\":\"chocolate bars\",\"box_2d\":[500,300,570,400]},{\"label\":\"chocolate bars\",\"box_2d\":[500,400,570,500]},{\"label\":\"chocolate bars\",\"box_2d\":[500,500,570,600]},{\"label\":\"chocolate bars\",\"box_2d\":[500,600,570,700]},{\"label\":\"chocolate bars\",\"box_2d\":[500,700,570,800]},{\"label\":\"chocolate bars\",\"box_2d\":[500,800,570,900]},{\"label\":\"chocolate bars\",\"box_2d\":[500,900,570,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[570,0,640,100]},{\"label\":\"chocolate bars\",\"box_2d\":[570,100,640,200]},{\"label\":\"chocolate bars\",\"box_2d\":[570,200,640,300]},{\"label\":\"chocolate bars\",\"box_2d\":[570,300,640,400]},{\"label\":\"chocolate bars\",\"box_2d\":[570,400,640,500]},{\"label\":\"chocolate bars\",\"box_2d\":[570,500,640,600]},{\"label\":\"chocolate bars\",\"box_2d\":[570,600,640,700]},{\"label\":\"chocolate bars\",\"box_2d\":[570,700,640,800]},{\"label\":\"chocolate bars\",\"box_2d\":[570,800,640,900]},{\"label\":\"chocolate bars\",\"box_2d\":[570,900,640,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[640,0,710,100]},{\"label\":\"chocolate bars\",\"box_2d\":[640,100,710,200]},{\"label\":\"chocolate bars\",\"box_2d\":[640,200,710,300]},{\"label\":\"chocolate bars\",\"box_2d\":[640,300,710,400]},{\"label\":\"chocolate bars\",\"box_2d\":[640,400,710,500]},{\"label\":\"chocolate bars\",\"box_2d\":[640,500,710,600]},{\"label\":\"chocolate bars\",\"box_2d\":[640,600,710,700]},{\"label\":\"chocolate bars\",\"box_2d\":[640,700,710,800]},{\"label\":\"chocolate bars\",\"box_2d\":[640,800,710,900]},{\"label\":\"chocolate bars\",\"box_2d\":[640,900,710,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[710,0,780,100]},{\"label\":\"chocolate bars\",\"box_2d\":[710,100,780,200]},{\"label\":\"chocolate bars\",\"box_2d\":[710,200,780,300]},{\"label\":\"chocolate bars\",\"box_2d\":[710,300,780,400]},{\"label\":\"chocolate bars\",\"box_2d\":[710,400,780,500]},{\"label\":\"chocolate bars\",\"box_2d\":[710,500,780,600]},{\"label\":\"chocolate bars\",\"box_2d\":[710,600,780,700]},{\"label\":\"chocolate bars\",\"box_2d\":[710,700,780,800]},{\"label\":\"chocolate bars\",\"box_2d\":[710,800,780,900]},{\"label\":\"chocolate bars\",\"box_2d\":[710,900,780,1000]},{\"label\":\"chocolate bars\",\"box_2d\":[780,0,850,100]},{\"label\":\"chocolate bars\",\"box_2d\":[780,100,850,200]},{\"label\":\"chocolate bars\",\"box_2d\":[780,200,850,300]},{\"label\":\"chocolate bars\",\"box_2d\":[780,300,850,400]},{\"label\":\"chocolate bars\",\"box_2d\":[780,400,850,500]},{\"label\":\"chocolate bars\",\"box_2d\":[780,500,850,600]},{\"label\":\"chocolate bars\",\"box_2d\":[780,600,850,700]},{\"label\":\"chocolate bars\",\"box_2d\":[780,700,850,800]},{\"label\":\"chocolate bars\",\"box_2d\":[780,800,850,900]},{\"label\":\"chocolate bars\",\"box_2d\":[780,900,850,1000]}]}",
+        "latency_ms": 6443,
+        "ttft_ms": 836,
+        "output_tokens": 1825,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "BSC_03_p2_g2",
+            "frameId": "BSC_03",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              },
+              {
+                "cell": 6,
+                "box_id": "b12"
+              }
+            ],
+            "width": 988,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Kellogg's Animals biscuits",
+                "is_food": true
+              },
+              "2": {
+                "name": "Chocolate cereal box (back panel)",
+                "is_food": true
+              },
+              "3": {
+                "name": "Round sandwich biscuits box",
+                "is_food": true
+              },
+              "4": {
+                "name": "Round sandwich biscuits box",
+                "is_food": true
+              },
+              "5": {
+                "name": "Chocolate sandwich biscuits box",
+                "is_food": true
+              },
+              "6": {
+                "name": "Chocolate sandwich biscuits box",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Kellogg's Animals biscuits\",\"is_food\":true},{\"cell\":2,\"name\":\"Chocolate cereal box (back panel)\",\"is_food\":true},{\"cell\":3,\"name\":\"Round sandwich biscuits box\",\"is_food\":true},{\"cell\":4,\"name\":\"Round sandwich biscuits box\",\"is_food\":true},{\"cell\":5,\"name\":\"Chocolate sandwich biscuits box\",\"is_food\":true},{\"cell\":6,\"name\":\"Chocolate sandwich biscuits box\",\"is_food\":true}]}",
+            "latency_ms": 1475,
+            "ttft_ms": 900,
+            "output_tokens": 116,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "BSC_03_p2_g1",
+            "frameId": "BSC_03",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 1049,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "",
+                "is_food": false
+              },
+              "2": {
+                "name": "Nestlé Choco Rico! Crispy Chocolate Flavour Wafer Bar",
+                "is_food": true
+              },
+              "3": {
+                "name": "Granola Le goût de tous les matins! Chocolate Chip Granola Cereal",
+                "is_food": true
+              },
+              "4": {
+                "name": "Brett's Sea Salt Crisps",
+                "is_food": true
+              },
+              "5": {
+                "name": "Cadbury Fingers Mini Milk Chocolate Biscuits",
+                "is_food": true
+              },
+              "6": {
+                "name": "Cadbury Animals Milk Chocolate Biscuits",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"\",\"is_food\":false},{\"cell\":2,\"name\":\"Nestlé Choco Rico! Crispy Chocolate Flavour Wafer Bar\",\"is_food\":true},{\"cell\":3,\"name\":\"Granola Le goût de tous les matins! Chocolate Chip Granola Cereal\",\"is_food\":true},{\"cell\":4,\"name\":\"Brett's Sea Salt Crisps\",\"is_food\":true},{\"cell\":5,\"name\":\"Cadbury Fingers Mini Milk Chocolate Biscuits\",\"is_food\":true},{\"cell\":6,\"name\":\"Cadbury Animals Milk Chocolate Biscuits\",\"is_food\":true}]}",
+            "latency_ms": 7174,
+            "ttft_ms": 4070,
+            "output_tokens": 138,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b7": {
+            "name": "Kellogg's Animals biscuits",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "BSC_03_p2_g2"
+          },
+          "b8": {
+            "name": "Chocolate cereal box (back panel)",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BSC_03_p2_g2"
+          },
+          "b9": {
+            "name": "Round sandwich biscuits box",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BSC_03_p2_g2"
+          },
+          "b10": {
+            "name": "Round sandwich biscuits box",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BSC_03_p2_g2"
+          },
+          "b11": {
+            "name": "Chocolate sandwich biscuits box",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BSC_03_p2_g2"
+          },
+          "b12": {
+            "name": "Chocolate sandwich biscuits box",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BSC_03_p2_g2"
+          },
+          "b1": {
+            "name": "",
+            "is_food": false,
+            "cell": 1,
+            "gridId": "BSC_03_p2_g1"
+          },
+          "b2": {
+            "name": "Nestlé Choco Rico! Crispy Chocolate Flavour Wafer Bar",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "BSC_03_p2_g1"
+          },
+          "b3": {
+            "name": "Granola Le goût de tous les matins! Chocolate Chip Granola Cereal",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "BSC_03_p2_g1"
+          },
+          "b4": {
+            "name": "Brett's Sea Salt Crisps",
+            "is_food": true,
+            "cell": 4,
+            "gridId": "BSC_03_p2_g1"
+          },
+          "b5": {
+            "name": "Cadbury Fingers Mini Milk Chocolate Biscuits",
+            "is_food": true,
+            "cell": 5,
+            "gridId": "BSC_03_p2_g1"
+          },
+          "b6": {
+            "name": "Cadbury Animals Milk Chocolate Biscuits",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "BSC_03_p2_g1"
+          }
+        },
+        "latency_ms": 7580
+      },
+      "timing": {
+        "pass1_ms": 6443,
+        "pass2_ms": 7580,
+        "total_ms": 14062
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "FRZ_01",
+      "gt_count": 19,
+      "density_class": "dense_11_plus",
+      "environment": "supermarket_frozen",
+      "pass1": {
+        "scene_type": "packaged_shelf",
+        "items": [
+          {
+            "id": "b1",
+            "label": "waffle ice cream cones",
+            "box_2d": [
+              205,
+              46,
+              297,
+              166
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "vanilla ice cream cones",
+            "box_2d": [
+              206,
+              169,
+              290,
+              286
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "waffle cones",
+            "box_2d": [
+              206,
+              288,
+              286,
+              421
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "chocolate dessert mix",
+            "box_2d": [
+              191,
+              511,
+              270,
+              576
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "waffle ice cream cones",
+            "box_2d": [
+              214,
+              577,
+              268,
+              672
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "vanilla ice cream",
+            "box_2d": [
+              310,
+              196,
+              413,
+              316
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "waffle cones",
+            "box_2d": [
+              302,
+              313,
+              398,
+              429
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "cream dessert tub",
+            "box_2d": [
+              324,
+              58,
+              405,
+              155
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "cream dessert tub",
+            "box_2d": [
+              321,
+              174,
+              403,
+              254
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "extreme ice cream",
+            "box_2d": [
+              327,
+              518,
+              423,
+              589
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "extreme ice cream",
+            "box_2d": [
+              328,
+              590,
+              423,
+              667
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "extreme ice cream",
+            "box_2d": [
+              324,
+              668,
+              420,
+              742
+            ]
+          }
+        ],
+        "raw_items": [
+          {
+            "id": "b1",
+            "label": "waffle ice cream cones",
+            "box_2d": [
+              205,
+              46,
+              297,
+              166
+            ]
+          },
+          {
+            "id": "b2",
+            "label": "vanilla ice cream cones",
+            "box_2d": [
+              206,
+              169,
+              290,
+              286
+            ]
+          },
+          {
+            "id": "b3",
+            "label": "waffle cones",
+            "box_2d": [
+              206,
+              288,
+              286,
+              421
+            ]
+          },
+          {
+            "id": "b4",
+            "label": "chocolate dessert mix",
+            "box_2d": [
+              191,
+              511,
+              270,
+              576
+            ]
+          },
+          {
+            "id": "b5",
+            "label": "waffle ice cream cones",
+            "box_2d": [
+              214,
+              577,
+              268,
+              672
+            ]
+          },
+          {
+            "id": "b6",
+            "label": "vanilla ice cream",
+            "box_2d": [
+              310,
+              196,
+              413,
+              316
+            ]
+          },
+          {
+            "id": "b7",
+            "label": "waffle cones",
+            "box_2d": [
+              302,
+              313,
+              398,
+              429
+            ]
+          },
+          {
+            "id": "b8",
+            "label": "cream dessert tub",
+            "box_2d": [
+              324,
+              58,
+              405,
+              155
+            ]
+          },
+          {
+            "id": "b9",
+            "label": "cream dessert tub",
+            "box_2d": [
+              321,
+              174,
+              403,
+              254
+            ]
+          },
+          {
+            "id": "b10",
+            "label": "extreme ice cream",
+            "box_2d": [
+              327,
+              518,
+              423,
+              589
+            ]
+          },
+          {
+            "id": "b11",
+            "label": "extreme ice cream",
+            "box_2d": [
+              328,
+              590,
+              423,
+              667
+            ]
+          },
+          {
+            "id": "b12",
+            "label": "extreme ice cream",
+            "box_2d": [
+              324,
+              668,
+              420,
+              742
+            ]
+          },
+          {
+            "id": "b13",
+            "label": "extreme ice cream",
+            "box_2d": [
+              322,
+              744,
+              418,
+              815
+            ]
+          },
+          {
+            "id": "b14",
+            "label": "cafe ice cream",
+            "box_2d": [
+              442,
+              114,
+              525,
+              222
+            ]
+          },
+          {
+            "id": "b15",
+            "label": "chocolate ice cream",
+            "box_2d": [
+              438,
+              226,
+              525,
+              325
+            ]
+          },
+          {
+            "id": "b16",
+            "label": "chocolate ice cream",
+            "box_2d": [
+              440,
+              326,
+              525,
+              425
+            ]
+          },
+          {
+            "id": "b17",
+            "label": "extreme ice cream",
+            "box_2d": [
+              439,
+              511,
+              516,
+              574
+            ]
+          },
+          {
+            "id": "b18",
+            "label": "extreme ice cream",
+            "box_2d": [
+              436,
+              575,
+              515,
+              642
+            ]
+          },
+          {
+            "id": "b19",
+            "label": "extreme ice cream",
+            "box_2d": [
+              437,
+              642,
+              513,
+              704
+            ]
+          },
+          {
+            "id": "b20",
+            "label": "pistachio ice cream",
+            "box_2d": [
+              540,
+              116,
+              623,
+              223
+            ]
+          },
+          {
+            "id": "b21",
+            "label": "cafe ice cream",
+            "box_2d": [
+              536,
+              227,
+              620,
+              321
+            ]
+          },
+          {
+            "id": "b22",
+            "label": "pistachio ice cream",
+            "box_2d": [
+              540,
+              324,
+              618,
+              424
+            ]
+          },
+          {
+            "id": "b23",
+            "label": "cream dessert tub",
+            "box_2d": [
+              526,
+              513,
+              601,
+              576
+            ]
+          },
+          {
+            "id": "b24",
+            "label": "extreme ice cream",
+            "box_2d": [
+              528,
+              575,
+              599,
+              643
+            ]
+          },
+          {
+            "id": "b25",
+            "label": "extreme ice cream",
+            "box_2d": [
+              526,
+              643,
+              597,
+              707
+            ]
+          },
+          {
+            "id": "b26",
+            "label": "extreme ice cream",
+            "box_2d": [
+              536,
+              512,
+              610,
+              575
+            ]
+          },
+          {
+            "id": "b27",
+            "label": "extreme ice cream",
+            "box_2d": [
+              541,
+              573,
+              608,
+              641
+            ]
+          },
+          {
+            "id": "b28",
+            "label": "extreme ice cream",
+            "box_2d": [
+              538,
+              640,
+              607,
+              703
+            ]
+          },
+          {
+            "id": "b29",
+            "label": "chocolate ice cream",
+            "box_2d": [
+              652,
+              116,
+              733,
+              231
+            ]
+          },
+          {
+            "id": "b30",
+            "label": "chocolate ice cream",
+            "box_2d": [
+              652,
+              232,
+              733,
+              334
+            ]
+          },
+          {
+            "id": "b31",
+            "label": "extreme ice cream",
+            "box_2d": [
+              638,
+              510,
+              716,
+              579
+            ]
+          },
+          {
+            "id": "b32",
+            "label": "extreme ice cream",
+            "box_2d": [
+              634,
+              579,
+              710,
+              649
+            ]
+          },
+          {
+            "id": "b33",
+            "label": "extreme ice cream",
+            "box_2d": [
+              633,
+              649,
+              707,
+              710
+            ]
+          },
+          {
+            "id": "b34",
+            "label": "extreme ice cream",
+            "box_2d": [
+              641,
+              513,
+              726,
+              580
+            ]
+          },
+          {
+            "id": "b35",
+            "label": "extreme ice cream",
+            "box_2d": [
+              639,
+              581,
+              722,
+              647
+            ]
+          },
+          {
+            "id": "b36",
+            "label": "extreme ice cream",
+            "box_2d": [
+              638,
+              649,
+              718,
+              710
+            ]
+          },
+          {
+            "id": "b37",
+            "label": "waffle cones",
+            "box_2d": [
+              752,
+              61,
+              860,
+              141
+            ]
+          },
+          {
+            "id": "b38",
+            "label": "waffle cones",
+            "box_2d": [
+              753,
+              144,
+              857,
+              224
+            ]
+          },
+          {
+            "id": "b39",
+            "label": "waffle cones",
+            "box_2d": [
+              752,
+              224,
+              855,
+              304
+            ]
+          },
+          {
+            "id": "b40",
+            "label": "extreme ice cream",
+            "box_2d": [
+              746,
+              511,
+              820,
+              574
+            ]
+          },
+          {
+            "id": "b41",
+            "label": "extreme ice cream",
+            "box_2d": [
+              744,
+              574,
+              818,
+              641
+            ]
+          },
+          {
+            "id": "b42",
+            "label": "extreme ice cream",
+            "box_2d": [
+              740,
+              641,
+              815,
+              707
+            ]
+          },
+          {
+            "id": "b43",
+            "label": "ice cream bars",
+            "box_2d": [
+              846,
+              511,
+              927,
+              578
+            ]
+          },
+          {
+            "id": "b44",
+            "label": "ice cream bars",
+            "box_2d": [
+              844,
+              578,
+              925,
+              647
+            ]
+          },
+          {
+            "id": "b45",
+            "label": "ice cream bars",
+            "box_2d": [
+              841,
+              647,
+              921,
+              710
+            ]
+          }
+        ],
+        "raw_box_count": 45,
+        "deduped_box_count": 39,
+        "dropped_over_12_cap": 27,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"packaged_shelf\",\"items\":[{\"label\":\"waffle ice cream cones\",\"box_2d\":[205,46,297,166]},{\"label\":\"vanilla ice cream cones\",\"box_2d\":[206,169,290,286]},{\"label\":\"waffle cones\",\"box_2d\":[206,288,286,421]},{\"label\":\"chocolate dessert mix\",\"box_2d\":[191,511,270,576]},{\"label\":\"waffle ice cream cones\",\"box_2d\":[214,577,268,672]},{\"label\":\"vanilla ice cream\",\"box_2d\":[310,196,413,316]},{\"label\":\"waffle cones\",\"box_2d\":[302,313,398,429]},{\"label\":\"cream dessert tub\",\"box_2d\":[324,58,405,155]},{\"label\":\"cream dessert tub\",\"box_2d\":[321,174,403,254]},{\"label\":\"extreme ice cream\",\"box_2d\":[327,518,423,589]},{\"label\":\"extreme ice cream\",\"box_2d\":[328,590,423,667]},{\"label\":\"extreme ice cream\",\"box_2d\":[324,668,420,742]},{\"label\":\"extreme ice cream\",\"box_2d\":[322,744,418,815]},{\"label\":\"cafe ice cream\",\"box_2d\":[442,114,525,222]},{\"label\":\"chocolate ice cream\",\"box_2d\":[438,226,525,325]},{\"label\":\"chocolate ice cream\",\"box_2d\":[440,326,525,425]},{\"label\":\"extreme ice cream\",\"box_2d\":[439,511,516,574]},{\"label\":\"extreme ice cream\",\"box_2d\":[436,575,515,642]},{\"label\":\"extreme ice cream\",\"box_2d\":[437,642,513,704]},{\"label\":\"pistachio ice cream\",\"box_2d\":[540,116,623,223]},{\"label\":\"cafe ice cream\",\"box_2d\":[536,227,620,321]},{\"label\":\"pistachio ice cream\",\"box_2d\":[540,324,618,424]},{\"label\":\"cream dessert tub\",\"box_2d\":[526,513,601,576]},{\"label\":\"extreme ice cream\",\"box_2d\":[528,575,599,643]},{\"label\":\"extreme ice cream\",\"box_2d\":[526,643,597,707]},{\"label\":\"extreme ice cream\",\"box_2d\":[536,512,610,575]},{\"label\":\"extreme ice cream\",\"box_2d\":[541,573,608,641]},{\"label\":\"extreme ice cream\",\"box_2d\":[538,640,607,703]},{\"label\":\"chocolate ice cream\",\"box_2d\":[652,116,733,231]},{\"label\":\"chocolate ice cream\",\"box_2d\":[652,232,733,334]},{\"label\":\"extreme ice cream\",\"box_2d\":[638,510,716,579]},{\"label\":\"extreme ice cream\",\"box_2d\":[634,579,710,649]},{\"label\":\"extreme ice cream\",\"box_2d\":[633,649,707,710]},{\"label\":\"extreme ice cream\",\"box_2d\":[641,513,726,580]},{\"label\":\"extreme ice cream\",\"box_2d\":[639,581,722,647]},{\"label\":\"extreme ice cream\",\"box_2d\":[638,649,718,710]},{\"label\":\"waffle cones\",\"box_2d\":[752,61,860,141]},{\"label\":\"waffle cones\",\"box_2d\":[753,144,857,224]},{\"label\":\"waffle cones\",\"box_2d\":[752,224,855,304]},{\"label\":\"extreme ice cream\",\"box_2d\":[746,511,820,574]},{\"label\":\"extreme ice cream\",\"box_2d\":[744,574,818,641]},{\"label\":\"extreme ice cream\",\"box_2d\":[740,641,815,707]},{\"label\":\"ice cream bars\",\"box_2d\":[846,511,927,578]},{\"label\":\"ice cream bars\",\"box_2d\":[844,578,925,647]},{\"label\":\"ice cream bars\",\"box_2d\":[841,647,921,710]}]}",
+        "latency_ms": 26219,
+        "ttft_ms": 22861,
+        "output_tokens": 962,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 2,
+        "calls": [
+          {
+            "gridId": "FRZ_01_p2_g1",
+            "frameId": "FRZ_01",
+            "batch": [
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b1"
+              },
+              {
+                "cell": 2,
+                "box_id": "b2"
+              },
+              {
+                "cell": 3,
+                "box_id": "b3"
+              },
+              {
+                "cell": 4,
+                "box_id": "b4"
+              },
+              {
+                "cell": 5,
+                "box_id": "b5"
+              },
+              {
+                "cell": 6,
+                "box_id": "b6"
+              }
+            ],
+            "width": 1006,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Magnum Mini Double Caramel Ice Cream Bars",
+                "is_food": true
+              },
+              "2": {
+                "name": "Magnum Golden Toffee Ice Cream Bars",
+                "is_food": true
+              },
+              "3": {
+                "name": "Magnum Caramel & Waffle Ice Cream Bars",
+                "is_food": true
+              },
+              "4": {
+                "name": "",
+                "is_food": false
+              },
+              "5": {
+                "name": "",
+                "is_food": false
+              },
+              "6": {
+                "name": "L'Angelys Chocolate & Vanille Ice Cream",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Magnum Mini Double Caramel Ice Cream Bars\",\"is_food\":true},{\"cell\":2,\"name\":\"Magnum Golden Toffee Ice Cream Bars\",\"is_food\":true},{\"cell\":3,\"name\":\"Magnum Caramel & Waffle Ice Cream Bars\",\"is_food\":true},{\"cell\":4,\"name\":\"\",\"is_food\":false},{\"cell\":5,\"name\":\"\",\"is_food\":false},{\"cell\":6,\"name\":\"L'Angelys Chocolate & Vanille Ice Cream\",\"is_food\":true}]}",
+            "latency_ms": 1851,
+            "ttft_ms": 1292,
+            "output_tokens": 123,
+            "http_status": 200,
+            "error": null
+          },
+          {
+            "gridId": "FRZ_01_p2_g2",
+            "frameId": "FRZ_01",
+            "batch": [
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12"
+            ],
+            "cells": [
+              {
+                "cell": 1,
+                "box_id": "b7"
+              },
+              {
+                "cell": 2,
+                "box_id": "b8"
+              },
+              {
+                "cell": 3,
+                "box_id": "b9"
+              },
+              {
+                "cell": 4,
+                "box_id": "b10"
+              },
+              {
+                "cell": 5,
+                "box_id": "b11"
+              },
+              {
+                "cell": 6,
+                "box_id": "b12"
+              }
+            ],
+            "width": 781,
+            "height": 868,
+            "layout": {
+              "rows": [
+                3,
+                3
+              ],
+              "header_h": 28,
+              "gutter": 12,
+              "target_row_h": 400,
+              "max_long_edge": 1280,
+              "crop_padding_pct": 0
+            },
+            "labels_by_cell": {
+              "1": {
+                "name": "Magnum Caramel & Chocolate Ice Cream Cones",
+                "is_food": true
+              },
+              "2": {
+                "name": "",
+                "is_food": false
+              },
+              "3": {
+                "name": "L'Ancêtre Ice Cream",
+                "is_food": true
+              },
+              "4": {
+                "name": "",
+                "is_food": false
+              },
+              "5": {
+                "name": "",
+                "is_food": false
+              },
+              "6": {
+                "name": "Extrême Ice Cream",
+                "is_food": true
+              }
+            },
+            "valid_json": true,
+            "parse_error": null,
+            "raw": "{\"items\":[{\"cell\":1,\"name\":\"Magnum Caramel & Chocolate Ice Cream Cones\",\"is_food\":true},{\"cell\":2,\"name\":\"\",\"is_food\":false},{\"cell\":3,\"name\":\"L'Ancêtre Ice Cream\",\"is_food\":true},{\"cell\":4,\"name\":\"\",\"is_food\":false},{\"cell\":5,\"name\":\"\",\"is_food\":false},{\"cell\":6,\"name\":\"Extrême Ice Cream\",\"is_food\":true}]}",
+            "latency_ms": 11784,
+            "ttft_ms": 11247,
+            "output_tokens": 106,
+            "http_status": 200,
+            "error": null
+          }
+        ],
+        "labels_by_box": {
+          "b1": {
+            "name": "Magnum Mini Double Caramel Ice Cream Bars",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRZ_01_p2_g1"
+          },
+          "b2": {
+            "name": "Magnum Golden Toffee Ice Cream Bars",
+            "is_food": true,
+            "cell": 2,
+            "gridId": "FRZ_01_p2_g1"
+          },
+          "b3": {
+            "name": "Magnum Caramel & Waffle Ice Cream Bars",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRZ_01_p2_g1"
+          },
+          "b4": {
+            "name": "",
+            "is_food": false,
+            "cell": 4,
+            "gridId": "FRZ_01_p2_g1"
+          },
+          "b5": {
+            "name": "",
+            "is_food": false,
+            "cell": 5,
+            "gridId": "FRZ_01_p2_g1"
+          },
+          "b6": {
+            "name": "L'Angelys Chocolate & Vanille Ice Cream",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "FRZ_01_p2_g1"
+          },
+          "b7": {
+            "name": "Magnum Caramel & Chocolate Ice Cream Cones",
+            "is_food": true,
+            "cell": 1,
+            "gridId": "FRZ_01_p2_g2"
+          },
+          "b8": {
+            "name": "",
+            "is_food": false,
+            "cell": 2,
+            "gridId": "FRZ_01_p2_g2"
+          },
+          "b9": {
+            "name": "L'Ancêtre Ice Cream",
+            "is_food": true,
+            "cell": 3,
+            "gridId": "FRZ_01_p2_g2"
+          },
+          "b10": {
+            "name": "",
+            "is_food": false,
+            "cell": 4,
+            "gridId": "FRZ_01_p2_g2"
+          },
+          "b11": {
+            "name": "",
+            "is_food": false,
+            "cell": 5,
+            "gridId": "FRZ_01_p2_g2"
+          },
+          "b12": {
+            "name": "Extrême Ice Cream",
+            "is_food": true,
+            "cell": 6,
+            "gridId": "FRZ_01_p2_g2"
+          }
+        },
+        "latency_ms": 12188
+      },
+      "timing": {
+        "pass1_ms": 26219,
+        "pass2_ms": 12188,
+        "total_ms": 38442
+      },
+      "file_written_marker": false
+    },
+    {
+      "frameId": "FRG_11",
+      "gt_count": 0,
+      "density_class": "empty_0",
+      "environment": "home_fridge",
+      "pass1": {
+        "scene_type": "empty",
+        "items": [],
+        "raw_items": [],
+        "raw_box_count": 0,
+        "deduped_box_count": 0,
+        "dropped_over_12_cap": 0,
+        "valid_json": true,
+        "attempts": 1,
+        "parse_error": null,
+        "raw": "{\"scene_type\":\"empty\",\"items\":[]}",
+        "latency_ms": 9359,
+        "ttft_ms": 9259,
+        "output_tokens": 11,
+        "http_status": 200,
+        "error": null
+      },
+      "pass2": {
+        "grid_count": 0,
+        "calls": [],
+        "labels_by_box": {},
+        "latency_ms": 0
+      },
+      "timing": {
+        "pass1_ms": 9359,
+        "pass2_ms": 0,
+        "total_ms": 9398
+      },
+      "file_written_marker": false
+    }
+  ]
+}
