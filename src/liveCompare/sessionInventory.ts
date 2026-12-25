@@ -501,6 +501,53 @@ function normalisedFrameQuality(frameQuality?: number): number | null {
 }
 
 /** True when the label names only a generic container/packaging/filler. */
+const GENERIC_SINGLE_LABEL_WORDS = new Set([
+  'food', 'snack', 'snacks', 'product', 'item', 'package', 'bag', 'box', 'jar', 'bottle', 'can', 'logo', 'label',
+]);
+
+const VAGUE_LABEL_PHRASING_RE = /\b(with\s+[a-z0-9/]+\s+graphic|graphic|partially\s+visible|partly\s+visible|behind\s+\w+|in\s+clear\s+plastic|clear\s+plastic|unidentif\w*|unknown\s+\w+|second\s+(bag|pack|item|box)|duplicate)\b/i;
+const VAGUE_LABEL_PAREN_RE = /\((second|partial|partially\s+visible|duplicate|behind|blurry|unreadable|unclear)\b/i;
+const VAGUE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|small|large|big)\s+)*(packaged\s+)?(snack\s+bag|snack\s+pack|food\s+bag|food\s+package|food\s+item|packaged\s+snack|packaged\s+food|bagged\s+snack|plastic\s+bag|foil\s+bag|pouch|bag|package|wrapper|container)(\s*\([^)]*\)|\s+with\b.*)?$/i;
+
+export function isVagueDescriptiveLabel(label: string): boolean {
+  const trimmed = String(label || '').replace(/\s+/g, ' ').trim();
+  const norm = normalizeUnicodeLabel(trimmed);
+  if (!norm) return true;
+  if (GENERIC_SINGLE_LABEL_WORDS.has(norm)) return true;
+  if (VAGUE_LABEL_PHRASING_RE.test(trimmed)) return true;
+  if (VAGUE_LABEL_PAREN_RE.test(trimmed)) return true;
+  if (VAGUE_CONTAINER_RE.test(trimmed)) return true;
+  return false;
+}
+
+export function pickBetterReg6Label(
+  existing: string,
+  incoming: string,
+  existingConf?: number,
+  incomingConf?: number,
+): string {
+  const eNorm = normalizeUnicodeLabel(existing);
+  const iNorm = normalizeUnicodeLabel(incoming);
+  if (!eNorm) return incoming;
+  if (!iNorm) return existing;
+  const eVague = isVagueDescriptiveLabel(existing);
+  const iVague = isVagueDescriptiveLabel(incoming);
+  if (eVague && !iVague) return incoming;
+  if (!eVague && iVague) return existing;
+  const eSecond = /\((second|partial|duplicate)\b/i.test(existing);
+  const iSecond = /\((second|partial|duplicate)\b/i.test(incoming);
+  if (eSecond && !iSecond) return incoming;
+  if (!eSecond && iSecond) return existing;
+  if (
+    typeof existingConf === 'number' && Number.isFinite(existingConf)
+    && typeof incomingConf === 'number' && Number.isFinite(incomingConf)
+  ) {
+    if (incomingConf >= existingConf + 0.15) return incoming;
+    if (existingConf >= incomingConf + 0.15) return existing;
+  }
+  return incoming.length > existing.length ? incoming : existing;
+}
+
 export function isGenericConfidenceLabel(label: string): boolean {
   const tokens = labelTokens(label);
   if (tokens.length === 0) return true;
@@ -1067,11 +1114,11 @@ export class SessionInventory {
           !args.textHeavy
           && newIsTight
           && !isFullFrameFallbackBox(cand.box_2d)
-          && Math.hypot(cand.camX - camX, cand.camY - camY) <= 0.35
+          && Math.hypot(cand.camX - camX, cand.camY - camY) <= 0.50
           && (
-            reg6BoxIoU(cand.box_2d, box2d) >= 0.45
-            || reg6BoxContainment(box2d, cand.box_2d) >= 0.65
-            || reg6BoxContainment(cand.box_2d, box2d) >= 0.65
+            reg6BoxIoU(cand.box_2d, box2d) >= 0.35
+            || reg6BoxContainment(box2d, cand.box_2d) >= 0.55
+            || reg6BoxContainment(cand.box_2d, box2d) >= 0.55
           )
         ) {
           existing = cand;
@@ -1086,8 +1133,8 @@ export class SessionInventory {
           this.itemFrames.set(existing.itemId, frames);
         }
         frames.add(frameId);
-        // Prefer more specific/longer label; never shorten a multi-word brand label.
-        if (cleanName.length > existing.label.length) existing.label = cleanName;
+        // Prefer specific non-vague product names and higher confidence over vague descriptions.
+        existing.label = pickBetterReg6Label(existing.label, cleanName, existing.rawConfidence, conf);
         if (newIsTight && isFullFrameFallbackBox(existing.box_2d)) {
           existing.box_2d = [...box2d] as [number, number, number, number];
           existing.camX = camX;

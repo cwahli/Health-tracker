@@ -868,17 +868,32 @@ const GENERIC_SINGLE_WORDS = new Set([
   'food', 'snack', 'snacks', 'product', 'item', 'package', 'bag', 'box', 'jar', 'bottle', 'can', 'logo', 'label',
 ]);
 
+const VAGUE_LABEL_PHRASING_RE = /\b(with\s+[a-z0-9/]+\s+graphic|graphic|partially\s+visible|partly\s+visible|behind\s+\w+|in\s+clear\s+plastic|clear\s+plastic|unidentif\w*|unknown\s+\w+|second\s+(bag|pack|item|box)|duplicate)\b/i;
+const VAGUE_LABEL_PAREN_RE = /\((second|partial|partially\s+visible|duplicate|behind|blurry|unreadable|unclear)\b/i;
+const VAGUE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|small|large|big)\s+)*(packaged\s+)?(snack\s+bag|snack\s+pack|food\s+bag|food\s+package|food\s+item|packaged\s+snack|packaged\s+food|bagged\s+snack|plastic\s+bag|foil\s+bag|pouch|bag|package|wrapper|container)(\s*\([^)]*\)|\s+with\b.*)?$/i;
+
+function isVagueDescriptiveName(label: string): boolean {
+  const trimmed = String(label || '').replace(/\s+/g, ' ').trim();
+  const norm = normUnicode(trimmed);
+  if (!norm) return true;
+  if (GENERIC_SINGLE_WORDS.has(norm)) return true;
+  if (VAGUE_LABEL_PHRASING_RE.test(trimmed)) return true;
+  if (VAGUE_LABEL_PAREN_RE.test(trimmed)) return true;
+  if (VAGUE_CONTAINER_RE.test(trimmed)) return true;
+  return false;
+}
+
 function pickBetterName(existing: string, incoming: string): string {
   const eNorm = normUnicode(existing);
   const iNorm = normUnicode(incoming);
   if (!eNorm) return incoming;
   if (!iNorm) return existing;
-  const eGeneric = GENERIC_SINGLE_WORDS.has(eNorm);
-  const iGeneric = GENERIC_SINGLE_WORDS.has(iNorm);
-  if (eGeneric && !iGeneric) return incoming;
-  if (!eGeneric && iGeneric) return existing;
-  const eSecond = /\(second|\(partial|\(duplicate/i.test(existing);
-  const iSecond = /\(second|\(partial|\(duplicate/i.test(incoming);
+  const eVague = isVagueDescriptiveName(existing);
+  const iVague = isVagueDescriptiveName(incoming);
+  if (eVague && !iVague) return incoming;
+  if (!eVague && iVague) return existing;
+  const eSecond = /\((second|partial|duplicate)\b/i.test(existing);
+  const iSecond = /\((second|partial|duplicate)\b/i.test(incoming);
   if (eSecond && !iSecond) return incoming;
   if (!eSecond && iSecond) return existing;
   return incoming.length > existing.length ? incoming : existing;

@@ -10,7 +10,10 @@ import LiveCompareOverlay, {
   collectKnownLabels,
   isReg6CompletePayload,
   isReg6RankedPayload,
+  isReg6TargetVisibleOnScreen,
   scanModelLabel,
+  shouldPreservePopulatedManifestOnEmptyReg6,
+  shouldSuppressReg6AutoScan,
   shortVoiceEngineLabel,
   summarizeInventoryItems,
 } from './LiveCompareOverlay';
@@ -572,5 +575,110 @@ describe('LiveCompareOverlay payload compaction (#974 5.8 MB phone fix)', () => 
       timezone: 'Europe/Paris',
       topNutrientsToMonitor: ['LDL'],
     });
+  });
+});
+
+describe('LiveCompareOverlay reg_6 lock, arrow, and empty-scan guards (#974)', () => {
+  it('suppresses gyro-pause auto-scans while reg_6 is locked onto a populated manifest', () => {
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'gyro-pause',
+      trackedKeyframeId: 'kf_2',
+      manifestItemCount: 2,
+    })).toBe(true);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'gyro-shift',
+      trackedKeyframeId: 'kf_2',
+      manifestItemCount: 2,
+    })).toBe(false);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'manual',
+      trackedKeyframeId: 'kf_2',
+      manifestItemCount: 2,
+    })).toBe(false);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'gyro-pause',
+      trackedKeyframeId: null,
+      manifestItemCount: 2,
+    })).toBe(false);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'gyro-pause',
+      trackedKeyframeId: 'kf_2',
+      manifestItemCount: 0,
+    })).toBe(false);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: false,
+      reason: 'gyro-pause',
+      trackedKeyframeId: 'kf_2',
+      manifestItemCount: 2,
+    })).toBe(false);
+  });
+
+  it('treats duplicate #1 or semantically matching visible box as on-screen in reg_6 mode', () => {
+    const target = { localId: 'r6_1', keyframeId: 'kf_1', label: 'Spicy Chickpeas', rank: 1 };
+    const visibleDuplicateRank1 = [
+      { id: 'i1', label: 'snack bag with peanut/nut graphic', rank: 1, visible: true, x: 0.2, y: 0.1, w: 0.5, h: 0.4 },
+    ];
+    expect(isReg6TargetVisibleOnScreen({
+      target,
+      displayBoxes: visibleDuplicateRank1,
+      activeKeyframeId: 'kf_2',
+      explicit: false,
+      reg6Enabled: true,
+    })).toBe(true);
+
+    // Explicit target must not be suppressed merely because another item is rank 1
+    expect(isReg6TargetVisibleOnScreen({
+      target,
+      displayBoxes: visibleDuplicateRank1,
+      activeKeyframeId: 'kf_2',
+      explicit: true,
+      reg6Enabled: true,
+    })).toBe(false);
+
+    // Semantic label match counts as visible even for non-#1 or explicit targets
+    expect(isReg6TargetVisibleOnScreen({
+      target: { localId: 'r6_3', keyframeId: 'kf_1', label: "Pom'Lisse Chips Paysannes", rank: 2 },
+      displayBoxes: [{ id: 'i2', label: "Pom'Lisse Chips Paysannes Nature", rank: 2, visible: true, x: 0.1, y: 0.4, w: 0.6, h: 0.5 }],
+      activeKeyframeId: 'kf_2',
+      explicit: true,
+      reg6Enabled: true,
+    })).toBe(true);
+
+    // Off-screen boxes stay false
+    expect(isReg6TargetVisibleOnScreen({
+      target,
+      displayBoxes: [{ id: 'i1', label: 'Spicy Chickpeas', rank: 1, visible: true, x: 1.2, y: 0.1, w: 0.4, h: 0.4 }],
+      activeKeyframeId: 'kf_2',
+      explicit: false,
+      reg6Enabled: true,
+    })).toBe(false);
+  });
+
+  it('preserves a populated manifest when an auto-scan returns 0 items, unless manual rescan', () => {
+    expect(shouldPreservePopulatedManifestOnEmptyReg6({
+      incomingItemCount: 0,
+      existingItemCount: 2,
+      reason: 'gyro-pause',
+    })).toBe(true);
+    expect(shouldPreservePopulatedManifestOnEmptyReg6({
+      incomingItemCount: 0,
+      existingItemCount: 2,
+      reason: 'displaced',
+    })).toBe(true);
+    expect(shouldPreservePopulatedManifestOnEmptyReg6({
+      incomingItemCount: 0,
+      existingItemCount: 2,
+      reason: 'manual',
+    })).toBe(false);
+    expect(shouldPreservePopulatedManifestOnEmptyReg6({
+      incomingItemCount: 1,
+      existingItemCount: 2,
+      reason: 'gyro-pause',
+    })).toBe(false);
   });
 });

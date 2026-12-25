@@ -181,4 +181,47 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(list[0].box_2d).toEqual([80, 60, 950, 920]);
   });
 
+  it('prefers specific product names over vague longer descriptions and absorbs mild hand tremor (#974)', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      pose: { camX: 0, camY: 0 },
+      items: [{
+        name: 'snack bag with peanut/nut graphic',
+        confidence: 0.72,
+        region: 'whole',
+        frame_id: 'kf_1',
+        box_2d: [120, 220, 520, 820],
+      }],
+    });
+    // Mild hand tremor: box-center cam delta ~0.40 (<= 0.50), shifted box IoU ~0.42 (>= 0.35)
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      pose: { camX: 0.16, camY: 0.18 },
+      items: [{
+        name: 'Spicy Chickpeas',
+        confidence: 0.91,
+        region: 'whole',
+        frame_id: 'kf_2',
+        box_2d: [240, 320, 640, 920],
+      }],
+    });
+    // Later vague label must never overwrite specific name
+    inv.addReg6Frame({
+      frameId: 'kf_3',
+      pose: { camX: 0.18, camY: 0.19 },
+      items: [{
+        name: 'green packaged snack (partially visible)',
+        confidence: 0.65,
+        region: 'r0c1',
+        frame_id: 'kf_3',
+        box_2d: [240, 320, 640, 920],
+      }],
+    });
+    const list = inv.list();
+    expect(list).toHaveLength(1);
+    expect(list[0].label).toBe('Spicy Chickpeas');
+    expect(list[0].temporalStatus).toBe('confirmed');
+  });
+
 });
