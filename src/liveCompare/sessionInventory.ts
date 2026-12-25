@@ -44,6 +44,9 @@ export type ItemConfidence = 'scanning' | 'coarse' | 'confirmed';
 export type TemporalStatus = 'tentative' | 'confirmed';
 
 export interface Reg6Observation {
+  source?: 'whole' | 'tile';
+  edible?: boolean;
+  category?: string;
   name: string;
   confidence: number;
   region: string;
@@ -694,6 +697,7 @@ export class SessionInventory {
   /** Deduplicated needs_user queue capped at MAX_NEEDS_USER_PER_SESSION. */
   private needsUserPrompts: NeedsUserPrompt[] = [];
   private reg6Seq = 0;
+  private pendingTileItems: Array<{ name: string; confidence: number; box_2d: [number, number, number, number]; region: string; frames: Set<string>; pose: Pose2D }> = [];
   private pendingUnclear: Array<{ box_2d: [number, number, number, number]; region: string; label: string; frames: Set<string>; pose: Pose2D }> = [];
   private order: string[] = [];
   private overlapRadius: number;
@@ -1173,6 +1177,36 @@ export class SessionInventory {
         }
         touched.push(existing);
       } else {
+        // #998 PR 4: whole-frame decides objects; an unmatched tile item requires
+        // a tight box and 2+ distinct frames before entering SessionInventory.
+        let promotedFrames: Set<string> | null = null;
+        if (obs.source === 'tile') {
+          if (!newIsTight) continue;
+          let pt = this.pendingTileItems.find((p) =>
+            labelsMatchSemanticUnicode(p.name, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold })
+            || reg6BoxIoU(p.box_2d, box2d) >= 0.35,
+          );
+          if (!pt) {
+            pt = {
+              name: cleanName,
+              confidence: conf,
+              box_2d: [...box2d] as [number, number, number, number],
+              region: obs.region || 'tile',
+              frames: new Set<string>(),
+              pose: { camX, camY },
+            };
+            this.pendingTileItems.push(pt);
+          } else {
+            pt.name = pickBetterReg6Label(pt.name, cleanName, pt.confidence, conf);
+            pt.confidence = Math.max(pt.confidence, conf);
+            pt.box_2d = [...box2d] as [number, number, number, number];
+            pt.region = obs.region || pt.region;
+          }
+          pt.frames.add(frameId);
+          if (pt.frames.size < 2) continue;
+          promotedFrames = new Set(pt.frames);
+          this.pendingTileItems = this.pendingTileItems.filter((p) => p !== pt);
+        }
         this.reg6Seq += 1;
         const localId = `r6_${this.reg6Seq}`;
         const itemId = inventoryItemId(frameId, localId);
@@ -1190,10 +1224,10 @@ export class SessionInventory {
           pose: { camX, camY },
           camX,
           camY,
-          confidence: 'coarse',
+          confidence: promotedFrames ? 'confirmed' : 'coarse',
           bestQualityScore: conf,
-          viewCount: 1,
-          temporalStatus: 'tentative',
+          viewCount: promotedFrames ? Math.min(MAX_ITEM_VIEWS, promotedFrames.size) : 1,
+          temporalStatus: promotedFrames ? 'confirmed' : 'tentative',
           rawConfidence: conf,
           region: obs.region || 'reg_6',
           lastFrameId: frameId,
@@ -1201,8 +1235,8 @@ export class SessionInventory {
         };
         this.items.set(itemId, created);
         this.order.push(itemId);
-        this.itemFrames.set(itemId, new Set([frameId]));
-        this.itemViews.set(itemId, new Set([frameId]));
+        this.itemFrames.set(itemId, promotedFrames ? new Set(promotedFrames) : new Set([frameId]));
+        this.itemViews.set(itemId, promotedFrames ? new Set(promotedFrames) : new Set([frameId]));
         // #998 PR 3: removed confidence < 0.65 -> unclear rule.
         touched.push(created);
       }

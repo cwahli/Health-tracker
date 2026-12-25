@@ -344,4 +344,26 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(updated.box_2d).toEqual([350, 250, 720, 820]);
     expect(updated.temporalStatus).toBe('confirmed');
   });
+
+  it('#998 PR 4: tile-only item is held on frame 1 and promoted on frame 2; whole-frame enters immediately', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [
+        { name: 'Whole Item', confidence: 0.9, region: 'whole', frame_id: 'f1', box_2d: [100, 100, 500, 500], source: 'whole' },
+        { name: 'Tile Only Jar', confidence: 0.88, region: 'r0c1', frame_id: 'f1', box_2d: [120, 620, 320, 840], source: 'tile' },
+      ],
+    });
+    expect(inv.list().map((i) => i.label)).toEqual(['Whole Item']);
+
+    inv.addReg6Frame({
+      frameId: 'f2',
+      items: [
+        { name: 'Tile Only Jar', confidence: 0.91, region: 'r0c1', frame_id: 'f2', box_2d: [125, 625, 325, 845], source: 'tile' },
+      ],
+    });
+    const labels = inv.list().map((i) => i.label);
+    expect(labels).toEqual(['Whole Item', 'Tile Only Jar']);
+    expect(inv.list().find((i) => i.label === 'Tile Only Jar')?.temporalStatus).toBe('confirmed');
+  });
 });
