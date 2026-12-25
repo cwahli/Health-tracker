@@ -171,15 +171,28 @@ if (chromium) {
         const num = document.querySelector('#dr-body .dr-item .dr-num');
         const titleEl = document.getElementById('dr-title');
         const closeEl = document.getElementById('dclose');
-        return {
-          tone: dr.getAttribute('data-tone'),
-          title: titleEl.textContent,
+        const tipB = document.querySelector('#heroTip b');
+        const readWarn = () => ({
+          theme: document.documentElement.dataset.theme || '',
+          tipColor: tipB ? getComputedStyle(tipB).color : '',
           titleColor: getComputedStyle(titleEl).color,
-          firstTitle,
           numColor: num ? getComputedStyle(num).color : '',
           closeColor: getComputedStyle(closeEl).color,
           closeOutlineColor: getComputedStyle(closeEl).outlineColor,
+        });
+        const prevTheme = document.documentElement.dataset.theme;
+        const light = readWarn();
+        document.documentElement.dataset.theme = 'dark';
+        const dark = readWarn();
+        if (prevTheme) document.documentElement.dataset.theme = prevTheme;
+        else delete document.documentElement.dataset.theme;
+        return {
+          tone: dr.getAttribute('data-tone'),
+          title: titleEl.textContent,
+          firstTitle,
           lead: document.querySelector('#dr-body .why.warn')?.textContent || '',
+          light,
+          dark,
         };
       });
       check('Start here drawer sets data-tone="warn" and shows #1641 with its title',
@@ -188,11 +201,17 @@ if (chromium) {
         startView.firstTitle.includes('#1641') &&
         startView.firstTitle.includes('G7 require pass'),
         JSON.stringify(startView));
-      check('Start here drawer uses amber (#ffb547) consistently',
-        startView.titleColor === 'rgb(255, 181, 71)' &&
-        startView.numColor === 'rgb(255, 181, 71)' &&
-        startView.closeColor === 'rgb(255, 181, 71)' &&
-        startView.closeOutlineColor === 'rgb(255, 181, 71)' &&
+      const sameAsTip = (s) =>
+        Boolean(s.tipColor) &&
+        s.titleColor === s.tipColor &&
+        s.numColor === s.tipColor &&
+        s.closeColor === s.tipColor &&
+        s.closeOutlineColor === s.tipColor;
+      check('Start here drawer matches active theme --warn in light and dark modes',
+        sameAsTip(startView.light) &&
+        startView.light.tipColor === 'rgb(161, 92, 0)' &&
+        sameAsTip(startView.dark) &&
+        startView.dark.tipColor === 'rgb(255, 181, 71)' &&
         startView.lead.includes('#1641'),
         JSON.stringify(startView));
 
