@@ -61,6 +61,7 @@ import {
   resolveInventoryHighlightTargets,
   type KeyframeInventoryRecord,
   type SessionInventoryItem,
+  type NeedsUserPrompt,
 } from '../../liveCompare/sessionInventory';
 import {
   SpatialPoseTracker,
@@ -140,6 +141,10 @@ export interface LiveCompareOverlayProps {
   autoScan?: boolean;
   /** Long edge (px) for scan and frozen-frame JPEG captures. */
   scanLongEdge?: number;
+  /** #974 v0.3.2 — Enable reg_6 + tap-to-identify behind default-off flag. */
+  reg6Enabled?: boolean;
+  /** Override endpoint for tap-to-identify native-res single crop. */
+  tapIdentifyEndpoint?: string;
 }
 
 type CameraState = 'starting' | 'ready' | 'error' | 'unsupported';
@@ -347,6 +352,75 @@ function nutrientLabels(t: any): Array<[string, string]> {
   ];
 }
 
+/** Client feature flag gate for #974 v0.3.2 reg_6 & tap-to-identify (OFF by default). */
+export function isLiveCompareReg6ClientEnabled(): boolean {
+  try {
+    const raw = String((import.meta as any)?.env?.VITE_LIVE_COMPARE_REG6 ?? '').trim().toLowerCase();
+    return raw === '1' || raw === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Crop a native-resolution JPEG rectangle around normalized tap coordinates. */
+export function cropNativeRegionAroundTap(
+  source: HTMLVideoElement | HTMLCanvasElement | null,
+  xNorm: number,
+  yNorm: number,
+  cropFraction = 0.30,
+  maxDim = 1024,
+): { dataUrl: string; box2d: [number, number, number, number] } | null {
+  if (!source) return null;
+  const w = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
+  const h = source instanceof HTMLVideoElement ? source.videoHeight : source.height;
+  if (!w || !h) return null;
+  const frac = Math.max(0.1, Math.min(1, cropFraction));
+  const cropW = Math.max(16, Math.round(w * frac));
+  const cropH = Math.max(16, Math.round(h * frac));
+  const left = Math.max(0, Math.min(w - cropW, Math.round(xNorm * w - cropW / 2)));
+  const top = Math.max(0, Math.min(h - cropH, Math.round(yNorm * h - cropH / 2)));
+  const scale = Math.min(1, maxDim / Math.max(cropW, cropH));
+  const outW = Math.max(1, Math.round(cropW * scale));
+  const outH = Math.max(1, Math.round(cropH * scale));
+  const c = document.createElement('canvas');
+  c.width = outW;
+  c.height = outH;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(source, left, top, cropW, cropH, 0, 0, outW, outH);
+  return {
+    dataUrl: c.toDataURL('image/jpeg', 0.85),
+    box2d: [
+      Math.round((top / h) * 1000),
+      Math.round((left / w) * 1000),
+      Math.round(((top + cropH) / h) * 1000),
+      Math.round(((left + cropW) / w) * 1000),
+    ],
+  };
+}
+
+export function buildTapIdentifyRequestBody(
+  crop: { dataUrl: string },
+  frameId: string,
+): { image: string; tapX: number; tapY: number; preCropped: boolean; frameId: string } {
+  return {
+    image: crop.dataUrl,
+    tapX: 0.5,
+    tapY: 0.5,
+    preCropped: true,
+    frameId,
+  };
+}
+
+export function isReg6CompletePayload(payload: any): boolean {
+  return Boolean(
+    payload
+    && typeof payload === 'object'
+    && Array.isArray(payload.items)
+    && (payload.type === 'reg6_complete' || payload.route === 'reg_6'),
+  );
+}
+
 export default function LiveCompareOverlay({
   isOpen,
   onClose,
@@ -361,6 +435,8 @@ export default function LiveCompareOverlay({
   voiceEnabled = true,
   autoScan = true,
   scanLongEdge = DEFAULT_SCAN_LONG_EDGE,
+  reg6Enabled = isLiveCompareReg6ClientEnabled(),
+  tapIdentifyEndpoint = '/api/gemini/food-compare-live/tap-identify',
 }: LiveCompareOverlayProps) {
   const t = translations[language || 'en'] || translations.en;
 
@@ -429,6 +505,8 @@ export default function LiveCompareOverlay({
     count: 0,
   });
   const [inventoryItems, setInventoryItems] = useState<SessionInventoryItem[]>([]);
+  const [needsUserPrompts, setNeedsUserPrompts] = useState<NeedsUserPrompt[]>([]);
+  const [tapStatus, setTapStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null);
   const [targetItemId, setTargetItemId] = useState<string | null>(null);
@@ -587,6 +665,7 @@ export default function LiveCompareOverlay({
     if (!inv) return;
     const rows = inv.list();
     setInventoryItems(rows);
+    setNeedsUserPrompts(inv.getNeedsUserPrompts());
     const counts = summarizeInventoryItems(rows);
     const keyframes = inv.getKeyframeIds().length;
     const sig = `${counts.total}:${counts.scanning}:${counts.coarse}:${counts.confirmed}:${keyframes}`;
@@ -974,7 +1053,7 @@ export default function LiveCompareOverlay({
           'Content-Type': 'application/json',
           Accept: 'application/x-ndjson, application/json',
         },
-        body: JSON.stringify({ ...payload, stream: true }),
+        body: JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', frameId: kfId } : { ...payload, stream: true }),
         signal: watchdog.signal,
       }), watchdog.signal);
       const scanId = String(res.headers?.get?.('x-scan-id') || '');
@@ -1090,6 +1169,24 @@ export default function LiveCompareOverlay({
                 setScanPhase('coarse');
               }
             }
+          } else if (reg6Enabled && isReg6CompletePayload(ev)) {
+            const reg6Ev = ev as any;
+            inv?.removeScanningPlaceholder(kfId);
+            inv?.addReg6Frame({
+              frameId: String(reg6Ev.frame_id || kfId),
+              items: reg6Ev.items,
+              unreadable: Array.isArray(reg6Ev.unreadable) ? reg6Ev.unreadable : [],
+              pose: capturePose,
+              createdAtMs: Date.now(),
+            });
+            pass1Seen = true;
+            pass2Seen = true;
+            setScanPhase('complete');
+            syncInventoryState();
+            releaseSlot();
+            setScanState('ready');
+            setRefining(false);
+            finishCommon();
           } else if (ev.type === 'pass1_complete' && ev.manifest) {
             const coarse = normalizeLiveCompareManifest(
               ev.manifest.items?.length || streamedItems.length === 0
@@ -1231,6 +1328,24 @@ export default function LiveCompareOverlay({
       }
       watchdog.touch();
       const json = await raceWithAbort(res.json(), watchdog.signal);
+      if (reg6Enabled && isReg6CompletePayload(json)) {
+        const reg6Json = json as any;
+        inv?.removeScanningPlaceholder(kfId);
+        inv?.addReg6Frame({
+          frameId: String(reg6Json.frame_id || kfId),
+          items: reg6Json.items,
+          unreadable: Array.isArray(reg6Json.unreadable) ? reg6Json.unreadable : [],
+          pose: capturePose,
+          createdAtMs: Date.now(),
+        });
+        syncInventoryState();
+        finishCommon();
+        setScanState('ready');
+        setRefining(false);
+        setScanPhase('complete');
+        scheduleDebugSyncRef.current?.();
+        return;
+      }
       const next = normalizeLiveCompareManifest(json);
       const section = shelfSectionKey(next);
       if (inv) {
@@ -1648,6 +1763,8 @@ export default function LiveCompareOverlay({
     // Session-wide state resets for a fresh overlay session.
     inventoryRef.current = new SessionInventory();
     setInventoryItems([]);
+    setNeedsUserPrompts([]);
+    setTapStatus('idle');
     setInventoryOpen(false);
     setActiveKeyframeId(null);
     activeKeyframeIdRef.current = null;
@@ -2285,8 +2402,36 @@ export default function LiveCompareOverlay({
         targetItemIdRef.current = target.itemId;
         setTargetItemId(target.itemId);
       }
+      return;
     }
-  }, []);
+    if (!reg6Enabled) return;
+    const crop = cropNativeRegionAroundTap(videoRef.current, xNorm, yNorm);
+    if (!crop) return;
+    const frameId = `tap_${Date.now()}`;
+    setTapStatus('loading');
+    fetch(tapIdentifyEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildTapIdentifyRequestBody(crop, frameId)),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (data?.item?.name && inventoryRef.current) {
+          const added = inventoryRef.current.addTapIdentifiedItem(data.item, crop.box2d);
+          setInventoryItems(inventoryRef.current.list());
+          setNeedsUserPrompts(inventoryRef.current.getNeedsUserPrompts());
+          targetItemIdRef.current = added.itemId;
+          setTargetItemId(added.itemId);
+        }
+        setTapStatus('idle');
+      })
+      .catch(() => {
+        setTapStatus('error');
+      });
+  }, [reg6Enabled, tapIdentifyEndpoint]);
 
   const handleInventoryItemTap = useCallback((item: SessionInventoryItem) => {
     targetItemIdRef.current = item.itemId;
@@ -2796,15 +2941,49 @@ export default function LiveCompareOverlay({
                           : 'bg-sky-500/15 text-sky-200 border-sky-300/30'
                     }`}
                   >
-                    {item.confidence === 'confirmed'
-                      ? (t.liveCompareConfidenceConfirmed || 'Confirmed')
-                      : item.confidence === 'coarse'
-                        ? (t.liveCompareConfidenceCoarse || 'Coarse')
-                        : (t.liveCompareConfidenceScanning || 'Scanning')}
+                    {reg6Enabled && item.temporalStatus
+                      ? (item.temporalStatus === 'confirmed'
+                        ? (t.liveCompareConfirmed || 'Confirmed')
+                        : (t.liveCompareTentative || 'Tentative'))
+                      : item.confidence === 'confirmed'
+                        ? (t.liveCompareConfidenceConfirmed || 'Confirmed')
+                        : item.confidence === 'coarse'
+                          ? (t.liveCompareConfidenceCoarse || 'Coarse')
+                          : (t.liveCompareConfidenceScanning || 'Scanning')}
                   </span>
                   <span className="text-[8px] text-slate-400 shrink-0">{item.keyframeId}</span>
                 </button>
               ))}
+              {reg6Enabled && needsUserPrompts.length > 0 && (
+                <div data-testid="live-compare-needs-user" className="pt-1 border-t border-white/10 space-y-1">
+                  {needsUserPrompts.slice(0, 3).map((prompt) => (
+                    <div
+                      key={prompt.id}
+                      data-testid={`live-compare-needs-user-${prompt.id}`}
+                      className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-amber-500/10 border border-amber-300/25 text-[10px] text-amber-100"
+                    >
+                      <span className="truncate">{prompt.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          inventoryRef.current?.dismissNeedsUserPrompt(prompt.id);
+                          setNeedsUserPrompts(inventoryRef.current ? inventoryRef.current.getNeedsUserPrompts() : []);
+                        }}
+                        className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {reg6Enabled && tapStatus !== 'idle' && (
+                <div data-testid="live-compare-tap-status" className="px-2 py-1 text-[10px] text-sky-200">
+                  {tapStatus === 'loading'
+                    ? (t.liveCompareTapIdentifying || 'Identifying…')
+                    : (t.liveCompareTapIdentifyFailed || 'Could not identify that spot.')}
+                </div>
+              )}
             </div>
           </div>
         )}

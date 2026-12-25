@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import LiveCompareOverlay, {
+  buildTapIdentifyRequestBody,
   collectKnownLabels,
+  isReg6CompletePayload,
   scanModelLabel,
   shortVoiceEngineLabel,
   summarizeInventoryItems,
@@ -195,6 +197,27 @@ describe('LiveCompareOverlay', () => {
     expect(summary.last).toBe(80);
     expect(summary.p95).toBe(76);
     expect(summarizeHighlightLatency([])).toEqual({ last: null, p95: null, count: 0 });
+  });
+
+  it('builds pre-cropped tap-identify requests and recognizes reg_6 complete payloads', () => {
+    expect(buildTapIdentifyRequestBody(
+      { dataUrl: 'data:image/jpeg;base64,PRECROPPED' },
+      'tap_123',
+    )).toEqual({
+      image: 'data:image/jpeg;base64,PRECROPPED',
+      tapX: 0.5,
+      tapY: 0.5,
+      preCropped: true,
+      frameId: 'tap_123',
+    });
+
+    expect(isReg6CompletePayload({ type: 'reg6_complete', items: [] })).toBe(true);
+    expect(isReg6CompletePayload({ route: 'reg_6', items: [{ name: 'Miel de fleurs' }] })).toBe(true);
+    expect(isReg6CompletePayload({ type: 'reg6_complete', items: 'not-an-array' })).toBe(false);
+    expect(isReg6CompletePayload({ type: 'pass2_complete', items: [] })).toBe(false);
+    expect(isReg6CompletePayload({ route: 'reg_6' })).toBe(false);
+    expect(isReg6CompletePayload(null)).toBe(false);
+    expect(isReg6CompletePayload(undefined)).toBe(false);
   });
 
   it('renders nothing when closed', () => {

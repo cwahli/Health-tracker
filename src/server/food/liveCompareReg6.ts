@@ -1,0 +1,924 @@
+/**
+ * #974 v0.3.2 — Feature-flagged single `reg_6` Live Compare scan route.
+ *
+ * OFF by default: gated behind LIVE_COMPARE_REG6_ENABLED=1|true.
+ * Zero barcode / Open Food Facts / external food catalog calls (Contract #934 R4).
+ *
+ * Design (PIPELINE_V0_3_2_FREEZE.md):
+ * - Single `reg_6` route: 3x2 portrait (H >= W) or 2x3 landscape (W > H),
+ *   ~10% overlap, longest edge <= 1024px, JPEG q85, fired in parallel.
+ * - Model: Vercel AI Gateway `deepseek/deepseek-v4.1-flash-1214` primary,
+ *   OpenKodo `deepseek-v4.1-flash-1214` fallback, hedged retry on TTFT > 6 s.
+ * - Streaming SSE parser + loop guard (recovers partial valid items).
+ * - max_tokens: 1536, thinking: { type: 'disabled' }, reasoning_effort: 'none'.
+ * - Unified output contract per item: { name, confidence, region, frame_id }.
+ * - Tap-to-identify: native-res crop around (tapX, tapY), one call.
+ */
+import sharp from 'sharp';
+import { cleanEnvValue } from '../../utils/envKey.js';
+
+export const REG6_DEFAULT_PRIMARY_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
+export const REG6_DEFAULT_FALLBACK_MODEL = 'deepseek-v4.1-flash-1214';
+export const REG6_DEFAULT_VERCEL_BASE_URL = 'https://ai-gateway.vercel.sh/v1';
+export const REG6_DEFAULT_OPENKODO_BASE_URL = 'https://api.openkodo.dev/v1';
+export const REG6_DEFAULT_OVERLAP_FRAC = 0.10;
+export const REG6_DEFAULT_MAX_DIM = 1024;
+export const REG6_DEFAULT_JPEG_QUALITY = 85;
+export const REG6_DEFAULT_MAX_TOKENS = 1536;
+export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
+export const REG6_DEFAULT_TIMEOUT_MS = 25000;
+export const REG6_LOOP_GUARD_MAX_CHARS = 6000;
+
+export interface Reg6DetectedItem {
+  name: string;
+  confidence: number;
+  region: string;
+  frame_id: string;
+}
+
+export interface Reg6UnreadableItem {
+  region: string;
+  reason: string;
+  label?: string;
+}
+
+export interface Reg6RegionMeta {
+  region: string;
+  provider: string;
+  ttftMs: number | null;
+  totalMs: number;
+  hedged: boolean;
+  fallback: boolean;
+  loopGuarded: boolean;
+  itemCount: number;
+  error?: string;
+}
+
+export interface Reg6ScanResult {
+  frame_id: string;
+  route: 'reg_6';
+  items: Reg6DetectedItem[];
+  unreadable: Reg6UnreadableItem[];
+  meta: {
+    latencyMs: number;
+    regionCount: number;
+    providersUsed: string[];
+    hedgedCount: number;
+    fallbackCount: number;
+    loopGuardedCount: number;
+    perRegion: Reg6RegionMeta[];
+  };
+}
+
+export interface Reg6TapIdentifyResult {
+  frame_id: string;
+  item: Reg6DetectedItem | null;
+  candidates: Reg6DetectedItem[];
+  meta: {
+    latencyMs: number;
+    provider: string;
+    ttftMs: number | null;
+    hedged: boolean;
+    fallback: boolean;
+    loopGuarded: boolean;
+    cropBox2d: [number, number, number, number];
+  };
+}
+
+export interface Reg6Slice {
+  region: string;
+  box2d: [number, number, number, number];
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  jpegBase64: string;
+}
+
+export interface Reg6ProviderEndpoint {
+  name: 'vercel' | 'openkodo';
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
+
+export interface Reg6ParsedResponse {
+  status?: string;
+  items: Array<{ n: string; c: number }>;
+  unreadable: Array<{ r?: string; label?: string; reason?: string }>;
+}
+
+export interface Reg6CallResult {
+  provider: string;
+  model: string;
+  ttftMs: number | null;
+  totalMs: number;
+  hedged: boolean;
+  fallback: boolean;
+  loopGuarded: boolean;
+  parsed: Reg6ParsedResponse;
+}
+
+export type Reg6FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+
+const REG6_ANTI_LOOP = 'CRITICAL: Never repeat the same item name or JSON line. Each distinct visible food item appears at most once. Stop the JSON immediately after listing unique items.';
+
+export const REG6_IDENTIFY_PROMPT = [
+  'You are scanning ONE cropped region of a food image (shelf, fridge, menu, brochure, poster, or plated dish).',
+  'List EVERY distinct edible food, beverage, or dish visible in this region, including small or distant printed text when legible, with confidence "c" (0.0 to 1.0).',
+  'FOOD ONLY: exclude shelves, appliances, empty containers, utensils, hands, prices alone, headers, addresses, and non-food products.',
+  'ONLY list an entry in "unreadable" when NO characters or food identity are legible at all.',
+  'Collapse identical adjacent retail facings.',
+  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9}],"unreadable":[{"r":"short hint","reason":"small|blurry|occluded|unlabelled|other"}]}',
+  REG6_ANTI_LOOP,
+].join('\n');
+
+export const REG6_TAP_IDENTIFY_PROMPT = [
+  'You are inspecting a zoomed native-resolution crop centered on the single food item a user just tapped.',
+  'Identify the centered edible food, drink, or dish as specifically as legible text allows, ordered with the center item first.',
+  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9}]}',
+  REG6_ANTI_LOOP,
+].join('\n');
+
+/** Feature flag gate — strictly OFF by default. */
+export function isLiveCompareReg6Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = String(env.LIVE_COMPARE_REG6_ENABLED || '').trim().toLowerCase();
+  return raw === '1' || raw === 'true';
+}
+
+export function resolveReg6Providers(env: NodeJS.ProcessEnv = process.env): {
+  primary: Reg6ProviderEndpoint | null;
+  fallback: Reg6ProviderEndpoint | null;
+} {
+  const vercelKey = cleanEnvValue(
+    env.VERCEL_AI_GATEWAY_API_KEY || env.AI_GATEWAY_API_KEY || env.Vercel || '',
+  );
+  const vercelBase = String(
+    cleanEnvValue(env.VERCEL_AI_GATEWAY_BASE_URL || '') || REG6_DEFAULT_VERCEL_BASE_URL,
+  ).replace(/\/+$/, '');
+  const primaryModel = String(
+    cleanEnvValue(env.LIVE_COMPARE_REG6_PRIMARY_MODEL || '') || REG6_DEFAULT_PRIMARY_MODEL,
+  );
+
+  const openKodoKey = cleanEnvValue(env.OPENKODO_API_KEY || '');
+  const openKodoBase = String(
+    cleanEnvValue(env.OPENKODO_BASE_URL || '') || REG6_DEFAULT_OPENKODO_BASE_URL,
+  ).replace(/\/+$/, '');
+  const fallbackModel = String(
+    cleanEnvValue(env.LIVE_COMPARE_REG6_FALLBACK_MODEL || '') || REG6_DEFAULT_FALLBACK_MODEL,
+  );
+
+  const primary: Reg6ProviderEndpoint | null = vercelKey
+    ? { name: 'vercel', baseUrl: vercelBase, apiKey: vercelKey, model: primaryModel }
+    : null;
+  const fallback: Reg6ProviderEndpoint | null = openKodoKey
+    ? { name: 'openkodo', baseUrl: openKodoBase, apiKey: openKodoKey, model: fallbackModel }
+    : null;
+
+  return { primary, fallback };
+}
+
+function decodeImageBase64(imagePayload: string): Buffer {
+  const trimmed = String(imagePayload || '').trim();
+  if (!trimmed) throw new Error('Empty image payload');
+  const commaIdx = trimmed.indexOf(',');
+  const b64 = trimmed.startsWith('data:') && commaIdx >= 0 ? trimmed.slice(commaIdx + 1) : trimmed;
+  const buf = Buffer.from(b64, 'base64');
+  if (!buf.length) throw new Error('Invalid base64 image payload');
+  return buf;
+}
+
+export interface GridRegionRect {
+  region: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  box2d: [number, number, number, number];
+}
+
+/** Pure geometry helper: 3x2 portrait (H >= W), 2x3 landscape (W > H), ~10% overlap. */
+export function computeReg6Grid(
+  width: number,
+  height: number,
+  overlapFrac: number = REG6_DEFAULT_OVERLAP_FRAC,
+): GridRegionRect[] {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const isPortrait = h >= w;
+  const rows = isPortrait ? 3 : 2;
+  const cols = isPortrait ? 2 : 3;
+  const cellW = w / cols;
+  const cellH = h / rows;
+  const padX = Math.round(cellW * (overlapFrac / 2));
+  const padY = Math.round(cellH * (overlapFrac / 2));
+
+  const out: GridRegionRect[] = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const left = Math.max(0, Math.round(c * cellW) - (c > 0 ? padX : 0));
+      const top = Math.max(0, Math.round(r * cellH) - (r > 0 ? padY : 0));
+      const right = Math.min(w, Math.round((c + 1) * cellW) + (c < cols - 1 ? padX : 0));
+      const bottom = Math.min(h, Math.round((r + 1) * cellH) + (r < rows - 1 ? padY : 0));
+      const rw = Math.max(1, right - left);
+      const rh = Math.max(1, bottom - top);
+      out.push({
+        region: `r${r}c${c}`,
+        left,
+        top,
+        width: rw,
+        height: rh,
+        box2d: [
+          Math.round((top / h) * 1000),
+          Math.round((left / w) * 1000),
+          Math.round(((top + rh) / h) * 1000),
+          Math.round(((left + rw) / w) * 1000),
+        ],
+      });
+    }
+  }
+  return out;
+}
+
+/** Slice native image into 6 ~10%-overlapping crops, longest edge <= 1024, JPEG q85. */
+export async function sliceImageToReg6(
+  imagePayload: string,
+  options: { overlapFrac?: number; maxDim?: number; jpegQuality?: number } = {},
+): Promise<Reg6Slice[]> {
+  const input = decodeImageBase64(imagePayload);
+  const meta = await sharp(input).rotate().metadata();
+  const width = meta.width || 0;
+  const height = meta.height || 0;
+  if (!width || !height) throw new Error('Unable to read image dimensions');
+
+  const maxDim = options.maxDim ?? REG6_DEFAULT_MAX_DIM;
+  const quality = options.jpegQuality ?? REG6_DEFAULT_JPEG_QUALITY;
+  const rects = computeReg6Grid(width, height, options.overlapFrac ?? REG6_DEFAULT_OVERLAP_FRAC);
+  const normalized = await sharp(input).rotate().toBuffer();
+
+  return Promise.all(
+    rects.map(async (rect) => {
+      const tileBuf = await sharp(normalized)
+        .extract({ left: rect.left, top: rect.top, width: rect.width, height: rect.height })
+        .resize({ width: maxDim, height: maxDim, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality })
+        .toBuffer();
+      return {
+        region: rect.region,
+        box2d: rect.box2d,
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        jpegBase64: tileBuf.toString('base64'),
+      };
+    }),
+  );
+}
+
+/** Detect degenerate repetition in streamed model text. */
+export function detectReg6Loop(text: string): boolean {
+  if (!text) return false;
+  // 1) Repeating quoted item name >= 4 times consecutively.
+  const names = [...text.matchAll(/"n"\s*:\s*"([^"]{2,80})"/g)].map((m) =>
+    m[1].trim().toLowerCase(),
+  );
+  if (names.length >= 4) {
+    let run = 1;
+    for (let i = 1; i < names.length; i += 1) {
+      if (names[i] === names[i - 1]) {
+        run += 1;
+        if (run >= 4) return true;
+      } else {
+        run = 1;
+      }
+    }
+  }
+  // 2) Buffer > 6000 chars with a repeating 20+ char tail.
+  if (text.length > REG6_LOOP_GUARD_MAX_CHARS) {
+    const tail = text.slice(-30);
+    const earlier = text.slice(0, -30);
+    if (tail.trim().length >= 20 && earlier.includes(tail)) return true;
+  }
+  return false;
+}
+
+function clampConfidence(v: unknown, fallback = 0.7): number {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(1, Number(n.toFixed(3))));
+}
+
+/** Parse full JSON or recover partial valid items when loop-guarded. */
+export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResponse {
+  const trimmed = String(text || '').trim();
+  const tryParse = (s: string): any | null => {
+    try { return JSON.parse(s); } catch { return null; }
+  };
+  let obj = tryParse(trimmed);
+  if (!obj) {
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start >= 0 && end > start) obj = tryParse(trimmed.slice(start, end + 1));
+  }
+  if (obj && typeof obj === 'object') {
+    const items = (Array.isArray(obj.items) ? obj.items : [])
+      .map((raw: any) => {
+        const n = String(
+          typeof raw === 'string' ? raw : (raw?.n ?? raw?.name ?? raw?.label ?? ''),
+        ).replace(/\s+/g, ' ').trim();
+        return n ? { n, c: clampConfidence(raw?.c ?? raw?.confidence, 0.7) } : null;
+      })
+      .filter((x: { n: string; c: number } | null): x is { n: string; c: number } => Boolean(x));
+    const unreadable = (Array.isArray(obj.unreadable) ? obj.unreadable : [])
+      .map((raw: any) => {
+        if (!raw || typeof raw !== 'object') return null;
+        return {
+          r: typeof raw.r === 'string' ? raw.r.trim() : undefined,
+          label: typeof raw.label === 'string' ? raw.label.trim() : undefined,
+          reason: typeof raw.reason === 'string' ? raw.reason.trim() : 'unreadable',
+        };
+      })
+      .filter(Boolean) as Array<{ r?: string; label?: string; reason?: string }>;
+    return {
+      status: typeof obj.status === 'string' ? obj.status : undefined,
+      items,
+      unreadable,
+    };
+  }
+  if (loopGuarded) {
+    const recovered: Array<{ n: string; c: number }> = [];
+    const re = /\{\s*"n"\s*:\s*"([^"\\]+)"(?:\s*,\s*"c"\s*:\s*([0-9.]+))?\s*\}/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(trimmed)) !== null) {
+      const n = m[1].replace(/\s+/g, ' ').trim();
+      if (n) recovered.push({ n, c: clampConfidence(m[2], 0.6) });
+    }
+    return { status: 'loop_recovered', items: recovered, unreadable: [] };
+  }
+  throw new Error('Invalid JSON response from reg_6 provider');
+}
+
+async function runSingleStreamCall(args: {
+  endpoint: Reg6ProviderEndpoint;
+  systemPrompt: string;
+  userPrompt: string;
+  imageB64: string;
+  signal: AbortSignal;
+  fetchFn: Reg6FetchFn;
+  maxTokens: number;
+  onFirstToken?: (ttftMs: number) => void;
+}): Promise<{
+  provider: string;
+  model: string;
+  ttftMs: number | null;
+  totalMs: number;
+  loopGuarded: boolean;
+  parsed: Reg6ParsedResponse;
+}> {
+  const t0 = Date.now();
+  const url = `${args.endpoint.baseUrl}/chat/completions`;
+  const body = {
+    model: args.endpoint.model,
+    max_tokens: args.maxTokens,
+    temperature: 0,
+    stream: true,
+    response_format: { type: 'json_object' },
+    thinking: { type: 'disabled' },
+    reasoning_effort: 'none',
+    messages: [
+      { role: 'system', content: args.systemPrompt },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: args.userPrompt },
+          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${args.imageB64}` } },
+        ],
+      },
+    ],
+  };
+
+  const res = await args.fetchFn(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${args.endpoint.apiKey}`,
+    },
+    body: JSON.stringify(body),
+    signal: args.signal,
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`${args.endpoint.name} HTTP ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const contentType = String(res.headers.get('content-type') || '');
+  if (!contentType.includes('text/event-stream') || !res.body) {
+    const json = await res.json();
+    const content = String(json?.choices?.[0]?.message?.content ?? '');
+    const ttftMs = Date.now() - t0;
+    args.onFirstToken?.(ttftMs);
+    return {
+      provider: args.endpoint.name,
+      model: args.endpoint.model,
+      ttftMs,
+      totalMs: ttftMs,
+      loopGuarded: false,
+      parsed: parseReg6Json(content, false),
+    };
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let sseBuf = '';
+  let content = '';
+  let ttftMs: number | null = null;
+  let loopGuarded = false;
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      sseBuf += decoder.decode(value, { stream: true });
+      const lines = sseBuf.split('\n');
+      sseBuf = lines.pop() ?? '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        let chunk: any;
+        try { chunk = JSON.parse(payload); } catch { continue; }
+        const delta = chunk?.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string' && delta.length > 0) {
+          if (ttftMs === null) {
+            ttftMs = Date.now() - t0;
+            args.onFirstToken?.(ttftMs);
+          }
+          content += delta;
+          if (detectReg6Loop(content)) {
+            loopGuarded = true;
+            try { await reader.cancel('loop_guard'); } catch { /* ignore */ }
+            break;
+          }
+        }
+      }
+      if (loopGuarded) break;
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* ignore */ }
+  }
+
+  return {
+    provider: args.endpoint.name,
+    model: args.endpoint.model,
+    ttftMs,
+    totalMs: Date.now() - t0,
+    loopGuarded,
+    parsed: parseReg6Json(content, loopGuarded),
+  };
+}
+
+/**
+ * Call Vercel primary with OpenKodo fallback and hedged retry when TTFT exceeds
+ * `hedgeTtftMs` (default 6000 ms). The first valid response wins; the loser is aborted.
+ */
+export async function callReg6ProviderWithHedge(options: {
+  systemPrompt: string;
+  userPrompt: string;
+  imageB64: string;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  maxTokens?: number;
+  fetchFn?: Reg6FetchFn;
+}): Promise<Reg6CallResult> {
+  const { primary, fallback } = options.providers ?? resolveReg6Providers(options.env);
+  if (!primary && !fallback) {
+    throw new Error('No reg_6 provider configured (missing Vercel and OpenKodo API keys)');
+  }
+  const fetchFn: Reg6FetchFn = options.fetchFn ?? ((url, init) => fetch(url, init));
+  const hedgeTtftMs = options.hedgeTtftMs ?? REG6_DEFAULT_HEDGE_TTFT_MS;
+  const timeoutMs = options.timeoutMs ?? REG6_DEFAULT_TIMEOUT_MS;
+  const maxTokens = options.maxTokens ?? REG6_DEFAULT_MAX_TOKENS;
+
+  // Only one provider configured -> simple guarded call.
+  if (!primary || !fallback) {
+    const only = (primary || fallback)!;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(new Error('timeout')), timeoutMs);
+    try {
+      const r = await runSingleStreamCall({
+        endpoint: only,
+        systemPrompt: options.systemPrompt,
+        userPrompt: options.userPrompt,
+        imageB64: options.imageB64,
+        signal: ac.signal,
+        fetchFn,
+        maxTokens,
+      });
+      return { ...r, hedged: false, fallback: !primary };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return new Promise<Reg6CallResult>((resolve, reject) => {
+    const primaryAc = new AbortController();
+    const fallbackAc = new AbortController();
+    let settled = false;
+    let firstTokenSeen = false;
+    let fallbackStarted = false;
+    let hedged = false;
+    let fallbackReason = false;
+    let primaryError: unknown = null;
+    let fallbackError: unknown = null;
+    let hedgeTimer: ReturnType<typeof setTimeout> | null = null;
+    const hardTimer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      if (hedgeTimer) clearTimeout(hedgeTimer);
+      primaryAc.abort(new Error('timeout'));
+      fallbackAc.abort(new Error('timeout'));
+      reject(new Error(`reg_6 provider timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+
+    const finishOk = (res: Reg6CallResult) => {
+      if (settled) return;
+      settled = true;
+      if (hedgeTimer) clearTimeout(hedgeTimer);
+      clearTimeout(hardTimer);
+      if (res.provider === primary.name) fallbackAc.abort(new Error('loser_aborted'));
+      else primaryAc.abort(new Error('loser_aborted'));
+      resolve(res);
+    };
+
+    const maybeFinishErr = () => {
+      if (settled) return;
+      if (primaryError && fallbackStarted && fallbackError) {
+        settled = true;
+        if (hedgeTimer) clearTimeout(hedgeTimer);
+        clearTimeout(hardTimer);
+        reject(new Error(`reg_6 providers failed: primary=${String((primaryError as any)?.message || primaryError)}; fallback=${String((fallbackError as any)?.message || fallbackError)}`));
+      }
+    };
+
+    const startFallback = (isHedge: boolean) => {
+      if (settled || fallbackStarted) return;
+      fallbackStarted = true;
+      if (isHedge) hedged = true;
+      else fallbackReason = true;
+      if (hedgeTimer) { clearTimeout(hedgeTimer); hedgeTimer = null; }
+      runSingleStreamCall({
+        endpoint: fallback,
+        systemPrompt: options.systemPrompt,
+        userPrompt: options.userPrompt,
+        imageB64: options.imageB64,
+        signal: fallbackAc.signal,
+        fetchFn,
+        maxTokens,
+      }).then(
+        (r) => finishOk({ ...r, hedged, fallback: true }),
+        (err) => {
+          fallbackError = err;
+          maybeFinishErr();
+        },
+      );
+    };
+
+    hedgeTimer = setTimeout(() => {
+      if (!settled && !firstTokenSeen) startFallback(true);
+    }, hedgeTtftMs);
+
+    runSingleStreamCall({
+      endpoint: primary,
+      systemPrompt: options.systemPrompt,
+      userPrompt: options.userPrompt,
+      imageB64: options.imageB64,
+      signal: primaryAc.signal,
+      fetchFn,
+      maxTokens,
+      onFirstToken: () => {
+        firstTokenSeen = true;
+        if (hedgeTimer) { clearTimeout(hedgeTimer); hedgeTimer = null; }
+      },
+    }).then(
+      (r) => finishOk({ ...r, hedged, fallback: fallbackReason && r.provider !== primary.name }),
+      (err) => {
+        primaryError = err;
+        if (!fallbackStarted) startFallback(false);
+        else maybeFinishErr();
+      },
+    );
+  });
+}
+
+// Specific-only bilingual synonym groups (matches sessionInventory.ts; NO bare 'bread', 'biscuit', 'ice cream').
+const REG6_SYNONYM_GROUPS: string[][] = [
+  ['peanut butter', 'beurre de cacahuete', 'pate a tartiner aux cacahuetes', 'cacahuete', 'arachide'],
+  ['jam', 'fruit spread', 'confiture de fruits', 'confiture', 'preserve', 'preserves', 'marmelade'],
+  ['sausage', 'saucisson', 'dry cured sausage', 'saucisson sec', 'saucisse'],
+  ['soy sauce', 'sauce soja', 'soja', 'soya sauce'],
+  ['mustard', 'moutarde'],
+  ['honey', 'miel'],
+  ['olive', 'olives', 'olivas', 'elies'],
+  ['yogurt', 'yoghurt', 'yaourt', 'yahourt'],
+  ['cheese', 'fromage', 'queso'],
+  ['butter', 'beurre'],
+  ['milk', 'lait', 'leche'],
+  ['shrimp', 'prawn', 'crevette', 'crevettes', 'gamba'],
+  ['fish', 'poisson', 'pescado', 'colin', 'cod', 'cabillaud'],
+  ['chicken', 'poulet', 'pollo'],
+  ['soup', 'soupe', 'sopa', 'minestrone'],
+  ['mayonnaise', 'mayo'],
+  ['ketchup', 'tomato sauce', 'sauce tomate'],
+  ['mushroom', 'mushrooms', 'champignon', 'champignons'],
+  ['pepper', 'peppers', 'poivron', 'poivrons'],
+  ['leek', 'leeks', 'poireau', 'poireaux'],
+];
+
+const REG6_SYNONYM_MAP = (() => {
+  const m = new Map<string, string>();
+  for (const g of REG6_SYNONYM_GROUPS) {
+    const canon = g[0];
+    for (const phrase of g) m.set(normUnicode(phrase), canon);
+  }
+  return m;
+})();
+
+const REG6_SYNONYM_KEYS = [...REG6_SYNONYM_MAP.keys()].sort((a, b) => b.length - a.length);
+const CJK_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const GENERIC_WORDS = new Set([
+  'jar', 'jars', 'bagged', 'bag', 'bags', 'bottle', 'bottles', 'pack', 'packs',
+  'packet', 'packets', 'package', 'packages', 'packaging', 'frozen', 'of',
+  'sliced', 'mini', 'box', 'boxed', 'tub', 'can', 'tin', 'wrapped', 'in', 'the',
+]);
+
+export function normUnicode(s: string): string {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function canonicalVisual(s: string): string {
+  const n = normUnicode(s);
+  if (!n || CJK_RE.test(n)) return n;
+  const toks = n.split(' ').filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < toks.length;) {
+    let matched: string | null = null;
+    for (const key of REG6_SYNONYM_KEYS) {
+      const parts = key.split(' ');
+      if (i + parts.length > toks.length) continue;
+      if (parts.every((p, k) => toks[i + k] === p)) { matched = key; break; }
+    }
+    if (matched) {
+      const c = REG6_SYNONYM_MAP.get(matched) || matched;
+      if (!GENERIC_WORDS.has(c) && out[out.length - 1] !== c) out.push(c);
+      i += matched.split(' ').length;
+    } else {
+      const t = toks[i];
+      if (!GENERIC_WORDS.has(t) && out[out.length - 1] !== t) out.push(t);
+      i += 1;
+    }
+  }
+  return out.join(' ');
+}
+
+function itemsMatchForDedupe(a: string, b: string, textHeavy: boolean): boolean {
+  const na = normUnicode(a);
+  const nb = normUnicode(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (textHeavy || CJK_RE.test(na) || CJK_RE.test(nb)) return false;
+  const ca = canonicalVisual(a);
+  const cb = canonicalVisual(b);
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const pa = ` ${ca} `;
+  const pb = ` ${cb} `;
+  if (ca.length >= 4 && cb.length >= 4 && (pa.includes(pb) || pb.includes(pa))) return true;
+  const sa = new Set(ca.split(' ').filter((w) => w.length >= 2));
+  const sb = new Set(cb.split(' ').filter((w) => w.length >= 2));
+  if (!sa.size || !sb.size) return false;
+  let inter = 0;
+  for (const t of sa) if (sb.has(t)) inter += 1;
+  return inter / (sa.size + sb.size - inter) >= 0.55;
+}
+
+/** Dedupe items across overlapping reg_6 borders; keep longest name & highest confidence. */
+export function dedupeReg6Items(items: Reg6DetectedItem[], textHeavy = false): Reg6DetectedItem[] {
+  const kept: Reg6DetectedItem[] = [];
+  for (const it of items) {
+    const cleanName = String(it.name || '').replace(/\s+/g, ' ').trim();
+    if (!cleanName || !normUnicode(cleanName)) continue;
+    const idx = kept.findIndex((k) => itemsMatchForDedupe(k.name, cleanName, textHeavy));
+    if (idx < 0) {
+      kept.push({
+        name: cleanName,
+        confidence: clampConfidence(it.confidence, 0.7),
+        region: it.region,
+        frame_id: it.frame_id,
+      });
+    } else {
+      if (cleanName.length > kept[idx].name.length) {
+        kept[idx].name = cleanName;
+        kept[idx].region = it.region;
+      }
+      if (it.confidence > kept[idx].confidence) kept[idx].confidence = clampConfidence(it.confidence, kept[idx].confidence);
+    }
+  }
+  return kept;
+}
+
+/** Execute the single `reg_6` route on one frame (6 parallel overlapping regions). */
+export async function runLiveCompareReg6Scan(args: {
+  imagePayload: string;
+  frameId: string;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  fetchFn?: Reg6FetchFn;
+}): Promise<Reg6ScanResult> {
+  const t0 = Date.now();
+  const slices = await sliceImageToReg6(args.imagePayload);
+  const rawItems: Reg6DetectedItem[] = [];
+  const unreadable: Reg6UnreadableItem[] = [];
+  const perRegion: Reg6RegionMeta[] = [];
+  const providersUsed = new Set<string>();
+  let hedgedCount = 0;
+  let fallbackCount = 0;
+  let loopGuardedCount = 0;
+  let denseTextRegions = 0;
+
+  await Promise.all(
+    slices.map(async (slice) => {
+      const rt0 = Date.now();
+      try {
+        const res = await callReg6ProviderWithHedge({
+          systemPrompt: REG6_IDENTIFY_PROMPT,
+          userPrompt: 'List every distinct edible food/drink/dish item in this region (including small/distant legible text). Return ONLY valid JSON.',
+          imageB64: slice.jpegBase64,
+          env: args.env,
+          providers: args.providers,
+          hedgeTtftMs: args.hedgeTtftMs,
+          timeoutMs: args.timeoutMs,
+          fetchFn: args.fetchFn,
+        });
+        providersUsed.add(res.provider);
+        if (res.hedged) hedgedCount += 1;
+        if (res.fallback) fallbackCount += 1;
+        if (res.loopGuarded) loopGuardedCount += 1;
+        if (res.parsed.items.length >= 8) denseTextRegions += 1;
+        for (const it of res.parsed.items) {
+          rawItems.push({
+            name: it.n,
+            confidence: it.c,
+            region: slice.region,
+            frame_id: args.frameId,
+          });
+        }
+        for (const u of res.parsed.unreadable) {
+          unreadable.push({
+            region: slice.region,
+            reason: u.reason || 'unreadable',
+            label: u.label || u.r,
+          });
+        }
+        perRegion.push({
+          region: slice.region,
+          provider: res.provider,
+          ttftMs: res.ttftMs,
+          totalMs: res.totalMs,
+          hedged: res.hedged,
+          fallback: res.fallback,
+          loopGuarded: res.loopGuarded,
+          itemCount: res.parsed.items.length,
+        });
+      } catch (err: any) {
+        perRegion.push({
+          region: slice.region,
+          provider: 'none',
+          ttftMs: null,
+          totalMs: Date.now() - rt0,
+          hedged: false,
+          fallback: false,
+          loopGuarded: false,
+          itemCount: 0,
+          error: String(err?.message || err),
+        });
+      }
+    }),
+  );
+
+  const items = dedupeReg6Items(rawItems, denseTextRegions >= 2);
+  return {
+    frame_id: args.frameId,
+    route: 'reg_6',
+    items,
+    unreadable,
+    meta: {
+      latencyMs: Date.now() - t0,
+      regionCount: slices.length,
+      providersUsed: [...providersUsed],
+      hedgedCount,
+      fallbackCount,
+      loopGuardedCount,
+      perRegion: perRegion.sort((a, b) => a.region.localeCompare(b.region)),
+    },
+  };
+}
+
+/** Tap-to-identify: crop native-res box centered on (tapX, tapY), make ONE provider call. */
+export async function runLiveCompareTapIdentify(args: {
+  imagePayload: string;
+  tapX: number;
+  tapY: number;
+  frameId: string;
+  preCropped?: boolean;
+  cropFraction?: number;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  fetchFn?: Reg6FetchFn;
+}): Promise<Reg6TapIdentifyResult> {
+  const t0 = Date.now();
+  const tx = Number(args.tapX);
+  const ty = Number(args.tapY);
+  if (!Number.isFinite(tx) || !Number.isFinite(ty) || tx < 0 || tx > 1 || ty < 0 || ty > 1) {
+    throw new Error('tapX and tapY must be normalized numbers in [0, 1]');
+  }
+  const input = decodeImageBase64(args.imagePayload);
+  const rotated = await sharp(input).rotate().toBuffer({ resolveWithObject: true });
+  const w = rotated.info.width;
+  const h = rotated.info.height;
+  let left = 0;
+  let top = 0;
+  let cropW = w;
+  let cropH = h;
+  if (!args.preCropped) {
+    const frac = Math.max(0.1, Math.min(1, args.cropFraction ?? 0.30));
+    cropW = Math.max(16, Math.round(w * frac));
+    cropH = Math.max(16, Math.round(h * frac));
+    left = Math.max(0, Math.min(w - cropW, Math.round(tx * w - cropW / 2)));
+    top = Math.max(0, Math.min(h - cropH, Math.round(ty * h - cropH / 2)));
+  }
+
+  const cropPipeline = args.preCropped
+    ? sharp(rotated.data)
+    : sharp(rotated.data).extract({ left, top, width: cropW, height: cropH });
+  const cropBuf = await cropPipeline
+    .resize({ width: REG6_DEFAULT_MAX_DIM, height: REG6_DEFAULT_MAX_DIM, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
+    .toBuffer();
+
+  const cropBox2d: [number, number, number, number] = args.preCropped
+    ? [0, 0, 1000, 1000]
+    : [
+      Math.round((top / h) * 1000),
+      Math.round((left / w) * 1000),
+      Math.round(((top + cropH) / h) * 1000),
+      Math.round(((left + cropW) / w) * 1000),
+    ];
+
+  const call = await callReg6ProviderWithHedge({
+    systemPrompt: REG6_TAP_IDENTIFY_PROMPT,
+    userPrompt: 'Identify the food, drink, or dish centered in this crop. Return ONLY valid JSON.',
+    imageB64: cropBuf.toString('base64'),
+    env: args.env,
+    providers: args.providers,
+    hedgeTtftMs: args.hedgeTtftMs,
+    timeoutMs: args.timeoutMs,
+    fetchFn: args.fetchFn,
+  });
+
+  const candidates: Reg6DetectedItem[] = call.parsed.items.map((it) => ({
+    name: it.n,
+    confidence: it.c,
+    region: 'tap',
+    frame_id: args.frameId,
+  }));
+
+  return {
+    frame_id: args.frameId,
+    item: candidates[0] || null,
+    candidates,
+    meta: {
+      latencyMs: Date.now() - t0,
+      provider: call.provider,
+      ttftMs: call.ttftMs,
+      hedged: call.hedged,
+      fallback: call.fallback,
+      loopGuarded: call.loopGuarded,
+      cropBox2d,
+    },
+  };
+}

@@ -26,6 +26,11 @@ import {
   liveCompareDebugGuard,
 } from './src/server/food/liveCompareDebugStore.js';
 import { cleanEnvValue } from './src/utils/envKey.js';
+import {
+  isLiveCompareReg6Enabled,
+  runLiveCompareReg6Scan,
+  runLiveCompareTapIdentify,
+} from './src/server/food/liveCompareReg6.js';
 
 export const foodAnalyzeRouter = Router();
 
@@ -479,6 +484,27 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       return res.status(400).json({ error: 'Missing image payload' });
     }
     const scanId = `scan_${randomUUID()}`;
+    // #974 v0.3.2 — opt-in single reg_6 route behind default-off feature flag.
+    if (isLiveCompareReg6Enabled() && (body.pipeline === 'reg_6' || body.reg6 === true)) {
+      const frameId = typeof body.frameId === 'string' && body.frameId.trim() ? body.frameId.trim() : scanId;
+      const reg6Result = await runLiveCompareReg6Scan({
+        imagePayload: imagePayloads[0],
+        frameId,
+      });
+      res.setHeader('X-Scan-Id', scanId);
+      const wantsReg6Stream = body.stream === true || body.stream === 'true'
+        || String(req.headers.accept || '').includes('application/x-ndjson');
+      if (wantsReg6Stream) {
+        res.status(200);
+        res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.flushHeaders?.();
+        res.write(`${JSON.stringify({ type: 'reg6_complete', scanId, ...reg6Result })}\n`);
+        return res.end();
+      }
+      return res.json(reg6Result);
+    }
     const scanArgs = {
       scanId,
       imagePayloads,
@@ -569,4 +595,39 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
 
 foodAnalyzeRouter.post("/api/gemini/food-analyze", (req, res) => {
   return runFoodAnalyze(req, res);
+});
+
+
+// #974 v0.3.2 — Tap-to-identify single native-res crop endpoint (feature flag OFF by default).
+foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", async (req, res) => {
+  if (!isLiveCompareReg6Enabled()) {
+    return res.status(404).json({ error: 'Live Compare reg_6 feature flag is disabled' });
+  }
+  try {
+    const body = req.body || {};
+    const imagePayload = typeof body.image === 'string' ? body.image : '';
+    const tapX = Number(body.tapX);
+    const tapY = Number(body.tapY);
+    if (!imagePayload) {
+      return res.status(400).json({ error: 'Missing image payload' });
+    }
+    if (!Number.isFinite(tapX) || !Number.isFinite(tapY) || tapX < 0 || tapX > 1 || tapY < 0 || tapY > 1) {
+      return res.status(400).json({ error: 'tapX and tapY must be normalized numbers in [0, 1]' });
+    }
+    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
+      ? body.frameId.trim()
+      : `tap_${randomUUID()}`;
+    const result = await runLiveCompareTapIdentify({
+      imagePayload,
+      tapX,
+      tapY,
+      frameId,
+      preCropped: body.preCropped === true,
+      cropFraction: Number.isFinite(Number(body.cropFraction)) ? Number(body.cropFraction) : undefined,
+    });
+    return res.json(result);
+  } catch (err: any) {
+    console.error('[FoodCompareLive] tap-identify failed:', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'tap-identify failed' });
+  }
 });
