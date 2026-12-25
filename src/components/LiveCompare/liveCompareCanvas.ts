@@ -569,7 +569,33 @@ export function computeContainedRect(
   return { x: (containerW - w) / 2, y: (containerH - h) / 2, w, h };
 }
 
-/** Convert video-frame normalized boxes into container-normalized canvas boxes. */
+/** Invert object-fit: contain mapping from container-normalized tap to video-normalized point. */
+export function canvasPointToVideoPoint(
+  xNorm: number,
+  yNorm: number,
+  containerW: number,
+  containerH: number,
+  videoW: number,
+  videoH: number,
+): { x: number; y: number; inside: boolean } {
+  const rect = computeContainedRect(containerW, containerH, videoW, videoH);
+  if (rect.w <= 0 || rect.h <= 0) {
+    return {
+      x: Math.max(0, Math.min(1, xNorm)),
+      y: Math.max(0, Math.min(1, yNorm)),
+      inside: true,
+    };
+  }
+  const rawX = (xNorm * containerW - rect.x) / rect.w;
+  const rawY = (yNorm * containerH - rect.y) / rect.h;
+  return {
+    x: Math.max(0, Math.min(1, rawX)),
+    y: Math.max(0, Math.min(1, rawY)),
+    inside: rawX >= 0 && rawX <= 1 && rawY >= 0 && rawY <= 1,
+  };
+}
+
+/** Convert video-frame normalized boxes into container-normalized canvas boxes, clamped to video rect. */
 export function videoBoxesToCanvasBoxes<T extends { x: number; y: number; w: number; h: number }>(
   boxes: T[],
   containerW: number,
@@ -579,11 +605,25 @@ export function videoBoxesToCanvasBoxes<T extends { x: number; y: number; w: num
 ): T[] {
   const rect = computeContainedRect(containerW, containerH, videoW, videoH);
   if (containerW <= 0 || containerH <= 0) return [];
-  return boxes.map((b) => ({
-    ...b,
-    x: (rect.x + b.x * rect.w) / containerW,
-    y: (rect.y + b.y * rect.h) / containerH,
-    w: (b.w * rect.w) / containerW,
-    h: (b.h * rect.h) / containerH,
-  }));
+  const minX = rect.x / containerW;
+  const minY = rect.y / containerH;
+  const maxX = (rect.x + rect.w) / containerW;
+  const maxY = (rect.y + rect.h) / containerH;
+  return boxes.map((b) => {
+    const rawX1 = (rect.x + b.x * rect.w) / containerW;
+    const rawY1 = (rect.y + b.y * rect.h) / containerH;
+    const rawX2 = (rect.x + (b.x + b.w) * rect.w) / containerW;
+    const rawY2 = (rect.y + (b.y + b.h) * rect.h) / containerH;
+    const x1 = Math.max(minX, Math.min(maxX, rawX1));
+    const y1 = Math.max(minY, Math.min(maxY, rawY1));
+    const x2 = Math.max(x1, Math.min(maxX, rawX2));
+    const y2 = Math.max(y1, Math.min(maxY, rawY2));
+    return {
+      ...b,
+      x: x1,
+      y: y1,
+      w: x2 - x1,
+      h: y2 - y1,
+    };
+  });
 }
