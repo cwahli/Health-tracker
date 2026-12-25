@@ -72,4 +72,4 @@ Locked Benchmark v2.6 manifest SHA-256: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888
 2. **Wire fast text-only clinical ranker (`R2` / Compare parity):** Run a lightweight text-only `buildNutritionTargetStatus` pass on `reg_6`'s deduplicated item names to populate `rank`, `level`, `approxNutrients`, and `short_reason` without slowing down vision.
 3. **Flip flags ON in proto/dev + live smoke:** Set `LIVE_COMPARE_REG6_ENABLED=1` & `VITE_LIVE_COMPARE_REG6=1`, verify live Vercel + OpenKodo hedge + tap-to-identify + clinical ranking end-to-end.
 4. **Android Chrome field proof (`#937` Demo A menu, `#938` Demo B shelf):** Owner records live phone proof on the working app and closes `#974` + `#934` DoD board.
-5. *(Optional / Non-blocking)* **v2.7 brochure/table/poster capture (`V2_7_CAPTURE_CHECKLIST.md`):** Only if formal multi-scene regression benchmarks are wanted later.
+5. *(Optional / Non-blocking)* **v2.7 brochure/table/poster capture (`V2_7_CAPTURE_CHECKLIST.md`):** Only if formal multi-scene regression benchmarks are wanted later (not a launch blocker).
