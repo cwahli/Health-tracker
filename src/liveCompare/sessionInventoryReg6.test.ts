@@ -90,4 +90,64 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(matched?.temporalStatus).toBe('confirmed');
     expect(matched?.confidence).toBe('confirmed');
   });
+
+  it('applies reg_6 clinical ranking without clobbering tentative/confirmed temporal status', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [
+        { name: 'Miel de fleurs', confidence: 0.85, region: 'r0c0', frame_id: 'f1' },
+        { name: 'Greek yogurt', confidence: 0.9, region: 'r0c1', frame_id: 'f1' },
+      ],
+    });
+    // Second distinct frame promotes honey to confirmed; yogurt stays tentative.
+    inv.addReg6Frame({
+      frameId: 'f2',
+      items: [{ name: 'Honey', confidence: 0.92, region: 'r0c0', frame_id: 'f2' }],
+    });
+    const updated = inv.applyReg6ClinicalRanking({
+      frameId: 'f1',
+      ranked: [
+        {
+          label: 'Honey',
+          rank: 1,
+          level: 'good',
+          approxNutrients: { calories: 304, protein: 0.3, addedSugar: 82, selenium: 9 },
+          short_reason: 'Natural sweetener; keep the portion small.',
+        },
+        {
+          id: 'r6_2',
+          label: 'Greek yogurt',
+          rank: 2,
+          level: 'warning',
+          approxNutrients: { calories: 120, protein: 18 },
+          short_reason: 'Check added sugar.',
+        },
+      ],
+      summary: 'Honey is preferred in small amounts.',
+      recommendedId: 'r6_1',
+    });
+    expect(updated).toBe(2);
+    const honey = inv.list().find((it) => /miel|honey/i.test(it.label));
+    expect(honey?.rank).toBe(1);
+    expect(honey?.level).toBe('good');
+    expect(honey?.approxNutrients.calories).toBe(304);
+    expect(honey?.approxNutrients.selenium).toBeUndefined();
+    expect(honey?.short_reason).toBe('Natural sweetener; keep the portion small.');
+    expect(honey?.temporalStatus).toBe('confirmed');
+    expect(honey?.confidence).toBe('confirmed');
+
+    const yogurt = inv.list().find((it) => it.label === 'Greek yogurt');
+    expect(yogurt?.rank).toBe(2);
+    expect(yogurt?.level).toBe('warning');
+    expect(yogurt?.approxNutrients.protein).toBe(18);
+    expect(yogurt?.short_reason).toBe('Check added sugar.');
+    expect(yogurt?.temporalStatus).toBe('tentative');
+    expect(yogurt?.confidence).toBe('coarse');
+
+    expect(inv.applyReg6ClinicalRanking({
+      frameId: 'f1',
+      ranked: [{ label: 'Not in inventory', rank: 1, level: 'good' }],
+    })).toBe(0);
+  });
 });

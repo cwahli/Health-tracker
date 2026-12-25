@@ -16,6 +16,20 @@
  */
 import sharp from 'sharp';
 import { cleanEnvValue } from '../../utils/envKey.js';
+import { buildNutritionTargetStatus, pickExplicitTargets } from '../../utils/nutritionTargetStatus.js';
+import { withScoutLanguage } from '../../utils/i18n.js';
+import { buildScoutPersonalizationBlock } from '../../../agents/scoutInstructions.js';
+import { getCurrentDateInTimezone } from '../domain/healthTrackerDomain.js';
+import {
+  foodCompareLivePass2SystemInstruction,
+  buildLiveComparePass2Prompt,
+} from './liveCompareInstructions.js';
+import {
+  enforceRealFoodRecommendation,
+  normalizeApproxNutrients,
+  type LiveCompareItem,
+  type LiveCompareRanked,
+} from './liveCompareScan.js';
 
 export const REG6_DEFAULT_PRIMARY_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
 export const REG6_DEFAULT_FALLBACK_MODEL = 'deepseek-v4.1-flash-1214';
@@ -27,6 +41,8 @@ export const REG6_DEFAULT_JPEG_QUALITY = 85;
 export const REG6_DEFAULT_MAX_TOKENS = 1536;
 export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
 export const REG6_DEFAULT_TIMEOUT_MS = 25000;
+export const REG6_CLINICAL_TIMEOUT_MS = 12000;
+export const REG6_CLINICAL_MAX_TOKENS = 2048;
 export const REG6_LOOP_GUARD_MAX_CHARS = 6000;
 
 export interface Reg6DetectedItem {
@@ -85,6 +101,31 @@ export interface Reg6TapIdentifyResult {
   };
 }
 
+export interface Reg6ClinicalRankedItem {
+  id: string;
+  label: string;
+  rank: number;
+  level: 'good' | 'neutral' | 'warning' | 'alert';
+  approxNutrients: Record<string, number>;
+  short_reason: string;
+}
+
+export interface Reg6ClinicalRankResult {
+  frame_id: string;
+  ranked: Reg6ClinicalRankedItem[];
+  summary: string;
+  recommendedId: string;
+  meta: {
+    latencyMs: number;
+    provider: string;
+    ttftMs: number | null;
+    hedged: boolean;
+    fallback: boolean;
+    degraded: boolean;
+    error?: string;
+  };
+}
+
 export interface Reg6Slice {
   region: string;
   box2d: [number, number, number, number];
@@ -117,6 +158,8 @@ export interface Reg6CallResult {
   fallback: boolean;
   loopGuarded: boolean;
   parsed: Reg6ParsedResponse;
+  /** Raw model text (clinical ranking pass parses this directly). */
+  text?: string;
 }
 
 export type Reg6FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -375,6 +418,7 @@ async function runSingleStreamCall(args: {
   totalMs: number;
   loopGuarded: boolean;
   parsed: Reg6ParsedResponse;
+  text: string;
 }> {
   const t0 = Date.now();
   const url = `${args.endpoint.baseUrl}/chat/completions`;
@@ -397,6 +441,13 @@ async function runSingleStreamCall(args: {
       },
     ],
   };
+  if (!args.imageB64) {
+    // Text-only clinical call: no image payload at all.
+    (body as any).messages = [
+      { role: 'system', content: args.systemPrompt },
+      { role: 'user', content: args.userPrompt },
+    ];
+  }
 
   const res = await args.fetchFn(url, {
     method: 'POST',
@@ -426,6 +477,7 @@ async function runSingleStreamCall(args: {
       totalMs: ttftMs,
       loopGuarded: false,
       parsed: parseReg6Json(content, false),
+      text: content,
     };
   }
 
@@ -477,6 +529,7 @@ async function runSingleStreamCall(args: {
     totalMs: Date.now() - t0,
     loopGuarded,
     parsed: parseReg6Json(content, loopGuarded),
+    text: content,
   };
 }
 
@@ -919,6 +972,227 @@ export async function runLiveCompareTapIdentify(args: {
       fallback: call.fallback,
       loopGuarded: call.loopGuarded,
       cropBox2d,
+    },
+  };
+}
+
+function normalizeClinicalLevel(raw: any): Reg6ClinicalRankedItem['level'] {
+  const v = String(raw || '').toLowerCase();
+  return v === 'good' || v === 'warning' || v === 'alert' ? v : 'neutral';
+}
+
+function parseClinicalRankJson(raw: string): any {
+  let text = String(raw || '').trim();
+  if (!text) throw new Error('Empty clinical rank response');
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) text = fence[1].trim();
+  try {
+    return JSON.parse(text);
+  } catch {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start >= 0 && end > start) return JSON.parse(text.slice(start, end + 1));
+    throw new Error('Invalid JSON response from reg_6 clinical ranker');
+  }
+}
+
+/**
+ * #974 Step 2 — fast text-only clinical nutrition & ranking pass on reg_6.
+ *
+ * Reuses Compare Pass 2 instructions + patient target/personalization context,
+ * makes ONE text-only provider call (zero images, zero external lookups), and
+ * normalizes ranked[] to the 10 allowance nutrient keys. Fail-soft: provider
+ * or parse errors return degraded:true without throwing so the vision result
+ * (reg6_complete) is never lost.
+ */
+export async function runLiveCompareReg6ClinicalRank(args: {
+  items: Reg6DetectedItem[];
+  frameId: string;
+  userProfile?: any;
+  foodLogs?: any[] | null;
+  dailyNutrientTargets?: Record<string, any> | null;
+  biomarkersNeedingImprovement?: any[] | null;
+  userMessage?: string;
+  todayStr?: string;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  fetchFn?: Reg6FetchFn;
+}): Promise<Reg6ClinicalRankResult> {
+  const t0 = Date.now();
+  const items = (Array.isArray(args.items) ? args.items : [])
+    .map((it) => ({
+      name: String(it?.name || '').replace(/\s+/g, ' ').trim(),
+      confidence: clampConfidence(it?.confidence, 0.7),
+      region: String(it?.region || 'reg_6'),
+      frame_id: String(it?.frame_id || args.frameId || ''),
+    }))
+    .filter((it) => it.name.length > 0);
+
+  if (items.length === 0) {
+    return {
+      frame_id: args.frameId,
+      ranked: [],
+      summary: '',
+      recommendedId: '',
+      meta: {
+        latencyMs: 0,
+        provider: 'none',
+        ttftMs: null,
+        hedged: false,
+        fallback: false,
+        degraded: false,
+      },
+    };
+  }
+
+  const itemModels: LiveCompareItem[] = items.map((it, idx) => ({
+    id: `i${idx + 1}`,
+    label: it.name,
+    box_2d: [0, 0, 1000, 1000],
+    sourceImageIndex: 0,
+  }));
+  const itemById = new Map(itemModels.map((it) => [it.id, it]));
+  const idByNormLabel = new Map(itemModels.map((it) => [normUnicode(it.label), it.id]));
+
+  const todayStr = args.todayStr || getCurrentDateInTimezone(args.userProfile?.timezone);
+  const nutritionTargetStatus = buildNutritionTargetStatus({
+    logs: args.foodLogs,
+    targets: pickExplicitTargets(args.dailyNutrientTargets),
+    todayStr,
+  });
+  const rawBiomarkers =
+    args.biomarkersNeedingImprovement ?? args.userProfile?.topNutrientsToMonitor;
+  const personalization = buildScoutPersonalizationBlock({
+    biomarkersNeedingImprovement: Array.isArray(rawBiomarkers) ? rawBiomarkers : [],
+  });
+  const systemPrompt = withScoutLanguage(foodCompareLivePass2SystemInstruction, args.userProfile?.language)
+    + (personalization ? `\n${personalization}` : '')
+    + (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '');
+  const userPrompt = buildLiveComparePass2Prompt({
+    items: itemModels.map((it) => ({ id: it.id, label: it.label })),
+    userMessage: args.userMessage,
+    withVision: false,
+  });
+
+  let call: Reg6CallResult;
+  try {
+    call = await callReg6ProviderWithHedge({
+      systemPrompt,
+      userPrompt,
+      imageB64: '',
+      env: args.env,
+      providers: args.providers,
+      hedgeTtftMs: args.hedgeTtftMs,
+      timeoutMs: args.timeoutMs ?? REG6_CLINICAL_TIMEOUT_MS,
+      maxTokens: REG6_CLINICAL_MAX_TOKENS,
+      fetchFn: args.fetchFn,
+    });
+  } catch (err: any) {
+    return {
+      frame_id: args.frameId,
+      ranked: [],
+      summary: '',
+      recommendedId: '',
+      meta: {
+        latencyMs: Date.now() - t0,
+        provider: 'none',
+        ttftMs: null,
+        hedged: false,
+        fallback: false,
+        degraded: true,
+        error: String(err?.message || err),
+      },
+    };
+  }
+
+  let parsed: any;
+  try {
+    parsed = parseClinicalRankJson(String(call.text ?? ''));
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.ranked)) {
+      throw new Error('Clinical rank response missing ranked[]');
+    }
+  } catch (err: any) {
+    return {
+      frame_id: args.frameId,
+      ranked: [],
+      summary: '',
+      recommendedId: '',
+      meta: {
+        latencyMs: Date.now() - t0,
+        provider: call.provider,
+        ttftMs: call.ttftMs,
+        hedged: call.hedged,
+        fallback: call.fallback,
+        degraded: true,
+        error: String(err?.message || err),
+      },
+    };
+  }
+
+  const seenIds = new Set<string>();
+  const ranked: LiveCompareRanked[] = [];
+  for (const raw of parsed.ranked) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rankNum = Number(raw.rank);
+    if (!Number.isFinite(rankNum)) continue;
+    let id = raw.id != null ? String(raw.id) : '';
+    if (!itemById.has(id)) {
+      const label = String(raw.label ?? raw.name ?? '').trim();
+      if (label) {
+        const norm = normUnicode(label);
+        if (idByNormLabel.has(norm)) {
+          id = idByNormLabel.get(norm)!;
+        } else {
+          const match = itemModels.find((it) => itemsMatchForDedupe(it.label, label, false));
+          if (match) id = match.id;
+        }
+      }
+    }
+    if (!itemById.has(id) || seenIds.has(id)) continue;
+    seenIds.add(id);
+    ranked.push({
+      id,
+      rank: Math.max(1, Math.min(99, Math.trunc(rankNum))),
+      level: normalizeClinicalLevel(raw.level),
+      approxNutrients: normalizeApproxNutrients(
+        raw.approxNutrients ?? raw.approx_nutrients ?? raw.nutrients,
+      ),
+      short_reason: String(raw.short_reason ?? raw.reason ?? '').trim().slice(0, 160),
+    });
+  }
+  ranked.sort((a, b) => a.rank - b.rank);
+
+  const rawRecommended = String(parsed.recommendedId ?? parsed.recommended_id ?? '').trim();
+  let recommendedId = itemById.has(rawRecommended)
+    ? rawRecommended
+    : (idByNormLabel.get(normUnicode(rawRecommended)) || '');
+  if (!recommendedId) {
+    recommendedId = ranked.find((r) => r.rank === 1)?.id || ranked[0]?.id || itemModels[0].id;
+  }
+  const guarded = enforceRealFoodRecommendation(itemModels, ranked, recommendedId);
+  const outRanked: Reg6ClinicalRankedItem[] = guarded.ranked.map((r) => ({
+    id: r.id,
+    label: itemById.get(r.id)?.label || r.id,
+    rank: r.rank,
+    level: normalizeClinicalLevel(r.level),
+    approxNutrients: normalizeApproxNutrients(r.approxNutrients),
+    short_reason: String(r.short_reason || '').trim().slice(0, 160),
+  }));
+
+  return {
+    frame_id: args.frameId,
+    ranked: outRanked,
+    summary: String(parsed.summary || '').trim().slice(0, 600),
+    recommendedId: guarded.recommendedId,
+    meta: {
+      latencyMs: Date.now() - t0,
+      provider: call.provider,
+      ttftMs: call.ttftMs,
+      hedged: call.hedged,
+      fallback: call.fallback,
+      degraded: false,
     },
   };
 }

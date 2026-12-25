@@ -421,6 +421,15 @@ export function isReg6CompletePayload(payload: any): boolean {
   );
 }
 
+export function isReg6RankedPayload(payload: any): boolean {
+  return Boolean(
+    payload
+    && typeof payload === 'object'
+    && Array.isArray(payload.ranked)
+    && (payload.type === 'reg6_ranked' || payload.route === 'reg_6' || payload.type === undefined),
+  );
+}
+
 export default function LiveCompareOverlay({
   isOpen,
   onClose,
@@ -1148,6 +1157,7 @@ export default function LiveCompareOverlay({
         let pass1Seen = false;
         let pass1Manifest: LiveCompareManifestData | null = null;
         let pass2Seen = false;
+        let reg6RankingPending = false;
         let streamError = '';
         let firstStreamItemSeen = false;
         const handleStreamEvent = (ev: LiveCompareStreamEvent) => {
@@ -1179,6 +1189,8 @@ export default function LiveCompareOverlay({
               pose: capturePose,
               createdAtMs: Date.now(),
             });
+            const hasItems = Array.isArray(reg6Ev.items) && reg6Ev.items.length > 0;
+            reg6RankingPending = hasItems;
             pass1Seen = true;
             pass2Seen = true;
             setScanPhase('complete');
@@ -1186,7 +1198,24 @@ export default function LiveCompareOverlay({
             releaseSlot();
             setScanState('ready');
             setRefining(false);
+            if (hasItems) {
+              setScanPhase('refining');
+              setRefining(true);
+            }
             finishCommon();
+          } else if (reg6Enabled && isReg6RankedPayload(ev)) {
+            const rankedEv = ev as any;
+            inv?.applyReg6ClinicalRanking({
+              frameId: String(rankedEv.frame_id || kfId),
+              ranked: Array.isArray(rankedEv.ranked) ? rankedEv.ranked : [],
+              summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
+              recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
+            });
+            reg6RankingPending = false;
+            syncInventoryState();
+            setRefining(false);
+            setScanPhase('complete');
+            sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
           } else if (ev.type === 'pass1_complete' && ev.manifest) {
             const coarse = normalizeLiveCompareManifest(
               ev.manifest.items?.length || streamedItems.length === 0
@@ -1323,6 +1352,12 @@ export default function LiveCompareOverlay({
           setRefining(false);
           setScanPhase('complete');
         }
+        if (reg6RankingPending) {
+          // Ranking skipped/degraded after reg6_complete: keep vision rows.
+          reg6RankingPending = false;
+          setRefining(false);
+          setScanPhase('complete');
+        }
         scheduleDebugSyncRef.current?.();
         return;
       }
@@ -1338,11 +1373,24 @@ export default function LiveCompareOverlay({
           pose: capturePose,
           createdAtMs: Date.now(),
         });
+        const clinical = reg6Json.clinical;
+        const hasClinical = isReg6RankedPayload(clinical);
+        if (hasClinical) {
+          inv?.applyReg6ClinicalRanking({
+            frameId: String(clinical.frame_id || reg6Json.frame_id || kfId),
+            ranked: Array.isArray(clinical.ranked) ? clinical.ranked : [],
+            summary: typeof clinical.summary === 'string' ? clinical.summary : undefined,
+            recommendedId: typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
+          });
+        }
         syncInventoryState();
         finishCommon();
         setScanState('ready');
         setRefining(false);
         setScanPhase('complete');
+        if (hasClinical) {
+          sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
+        }
         scheduleDebugSyncRef.current?.();
         return;
       }

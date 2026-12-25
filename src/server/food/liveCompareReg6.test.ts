@@ -10,6 +10,7 @@ import {
   callReg6ProviderWithHedge,
   runLiveCompareReg6Scan,
   runLiveCompareTapIdentify,
+  runLiveCompareReg6ClinicalRank,
   type Reg6FetchFn,
   type Reg6ProviderEndpoint,
 } from './liveCompareReg6.js';
@@ -245,5 +246,159 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(seenWidth).toBe(320);
     expect(seenHeight).toBe(240);
     expect(res.meta.cropBox2d).toEqual([0, 0, 1000, 1000]);
+  });
+
+  it('clinical ranker short-circuits empty items with zero provider calls', async () => {
+    let calls = 0;
+    const fetchFn: Reg6FetchFn = async () => {
+      calls += 1;
+      return sseResponse(['{"ranked":[],"summary":"","recommendedId":""}']);
+    };
+    const res = await runLiveCompareReg6ClinicalRank({
+      items: [],
+      frameId: 'CLIN_EMPTY',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+    expect(calls).toBe(0);
+    expect(res.frame_id).toBe('CLIN_EMPTY');
+    expect(res.ranked).toEqual([]);
+    expect(res.summary).toBe('');
+    expect(res.recommendedId).toBe('');
+    expect(res.meta.degraded).toBe(false);
+  });
+
+  it('clinical ranker sends one text-only call with patient targets and clamps the 10 allowance keys', async () => {
+    const seenBodies: any[] = [];
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      seenBodies.push(JSON.parse(String(init?.body || '{}')));
+      return sseResponse([JSON.stringify({
+        ranked: [
+          {
+            id: 'i1',
+            rank: 1,
+            level: 'good',
+            short_reason: 'High protein, low added sugar.',
+            approxNutrients: {
+              calories: 120, saturatedFat: 1, sodium: 90, protein: 18, carbohydrates: 6,
+              totalFibre: 0, potassium: 220, solubleFibre: 0, addedSugar: 2, transFat: 0,
+              selenium: 11, vitaminB12: 4,
+            },
+          },
+          {
+            id: 'i2',
+            rank: 2,
+            level: 'warning',
+            short_reason: 'Added sugar surplus.',
+            approxNutrients: { calories: 250, addedSugar: 26 },
+          },
+        ],
+        summary: 'Greek yogurt is the better choice.',
+        recommendedId: 'i1',
+      })]);
+    };
+    const res = await runLiveCompareReg6ClinicalRank({
+      items: [
+        { name: 'Greek yogurt', confidence: 0.9, region: 'r0c0', frame_id: 'CLIN_01' },
+        { name: 'Strawberry jam', confidence: 0.85, region: 'r0c1', frame_id: 'CLIN_01' },
+      ],
+      frameId: 'CLIN_01',
+      userProfile: { language: 'en' },
+      foodLogs: [{
+        date: '2026-12-25',
+        nutrients: { calories: 2600, saturatedFat: 30, sodium: 3000, protein: 40 },
+      }],
+      dailyNutrientTargets: { calories: 2000, saturatedFat: 20, sodium: 2300, protein: 80 },
+      biomarkersNeedingImprovement: ['LDL is high'],
+      userMessage: 'Which one should I pick?',
+      todayStr: '2026-12-25',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+
+    expect(seenBodies).toHaveLength(1);
+    const body = seenBodies[0];
+    expect(body.max_tokens).toBe(2048);
+    expect(body.thinking).toEqual({ type: 'disabled' });
+    expect(body.reasoning_effort).toBe('none');
+    expect(body.response_format).toEqual({ type: 'json_object' });
+    expect(JSON.stringify(body.messages)).not.toContain('image_url');
+    const systemText = String(body.messages?.[0]?.content || '');
+    expect(systemText).toContain('NUTRITIONAL TARGET STATUS');
+    expect(systemText).toContain('Sat fat (30g - 50% over)');
+    expect(systemText).toContain('LDL (high)');
+    const promptText = String(body.messages?.[1]?.content || '');
+    expect(promptText).toContain('Greek yogurt');
+
+    expect(res.frame_id).toBe('CLIN_01');
+    expect(res.ranked).toHaveLength(2);
+    expect(Object.keys(res.ranked[0].approxNutrients).sort()).toEqual([
+      'addedSugar', 'calories', 'carbohydrates', 'potassium', 'protein',
+      'saturatedFat', 'sodium', 'solubleFibre', 'totalFibre', 'transFat',
+    ]);
+    expect(res.ranked[0].approxNutrients.selenium).toBeUndefined();
+    expect(res.ranked[0].approxNutrients.vitaminB12).toBeUndefined();
+    expect(res.summary).toBe('Greek yogurt is the better choice.');
+    expect(res.recommendedId).toBe('i1');
+    expect(res.meta.provider).toBe('vercel');
+    expect(res.meta.degraded).toBe(false);
+  });
+
+  it('clinical ranker enforces real-food recommendation over generic containers', async () => {
+    const fetchFn: Reg6FetchFn = async () => sseResponse([JSON.stringify({
+      ranked: [
+        { id: 'i1', rank: 1, level: 'warning', short_reason: 'Generic vessel.', approxNutrients: {} },
+        { id: 'i2', rank: 2, level: 'good', short_reason: 'Lean protein.', approxNutrients: { protein: 18 } },
+      ],
+      summary: 'Pick the yogurt.',
+      recommendedId: 'i1',
+    })]);
+    const res = await runLiveCompareReg6ClinicalRank({
+      items: [
+        { name: 'Ramekin / Small Cup', confidence: 0.9, region: 'r0c0', frame_id: 'CLIN_GEN' },
+        { name: 'Greek yogurt', confidence: 0.9, region: 'r0c1', frame_id: 'CLIN_GEN' },
+      ],
+      frameId: 'CLIN_GEN',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+    expect(res.recommendedId).toBe('i2');
+    expect(res.ranked[0].id).toBe('i2');
+    expect(res.ranked[0].rank).toBe(1);
+    expect(res.ranked[0].label).toBe('Greek yogurt');
+  });
+
+  it('clinical ranker falls back to OpenKodo and degrades fail-soft when both providers fail', async () => {
+    const fallbackFetch: Reg6FetchFn = async (url) => {
+      if (url.includes('vercel.sh')) return new Response('server error', { status: 503 });
+      return sseResponse([JSON.stringify({
+        ranked: [{ id: 'i1', rank: 1, level: 'good', short_reason: 'Good choice.', approxNutrients: { calories: 100 } }],
+        summary: 'Fallback answered.',
+        recommendedId: 'i1',
+      })]);
+    };
+    const fallbackRes = await runLiveCompareReg6ClinicalRank({
+      items: [{ name: 'Honey', confidence: 0.9, region: 'r0c0', frame_id: 'CLIN_FB' }],
+      frameId: 'CLIN_FB',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn: fallbackFetch,
+    });
+    expect(fallbackRes.meta.provider).toBe('openkodo');
+    expect(fallbackRes.meta.fallback).toBe(true);
+    expect(fallbackRes.meta.hedged).toBe(false);
+    expect(fallbackRes.meta.degraded).toBe(false);
+    expect(fallbackRes.ranked).toHaveLength(1);
+
+    const failingFetch: Reg6FetchFn = async () => new Response('down', { status: 503 });
+    const degradedRes = await runLiveCompareReg6ClinicalRank({
+      items: [{ name: 'Honey', confidence: 0.9, region: 'r0c0', frame_id: 'CLIN_DEG' }],
+      frameId: 'CLIN_DEG',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn: failingFetch,
+    });
+    expect(degradedRes.frame_id).toBe('CLIN_DEG');
+    expect(degradedRes.ranked).toEqual([]);
+    expect(degradedRes.meta.degraded).toBe(true);
+    expect(degradedRes.meta.error).toBeTruthy();
   });
 });
