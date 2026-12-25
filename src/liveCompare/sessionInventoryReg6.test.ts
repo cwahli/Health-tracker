@@ -42,6 +42,24 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(labelsMatchSemanticUnicode('Peanut butter', 'Beurre de cacahuete')).toBe(true);
   });
 
+  it('clears the scanning placeholder on non-empty and empty addReg6Frame calls', () => {
+    const inv = new SessionInventory();
+    inv.addScanningPlaceholder({ keyframeId: 'kf_nonempty', pose: { camX: 0, camY: 0 }, label: 'Scanning…' });
+    inv.addScanningPlaceholder({ keyframeId: 'kf_empty', pose: { camX: 0, camY: 0 }, label: 'Scanning…' });
+    expect(inv.list().filter((it) => it.confidence === 'scanning')).toHaveLength(2);
+
+    inv.addReg6Frame({
+      frameId: 'kf_nonempty',
+      items: [{ name: 'Miel de fleurs', confidence: 0.85, region: 'r0c0', frame_id: 'kf_nonempty' }],
+    });
+    expect(inv.list().some((it) => it.keyframeId === 'kf_nonempty' && it.confidence === 'scanning')).toBe(false);
+    expect(inv.list().some((it) => it.keyframeId === 'kf_nonempty' && it.label === 'Miel de fleurs')).toBe(true);
+
+    inv.addReg6Frame({ frameId: 'kf_empty', items: [] });
+    expect(inv.list().some((it) => it.keyframeId === 'kf_empty' && it.confidence === 'scanning')).toBe(false);
+    expect(inv.list().some((it) => it.keyframeId === 'kf_empty')).toBe(false);
+  });
+
   it('caps needs_user strictly at 3 per session and clears on confirmation or tap', () => {
     const inv = new SessionInventory();
     inv.addReg6Frame({

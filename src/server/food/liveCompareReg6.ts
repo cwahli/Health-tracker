@@ -842,6 +842,7 @@ export async function runLiveCompareTapIdentify(args: {
   tapX: number;
   tapY: number;
   frameId: string;
+  preCropped?: boolean;
   cropFraction?: number;
   env?: NodeJS.ProcessEnv;
   providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
@@ -855,28 +856,38 @@ export async function runLiveCompareTapIdentify(args: {
   if (!Number.isFinite(tx) || !Number.isFinite(ty) || tx < 0 || tx > 1 || ty < 0 || ty > 1) {
     throw new Error('tapX and tapY must be normalized numbers in [0, 1]');
   }
-  const frac = Math.max(0.1, Math.min(1, args.cropFraction ?? 0.30));
   const input = decodeImageBase64(args.imagePayload);
   const rotated = await sharp(input).rotate().toBuffer({ resolveWithObject: true });
   const w = rotated.info.width;
   const h = rotated.info.height;
-  const cropW = Math.max(16, Math.round(w * frac));
-  const cropH = Math.max(16, Math.round(h * frac));
-  const left = Math.max(0, Math.min(w - cropW, Math.round(tx * w - cropW / 2)));
-  const top = Math.max(0, Math.min(h - cropH, Math.round(ty * h - cropH / 2)));
+  let left = 0;
+  let top = 0;
+  let cropW = w;
+  let cropH = h;
+  if (!args.preCropped) {
+    const frac = Math.max(0.1, Math.min(1, args.cropFraction ?? 0.30));
+    cropW = Math.max(16, Math.round(w * frac));
+    cropH = Math.max(16, Math.round(h * frac));
+    left = Math.max(0, Math.min(w - cropW, Math.round(tx * w - cropW / 2)));
+    top = Math.max(0, Math.min(h - cropH, Math.round(ty * h - cropH / 2)));
+  }
 
-  const cropBuf = await sharp(rotated.data)
-    .extract({ left, top, width: cropW, height: cropH })
+  const cropPipeline = args.preCropped
+    ? sharp(rotated.data)
+    : sharp(rotated.data).extract({ left, top, width: cropW, height: cropH });
+  const cropBuf = await cropPipeline
     .resize({ width: REG6_DEFAULT_MAX_DIM, height: REG6_DEFAULT_MAX_DIM, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
     .toBuffer();
 
-  const cropBox2d: [number, number, number, number] = [
-    Math.round((top / h) * 1000),
-    Math.round((left / w) * 1000),
-    Math.round(((top + cropH) / h) * 1000),
-    Math.round(((left + cropW) / w) * 1000),
-  ];
+  const cropBox2d: [number, number, number, number] = args.preCropped
+    ? [0, 0, 1000, 1000]
+    : [
+      Math.round((top / h) * 1000),
+      Math.round((left / w) * 1000),
+      Math.round(((top + cropH) / h) * 1000),
+      Math.round(((left + cropW) / w) * 1000),
+    ];
 
   const call = await callReg6ProviderWithHedge({
     systemPrompt: REG6_TAP_IDENTIFY_PROMPT,

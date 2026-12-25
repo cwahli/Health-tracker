@@ -987,6 +987,7 @@ export class SessionInventory {
     createdAtMs?: number;
     textHeavy?: boolean;
   }): SessionInventoryItem[] {
+    if (args.frameId) this.removeScanningPlaceholder(args.frameId);
     const pose = { camX: Number(args.pose?.camX) || 0, camY: Number(args.pose?.camY) || 0 };
     const touched: SessionInventoryItem[] = [];
     for (const obs of args.items || []) {

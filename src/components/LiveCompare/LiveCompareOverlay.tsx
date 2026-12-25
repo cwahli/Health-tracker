@@ -399,6 +399,28 @@ export function cropNativeRegionAroundTap(
   };
 }
 
+export function buildTapIdentifyRequestBody(
+  crop: { dataUrl: string },
+  frameId: string,
+): { image: string; tapX: number; tapY: number; preCropped: boolean; frameId: string } {
+  return {
+    image: crop.dataUrl,
+    tapX: 0.5,
+    tapY: 0.5,
+    preCropped: true,
+    frameId,
+  };
+}
+
+export function isReg6CompletePayload(payload: any): boolean {
+  return Boolean(
+    payload
+    && typeof payload === 'object'
+    && Array.isArray(payload.items)
+    && (payload.type === 'reg6_complete' || payload.route === 'reg_6'),
+  );
+}
+
 export default function LiveCompareOverlay({
   isOpen,
   onClose,
@@ -1147,8 +1169,9 @@ export default function LiveCompareOverlay({
                 setScanPhase('coarse');
               }
             }
-          } else if (reg6Enabled && (ev as any).type === 'reg6_complete' && Array.isArray((ev as any).items)) {
+          } else if (reg6Enabled && isReg6CompletePayload(ev)) {
             const reg6Ev = ev as any;
+            inv?.removeScanningPlaceholder(kfId);
             inv?.addReg6Frame({
               frameId: String(reg6Ev.frame_id || kfId),
               items: reg6Ev.items,
@@ -1156,6 +1179,9 @@ export default function LiveCompareOverlay({
               pose: capturePose,
               createdAtMs: Date.now(),
             });
+            pass1Seen = true;
+            pass2Seen = true;
+            setScanPhase('complete');
             syncInventoryState();
             releaseSlot();
             setScanState('ready');
@@ -1302,6 +1328,24 @@ export default function LiveCompareOverlay({
       }
       watchdog.touch();
       const json = await raceWithAbort(res.json(), watchdog.signal);
+      if (reg6Enabled && isReg6CompletePayload(json)) {
+        const reg6Json = json as any;
+        inv?.removeScanningPlaceholder(kfId);
+        inv?.addReg6Frame({
+          frameId: String(reg6Json.frame_id || kfId),
+          items: reg6Json.items,
+          unreadable: Array.isArray(reg6Json.unreadable) ? reg6Json.unreadable : [],
+          pose: capturePose,
+          createdAtMs: Date.now(),
+        });
+        syncInventoryState();
+        finishCommon();
+        setScanState('ready');
+        setRefining(false);
+        setScanPhase('complete');
+        scheduleDebugSyncRef.current?.();
+        return;
+      }
       const next = normalizeLiveCompareManifest(json);
       const section = shelfSectionKey(next);
       if (inv) {
@@ -2368,12 +2412,7 @@ export default function LiveCompareOverlay({
     fetch(tapIdentifyEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        image: crop.dataUrl,
-        tapX: xNorm,
-        tapY: yNorm,
-        frameId,
-      }),
+      body: JSON.stringify(buildTapIdentifyRequestBody(crop, frameId)),
     })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

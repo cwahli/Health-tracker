@@ -216,4 +216,34 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     });
     expect(res.meta.cropBox2d).toHaveLength(4);
   });
+
+  it('preCropped tap-to-identify sends the full 320x240 crop without double-cropping', async () => {
+    const img = await makeSyntheticJpeg(320, 240);
+    let calls = 0;
+    let seenWidth = 0;
+    let seenHeight = 0;
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      calls += 1;
+      const body = JSON.parse(String(init?.body || '{}'));
+      const imageUrl = String(body?.messages?.[1]?.content?.[1]?.image_url?.url || '');
+      const b64 = imageUrl.replace(/^data:image\/jpeg;base64,/, '');
+      const meta = await sharp(Buffer.from(b64, 'base64')).metadata();
+      seenWidth = meta.width || 0;
+      seenHeight = meta.height || 0;
+      return sseResponse(['{"items":[{"n":"Cadbury Fingers","c":0.94}]}']);
+    };
+    const res = await runLiveCompareTapIdentify({
+      imagePayload: img,
+      tapX: 0.85,
+      tapY: 0.15,
+      frameId: 'TAP_PRECROPPED',
+      preCropped: true,
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+    expect(calls).toBe(1);
+    expect(seenWidth).toBe(320);
+    expect(seenHeight).toBe(240);
+    expect(res.meta.cropBox2d).toEqual([0, 0, 1000, 1000]);
+  });
 });

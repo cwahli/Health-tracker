@@ -622,6 +622,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", async (req,
       tapX,
       tapY,
       frameId,
+      preCropped: body.preCropped === true,
       cropFraction: Number.isFinite(Number(body.cropFraction)) ? Number(body.cropFraction) : undefined,
     });
     return res.json(result);
