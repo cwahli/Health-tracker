@@ -355,7 +355,7 @@ function nutrientLabels(t: any): Array<[string, string]> {
 /** Client feature flag gate for #974 v0.3.2 reg_6 & tap-to-identify (OFF by default). */
 export function isLiveCompareReg6ClientEnabled(): boolean {
   try {
-    const raw = String((import.meta as any)?.env?.VITE_LIVE_COMPARE_REG6 ?? '').trim().toLowerCase();
+    const raw = String(import.meta.env.VITE_LIVE_COMPARE_REG6 ?? '').trim().toLowerCase();
     return raw === '1' || raw === 'true';
   } catch {
     return false;
