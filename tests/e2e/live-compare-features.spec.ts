@@ -348,9 +348,11 @@ test('UX-3/UX-4 detail card, compare edits, Name it, Look closer & guidance @F7 
     await openLiveCompare(page);
     try { await page.locator('[data-testid="live-compare-edge-labels"]').waitFor({ state: 'visible', timeout: 15000 }); } catch (e) { const ov = page.locator('[data-testid="live-compare-overlay"]'); console.log('DEBUG OV:', await ov.getAttribute('data-camera-state'), await ov.getAttribute('data-scan-state'), await ov.getAttribute('data-inventory-count'), await page.locator('[data-testid="live-compare-message-line"]').textContent().catch(()=>'')); throw e; }
 
-    // Unclear label visible (F14)
+    // PR 3: Unclear item requires 2+ frames with its own tight box (<=25% area) before appearing.
     const unclearLabel = page.locator('[data-testid^="live-compare-edge-label-"][data-unclear="true"]').first();
-    await expect(unclearLabel).toBeVisible();
+    await expect(unclearLabel).toHaveCount(0);
+    await confirmViaRescan(page);
+    await expect(unclearLabel).toBeVisible({ timeout: 10000 });
 
     // Tap identified label -> light detail card with toggle, no weight row, no action buttons (F8)
     const firstIdLabel = page.locator('[data-testid^="live-compare-edge-label-"][data-unclear="false"]').first();

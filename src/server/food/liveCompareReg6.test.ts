@@ -174,8 +174,8 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     const fetchFn: Reg6FetchFn = async () => {
       callIdx += 1;
       const body = callIdx === 1
-        ? '{"items":[{"n":"Miel de fleurs","c":0.9}],"unreadable":[]}'
-        : '{"items":[{"n":"Honey","c":0.8}],"unreadable":[]}';
+        ? '{"items":[{"n":"Miel de fleurs","c":0.9,"edible":true,"cat":"pantry_ingredient","b":[100,100,600,600]}],"unreadable":[]}'
+        : '{"items":[{"n":"Honey","c":0.8,"edible":true,"cat":"pantry_ingredient","b":[100,100,600,600]}],"unreadable":[]}';
       return sseResponse([body]);
     };
     const res = await runLiveCompareReg6Scan({
@@ -596,9 +596,9 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
       const body = JSON.parse(String(init?.body || '{}'));
       const isWhole = String(body.messages?.[1]?.content?.[0]?.text || '').includes('FULL frame');
       if (isWhole) {
-        return sseResponse(['{"items":[{"n":"Pom Lisse Chips Paysannes","c":0.95,"b":[80,60,940,920]}],"unreadable":[]}']);
+        return sseResponse(['{"items":[{"n":"Pom Lisse Chips Paysannes","c":0.95,"edible":true,"cat":"packaged_food","b":[80,60,940,920]}],"unreadable":[]}']);
       }
-      return sseResponse(['{"items":[{"n":"potato chips","c":0.8,"b":[100,100,800,800]}],"unreadable":[]}']);
+      return sseResponse(['{"items":[{"n":"potato chips","c":0.8,"edible":true,"cat":"packaged_food","b":[100,100,800,800]}],"unreadable":[]}']);
     };
     const res = await runLiveCompareReg6Scan({
       imagePayload: img,
@@ -717,25 +717,44 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
       foodCompareLiveSinglePassSystemInstruction,
     ]) {
       expect(p).not.toContain('Local Name / English Translation');
-      expect(p.toLowerCase()).toContain('printed packaging/menu language');
+      expect(p.toLowerCase()).toMatch(/original language|printed packaging\/menu language/);
     }
   });
 
-  it('filters plain water and unnamed generic liquids while keeping real drinks and foods (#974)', () => {
-    const out = dedupeReg6Items([
-      { name: 'water', confidence: 0.9, region: 'whole', frame_id: 'desk' },
-      { name: 'jar of water', confidence: 0.85, region: 'whole', frame_id: 'desk' },
-      { name: 'brown liquid', confidence: 0.7, region: 'r1c1', frame_id: 'desk' },
-      { name: 'clear liquid', confidence: 0.6, region: 'r1c0', frame_id: 'desk' },
-      { name: 'Evian mineral water', confidence: 0.92, region: 'whole', frame_id: 'desk' },
-      { name: 'green tea', confidence: 0.88, region: 'whole', frame_id: 'desk' },
-      { name: 'Spicy Chickpeas', confidence: 0.94, region: 'whole', frame_id: 'desk' },
-    ]);
-    expect(out.map((it) => it.name)).toEqual([
-      'Evian mineral water',
-      'green tea',
-      'Spicy Chickpeas',
-    ]);
+  it('#998 PR 3: positive food contract drops non-edible, bad category, missing box, and oversized unreadable without exclusion lists', async () => {
+    const img = await makeSyntheticJpeg(900, 1200);
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const isWhole = String(body.messages?.[1]?.content?.[0]?.text || '').includes('FULL frame');
+      const payload = isWhole
+        ? {
+            items: [
+              { n: 'tissue box', c: 0.95, edible: false, cat: 'packaged_food', b: [10, 10, 200, 200] },
+              { n: 'mystery item', c: 0.9, edible: true, cat: 'furniture', b: [200, 200, 400, 400] },
+              { n: 'no box bread', c: 0.9, edible: true, cat: 'bakery' },
+              { n: 'Coca-Cola Goût Original', c: 0.94, edible: true, cat: 'drink', b: [200, 400, 800, 750] },
+            ],
+            unreadable: [
+              { r: 'no box', reason: 'blurry', edible: true },
+              { r: 'too big tile', reason: 'blurry', edible: true, b: [0, 0, 600, 600] },
+              { r: 'non edible', reason: 'other', edible: false, b: [100, 100, 250, 250] },
+              { r: 'small jar', reason: 'blurry', edible: true, b: [100, 100, 300, 300] },
+            ],
+          }
+        : { items: [], unreadable: [] };
+      return sseResponse([JSON.stringify(payload)]);
+    };
+    const res = await runLiveCompareReg6Scan({
+      imagePayload: img,
+      frameId: 'POS_01',
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn,
+    });
+    expect(res.items.map((x) => x.name)).toEqual(['Coca-Cola Goût Original']);
+    expect(res.items[0].category).toBe('drink');
+    expect(res.items[0].edible).toBe(true);
+    expect(res.unreadable).toHaveLength(1);
+    expect(res.unreadable[0].label).toBe('small jar');
   });
 
   it('fires whole-frame onProgress before slower region tiles complete and still merges all items (#974)', async () => {
@@ -752,9 +771,9 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
       const isWhole = bodyStr.includes('FULL frame');
       if (!isWhole) await new Promise((r) => setTimeout(r, 60));
       const payload = isWhole
-        ? { items: [{ n: 'Spicy Chickpeas', c: 0.92, b: [40, 40, 280, 440] }], unreadable: [] }
+        ? { items: [{ n: 'Spicy Chickpeas', c: 0.92, edible: true, cat: 'packaged_food', b: [40, 40, 280, 440] }], unreadable: [] }
         : idx === 6
-          ? { items: [{ n: "Pom'Lisse Chips", c: 0.9, b: [200, 100, 800, 900] }], unreadable: [] }
+          ? { items: [{ n: "Pom'Lisse Chips", c: 0.9, edible: true, cat: 'packaged_food', b: [200, 100, 800, 900] }], unreadable: [] }
           : { items: [], unreadable: [] };
       const sse = `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(payload) } }] })}\n\ndata: [DONE]\n\n`;
       return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
@@ -775,7 +794,7 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.meta.regionCount).toBe(6);
   });
 
-  it('filters water/generic liquid from onProgress and honors tilesDelayMs head-start', async () => {
+  it('enforces edible flag on onProgress and honors tilesDelayMs head-start', async () => {
     const img = await sharp({
       create: { width: 400, height: 600, channels: 3, background: { r: 220, g: 220, b: 220 } },
     }).jpeg().toBuffer();
@@ -791,9 +810,9 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
       const payload = isWhole
         ? {
             items: [
-              { n: 'water', c: 0.9, b: [100, 100, 400, 400] },
-              { n: 'brown liquid', c: 0.85, b: [450, 100, 700, 400] },
-              { n: 'nuts', c: 0.92, b: [200, 500, 600, 850] },
+              { n: 'water', c: 0.9, edible: false, cat: 'drink', b: [100, 100, 400, 400] },
+              { n: 'brown liquid', c: 0.85, edible: false, cat: 'drink', b: [450, 100, 700, 400] },
+              { n: 'nuts', c: 0.92, edible: true, cat: 'pantry_ingredient', b: [200, 500, 600, 850] },
             ],
             unreadable: [],
           }

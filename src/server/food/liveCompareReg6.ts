@@ -58,12 +58,32 @@ export const REG6_CLINICAL_MAX_TOKENS = 4096;
 export const REG6_LOOP_GUARD_MAX_CHARS = 6000;
 export const REG6_RAW_STREAM_MAX_CHARS = 32000;
 
+export const REG6_FOOD_CATEGORIES = [
+  'packaged_food',
+  'drink',
+  'plated_dish',
+  'produce',
+  'bakery',
+  'pantry_ingredient',
+] as const;
+export type Reg6FoodCategory = (typeof REG6_FOOD_CATEGORIES)[number];
+const REG6_FOOD_CATEGORY_SET = new Set<string>(REG6_FOOD_CATEGORIES);
+export const REG6_MAX_UNCLEAR_AREA = 0.25;
+
+export function normalizeReg6Category(raw: unknown): Reg6FoodCategory | null {
+  const v = String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (REG6_FOOD_CATEGORY_SET.has(v)) return v as Reg6FoodCategory;
+  return null;
+}
+
 export interface Reg6DetectedItem {
   name: string;
   confidence: number;
   region: string;
   frame_id: string;
   box_2d?: [number, number, number, number];
+  edible?: boolean;
+  category?: Reg6FoodCategory;
 }
 
 export interface Reg6UnreadableItem {
@@ -185,8 +205,8 @@ export interface Reg6ProviderEndpoint {
 
 export interface Reg6ParsedResponse {
   status?: string;
-  items: Array<{ n: string; c: number; b?: [number, number, number, number] }>;
-  unreadable: Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number] }>;
+  items: Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }>;
+  unreadable: Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number]; edible?: boolean }>;
 }
 
 export interface Reg6CallResult {
@@ -207,14 +227,17 @@ export type Reg6FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 const REG6_ANTI_LOOP = 'CRITICAL: Never repeat the same item name or JSON line. Each distinct visible food item appears at most once. Stop the JSON immediately after listing unique items.';
 
 export const REG6_IDENTIFY_PROMPT = [
-  'You are scanning ONE cropped region of a food image (shelf, fridge, menu, brochure, poster, or plated dish).',
-  'List EVERY distinct edible food, beverage, or dish visible in this region, keeping exact printed packaging/menu language as-is (for unlabelled dishes use one plain name in the user\'s language; no invented foreign slash translations), including small or distant printed text when legible, with confidence "c" (0.0 to 1.0).',
-  'FOOD ONLY: exclude shelves, appliances, empty containers, utensils, hands, prices alone, headers, addresses, non-food products, electric kettles, water pitchers/carafes, plain tap water, and unnamed generic liquids.',
-  'ONLY list an entry in "unreadable" when NO characters or food identity are legible at all.',
-  'Collapse identical adjacent retail facings.',
-  'Include a tight bounding box "b":[ymin,xmin,ymax,xmax] normalized 0-1000 relative to THIS image/crop.',
-  'If one large single product fills most of the frame, return it ONCE as one item covering the whole product — do NOT split its logo, text, or graphic into separate items.',
-  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"b":[100,120,880,860]}],"unreadable":[{"r":"short hint","reason":"small|blurry|occluded|unlabelled|other"}]}',
+  'You are scanning a food scene (shelf, fridge, menu, brochure, poster, or plated meal).',
+  'POSITIVE FOOD CONTRACT: return ONLY edible human food items, caloric/flavoured beverages, or dishes.',
+  'Every entry in "items" MUST include:',
+  '- "edible": true',
+  '- "cat": one of ["packaged_food","drink","plated_dish","produce","bakery","pantry_ingredient"]',
+  '- "n": exact printed name in the original language (or one plain name in the user\'s language for unlabelled food)',
+  '- "c": confidence 0.0 to 1.0',
+  '- "b": tight bounding box [ymin,xmin,ymax,xmax] normalized 0-1000 relative to THIS image/crop.',
+  'Every entry in "unreadable" MUST be a genuine edible food object whose exact identity cannot be read yet, with "edible": true, "r": short hint, "reason": "small|blurry|occluded|unlabelled|other", and its OWN tight "b" (<=25% of the frame). Omit anything without a tight box.',
+  'Collapse identical adjacent retail facings. If one large food item fills the frame, return it ONCE.',
+  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food","b":[100,120,880,860]}],"unreadable":[{"r":"hint","reason":"blurry","edible":true,"b":[200,200,380,380]}]}',
   REG6_ANTI_LOOP,
 ].join('\n');
 
@@ -479,23 +502,31 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
         ).replace(/\s+/g, ' ').trim();
         if (!n) return null;
         const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
-        return b
-          ? { n, c: clampConfidence(raw?.c ?? raw?.confidence, 0.7), b }
-          : { n, c: clampConfidence(raw?.c ?? raw?.confidence, 0.7) };
+        const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
+        const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+        return {
+          n,
+          c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
+          ...(b ? { b } : {}),
+          ...(edible !== undefined ? { edible } : {}),
+          ...(cat ? { cat } : {}),
+        };
       })
-      .filter((x: { n: string; c: number; b?: [number, number, number, number] } | null): x is { n: string; c: number; b?: [number, number, number, number] } => Boolean(x));
+      .filter(Boolean) as Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }>;
     const unreadable = (Array.isArray(obj.unreadable) ? obj.unreadable : [])
       .map((raw: any) => {
         if (!raw || typeof raw !== 'object') return null;
         const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
+        const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
         return {
           r: typeof raw.r === 'string' ? raw.r.trim() : undefined,
           label: typeof raw.label === 'string' ? raw.label.trim() : undefined,
           reason: typeof raw.reason === 'string' ? raw.reason.trim() : 'unreadable',
           ...(b ? { b } : {}),
+          ...(edible !== undefined ? { edible } : {}),
         };
       })
-      .filter(Boolean) as Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number] }>;
+      .filter(Boolean) as Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number]; edible?: boolean }>;
     return {
       status: typeof obj.status === 'string' ? obj.status : undefined,
       items,
@@ -942,16 +973,7 @@ function pickBetterName(existing: string, incoming: string): string {
  * Dedupe items across overlapping reg_6 borders AND suppress close-up partial
  * tile crops contained inside a large whole-frame item.
  */
-const EXCLUDED_PLAIN_WATER_RE = /^(a\s+|an\s+|the\s+)?(plain\s+|tap\s+|drinking\s+|still\s+|filtered\s+|clear\s+|cold\s+|warm\s+|hot\s+)?((glass|jar|cup|jug|pitcher|carafe|mug|bowl|pot|bottle)\s+of\s+)?(water|tap\s+water|plain\s+water|drinking\s+water|water\s+(pitcher|carafe|jug|kettle|bottle|jar|glass))$/i;
-const EXCLUDED_GENERIC_LIQUID_RE = /^(a\s+|an\s+|the\s+)?((brown|clear|dark|light|yellow|red|green|orange|amber|cloudy|milky|colored|coloured|unknown|unidentified|mystery|generic)\s+)*(liquid|beverage|drink)(\s+(in|inside)\s+(a\s+)?(glass|jar|cup|bottle|mug|container|pitcher|carafe))?$/i;
-
-export function isExcludedNonFoodOrWater(label: string): boolean {
-  const norm = normUnicode(String(label || '').replace(/\s+/g, ' ').trim());
-  if (!norm) return true;
-  if (EXCLUDED_PLAIN_WATER_RE.test(norm)) return true;
-  if (EXCLUDED_GENERIC_LIQUID_RE.test(norm)) return true;
-  return false;
-}
+// #998 PR 3: exclusion lists removed — positive food contract enforced instead.
 
 export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false): Reg6DetectedItem[] {
   // Process whole-frame detections first so large single products anchor containment suppression.
@@ -960,7 +982,7 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
 
   for (const it of ordered) {
     const cleanName = String(it.name || '').replace(/\s+/g, ' ').trim();
-    if (!cleanName || !normUnicode(cleanName) || isExcludedNonFoodOrWater(cleanName)) continue;
+    if (!cleanName || !normUnicode(cleanName)) continue;
     const itBox = it.box_2d ? sanitizeBox2d(it.box_2d) : null;
     const itHasTight = Boolean(it.hasTightBox ?? (itBox && box2dArea(itBox) < 0.92));
 
@@ -994,6 +1016,8 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
         region: it.region,
         frame_id: it.frame_id,
         ...(itBox ? { box_2d: itBox } : {}),
+        ...(it.edible !== undefined ? { edible: it.edible } : {}),
+        ...(it.category ? { category: it.category } : {}),
         fromWhole: Boolean(it.fromWhole),
         hasTightBox: itHasTight,
       });
@@ -1023,6 +1047,8 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
     region: k.region,
     frame_id: k.frame_id,
     ...(k.box_2d ? { box_2d: k.box_2d } : {}),
+    ...(k.edible !== undefined ? { edible: k.edible } : {}),
+    ...(k.category ? { category: k.category } : {}),
   }));
 }
 
@@ -1094,33 +1120,36 @@ export async function runLiveCompareReg6Scan(args: {
       if (res.loopGuarded) loopGuardedCount += 1;
       if (res.parsed.items.length >= 8) denseTextRegions += 1;
 
-      const jobItems: Reg6DedupeCandidate[] = res.parsed.items.map((it) => {
-        const hasLocalBox = Boolean(it.b);
-        const projectedBox = hasLocalBox
-          ? (job.stage === 'whole' ? it.b! : projectTileBoxToFrame(it.b!, job.box2d))
-          : job.box2d;
-        return {
+      const jobItems: Reg6DedupeCandidate[] = [];
+      for (const it of res.parsed.items) {
+        // #998 PR 3 positive food contract: edible === true, closed category, tight box required. No tile-box fallback.
+        if (it.edible !== true || !it.cat || !it.b) continue;
+        const projectedBox = job.stage === 'whole' ? it.b : projectTileBoxToFrame(it.b, job.box2d);
+        jobItems.push({
           name: it.n,
           confidence: it.c,
           region: job.region,
           frame_id: args.frameId,
           box_2d: projectedBox,
+          edible: true,
+          category: it.cat,
           fromWhole: job.stage === 'whole',
-          hasTightBox: hasLocalBox,
-        };
-      });
+          hasTightBox: true,
+        });
+      }
       rawItems.push(...jobItems);
 
       for (const u of res.parsed.unreadable) {
-        if (job.stage === 'region') {
-          const projectedUnrBox = u.b ? projectTileBoxToFrame(u.b, job.box2d) : job.box2d;
-          unreadable.push({
-            region: job.region,
-            reason: u.reason || 'unreadable',
-            label: u.label || u.r,
-            box_2d: projectedUnrBox,
-          });
-        }
+        // #998 PR 3: unreadable items MUST carry their own tight box (<= 25% of full frame) and must not be marked non-edible. No tile-box fallback.
+        if (!u.b || u.edible === false) continue;
+        const projectedUnrBox = job.stage === 'whole' ? u.b : projectTileBoxToFrame(u.b, job.box2d);
+        if (box2dArea(projectedUnrBox) > REG6_MAX_UNCLEAR_AREA) continue;
+        unreadable.push({
+          region: job.region,
+          reason: u.reason || 'unreadable',
+          label: u.label || u.r,
+          box_2d: projectedUnrBox,
+        });
       }
       perRegion.push({
         region: job.region,
@@ -1133,14 +1162,14 @@ export async function runLiveCompareReg6Scan(args: {
         itemCount: res.parsed.items.length,
       });
       try {
-        const filteredProgressItems = jobItems
-          .filter((it) => !isExcludedNonFoodOrWater(it.name))
-          .map((it) => ({
+        const filteredProgressItems = jobItems.map((it) => ({
             name: it.name,
             confidence: it.confidence,
             region: it.region,
             frame_id: it.frame_id,
             box_2d: it.box_2d,
+            ...(it.edible !== undefined ? { edible: it.edible } : {}),
+            ...(it.category ? { category: it.category } : {}),
           }));
         args.onProgress?.({
           stage: job.stage,
