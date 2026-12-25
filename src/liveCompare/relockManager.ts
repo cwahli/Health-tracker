@@ -151,7 +151,16 @@ export class MultiKeyframeRelockManager {
 
   registerKeyframe(input: KeyframeInput): ShelfKeyframeMeta {
     if (!input.id) throw new Error('keyframe id required');
-    if (this.metas.has(input.id)) throw new Error(`duplicate keyframe id: ${input.id}`);
+    const section = input.section || input.id;
+    if (input.replaceSameSection) {
+      for (const [existingId, existingMeta] of [...this.metas.entries()]) {
+        if (existingId === input.id || existingMeta.section === section) {
+          this.metas.delete(existingId);
+        }
+      }
+    } else if (this.metas.has(input.id)) {
+      throw new Error(`duplicate keyframe id: ${input.id}`);
+    }
     if (this.metas.size >= this.opts.maxKeyframes) {
       // Evict the oldest scanned section; refs are kept in insertion order.
       const oldest = this.metas.keys().next().value as string | undefined;
@@ -160,7 +169,6 @@ export class MultiKeyframeRelockManager {
         this.tracker.setKeyframes(this.tracker.keyframes.filter((ref) => ref.id !== oldest));
       }
     }
-    const section = input.section || input.id;
     const meta: ShelfKeyframeMeta = {
       id: input.id,
       section,
@@ -169,7 +177,7 @@ export class MultiKeyframeRelockManager {
       boxCount: (input.boxes || []).length,
       createdAtMs: Number.isFinite((input as any).createdAtMs) ? Number((input as any).createdAtMs) : Date.now(),
     };
-    this.tracker.addKeyframe({ ...input, section: meta.section });
+    this.tracker.addKeyframe({ ...input, section: meta.section, replaceSameSection: !!input.replaceSameSection });
     this.metas.set(meta.id, meta);
     // A new scan resolves the "never scanned" prompt.
     this.promptLatched = false;

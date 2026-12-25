@@ -323,26 +323,41 @@ export class GeminiLiveAudioClient {
       }, READY_TIMEOUT_MS);
       ws.onopen = () => {
         if (gen !== this.socketGen) return;
-        this.mark('ws-open');
-        recordLiveDebug('voice', 'socket-open', {});
-        // Use the latest stored setup: a compare manifest can arrive while
-        // the socket is still connecting (first sharp scan) and must ride
-        // the setup frame / reconnect payload instead of being dropped.
+        // Send the setup frame immediately before pending debug marks so a
+        // slow radio or mark backlog cannot push setup past setup-timeout.
         const latest = this.setup || setup;
         const hadManifestAtConnect = !!setup.compareManifest;
-        ws.send(JSON.stringify({
-          type: 'setup',
-          profile: latest.profile || null,
-          language: latest.language || latest.profile?.language || 'en',
-          voice: latest.voice || 'Aoede',
-          recentMeals: latest.recentMeals || [],
-          page: latest.page || 'unknown',
-          authState: latest.authState || (latest.profile ? 'logged-in' : 'logged-out'),
-          mode: latest.mode || 'receptionist',
-          ...(latest.authMode ? { authMode: latest.authMode } : {}),
-          ...(latest.compareManifest ? { compareManifest: latest.compareManifest } : {}),
-          ...(this.resumeHandle ? { resumeHandle: this.resumeHandle } : {}),
-        }));
+        let setupPayload = '';
+        try {
+          setupPayload = JSON.stringify({
+            type: 'setup',
+            profile: latest.profile || null,
+            language: latest.language || latest.profile?.language || 'en',
+            voice: latest.voice || 'Aoede',
+            recentMeals: latest.recentMeals || [],
+            page: latest.page || 'unknown',
+            authState: latest.authState || (latest.profile ? 'logged-in' : 'logged-out'),
+            mode: latest.mode || 'receptionist',
+            ...(latest.authMode ? { authMode: latest.authMode } : {}),
+            ...(latest.compareManifest ? { compareManifest: latest.compareManifest } : {}),
+            ...(this.resumeHandle ? { resumeHandle: this.resumeHandle } : {}),
+          });
+          ws.send(setupPayload);
+        } catch (err: any) {
+          recordLiveDebug('voice', 'setup-send-error', {
+            error: String(err?.message || err).slice(0, 120),
+          });
+          try { ws.close(); } catch { /* ignore */ }
+          this.scheduleReconnect('setup-send-error');
+          return;
+        }
+        recordLiveDebug('voice', 'setup-sent', {
+          bytes: setupPayload.length,
+          hasProfile: !!latest.profile,
+          hasManifest: !!latest.compareManifest,
+        });
+        this.mark('ws-open');
+        recordLiveDebug('voice', 'socket-open', {});
         if (latest.compareManifest && !hadManifestAtConnect) {
           try {
             ws.send(JSON.stringify({ type: 'compare_manifest', manifest: latest.compareManifest }));

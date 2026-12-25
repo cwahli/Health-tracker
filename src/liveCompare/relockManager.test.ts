@@ -348,4 +348,33 @@ describe('handleFlakyNetworkScanRetry', () => {
     expect(exhausted.showReconnectingPill).toBe(false);
     expect(exhausted.classification).toBe('exhausted');
   });
+
+  it('replaces same-section keyframes in place when replaceSameSection is true without ambiguity rejection', () => {
+    const scene = makeScene(270, 480, 11);
+    const manager = new MultiKeyframeRelockManager({ trackerOptions: TRACKER_OPTS });
+    manager.registerKeyframe({
+      id: 'kf_4', section: 'snacks', gray: scene.data, width: 270, height: 480,
+      boxes: [{ id: 'a1', label: 'Chips', x: 0.2, y: 0.2, w: 0.3, h: 0.3 }],
+      replaceSameSection: true,
+    });
+    // Re-registering same section under a newer scan id replaces kf_4 cleanly.
+    manager.registerKeyframe({
+      id: 'kf_5', section: 'snacks', gray: scene.data, width: 270, height: 480,
+      boxes: [{ id: 'a1', label: 'Chips', x: 0.2, y: 0.2, w: 0.3, h: 0.3 }, { id: 'a2', label: 'Chickpeas', x: 0.3, y: 0.1, w: 0.2, h: 0.2 }],
+      replaceSameSection: true,
+    });
+    // Re-registering the same id in place also succeeds without throwing.
+    manager.registerKeyframe({
+      id: 'kf_5', section: 'snacks', gray: scene.data, width: 270, height: 480,
+      boxes: [{ id: 'a1', label: 'Chips', x: 0.2, y: 0.2, w: 0.3, h: 0.3 }],
+      replaceSameSection: true,
+    });
+    expect(manager.keyframeCount).toBe(1);
+    const frame = warpScene(scene, 4, -3);
+    const res = manager.processFrame(frame.data, frame.width, frame.height, 0);
+    expect(res.tracked).toBe(true);
+    expect(res.keyframeId).toBe('kf_5');
+    expect(res.status).not.toBe('ambiguous_rejected');
+    expect(manager.stats.rejectedAmbiguous).toBe(0);
+  });
 });

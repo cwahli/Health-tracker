@@ -17,6 +17,8 @@ import LiveCompareOverlay, {
   isReg6TargetVisibleOnScreen,
   mergeTapItemIntoManifest,
   resolveProjectedBoxesForManifest,
+  resolveShelfSectionKey,
+  shouldHoldActiveBoxesOnUntracked,
   scanModelLabel,
   shouldPreservePopulatedManifestOnEmptyReg6,
   shouldSuppressReg6AutoScan,
@@ -1004,5 +1006,111 @@ describe('LiveCompareOverlay sub-2s cadence & active-#1 arrow guards (#974)', ()
       explicit: false,
       reg6Enabled: true,
     })).toBe(true);
+  });
+
+  it('reuses tracker section key for same/nearby pose rescans and assigns a new key when panned far', () => {
+    const existingManifest = normalizeLiveCompareManifest({
+      items: [{ id: 'i1', label: "Pom'Lisse Chips Paysannes", box_2d: [200, 100, 900, 850] }],
+      ranked: [],
+      summary: '',
+    });
+    const rescanDiffLabels = normalizeLiveCompareManifest({
+      items: [{ id: 'i1', label: 'Spicy Chickpeas', box_2d: [100, 200, 500, 750] }],
+      ranked: [],
+      summary: '',
+    });
+    const rescanOverlap = normalizeLiveCompareManifest({
+      items: [{ id: 'i1', label: "Pom'Lisse ridged crisps", box_2d: [200, 100, 900, 850] }],
+      ranked: [],
+      summary: '',
+    });
+    const existingRecords = [{
+      section: 'pom-lisse-section',
+      pose: { camX: 0.1, camY: 0.1 },
+      manifest: existingManifest,
+    }];
+    expect(resolveShelfSectionKey({
+      manifest: rescanDiffLabels,
+      capturePose: { camX: 0.2, camY: 0.2 },
+      existingRecords,
+    })).toBe('pom-lisse-section');
+    expect(resolveShelfSectionKey({
+      manifest: rescanOverlap,
+      capturePose: { camX: 0.6, camY: 0.1 },
+      existingRecords,
+    })).toBe('pom-lisse-section');
+    expect(resolveShelfSectionKey({
+      manifest: rescanDiffLabels,
+      capturePose: { camX: 1.5, camY: 0.2 },
+      existingRecords,
+    })).toBe('spicy chickpeas');
+  });
+
+  it('holds freshly activated reg_6 boxes during ambiguity/grace window and releases when panned away or expired', () => {
+    expect(shouldHoldActiveBoxesOnUntracked({
+      reg6Enabled: true,
+      activeKeyframeId: 'kf_5',
+      status: 'ambiguous_rejected',
+      activatedAtMs: 1000,
+      nowMs: 9000,
+      activationPose: { camX: 0, camY: 0 },
+      currentPose: { camX: 0.05, camY: 0.05 },
+    })).toBe(true);
+    expect(shouldHoldActiveBoxesOnUntracked({
+      reg6Enabled: true,
+      activeKeyframeId: 'kf_5',
+      status: 'lost',
+      activatedAtMs: 1000,
+      nowMs: 2500,
+      activationPose: { camX: 0, camY: 0 },
+      currentPose: { camX: 0.1, camY: 0 },
+    })).toBe(true);
+    expect(shouldHoldActiveBoxesOnUntracked({
+      reg6Enabled: true,
+      activeKeyframeId: 'kf_5',
+      status: 'lost',
+      activatedAtMs: 1000,
+      nowMs: 4000,
+      activationPose: { camX: 0, camY: 0 },
+      currentPose: { camX: 0.05, camY: 0 },
+    })).toBe(false);
+    expect(shouldHoldActiveBoxesOnUntracked({
+      reg6Enabled: true,
+      activeKeyframeId: 'kf_5',
+      status: 'ambiguous_rejected',
+      activatedAtMs: 1000,
+      nowMs: 1200,
+      activationPose: { camX: 0, camY: 0 },
+      currentPose: { camX: 0.4, camY: 0 },
+    })).toBe(false);
+  });
+
+  it('compactProfileForLiveCompare keeps lightweight voice fields while stripping unknown blobs', () => {
+    const compacted = compactProfileForLiveCompare({
+      language: 'en',
+      timezone: 'Europe/London',
+      age: 38,
+      gender: 'male',
+      heightCm: 178,
+      weightKg: 74,
+      healthGoal: 'lower cholesterol',
+      dietaryRestrictions: ['no shellfish'],
+      topNutrientsToMonitor: ['sodium', 'saturatedFat'],
+      dailyNutrientTargets: { sodium: 2000 },
+      hugeHistoryBlob: 'x'.repeat(50000),
+    });
+    expect(compacted).toEqual({
+      language: 'en',
+      timezone: 'Europe/London',
+      age: 38,
+      gender: 'male',
+      heightCm: 178,
+      weightKg: 74,
+      healthGoal: 'lower cholesterol',
+      dietaryRestrictions: ['no shellfish'],
+      topNutrientsToMonitor: ['sodium', 'saturatedFat'],
+      dailyNutrientTargets: { sodium: 2000 },
+    });
+    expect((compacted as any).hugeHistoryBlob).toBeUndefined();
   });
 });

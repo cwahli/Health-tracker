@@ -109,4 +109,79 @@ describe('GeminiLiveAudioClient fatal server errors (Contract #934)', () => {
     expect(readyEv?.data).toMatchObject({ model: 'gemini-3.8-live', voice: 'Aoede' });
     void client.disconnect('test');
   });
+
+  it('sends setup before ws-open mark and logs setup-sent bytes on socket open', async () => {
+    const sent: string[] = [];
+    const origWS = (globalThis as any).WebSocket;
+    const origWindow = (globalThis as any).window;
+    let instance: any = null;
+    class FakeWS {
+      static OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onmessage: ((ev: any) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: ((ev?: any) => void) | null = null;
+      constructor(_url: string) { instance = this; }
+      send(data: string) { sent.push(data); }
+      close() {}
+    }
+    (globalThis as any).WebSocket = FakeWS;
+    (globalThis as any).window = { location: { protocol: 'https:', host: 'example.test' } };
+    try {
+      const client = makeClient({});
+      const c: any = client;
+      c.wantConnection = true;
+      c.setup = { profile: { language: 'en' }, language: 'en', mode: 'compare_live' };
+      c.pendingMarks.push({ type: 'debug', ev: 'earlier-mark', tRelMs: 1 });
+      const openPromise = c.openSocket();
+      instance.onopen?.();
+      expect(sent.length).toBeGreaterThanOrEqual(2);
+      expect(JSON.parse(sent[0]).type).toBe('setup');
+      const setupSentEv = liveDebugTrace.list().find((e) => e.cat === 'voice' && e.ev === 'setup-sent');
+      expect(setupSentEv?.data?.bytes).toBeGreaterThan(20);
+      instance.onmessage?.({ data: JSON.stringify({ type: 'ready', model: 'gemini-3.8-live', voice: 'Aoede' }) });
+      await openPromise;
+      await client.disconnect('test');
+    } finally {
+      (globalThis as any).WebSocket = origWS;
+      (globalThis as any).window = origWindow;
+    }
+  });
+
+  it('schedules reconnect immediately if ws.send fails during setup instead of waiting for ready-timeout', async () => {
+    const origWS = (globalThis as any).WebSocket;
+    const origWindow = (globalThis as any).window;
+    const onReconnecting = vi.fn();
+    let instance: any = null;
+    class FakeWS {
+      static OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onmessage: ((ev: any) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: ((ev?: any) => void) | null = null;
+      constructor(_url: string) { instance = this; }
+      send(_data: string) { throw new Error('send boom'); }
+      close() {}
+    }
+    (globalThis as any).WebSocket = FakeWS;
+    (globalThis as any).window = { location: { protocol: 'https:', host: 'example.test' } };
+    try {
+      const client = makeClient({ onReconnecting });
+      const c: any = client;
+      c.wantConnection = true;
+      c.setup = { profile: { language: 'en' }, language: 'en', mode: 'compare_live' };
+      const openPromise = c.openSocket().catch(() => {});
+      instance.onopen?.();
+      expect(onReconnecting).toHaveBeenCalledWith(1);
+      const errEv = liveDebugTrace.list().find((e) => e.cat === 'voice' && e.ev === 'setup-send-error');
+      expect(errEv?.data?.error).toContain('send boom');
+      await client.disconnect('test');
+      await openPromise;
+    } finally {
+      (globalThis as any).WebSocket = origWS;
+      (globalThis as any).window = origWindow;
+    }
+  });
 });
