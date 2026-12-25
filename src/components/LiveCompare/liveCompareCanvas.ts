@@ -627,3 +627,286 @@ export function videoBoxesToCanvasBoxes<T extends { x: number; y: number; w: num
     };
   });
 }
+
+// ── #998 v10 full-screen object-cover geometry, collision/density & brackets ─
+
+export const V10_COLOR_HEX: Record<'good' | 'neutral' | 'bad' | 'unknown', string> = {
+  good: '#34d399',
+  neutral: '#fbbf24',
+  bad: '#f87171',
+  unknown: '#9ca3af',
+};
+
+/** Full-screen video rect inside a container (object-fit: cover, no black bars). */
+export function computeCoverRect(
+  containerW: number,
+  containerH: number,
+  videoW: number,
+  videoH: number,
+): { x: number; y: number; w: number; h: number } {
+  if (containerW <= 0 || containerH <= 0) return { x: 0, y: 0, w: 0, h: 0 };
+  if (videoW <= 0 || videoH <= 0) return { x: 0, y: 0, w: containerW, h: containerH };
+  const scale = Math.max(containerW / videoW, containerH / videoH);
+  const w = videoW * scale;
+  const h = videoH * scale;
+  return { x: (containerW - w) / 2, y: (containerH - h) / 2, w, h };
+}
+
+/** Invert object-fit: cover mapping from container-normalized tap to video-normalized point. */
+export function canvasPointToVideoPointCover(
+  xNorm: number,
+  yNorm: number,
+  containerW: number,
+  containerH: number,
+  videoW: number,
+  videoH: number,
+): { x: number; y: number; inside: boolean } {
+  const rect = computeCoverRect(containerW, containerH, videoW, videoH);
+  if (rect.w <= 0 || rect.h <= 0) {
+    return {
+      x: Math.max(0, Math.min(1, xNorm)),
+      y: Math.max(0, Math.min(1, yNorm)),
+      inside: true,
+    };
+  }
+  const rawX = (xNorm * containerW - rect.x) / rect.w;
+  const rawY = (yNorm * containerH - rect.y) / rect.h;
+  return {
+    x: Math.max(0, Math.min(1, rawX)),
+    y: Math.max(0, Math.min(1, rawY)),
+    inside: rawX >= 0 && rawX <= 1 && rawY >= 0 && rawY <= 1,
+  };
+}
+
+/** Convert video-frame normalized boxes into container-normalized cover boxes. */
+export function videoBoxesToCanvasBoxesCover<T extends { x: number; y: number; w: number; h: number }>(
+  boxes: T[],
+  containerW: number,
+  containerH: number,
+  videoW: number,
+  videoH: number,
+): T[] {
+  const rect = computeCoverRect(containerW, containerH, videoW, videoH);
+  if (containerW <= 0 || containerH <= 0) return [];
+  return boxes.map((b) => {
+    const rawX1 = (rect.x + b.x * rect.w) / containerW;
+    const rawY1 = (rect.y + b.y * rect.h) / containerH;
+    const rawX2 = (rect.x + (b.x + b.w) * rect.w) / containerW;
+    const rawY2 = (rect.y + (b.y + b.h) * rect.h) / containerH;
+    const x1 = Math.max(0, Math.min(1, rawX1));
+    const y1 = Math.max(0, Math.min(1, rawY1));
+    const x2 = Math.max(x1, Math.min(1, rawX2));
+    const y2 = Math.max(y1, Math.min(1, rawY2));
+    return { ...b, x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  });
+}
+
+export interface V10LabelCandidate {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  unclear?: boolean;
+}
+
+export interface V10LabelPlacement {
+  id: string;
+  leftPx: number;
+  topPx: number;
+  widthPx: number;
+  heightPx: number;
+}
+
+/**
+ * #998 F4 + F27 — Top-edge label collision + 20+ item density rule.
+ * - Sorts nearest-to-viewport-centre first.
+ * - When boxes.length >= 20, allows AT MOST 6 labels (rest remain bracket-only).
+ * - Drops any outer label whose rect collides with an already-placed inner label.
+ */
+export function resolveV10VisibleLabels(
+  boxes: V10LabelCandidate[],
+  viewportW: number,
+  viewportH: number,
+  opts?: { maxDenseLabels?: number; denseThreshold?: number; dockHeightPx?: number },
+): V10LabelPlacement[] {
+  if (!boxes.length || viewportW <= 0 || viewportH <= 0) return [];
+  const denseThreshold = opts?.denseThreshold ?? 20;
+  const maxLabels = boxes.length >= denseThreshold ? (opts?.maxDenseLabels ?? 6) : boxes.length;
+  const dockH = opts?.dockHeightPx ?? 96;
+  const cx = viewportW / 2;
+  const cy = (viewportH - dockH) / 2;
+
+  const sorted = [...boxes].sort((a, b) => {
+    const ad = Math.hypot((a.x + a.w / 2) * viewportW - cx, (a.y + a.h / 2) * viewportH - cy);
+    const bd = Math.hypot((b.x + b.w / 2) * viewportW - cx, (b.y + b.h / 2) * viewportH - cy);
+    return ad - bd;
+  });
+
+  const placed: V10LabelPlacement[] = [];
+  const labelH = 34;
+  const pad = 4;
+
+  for (const box of sorted) {
+    if (placed.length >= maxLabels) break;
+    const text = String(box.unclear ? 'Unclear item' : (box.label || 'Item')).slice(0, 22);
+    const estW = Math.min(Math.max(108, Math.round(text.length * 7.8 + 72)), Math.max(120, viewportW - 16));
+    const bx = box.x * viewportW;
+    const by = box.y * viewportH;
+    const bw = box.w * viewportW;
+    const preferRight = bx + bw / 2 > viewportW / 2;
+    let leftPx = preferRight ? bx + bw - estW - 2 : bx + 2;
+    leftPx = Math.max(6, Math.min(viewportW - estW - 6, leftPx));
+    let topPx = by - labelH - 2;
+    if (topPx < 8) topPx = Math.min(viewportH - dockH - labelH - 6, by + 6);
+    topPx = Math.max(8, Math.min(Math.max(8, viewportH - dockH - labelH - 4), topPx));
+
+    const rect: V10LabelPlacement = { id: box.id, leftPx, topPx, widthPx: estW, heightPx: labelH };
+    const collides = placed.some(
+      (p) =>
+        !(
+          rect.leftPx + rect.widthPx + pad <= p.leftPx
+          || p.leftPx + p.widthPx + pad <= rect.leftPx
+          || rect.topPx + rect.heightPx + pad <= p.topPx
+          || p.topPx + p.heightPx + pad <= rect.topPx
+        ),
+    );
+    if (!collides) placed.push(rect);
+  }
+  return placed;
+}
+
+export interface V10BracketItem {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: 'good' | 'neutral' | 'bad' | 'unknown';
+  unclear?: boolean;
+  selected?: boolean;
+  dimmed?: boolean;
+  lockedAtMs?: number | null;
+  flashUntilMs?: number | null;
+  scanning?: boolean;
+}
+
+/**
+ * #998 F3 — Draw game-style rounded corner brackets on canvas (38 FPS friendly).
+ * Supports lock-on scale (1.12 -> 1.0, grey -> colour over 450ms), unclear
+ * dashed marching-ants, cyan double-flash, and selection dimming.
+ */
+export function drawV10Brackets(
+  ctx: any,
+  args: {
+    width: number;
+    height: number;
+    items: V10BracketItem[];
+    nowMs: number;
+    reducedMotion?: boolean;
+    dpr?: number;
+  },
+): void {
+  const { width, height, items, nowMs, reducedMotion } = args;
+  const dpr = args.dpr ?? 1;
+  ctx.clearRect(0, 0, width, height);
+
+  for (const it of items) {
+    let x = it.x * width;
+    let y = it.y * height;
+    let w = it.w * width;
+    let h = it.h * height;
+    if (w < 6 || h < 6) continue;
+
+    let scale = 1;
+    let strokeHex = V10_COLOR_HEX[it.color] || V10_COLOR_HEX.unknown;
+    let alpha = it.dimmed ? 0.3 : 1;
+
+    if (it.scanning) {
+      strokeHex = '#e2e8f0';
+      scale = reducedMotion ? 1 : 1.12;
+      alpha *= 0.55;
+    } else if (!reducedMotion && typeof it.lockedAtMs === 'number') {
+      const elapsed = nowMs - it.lockedAtMs;
+      if (elapsed >= 0 && elapsed < 450) {
+        const t = elapsed / 450;
+        const ease = 1 - Math.pow(1 - t, 3);
+        scale = 1.12 - 0.12 * ease;
+        if (t < 0.28) strokeHex = '#e2e8f0';
+      }
+    }
+
+    const flashing = typeof it.flashUntilMs === 'number' && nowMs < it.flashUntilMs;
+    if (flashing) strokeHex = '#22d3ee';
+
+    if (scale !== 1) {
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      w *= scale;
+      h *= scale;
+      x = cx - w / 2;
+      y = cy - h / 2;
+    }
+
+    const r = Math.min(14 * dpr, w / 5, h / 5);
+    const len = Math.min(26 * dpr, w / 3, h / 3);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Subtle tinted body
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fillStyle = strokeHex;
+    ctx.globalAlpha = alpha * (it.selected ? 0.16 : 0.06);
+    ctx.fill();
+
+    // Inner outline (dashed marching-ants for unclear)
+    ctx.globalAlpha = alpha * (it.unclear ? 0.9 : it.selected ? 0.8 : 0.35);
+    ctx.strokeStyle = strokeHex;
+    ctx.lineWidth = (it.unclear ? 1.5 : 1) * dpr;
+    if (it.unclear) {
+      ctx.setLineDash([5 * dpr, 5 * dpr]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -(nowMs / 40) * dpr;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Rounded corner arcs (3.5px round caps) with glow
+    const pulseThick = flashing && !reducedMotion
+      ? (3.5 + 2.5 * Math.abs(Math.sin((nowMs / 180) * Math.PI))) * dpr
+      : 3.5 * dpr;
+    ctx.globalAlpha = alpha * (it.unclear ? 0.65 : 1);
+    ctx.strokeStyle = strokeHex;
+    ctx.lineWidth = pulseThick;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = strokeHex;
+    ctx.shadowBlur = (flashing ? 10 : 5) * dpr;
+
+    ctx.beginPath();
+    // TL
+    ctx.moveTo(x, y + len);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.lineTo(x + len, y);
+    // TR
+    ctx.moveTo(x + w - len, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + len);
+    // BR
+    ctx.moveTo(x + w, y + h - len);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + w - len, y + h);
+    // BL
+    ctx.moveTo(x + len, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + h - len);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
