@@ -575,6 +575,16 @@ function storedMacAction(action) {
       status: action.status, requestedAt: action.requestedAt,
     };
   }
+  if (action.type === 'cron_delete') {
+    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+        || !String(action.job || '').trim())
+      throw new Error(`Fleet cron-delete action ${action.id} has an invalid target`);
+    return {
+      id: action.id, type: action.type, machine: action.machine,
+      job: action.job, scope: action.scope || 'system', actor: action.actor,
+      status: action.status, requestedAt: action.requestedAt,
+    };
+  }
   if (action.type === 'cron_refresh') {
     return {
       id: action.id, type: action.type,
@@ -726,7 +736,7 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     // M7 (#1555) settings mutations
     'set_refresh', 'set_project_policy', 'set_dispatch', 'set_watch', 'owner_marker',
     // #1908 cron panel mutations
-    'cron_change', 'cron_check', 'cron_pause', 'cron_refresh',
+    'cron_change', 'cron_check', 'cron_pause', 'cron_delete', 'cron_refresh',
   ]);
   if (!allowedTypes.has(type)) {
     return { ok: false, error: 'unsupported action type' };
@@ -773,7 +783,7 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     return { ok: true, action: item, pending: pendingActions.length + 1 };
   }
   if (type === 'cron_change' || type === 'cron_check'
-      || type === 'cron_pause' || type === 'cron_refresh') {
+      || type === 'cron_pause' || type === 'cron_delete' || type === 'cron_refresh') {
     const machine = String(action.machine || '').trim().toLowerCase();
     const job = String(action.job || '').trim();
     const scope = String(action.scope || 'system').trim().toLowerCase();
@@ -784,6 +794,9 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     }
     if (type === 'cron_refresh' && machine && !/^(vps2|vps4|vps3|mac)$/.test(machine)) {
       return { ok: false, error: 'cron refresh machine is invalid' };
+    }
+    if (type === 'cron_delete' && scope !== 'user') {
+      return { ok: false, error: 'only user cron jobs can be deleted' };
     }
     if (type === 'cron_change') {
       const interval = Number(action.interval_s);

@@ -1999,7 +1999,10 @@
           (job.changeable ? '<button type="button" class="cron-btn" data-cron-pause="' +
             esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '" data-paused="' +
             (job.paused ? 'false' : 'true') + '">' + (job.paused ? 'Resume' : 'Pause') + '</button>' : '') +
-          (!job.changeable ? '<span class="muted">Read-only</span>' : '') +
+          (scope === 'user' ? '<button type="button" class="cron-btn" data-cron-delete="' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(scope) +
+            '" data-name="' + esc(job.name || job.id) + '">Delete</button>' : '') +
+          (!job.changeable && scope !== 'user' ? '<span class="muted">Read-only</span>' : '') +
           '</div></div></details>';
       });
       html += '</section>';
@@ -2074,6 +2077,21 @@
             postSetting({ kind: 'cron_pause', machine: machine, job: id, scope: scope, paused: paused, actor: 'fleet-v14' })
               .then(function (r) {
                 if (refreshMsg) refreshMsg.textContent = r.ok ? (paused ? 'Paused' : 'Resumed') : 'Refused: ' + r.error;
+              });
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-cron-delete]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cron-delete');
+            var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'user';
+            var name = btn.getAttribute('data-name') || id;
+            if (!window.confirm('Delete ' + name + ' on ' + machine + '? This removes the timer and cannot be undone.')) return;
+            btn.disabled = true;
+            postSetting({ kind: 'cron_delete', machine: machine, job: id, scope: scope, actor: 'fleet-v14' })
+              .then(function (r) {
+                if (refreshMsg) refreshMsg.textContent = r.ok ? 'Delete queued' : 'Refused: ' + r.error;
+                if (!r.ok) btn.disabled = false;
               });
           });
         });

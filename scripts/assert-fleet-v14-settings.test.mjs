@@ -62,6 +62,11 @@ check('Cron actions carry the discovered systemd scope',
   html.includes('data-scope=')
     && html.includes("var scope = btn.getAttribute('data-scope') || 'system'")
     && fs.readFileSync(path.join(process.cwd(), 'scripts', 'tui-gateway.mjs'), 'utf8').includes("scope: parsed.scope"));
+check('the Cron panel offers Delete for user jobs with a confirm step',
+  html.includes("kind: 'cron_delete'") && html.includes('data-cron-delete=')
+    && html.includes("window.confirm('Delete '")
+    && html.includes("scope === 'user' ? '<button")
+    && fs.readFileSync(path.join(process.cwd(), 'scripts', 'fleet-snapshot-push.mjs'), 'utf8').includes("'--action', 'delete'"));
 
 // ---- queue validation ---------------------------------------------------
 {
@@ -102,6 +107,14 @@ check('Cron actions carry the discovered systemd scope',
     type: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
   }, { queue: q });
   check('cron_check deduplicates an already queued run-now', duplicateCronCheck.ok === false);
+  const okCronDelete = queueMacAction({
+    type: 'cron_delete', machine: 'vps4', job: 'orphan-old.timer', scope: 'user', actor: 'test'
+  }, { queue: q });
+  check('cron_delete accepts one user-scope timer', okCronDelete.ok === true);
+  const badCronDelete = queueMacAction({
+    type: 'cron_delete', machine: 'vps4', job: 'fstrim.timer', scope: 'system', actor: 'test'
+  }, { queue: q });
+  check('cron_delete refuses a system-scope job', badCronDelete.ok === false);
   const okMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'OWNER-APPROVED' }, { queue: q });
   check('owner_marker accepts OWNER-APPROVED on #1555', okMarker.ok === true);
   const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
@@ -174,6 +187,18 @@ const cronCheck = await post({
 check('an authenticated cron_check POST queues one run-now action',
   cronCheck.statusCode === 200
     && JSON.parse(cronCheck.body).action?.type === 'cron_check');
+const cronDelete = await post({
+  kind: 'cron_delete', machine: 'vps4', job: 'orphan-old.timer', scope: 'user', actor: 'test'
+});
+check('an authenticated cron_delete POST queues the delete action',
+  cronDelete.statusCode === 200
+    && JSON.parse(cronDelete.body).action?.type === 'cron_delete'
+    && JSON.parse(cronDelete.body).action?.scope === 'user');
+const badCronDeletePost = await post({
+  kind: 'cron_delete', machine: 'vps4', job: 'fstrim.timer', scope: 'system', actor: 'test'
+});
+check('a system-scope cron_delete POST is refused 400', badCronDeletePost.statusCode === 400,
+  String(badCronDeletePost.statusCode));
 
 const bad = await post({ kind: 'refresh', interval_s: 5 });
 check('an out-of-range refresh is refused 400 and not queued', bad.statusCode === 400, String(bad.statusCode));
@@ -212,6 +237,15 @@ if (chromium) {
     const FIXTURE = {
       schema: 'fleet-snapshot/v1', generated_at: '2026-12-21T19:00:00Z', ageSec: 5, stale: false,
       refreshIntervalSec: 45,
+      cron: {
+        jobs: [
+          { id: 'orphan-old.timer', name: 'orphan-old.timer', machine: 'vps4', scope: 'user',
+            kind: 'systemd.timer', paused: true, enabled: false, changeable: false, description: 'one-off' },
+          { id: 'fstrim.timer', name: 'fstrim.timer', machine: 'vps4', scope: 'system',
+            kind: 'systemd.timer', paused: false, enabled: true, changeable: false, description: 'OS timer' },
+        ],
+        history: [],
+      },
       watches: [
         { id: 'watch-453', target: { host: 'vps2', tool: 'opencode', sessionId: 'ses_a', ticket: '453' }, state: 'busy', remindersUsed: 1, reminderLimit: 3 }],
       pipeline: { stages: [], counts: {}, moves: { merged_today: 0, done_24h: 0 },
@@ -325,6 +359,33 @@ if (chromium) {
       await page.waitForFunction(() => document.getElementById('set-marker-msg')?.textContent.includes('queued'));
       check('accepting the confirm step posts kind=owner_marker OWNER-APPROVED #1555',
         posted.some((p) => p.kind === 'owner_marker' && p.number === 1555 && p.marker === 'OWNER-APPROVED'),
+        JSON.stringify(posted));
+
+      // Cron delete: user jobs only, with a confirm step.
+      await page.keyboard.press('Escape');
+      await page.click('[data-cron]');
+      await page.waitForFunction(() => !!document.querySelector('#dr-body [data-cron-delete="orphan-old.timer"]'));
+      const deleteBtns = await page.evaluate(() => ({
+        user: document.querySelectorAll('#dr-body [data-cron-delete="orphan-old.timer"]').length,
+        system: document.querySelectorAll('#dr-body [data-cron-delete="fstrim.timer"]').length,
+      }));
+      check('the Cron drawer shows Delete only for the user-scope timer',
+        deleteBtns.user === 1 && deleteBtns.system === 0, JSON.stringify(deleteBtns));
+      await page.evaluate(() => {
+        const row = document.querySelector('#dr-body [data-cron-row="orphan-old.timer"]');
+        if (row) row.open = true;
+      });
+      before = posted.length;
+      page.once('dialog', (d) => d.dismiss());
+      await page.click('#dr-body [data-cron-delete="orphan-old.timer"]');
+      await page.waitForTimeout(200);
+      check('dismissing the delete confirm posts nothing', posted.length === before);
+      page.once('dialog', (d) => d.accept());
+      await page.click('#dr-body [data-cron-delete="orphan-old.timer"]');
+      await page.waitForFunction(() => document.getElementById('cron-refresh-msg')?.textContent.includes('Delete queued'));
+      check('accepting the delete confirm posts kind=cron_delete for the user timer',
+        posted.some((p) => p.kind === 'cron_delete' && p.machine === 'vps4'
+          && p.job === 'orphan-old.timer' && p.scope === 'user'),
         JSON.stringify(posted));
 
       const expiredPage = await browser.newPage({ viewport: { width: 390, height: 844 } });

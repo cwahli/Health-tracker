@@ -743,7 +743,7 @@ export async function executeMacAction(action, options = {}) {
     }
 
     if (action.type === 'cron_change' || action.type === 'cron_check'
-        || action.type === 'cron_pause' || action.type === 'cron_refresh') {
+        || action.type === 'cron_pause' || action.type === 'cron_delete' || action.type === 'cron_refresh') {
       const type = action.type;
       const machine = String(action.machine || '').trim().toLowerCase();
       const job = String(action.job || 'all').trim();
@@ -842,6 +842,9 @@ export async function executeMacAction(action, options = {}) {
           args.push('--action', action.paused !== false ? 'pause' : 'resume',
             '--machine', 'mac', '--job', job,
             '--scope', scope === 'system' ? 'system' : 'user', '--actor', actor);
+        } else if (type === 'cron_delete') {
+          args.push('--action', 'delete', '--machine', 'mac', '--job', job,
+            '--scope', scope === 'system' ? 'system' : 'user', '--actor', actor);
         } else if (type === 'cron_refresh') {
           args.push('--json', '--machine', 'mac');
         }
@@ -880,6 +883,9 @@ export async function executeMacAction(action, options = {}) {
             '--scope', scope, '--actor', actor);
         } else if (type === 'cron_pause') {
           remoteArgs.push('--action', action.paused !== false ? 'pause' : 'resume',
+            '--machine', machine, '--job', job, '--scope', scope, '--actor', actor);
+        } else if (type === 'cron_delete') {
+          remoteArgs.push('--action', 'delete',
             '--machine', machine, '--job', job, '--scope', scope, '--actor', actor);
         } else if (type === 'cron_refresh') {
           remoteArgs.push('--json', '--machine', machine);
