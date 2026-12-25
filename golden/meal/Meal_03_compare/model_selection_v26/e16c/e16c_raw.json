@@ -1,0 +1,6771 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "provider": "vercel",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "selected": {
+    "conf": 0.15,
+    "min_area": 0.002,
+    "max_area": 0.45,
+    "nms_iou": 0.55,
+    "rank_by": "area_conf",
+    "cap_k": 30
+  },
+  "yolo_median_ms_per_frame": 104,
+  "concurrency": 3,
+  "frames": [
+    "BRD_01",
+    "BRD_04",
+    "BSC_03",
+    "BSC_04",
+    "FRZ_01",
+    "FRZ_04",
+    "FRG_11"
+  ],
+  "total_grids": 23,
+  "total_boxes": 175,
+  "wall_ms": 7926,
+  "by_frame": {
+    "BRD_01": {
+      "box_count": 30,
+      "grids": 4,
+      "calls": [
+        {
+          "frameId": "BRD_01",
+          "gridId": "BRD_01_g2",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_01_b9",
+              "box_2d": [
+                413.5,
+                791.1,
+                524.2,
+                918.7
+              ],
+              "conf": 0.5626
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_01_b10",
+              "box_2d": [
+                643.8,
+                898.5,
+                794.1,
+                998.7
+              ],
+              "conf": 0.5421
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_01_b11",
+              "box_2d": [
+                639.8,
+                727.4,
+                726.6,
+                870.1
+              ],
+              "conf": 0.5677
+            },
+            {
+              "cell": 4,
+              "box_id": "BRD_01_b12",
+              "box_2d": [
+                240.2,
+                414.8,
+                348.9,
+                543.2
+              ],
+              "conf": 0.5309
+            },
+            {
+              "cell": 5,
+              "box_id": "BRD_01_b13",
+              "box_2d": [
+                232.6,
+                881.2,
+                352.7,
+                994.6
+              ],
+              "conf": 0.4763
+            },
+            {
+              "cell": 6,
+              "box_id": "BRD_01_b14",
+              "box_2d": [
+                922.4,
+                234.2,
+                1000,
+                344.6
+              ],
+              "conf": 0.5574
+            },
+            {
+              "cell": 7,
+              "box_id": "BRD_01_b15",
+              "box_2d": [
+                938.9,
+                372.3,
+                1000,
+                463
+              ],
+              "conf": 0.5994
+            },
+            {
+              "cell": 8,
+              "box_id": "BRD_01_b16",
+              "box_2d": [
+                908.8,
+                148.4,
+                999.3,
+                226.4
+              ],
+              "conf": 0.5507
+            },
+            {
+              "cell": 9,
+              "box_id": "BRD_01_b17",
+              "box_2d": [
+                408.4,
+                927,
+                520.8,
+                998.5
+              ],
+              "conf": 0.4588
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1077,
+          "ttft_ms": 411,
+          "output_tokens": 147,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "La Boulangère Tartines sarrasin",
+            "2": "Harry's American Sandwich bread",
+            "3": "Harry's American Sandwich bread",
+            "4": "Harry's American Sandwich Rustique",
+            "5": "Harry's American Sandwich Rustique",
+            "6": "La Boulangère Avoine & Graines bread",
+            "7": "La Boulangère Avoine & Graines bread",
+            "8": "La Boulangère baguette",
+            "9": "La Boulangère Tartines sarrasin"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"La Boulangère Tartines sarrasin\"},{\"cell\":2,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":3,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":4,\"label\":\"Harry's American Sandwich Rustique\"},{\"cell\":5,\"label\":\"Harry's American Sandwich Rustique\"},{\"cell\":6,\"label\":\"La Boulangère Avoine & Graines bread\"},{\"cell\":7,\"label\":\"La Boulangère Avoine & Graines bread\"},{\"cell\":8,\"label\":\"La Boulangère baguette\"},{\"cell\":9,\"label\":\"La Boulangère Tartines sarrasin\"}]}"
+        },
+        {
+          "frameId": "BRD_01",
+          "gridId": "BRD_01_g3",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_01_b18",
+              "box_2d": [
+                864,
+                61.8,
+                987.6,
+                143.5
+              ],
+              "conf": 0.4159
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_01_b19",
+              "box_2d": [
+                557.3,
+                167.4,
+                681.6,
+                282.2
+              ],
+              "conf": 0.3648
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_01_b20",
+              "box_2d": [
+                268.7,
+                292.6,
+                344,
+                397.7
+              ],
+              "conf": 0.4169
+            },
+            {
+              "cell": 4,
+              "box_id": "BRD_01_b21",
+              "box_2d": [
+                594.7,
+                485.6,
+                690.4,
+                559.3
+              ],
+              "conf": 0.4327
+            },
+            {
+              "cell": 5,
+              "box_id": "BRD_01_b22",
+              "box_2d": [
+                372.6,
+                0.3,
+                506.2,
+                70.5
+              ],
+              "conf": 0.3794
+            },
+            {
+              "cell": 6,
+              "box_id": "BRD_01_b23",
+              "box_2d": [
+                824.6,
+                791.1,
+                925.5,
+                873.2
+              ],
+              "conf": 0.3872
+            },
+            {
+              "cell": 7,
+              "box_id": "BRD_01_b24",
+              "box_2d": [
+                949.8,
+                468.4,
+                999.7,
+                581.4
+              ],
+              "conf": 0.4035
+            },
+            {
+              "cell": 8,
+              "box_id": "BRD_01_b25",
+              "box_2d": [
+                271.2,
+                148.7,
+                345.3,
+                279
+              ],
+              "conf": 0.3313
+            },
+            {
+              "cell": 9,
+              "box_id": "BRD_01_b26",
+              "box_2d": [
+                547,
+                1.6,
+                643.2,
+                69.4
+              ],
+              "conf": 0.3566
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1097,
+          "ttft_ms": 466,
+          "output_tokens": 150,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Boulangerie baguette tradition",
+            "2": "Boulangerie sliced bread loaf",
+            "3": "Sliced bread loaf in plastic bag",
+            "4": "Boulangerie sliced bread loaf",
+            "5": "Sliced bread loaf in green-trimmed bag",
+            "6": "Boulangerie tartine bread",
+            "7": "Bread loaf in red-trimmed bag",
+            "8": "Boulangerie sliced bread loaf",
+            "9": "Boulangerie baguette tradition"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Boulangerie baguette tradition\"},{\"cell\":2,\"label\":\"Boulangerie sliced bread loaf\"},{\"cell\":3,\"label\":\"Sliced bread loaf in plastic bag\"},{\"cell\":4,\"label\":\"Boulangerie sliced bread loaf\"},{\"cell\":5,\"label\":\"Sliced bread loaf in green-trimmed bag\"},{\"cell\":6,\"label\":\"Boulangerie tartine bread\"},{\"cell\":7,\"label\":\"Bread loaf in red-trimmed bag\"},{\"cell\":8,\"label\":\"Boulangerie sliced bread loaf\"},{\"cell\":9,\"label\":\"Boulangerie baguette tradition\"}]}"
+        },
+        {
+          "frameId": "BRD_01",
+          "gridId": "BRD_01_g1",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_01_b0",
+              "box_2d": [
+                203.8,
+                643.7,
+                351.6,
+                794.1
+              ],
+              "conf": 0.6321
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_01_b1",
+              "box_2d": [
+                760.9,
+                358.8,
+                883.5,
+                467.5
+              ],
+              "conf": 0.7253
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_01_b2",
+              "box_2d": [
+                787.7,
+                477.9,
+                917.6,
+                597.1
+              ],
+              "conf": 0.6871
+            },
+            {
+              "cell": 4,
+              "box_id": "BRD_01_b3",
+              "box_2d": [
+                603.9,
+                568.6,
+                706.1,
+                703.9
+              ],
+              "conf": 0.7071
+            },
+            {
+              "cell": 5,
+              "box_id": "BRD_01_b4",
+              "box_2d": [
+                855.5,
+                881.5,
+                973.6,
+                999
+              ],
+              "conf": 0.6837
+            },
+            {
+              "cell": 6,
+              "box_id": "BRD_01_b5",
+              "box_2d": [
+                745.9,
+                251.8,
+                859.6,
+                350.5
+              ],
+              "conf": 0.7235
+            },
+            {
+              "cell": 7,
+              "box_id": "BRD_01_b6",
+              "box_2d": [
+                817,
+                610.2,
+                941.8,
+                758.6
+              ],
+              "conf": 0.5885
+            },
+            {
+              "cell": 8,
+              "box_id": "BRD_01_b7",
+              "box_2d": [
+                693.3,
+                0,
+                801,
+                115.8
+              ],
+              "conf": 0.6621
+            },
+            {
+              "cell": 9,
+              "box_id": "BRD_01_b8",
+              "box_2d": [
+                731.4,
+                152.3,
+                836.6,
+                243.3
+              ],
+              "conf": 0.6995
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1121,
+          "ttft_ms": 481,
+          "output_tokens": 181,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Harry's Pain de Mie Rustique Graines de Lin",
+            "2": "La Boulangère Pain de Mie Avoine et Graines",
+            "3": "La Boulangère Pain de Mie Avoine et Graines",
+            "4": "La Boulangère Pain Complet Graines",
+            "5": "La Boulangère Pain de Mie Bio",
+            "6": "La Boulangère Pain de Mie Avoine et Graines",
+            "7": "La Boulangère Tartines Céréales",
+            "8": "La Boulangère Pain de Mie Toastillège",
+            "9": "La Boulangère Pain de Mie Toastillège"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harry's Pain de Mie Rustique Graines de Lin\"},{\"cell\":2,\"label\":\"La Boulangère Pain de Mie Avoine et Graines\"},{\"cell\":3,\"label\":\"La Boulangère Pain de Mie Avoine et Graines\"},{\"cell\":4,\"label\":\"La Boulangère Pain Complet Graines\"},{\"cell\":5,\"label\":\"La Boulangère Pain de Mie Bio\"},{\"cell\":6,\"label\":\"La Boulangère Pain de Mie Avoine et Graines\"},{\"cell\":7,\"label\":\"La Boulangère Tartines Céréales\"},{\"cell\":8,\"label\":\"La Boulangère Pain de Mie Toastillège\"},{\"cell\":9,\"label\":\"La Boulangère Pain de Mie Toastillège\"}]}"
+        },
+        {
+          "frameId": "BRD_01",
+          "gridId": "BRD_01_g4",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_01_b27",
+              "box_2d": [
+                217.1,
+                44.5,
+                263.5,
+                177.7
+              ],
+              "conf": 0.3531
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_01_b28",
+              "box_2d": [
+                450.8,
+                555.9,
+                548.7,
+                657.4
+              ],
+              "conf": 0.2858
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_01_b29",
+              "box_2d": [
+                481.4,
+                392.7,
+                549,
+                550.7
+              ],
+              "conf": 0.2484
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 687,
+          "ttft_ms": 389,
+          "output_tokens": 53,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Bag of grain/rice in storage",
+            "2": "Green plastic bag of grain/rice",
+            "3": "Green bag of rice (Thai Hom Mali style)"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Bag of grain/rice in storage\"},{\"cell\":2,\"label\":\"Green plastic bag of grain/rice\"},{\"cell\":3,\"label\":\"Green bag of rice (Thai Hom Mali style)\"}]}"
+        }
+      ],
+      "labels_by_box": {
+        "BRD_01_b9": {
+          "label": "La Boulangère Tartines sarrasin",
+          "conf": 0.5626,
+          "box_2d": [
+            413.5,
+            791.1,
+            524.2,
+            918.7
+          ]
+        },
+        "BRD_01_b10": {
+          "label": "Harry's American Sandwich bread",
+          "conf": 0.5421,
+          "box_2d": [
+            643.8,
+            898.5,
+            794.1,
+            998.7
+          ]
+        },
+        "BRD_01_b11": {
+          "label": "Harry's American Sandwich bread",
+          "conf": 0.5677,
+          "box_2d": [
+            639.8,
+            727.4,
+            726.6,
+            870.1
+          ]
+        },
+        "BRD_01_b12": {
+          "label": "Harry's American Sandwich Rustique",
+          "conf": 0.5309,
+          "box_2d": [
+            240.2,
+            414.8,
+            348.9,
+            543.2
+          ]
+        },
+        "BRD_01_b13": {
+          "label": "Harry's American Sandwich Rustique",
+          "conf": 0.4763,
+          "box_2d": [
+            232.6,
+            881.2,
+            352.7,
+            994.6
+          ]
+        },
+        "BRD_01_b14": {
+          "label": "La Boulangère Avoine & Graines bread",
+          "conf": 0.5574,
+          "box_2d": [
+            922.4,
+            234.2,
+            1000,
+            344.6
+          ]
+        },
+        "BRD_01_b15": {
+          "label": "La Boulangère Avoine & Graines bread",
+          "conf": 0.5994,
+          "box_2d": [
+            938.9,
+            372.3,
+            1000,
+            463
+          ]
+        },
+        "BRD_01_b16": {
+          "label": "La Boulangère baguette",
+          "conf": 0.5507,
+          "box_2d": [
+            908.8,
+            148.4,
+            999.3,
+            226.4
+          ]
+        },
+        "BRD_01_b17": {
+          "label": "La Boulangère Tartines sarrasin",
+          "conf": 0.4588,
+          "box_2d": [
+            408.4,
+            927,
+            520.8,
+            998.5
+          ]
+        },
+        "BRD_01_b18": {
+          "label": "Boulangerie baguette tradition",
+          "conf": 0.4159,
+          "box_2d": [
+            864,
+            61.8,
+            987.6,
+            143.5
+          ]
+        },
+        "BRD_01_b19": {
+          "label": "Boulangerie sliced bread loaf",
+          "conf": 0.3648,
+          "box_2d": [
+            557.3,
+            167.4,
+            681.6,
+            282.2
+          ]
+        },
+        "BRD_01_b20": {
+          "label": "Sliced bread loaf in plastic bag",
+          "conf": 0.4169,
+          "box_2d": [
+            268.7,
+            292.6,
+            344,
+            397.7
+          ]
+        },
+        "BRD_01_b21": {
+          "label": "Boulangerie sliced bread loaf",
+          "conf": 0.4327,
+          "box_2d": [
+            594.7,
+            485.6,
+            690.4,
+            559.3
+          ]
+        },
+        "BRD_01_b22": {
+          "label": "Sliced bread loaf in green-trimmed bag",
+          "conf": 0.3794,
+          "box_2d": [
+            372.6,
+            0.3,
+            506.2,
+            70.5
+          ]
+        },
+        "BRD_01_b23": {
+          "label": "Boulangerie tartine bread",
+          "conf": 0.3872,
+          "box_2d": [
+            824.6,
+            791.1,
+            925.5,
+            873.2
+          ]
+        },
+        "BRD_01_b24": {
+          "label": "Bread loaf in red-trimmed bag",
+          "conf": 0.4035,
+          "box_2d": [
+            949.8,
+            468.4,
+            999.7,
+            581.4
+          ]
+        },
+        "BRD_01_b25": {
+          "label": "Boulangerie sliced bread loaf",
+          "conf": 0.3313,
+          "box_2d": [
+            271.2,
+            148.7,
+            345.3,
+            279
+          ]
+        },
+        "BRD_01_b26": {
+          "label": "Boulangerie baguette tradition",
+          "conf": 0.3566,
+          "box_2d": [
+            547,
+            1.6,
+            643.2,
+            69.4
+          ]
+        },
+        "BRD_01_b0": {
+          "label": "Harry's Pain de Mie Rustique Graines de Lin",
+          "conf": 0.6321,
+          "box_2d": [
+            203.8,
+            643.7,
+            351.6,
+            794.1
+          ]
+        },
+        "BRD_01_b1": {
+          "label": "La Boulangère Pain de Mie Avoine et Graines",
+          "conf": 0.7253,
+          "box_2d": [
+            760.9,
+            358.8,
+            883.5,
+            467.5
+          ]
+        },
+        "BRD_01_b2": {
+          "label": "La Boulangère Pain de Mie Avoine et Graines",
+          "conf": 0.6871,
+          "box_2d": [
+            787.7,
+            477.9,
+            917.6,
+            597.1
+          ]
+        },
+        "BRD_01_b3": {
+          "label": "La Boulangère Pain Complet Graines",
+          "conf": 0.7071,
+          "box_2d": [
+            603.9,
+            568.6,
+            706.1,
+            703.9
+          ]
+        },
+        "BRD_01_b4": {
+          "label": "La Boulangère Pain de Mie Bio",
+          "conf": 0.6837,
+          "box_2d": [
+            855.5,
+            881.5,
+            973.6,
+            999
+          ]
+        },
+        "BRD_01_b5": {
+          "label": "La Boulangère Pain de Mie Avoine et Graines",
+          "conf": 0.7235,
+          "box_2d": [
+            745.9,
+            251.8,
+            859.6,
+            350.5
+          ]
+        },
+        "BRD_01_b6": {
+          "label": "La Boulangère Tartines Céréales",
+          "conf": 0.5885,
+          "box_2d": [
+            817,
+            610.2,
+            941.8,
+            758.6
+          ]
+        },
+        "BRD_01_b7": {
+          "label": "La Boulangère Pain de Mie Toastillège",
+          "conf": 0.6621,
+          "box_2d": [
+            693.3,
+            0,
+            801,
+            115.8
+          ]
+        },
+        "BRD_01_b8": {
+          "label": "La Boulangère Pain de Mie Toastillège",
+          "conf": 0.6995,
+          "box_2d": [
+            731.4,
+            152.3,
+            836.6,
+            243.3
+          ]
+        },
+        "BRD_01_b27": {
+          "label": "Bag of grain/rice in storage",
+          "conf": 0.3531,
+          "box_2d": [
+            217.1,
+            44.5,
+            263.5,
+            177.7
+          ]
+        },
+        "BRD_01_b28": {
+          "label": "Green plastic bag of grain/rice",
+          "conf": 0.2858,
+          "box_2d": [
+            450.8,
+            555.9,
+            548.7,
+            657.4
+          ]
+        },
+        "BRD_01_b29": {
+          "label": "Green bag of rice (Thai Hom Mali style)",
+          "conf": 0.2484,
+          "box_2d": [
+            481.4,
+            392.7,
+            549,
+            550.7
+          ]
+        }
+      }
+    },
+    "BRD_04": {
+      "box_count": 30,
+      "grids": 4,
+      "calls": [
+        {
+          "frameId": "BRD_04",
+          "gridId": "BRD_04_g1",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_04_b0",
+              "box_2d": [
+                169.8,
+                384.6,
+                337.3,
+                562.2
+              ],
+              "conf": 0.7637
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_04_b1",
+              "box_2d": [
+                137.9,
+                789.1,
+                333.3,
+                961.3
+              ],
+              "conf": 0.7168
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_04_b2",
+              "box_2d": [
+                371.4,
+                849.7,
+                563.5,
+                997.3
+              ],
+              "conf": 0.6926
+            },
+            {
+              "cell": 4,
+              "box_id": "BRD_04_b3",
+              "box_2d": [
+                0,
+                235.8,
+                158.6,
+                396.5
+              ],
+              "conf": 0.6893
+            },
+            {
+              "cell": 5,
+              "box_id": "BRD_04_b4",
+              "box_2d": [
+                156.1,
+                575.2,
+                333,
+                728.1
+              ],
+              "conf": 0.6707
+            },
+            {
+              "cell": 6,
+              "box_id": "BRD_04_b5",
+              "box_2d": [
+                369.4,
+                713.8,
+                532.2,
+                824.4
+              ],
+              "conf": 0.675
+            },
+            {
+              "cell": 7,
+              "box_id": "BRD_04_b6",
+              "box_2d": [
+                0,
+                587.4,
+                114.3,
+                712.5
+              ],
+              "conf": 0.6371
+            },
+            {
+              "cell": 8,
+              "box_id": "BRD_04_b7",
+              "box_2d": [
+                5,
+                424.8,
+                134.8,
+                552.9
+              ],
+              "conf": 0.6019
+            },
+            {
+              "cell": 9,
+              "box_id": "BRD_04_b8",
+              "box_2d": [
+                181.4,
+                258.1,
+                340.5,
+                376.6
+              ],
+              "conf": 0.542
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 648,
+          "ttft_ms": 354,
+          "output_tokens": 123,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Pain de mie complet sandwich",
+            "2": "Pain de mie complet sandwich",
+            "3": "Pain de mie complet sandwich",
+            "4": "Pain de mie complet sandwich",
+            "5": "Pain de mie complet sandwich",
+            "6": "Pain de mie complet sandwich",
+            "7": "Pain de mie complet sandwich",
+            "8": "Pain de mie complet sandwich",
+            "9": "Pain de mie complet sandwich"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":2,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":3,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":4,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":5,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":6,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":7,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":8,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":9,\"label\":\"Pain de mie complet sandwich\"}]}"
+        },
+        {
+          "frameId": "BRD_04",
+          "gridId": "BRD_04_g2",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_04_b9",
+              "box_2d": [
+                367.2,
+                501.3,
+                505.4,
+                622.3
+              ],
+              "conf": 0.5433
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_04_b10",
+              "box_2d": [
+                210.1,
+                46.5,
+                343.9,
+                162.1
+              ],
+              "conf": 0.5574
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_04_b11",
+              "box_2d": [
+                790,
+                545,
+                914.8,
+                655.5
+              ],
+              "conf": 0.5723
+            },
+            {
+              "cell": 4,
+              "box_id": "BRD_04_b12",
+              "box_2d": [
+                388.5,
+                193,
+                508.8,
+                260.9
+              ],
+              "conf": 0.6723
+            },
+            {
+              "cell": 5,
+              "box_id": "BRD_04_b13",
+              "box_2d": [
+                390.1,
+                269.5,
+                508.2,
+                333.1
+              ],
+              "conf": 0.5629
+            },
+            {
+              "cell": 6,
+              "box_id": "BRD_04_b14",
+              "box_2d": [
+                371.5,
+                96.8,
+                497.4,
+                159
+              ],
+              "conf": 0.5316
+            },
+            {
+              "cell": 7,
+              "box_id": "BRD_04_b15",
+              "box_2d": [
+                373,
+                43.9,
+                486.2,
+                92.3
+              ],
+              "conf": 0.559
+            },
+            {
+              "cell": 8,
+              "box_id": "BRD_04_b16",
+              "box_2d": [
+                377.9,
+                396.6,
+                505.3,
+                482
+              ],
+              "conf": 0.4343
+            },
+            {
+              "cell": 9,
+              "box_id": "BRD_04_b17",
+              "box_2d": [
+                761.8,
+                469.1,
+                850.6,
+                541.9
+              ],
+              "conf": 0.5139
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 847,
+          "ttft_ms": 407,
+          "output_tokens": 137,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Pain de mie complet Harry's sandwich",
+            "2": "Harry's pain de mie complet",
+            "3": "Harry's 100% mie complet",
+            "4": "Carré de mie complet",
+            "5": "Carré de mie complet",
+            "6": "Harry's 100% mie",
+            "7": "Harry's 100% mie",
+            "8": "Pain de mie complet (back of pack)",
+            "9": "Harry's 100% mie complet"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Pain de mie complet Harry's sandwich\"},{\"cell\":2,\"label\":\"Harry's pain de mie complet\"},{\"cell\":3,\"label\":\"Harry's 100% mie complet\"},{\"cell\":4,\"label\":\"Carré de mie complet\"},{\"cell\":5,\"label\":\"Carré de mie complet\"},{\"cell\":6,\"label\":\"Harry's 100% mie\"},{\"cell\":7,\"label\":\"Harry's 100% mie\"},{\"cell\":8,\"label\":\"Pain de mie complet (back of pack)\"},{\"cell\":9,\"label\":\"Harry's 100% mie complet\"}]}"
+        },
+        {
+          "frameId": "BRD_04",
+          "gridId": "BRD_04_g4",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_04_b27",
+              "box_2d": [
+                596.5,
+                169.7,
+                640.7,
+                229.7
+              ],
+              "conf": 0.396
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_04_b28",
+              "box_2d": [
+                546.5,
+                223,
+                590.6,
+                280.1
+              ],
+              "conf": 0.3718
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_04_b29",
+              "box_2d": [
+                367,
+                647.9,
+                499.7,
+                712
+              ],
+              "conf": 0.2427
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 668,
+          "ttft_ms": 298,
+          "output_tokens": 50,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Walmart Classic White Sandwich Bread",
+            "2": "Walmart Classic White Sandwich Bread",
+            "3": "Great Value Pain de Mie Sandwich Bread"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Walmart Classic White Sandwich Bread\"},{\"cell\":2,\"label\":\"Walmart Classic White Sandwich Bread\"},{\"cell\":3,\"label\":\"Great Value Pain de Mie Sandwich Bread\"}]}"
+        },
+        {
+          "frameId": "BRD_04",
+          "gridId": "BRD_04_g3",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BRD_04_b18",
+              "box_2d": [
+                700.2,
+                653.5,
+                775.8,
+                914.6
+              ],
+              "conf": 0.3398
+            },
+            {
+              "cell": 2,
+              "box_id": "BRD_04_b19",
+              "box_2d": [
+                626.9,
+                851.4,
+                694.3,
+                988.6
+              ],
+              "conf": 0.4199
+            },
+            {
+              "cell": 3,
+              "box_id": "BRD_04_b20",
+              "box_2d": [
+                818.6,
+                694.6,
+                902.6,
+                791.8
+              ],
+              "conf": 0.4309
+            },
+            {
+              "cell": 4,
+              "box_id": "BRD_04_b21",
+              "box_2d": [
+                390.7,
+                334.2,
+                508.2,
+                393
+              ],
+              "conf": 0.4474
+            },
+            {
+              "cell": 5,
+              "box_id": "BRD_04_b22",
+              "box_2d": [
+                608.2,
+                678.1,
+                680.3,
+                838.2
+              ],
+              "conf": 0.3225
+            },
+            {
+              "cell": 6,
+              "box_id": "BRD_04_b23",
+              "box_2d": [
+                198,
+                186,
+                341.2,
+                253.1
+              ],
+              "conf": 0.3432
+            },
+            {
+              "cell": 7,
+              "box_id": "BRD_04_b24",
+              "box_2d": [
+                376.4,
+                0,
+                479.5,
+                41.6
+              ],
+              "conf": 0.4244
+            },
+            {
+              "cell": 8,
+              "box_id": "BRD_04_b25",
+              "box_2d": [
+                38.2,
+                152.7,
+                172.5,
+                219.2
+              ],
+              "conf": 0.3064
+            },
+            {
+              "cell": 9,
+              "box_id": "BRD_04_b26",
+              "box_2d": [
+                0,
+                709,
+                98,
+                801.6
+              ],
+              "conf": 0.2823
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1047,
+          "ttft_ms": 402,
+          "output_tokens": 135,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Harry's American Sandwich bread loaf",
+            "2": "Harry's American Sandwich bread",
+            "3": "Harry's American Sandwich bread",
+            "4": "Harry's bread packaging back panel",
+            "5": "Harry's American Sandwich bread",
+            "6": "Harry's 100% Whole Wheat bread",
+            "7": "Harry's 100% Whole Wheat bread",
+            "8": "Harry's 100% Whole Wheat bread",
+            "9": "Harry's bread packaging side panel"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harry's American Sandwich bread loaf\"},{\"cell\":2,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":3,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":4,\"label\":\"Harry's bread packaging back panel\"},{\"cell\":5,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":6,\"label\":\"Harry's 100% Whole Wheat bread\"},{\"cell\":7,\"label\":\"Harry's 100% Whole Wheat bread\"},{\"cell\":8,\"label\":\"Harry's 100% Whole Wheat bread\"},{\"cell\":9,\"label\":\"Harry's bread packaging side panel\"}]}"
+        }
+      ],
+      "labels_by_box": {
+        "BRD_04_b0": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.7637,
+          "box_2d": [
+            169.8,
+            384.6,
+            337.3,
+            562.2
+          ]
+        },
+        "BRD_04_b1": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.7168,
+          "box_2d": [
+            137.9,
+            789.1,
+            333.3,
+            961.3
+          ]
+        },
+        "BRD_04_b2": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.6926,
+          "box_2d": [
+            371.4,
+            849.7,
+            563.5,
+            997.3
+          ]
+        },
+        "BRD_04_b3": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.6893,
+          "box_2d": [
+            0,
+            235.8,
+            158.6,
+            396.5
+          ]
+        },
+        "BRD_04_b4": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.6707,
+          "box_2d": [
+            156.1,
+            575.2,
+            333,
+            728.1
+          ]
+        },
+        "BRD_04_b5": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.675,
+          "box_2d": [
+            369.4,
+            713.8,
+            532.2,
+            824.4
+          ]
+        },
+        "BRD_04_b6": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.6371,
+          "box_2d": [
+            0,
+            587.4,
+            114.3,
+            712.5
+          ]
+        },
+        "BRD_04_b7": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.6019,
+          "box_2d": [
+            5,
+            424.8,
+            134.8,
+            552.9
+          ]
+        },
+        "BRD_04_b8": {
+          "label": "Pain de mie complet sandwich",
+          "conf": 0.542,
+          "box_2d": [
+            181.4,
+            258.1,
+            340.5,
+            376.6
+          ]
+        },
+        "BRD_04_b9": {
+          "label": "Pain de mie complet Harry's sandwich",
+          "conf": 0.5433,
+          "box_2d": [
+            367.2,
+            501.3,
+            505.4,
+            622.3
+          ]
+        },
+        "BRD_04_b10": {
+          "label": "Harry's pain de mie complet",
+          "conf": 0.5574,
+          "box_2d": [
+            210.1,
+            46.5,
+            343.9,
+            162.1
+          ]
+        },
+        "BRD_04_b11": {
+          "label": "Harry's 100% mie complet",
+          "conf": 0.5723,
+          "box_2d": [
+            790,
+            545,
+            914.8,
+            655.5
+          ]
+        },
+        "BRD_04_b12": {
+          "label": "Carré de mie complet",
+          "conf": 0.6723,
+          "box_2d": [
+            388.5,
+            193,
+            508.8,
+            260.9
+          ]
+        },
+        "BRD_04_b13": {
+          "label": "Carré de mie complet",
+          "conf": 0.5629,
+          "box_2d": [
+            390.1,
+            269.5,
+            508.2,
+            333.1
+          ]
+        },
+        "BRD_04_b14": {
+          "label": "Harry's 100% mie",
+          "conf": 0.5316,
+          "box_2d": [
+            371.5,
+            96.8,
+            497.4,
+            159
+          ]
+        },
+        "BRD_04_b15": {
+          "label": "Harry's 100% mie",
+          "conf": 0.559,
+          "box_2d": [
+            373,
+            43.9,
+            486.2,
+            92.3
+          ]
+        },
+        "BRD_04_b16": {
+          "label": "Pain de mie complet (back of pack)",
+          "conf": 0.4343,
+          "box_2d": [
+            377.9,
+            396.6,
+            505.3,
+            482
+          ]
+        },
+        "BRD_04_b17": {
+          "label": "Harry's 100% mie complet",
+          "conf": 0.5139,
+          "box_2d": [
+            761.8,
+            469.1,
+            850.6,
+            541.9
+          ]
+        },
+        "BRD_04_b27": {
+          "label": "Walmart Classic White Sandwich Bread",
+          "conf": 0.396,
+          "box_2d": [
+            596.5,
+            169.7,
+            640.7,
+            229.7
+          ]
+        },
+        "BRD_04_b28": {
+          "label": "Walmart Classic White Sandwich Bread",
+          "conf": 0.3718,
+          "box_2d": [
+            546.5,
+            223,
+            590.6,
+            280.1
+          ]
+        },
+        "BRD_04_b29": {
+          "label": "Great Value Pain de Mie Sandwich Bread",
+          "conf": 0.2427,
+          "box_2d": [
+            367,
+            647.9,
+            499.7,
+            712
+          ]
+        },
+        "BRD_04_b18": {
+          "label": "Harry's American Sandwich bread loaf",
+          "conf": 0.3398,
+          "box_2d": [
+            700.2,
+            653.5,
+            775.8,
+            914.6
+          ]
+        },
+        "BRD_04_b19": {
+          "label": "Harry's American Sandwich bread",
+          "conf": 0.4199,
+          "box_2d": [
+            626.9,
+            851.4,
+            694.3,
+            988.6
+          ]
+        },
+        "BRD_04_b20": {
+          "label": "Harry's American Sandwich bread",
+          "conf": 0.4309,
+          "box_2d": [
+            818.6,
+            694.6,
+            902.6,
+            791.8
+          ]
+        },
+        "BRD_04_b21": {
+          "label": "Harry's bread packaging back panel",
+          "conf": 0.4474,
+          "box_2d": [
+            390.7,
+            334.2,
+            508.2,
+            393
+          ]
+        },
+        "BRD_04_b22": {
+          "label": "Harry's American Sandwich bread",
+          "conf": 0.3225,
+          "box_2d": [
+            608.2,
+            678.1,
+            680.3,
+            838.2
+          ]
+        },
+        "BRD_04_b23": {
+          "label": "Harry's 100% Whole Wheat bread",
+          "conf": 0.3432,
+          "box_2d": [
+            198,
+            186,
+            341.2,
+            253.1
+          ]
+        },
+        "BRD_04_b24": {
+          "label": "Harry's 100% Whole Wheat bread",
+          "conf": 0.4244,
+          "box_2d": [
+            376.4,
+            0,
+            479.5,
+            41.6
+          ]
+        },
+        "BRD_04_b25": {
+          "label": "Harry's 100% Whole Wheat bread",
+          "conf": 0.3064,
+          "box_2d": [
+            38.2,
+            152.7,
+            172.5,
+            219.2
+          ]
+        },
+        "BRD_04_b26": {
+          "label": "Harry's bread packaging side panel",
+          "conf": 0.2823,
+          "box_2d": [
+            0,
+            709,
+            98,
+            801.6
+          ]
+        }
+      }
+    },
+    "BSC_03": {
+      "box_count": 30,
+      "grids": 4,
+      "calls": [
+        {
+          "frameId": "BSC_03",
+          "gridId": "BSC_03_g1",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_03_b0",
+              "box_2d": [
+                297.4,
+                844.7,
+                357.1,
+                937.1
+              ],
+              "conf": 0.7998
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_03_b1",
+              "box_2d": [
+                291.9,
+                400.6,
+                358.2,
+                478.6
+              ],
+              "conf": 0.8065
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_03_b2",
+              "box_2d": [
+                215.1,
+                812.8,
+                259.6,
+                931.3
+              ],
+              "conf": 0.7604
+            },
+            {
+              "cell": 4,
+              "box_id": "BSC_03_b3",
+              "box_2d": [
+                301,
+                485.1,
+                357.4,
+                565
+              ],
+              "conf": 0.7739
+            },
+            {
+              "cell": 5,
+              "box_id": "BSC_03_b4",
+              "box_2d": [
+                415,
+                700,
+                447.3,
+                831.8
+              ],
+              "conf": 0.7836
+            },
+            {
+              "cell": 6,
+              "box_id": "BSC_03_b5",
+              "box_2d": [
+                323.3,
+                700.4,
+                356.7,
+                838.2
+              ],
+              "conf": 0.7484
+            },
+            {
+              "cell": 7,
+              "box_id": "BSC_03_b6",
+              "box_2d": [
+                208.7,
+                494.9,
+                271.2,
+                578.5
+              ],
+              "conf": 0.6987
+            },
+            {
+              "cell": 8,
+              "box_id": "BSC_03_b7",
+              "box_2d": [
+                293.2,
+                586.5,
+                357.2,
+                719.1
+              ],
+              "conf": 0.578
+            },
+            {
+              "cell": 9,
+              "box_id": "BSC_03_b8",
+              "box_2d": [
+                213.8,
+                582.9,
+                267.4,
+                655.7
+              ],
+              "conf": 0.7564
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1055,
+          "ttft_ms": 451,
+          "output_tokens": 119,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Brets Crispy Chips",
+            "2": "Brets Crepes",
+            "3": "Brets Crepes",
+            "4": "Brets Crepes",
+            "5": "Choco Stick Chocolat au Lait",
+            "6": "Cadbury Fingers",
+            "7": "Cadbury Animals",
+            "8": "Cadbury Fingers",
+            "9": "Cadbury Animals"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Brets Crispy Chips\"},{\"cell\":2,\"label\":\"Brets Crepes\"},{\"cell\":3,\"label\":\"Brets Crepes\"},{\"cell\":4,\"label\":\"Brets Crepes\"},{\"cell\":5,\"label\":\"Choco Stick Chocolat au Lait\"},{\"cell\":6,\"label\":\"Cadbury Fingers\"},{\"cell\":7,\"label\":\"Cadbury Animals\"},{\"cell\":8,\"label\":\"Cadbury Fingers\"},{\"cell\":9,\"label\":\"Cadbury Animals\"}]}"
+        },
+        {
+          "frameId": "BSC_03",
+          "gridId": "BSC_03_g2",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_03_b9",
+              "box_2d": [
+                217.2,
+                416.4,
+                273.5,
+                489
+              ],
+              "conf": 0.7401
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_03_b10",
+              "box_2d": [
+                224.2,
+                270.9,
+                277.6,
+                336.4
+              ],
+              "conf": 0.7392
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_03_b11",
+              "box_2d": [
+                407.4,
+                225.3,
+                473.7,
+                273.3
+              ],
+              "conf": 0.7109
+            },
+            {
+              "cell": 4,
+              "box_id": "BSC_03_b12",
+              "box_2d": [
+                373.7,
+                704.5,
+                412.5,
+                839
+              ],
+              "conf": 0.5393
+            },
+            {
+              "cell": 5,
+              "box_id": "BSC_03_b13",
+              "box_2d": [
+                614.1,
+                552,
+                662.2,
+                594.6
+              ],
+              "conf": 0.7445
+            },
+            {
+              "cell": 6,
+              "box_id": "BSC_03_b14",
+              "box_2d": [
+                478.5,
+                854.4,
+                520,
+                951.1
+              ],
+              "conf": 0.5793
+            },
+            {
+              "cell": 7,
+              "box_id": "BSC_03_b15",
+              "box_2d": [
+                514,
+                88,
+                540.1,
+                165
+              ],
+              "conf": 0.7122
+            },
+            {
+              "cell": 8,
+              "box_id": "BSC_03_b16",
+              "box_2d": [
+                627.5,
+                649.6,
+                673,
+                697.8
+              ],
+              "conf": 0.6777
+            },
+            {
+              "cell": 9,
+              "box_id": "BSC_03_b17",
+              "box_2d": [
+                322.5,
+                149.5,
+                389.9,
+                193.3
+              ],
+              "conf": 0.6086
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 885,
+          "ttft_ms": 344,
+          "output_tokens": 124,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Cadbury Fingers Mini",
+            "2": "Belvita Crispy Bites",
+            "3": "Green box of wafer biscuits",
+            "4": "Blue boxed chocolate bars",
+            "5": "Capri chocolate wafer sticks",
+            "6": "LU Choco Cookies",
+            "7": "BN smiley biscuits",
+            "8": "Choco Twizz Latte",
+            "9": "Brown box of wafer biscuits"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini\"},{\"cell\":2,\"label\":\"Belvita Crispy Bites\"},{\"cell\":3,\"label\":\"Green box of wafer biscuits\"},{\"cell\":4,\"label\":\"Blue boxed chocolate bars\"},{\"cell\":5,\"label\":\"Capri chocolate wafer sticks\"},{\"cell\":6,\"label\":\"LU Choco Cookies\"},{\"cell\":7,\"label\":\"BN smiley biscuits\"},{\"cell\":8,\"label\":\"Choco Twizz Latte\"},{\"cell\":9,\"label\":\"Brown box of wafer biscuits\"}]}"
+        },
+        {
+          "frameId": "BSC_03",
+          "gridId": "BSC_03_g4",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_03_b27",
+              "box_2d": [
+                189.4,
+                667.1,
+                225.5,
+                805.5
+              ],
+              "conf": 0.3901
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_03_b28",
+              "box_2d": [
+                214.8,
+                189.5,
+                289,
+                259.3
+              ],
+              "conf": 0.383
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_03_b29",
+              "box_2d": [
+                659.2,
+                700.9,
+                685.5,
+                804.8
+              ],
+              "conf": 0.4284
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 504,
+          "ttft_ms": 312,
+          "output_tokens": 48,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Choco Stick Tout Chocolat",
+            "2": "Grippie biscuit",
+            "3": "Cacao Baguettes"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Choco Stick Tout Chocolat\"},{\"cell\":2,\"label\":\"Grippie biscuit\"},{\"cell\":3,\"label\":\"Cacao Baguettes\"}]}"
+        },
+        {
+          "frameId": "BSC_03",
+          "gridId": "BSC_03_g3",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_03_b18",
+              "box_2d": [
+                482.8,
+                625,
+                519.4,
+                725.2
+              ],
+              "conf": 0.5593
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_03_b19",
+              "box_2d": [
+                302.3,
+                940.5,
+                356.1,
+                1000
+              ],
+              "conf": 0.5728
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_03_b20",
+              "box_2d": [
+                458.1,
+                550.7,
+                488.7,
+                625.7
+              ],
+              "conf": 0.6292
+            },
+            {
+              "cell": 4,
+              "box_id": "BSC_03_b21",
+              "box_2d": [
+                581.3,
+                163.7,
+                601.6,
+                275.4
+              ],
+              "conf": 0.6104
+            },
+            {
+              "cell": 5,
+              "box_id": "BSC_03_b22",
+              "box_2d": [
+                626.9,
+                816.4,
+                652.6,
+                917.5
+              ],
+              "conf": 0.5416
+            },
+            {
+              "cell": 6,
+              "box_id": "BSC_03_b23",
+              "box_2d": [
+                603.1,
+                161.9,
+                624.8,
+                272.9
+              ],
+              "conf": 0.5486
+            },
+            {
+              "cell": 7,
+              "box_id": "BSC_03_b24",
+              "box_2d": [
+                473.9,
+                735.7,
+                515.2,
+                846.7
+              ],
+              "conf": 0.4146
+            },
+            {
+              "cell": 8,
+              "box_id": "BSC_03_b25",
+              "box_2d": [
+                716.6,
+                547.2,
+                761.1,
+                605.2
+              ],
+              "conf": 0.5059
+            },
+            {
+              "cell": 9,
+              "box_id": "BSC_03_b26",
+              "box_2d": [
+                448.8,
+                316.4,
+                490.8,
+                368.3
+              ],
+              "conf": 0.536
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1577,
+          "ttft_ms": 385,
+          "output_tokens": 183,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "LU P'tit Cœur chocolat au lait",
+            "2": "Baguette préemballée (0,50 €)",
+            "3": "LU P'tit Cœur chocolat au lait",
+            "4": "Chocolat au lait en tablette",
+            "5": "Quadro Choco Caramel",
+            "6": "Chocolat au lait en tablette",
+            "7": "LU P'tit Cœur chocolat au lait",
+            "8": "Mikado Maxi Pack",
+            "9": "Briets Crispy"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"LU P'tit Cœur chocolat au lait\"},{\"cell\":2,\"label\":\"Baguette préemballée (0,50 €)\"},{\"cell\":3,\"label\":\"LU P'tit Cœur chocolat au lait\"},{\"cell\":4,\"label\":\"Chocolat au lait en tablette\"},{\"cell\":5,\"label\":\"Quadro Choco Caramel\"},{\"cell\":6,\"label\":\"Chocolat au lait en tablette\"},{\"cell\":7,\"label\":\"LU P'tit Cœur chocolat au lait\"},{\"cell\":8,\"label\":\"Mikado Maxi Pack\"},{\"cell\":9,\"label\":\"Briets Crispy\"}],\"note\":\"Cell 2 is a baguette; cell 9 brand reads 'Briets' (likely Brioche/Crispy snack).\"}"
+        }
+      ],
+      "labels_by_box": {
+        "BSC_03_b0": {
+          "label": "Brets Crispy Chips",
+          "conf": 0.7998,
+          "box_2d": [
+            297.4,
+            844.7,
+            357.1,
+            937.1
+          ]
+        },
+        "BSC_03_b1": {
+          "label": "Brets Crepes",
+          "conf": 0.8065,
+          "box_2d": [
+            291.9,
+            400.6,
+            358.2,
+            478.6
+          ]
+        },
+        "BSC_03_b2": {
+          "label": "Brets Crepes",
+          "conf": 0.7604,
+          "box_2d": [
+            215.1,
+            812.8,
+            259.6,
+            931.3
+          ]
+        },
+        "BSC_03_b3": {
+          "label": "Brets Crepes",
+          "conf": 0.7739,
+          "box_2d": [
+            301,
+            485.1,
+            357.4,
+            565
+          ]
+        },
+        "BSC_03_b4": {
+          "label": "Choco Stick Chocolat au Lait",
+          "conf": 0.7836,
+          "box_2d": [
+            415,
+            700,
+            447.3,
+            831.8
+          ]
+        },
+        "BSC_03_b5": {
+          "label": "Cadbury Fingers",
+          "conf": 0.7484,
+          "box_2d": [
+            323.3,
+            700.4,
+            356.7,
+            838.2
+          ]
+        },
+        "BSC_03_b6": {
+          "label": "Cadbury Animals",
+          "conf": 0.6987,
+          "box_2d": [
+            208.7,
+            494.9,
+            271.2,
+            578.5
+          ]
+        },
+        "BSC_03_b7": {
+          "label": "Cadbury Fingers",
+          "conf": 0.578,
+          "box_2d": [
+            293.2,
+            586.5,
+            357.2,
+            719.1
+          ]
+        },
+        "BSC_03_b8": {
+          "label": "Cadbury Animals",
+          "conf": 0.7564,
+          "box_2d": [
+            213.8,
+            582.9,
+            267.4,
+            655.7
+          ]
+        },
+        "BSC_03_b9": {
+          "label": "Cadbury Fingers Mini",
+          "conf": 0.7401,
+          "box_2d": [
+            217.2,
+            416.4,
+            273.5,
+            489
+          ]
+        },
+        "BSC_03_b10": {
+          "label": "Belvita Crispy Bites",
+          "conf": 0.7392,
+          "box_2d": [
+            224.2,
+            270.9,
+            277.6,
+            336.4
+          ]
+        },
+        "BSC_03_b11": {
+          "label": "Green box of wafer biscuits",
+          "conf": 0.7109,
+          "box_2d": [
+            407.4,
+            225.3,
+            473.7,
+            273.3
+          ]
+        },
+        "BSC_03_b12": {
+          "label": "Blue boxed chocolate bars",
+          "conf": 0.5393,
+          "box_2d": [
+            373.7,
+            704.5,
+            412.5,
+            839
+          ]
+        },
+        "BSC_03_b13": {
+          "label": "Capri chocolate wafer sticks",
+          "conf": 0.7445,
+          "box_2d": [
+            614.1,
+            552,
+            662.2,
+            594.6
+          ]
+        },
+        "BSC_03_b14": {
+          "label": "LU Choco Cookies",
+          "conf": 0.5793,
+          "box_2d": [
+            478.5,
+            854.4,
+            520,
+            951.1
+          ]
+        },
+        "BSC_03_b15": {
+          "label": "BN smiley biscuits",
+          "conf": 0.7122,
+          "box_2d": [
+            514,
+            88,
+            540.1,
+            165
+          ]
+        },
+        "BSC_03_b16": {
+          "label": "Choco Twizz Latte",
+          "conf": 0.6777,
+          "box_2d": [
+            627.5,
+            649.6,
+            673,
+            697.8
+          ]
+        },
+        "BSC_03_b17": {
+          "label": "Brown box of wafer biscuits",
+          "conf": 0.6086,
+          "box_2d": [
+            322.5,
+            149.5,
+            389.9,
+            193.3
+          ]
+        },
+        "BSC_03_b27": {
+          "label": "Choco Stick Tout Chocolat",
+          "conf": 0.3901,
+          "box_2d": [
+            189.4,
+            667.1,
+            225.5,
+            805.5
+          ]
+        },
+        "BSC_03_b28": {
+          "label": "Grippie biscuit",
+          "conf": 0.383,
+          "box_2d": [
+            214.8,
+            189.5,
+            289,
+            259.3
+          ]
+        },
+        "BSC_03_b29": {
+          "label": "Cacao Baguettes",
+          "conf": 0.4284,
+          "box_2d": [
+            659.2,
+            700.9,
+            685.5,
+            804.8
+          ]
+        },
+        "BSC_03_b18": {
+          "label": "LU P'tit Cœur chocolat au lait",
+          "conf": 0.5593,
+          "box_2d": [
+            482.8,
+            625,
+            519.4,
+            725.2
+          ]
+        },
+        "BSC_03_b19": {
+          "label": "Baguette préemballée (0,50 €)",
+          "conf": 0.5728,
+          "box_2d": [
+            302.3,
+            940.5,
+            356.1,
+            1000
+          ]
+        },
+        "BSC_03_b20": {
+          "label": "LU P'tit Cœur chocolat au lait",
+          "conf": 0.6292,
+          "box_2d": [
+            458.1,
+            550.7,
+            488.7,
+            625.7
+          ]
+        },
+        "BSC_03_b21": {
+          "label": "Chocolat au lait en tablette",
+          "conf": 0.6104,
+          "box_2d": [
+            581.3,
+            163.7,
+            601.6,
+            275.4
+          ]
+        },
+        "BSC_03_b22": {
+          "label": "Quadro Choco Caramel",
+          "conf": 0.5416,
+          "box_2d": [
+            626.9,
+            816.4,
+            652.6,
+            917.5
+          ]
+        },
+        "BSC_03_b23": {
+          "label": "Chocolat au lait en tablette",
+          "conf": 0.5486,
+          "box_2d": [
+            603.1,
+            161.9,
+            624.8,
+            272.9
+          ]
+        },
+        "BSC_03_b24": {
+          "label": "LU P'tit Cœur chocolat au lait",
+          "conf": 0.4146,
+          "box_2d": [
+            473.9,
+            735.7,
+            515.2,
+            846.7
+          ]
+        },
+        "BSC_03_b25": {
+          "label": "Mikado Maxi Pack",
+          "conf": 0.5059,
+          "box_2d": [
+            716.6,
+            547.2,
+            761.1,
+            605.2
+          ]
+        },
+        "BSC_03_b26": {
+          "label": "Briets Crispy",
+          "conf": 0.536,
+          "box_2d": [
+            448.8,
+            316.4,
+            490.8,
+            368.3
+          ]
+        }
+      }
+    },
+    "BSC_04": {
+      "box_count": 30,
+      "grids": 4,
+      "calls": [
+        {
+          "frameId": "BSC_04",
+          "gridId": "BSC_04_g2",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_04_b9",
+              "box_2d": [
+                760.2,
+                351.1,
+                861.8,
+                419.7
+              ],
+              "conf": 0.4132
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_04_b10",
+              "box_2d": [
+                134,
+                53.5,
+                205,
+                126.9
+              ],
+              "conf": 0.4316
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_04_b11",
+              "box_2d": [
+                613.2,
+                441.7,
+                694.4,
+                474.1
+              ],
+              "conf": 0.5238
+            },
+            {
+              "cell": 4,
+              "box_id": "BSC_04_b12",
+              "box_2d": [
+                639.8,
+                258.2,
+                726.3,
+                305.6
+              ],
+              "conf": 0.4484
+            },
+            {
+              "cell": 5,
+              "box_id": "BSC_04_b13",
+              "box_2d": [
+                425.5,
+                414.8,
+                467.4,
+                466.9
+              ],
+              "conf": 0.5388
+            },
+            {
+              "cell": 6,
+              "box_id": "BSC_04_b14",
+              "box_2d": [
+                397.4,
+                77.6,
+                441.9,
+                169.1
+              ],
+              "conf": 0.4025
+            },
+            {
+              "cell": 7,
+              "box_id": "BSC_04_b15",
+              "box_2d": [
+                575.4,
+                254.8,
+                614.8,
+                328.6
+              ],
+              "conf": 0.4496
+            },
+            {
+              "cell": 8,
+              "box_id": "BSC_04_b16",
+              "box_2d": [
+                498,
+                0,
+                570,
+                96.6
+              ],
+              "conf": 0.3236
+            },
+            {
+              "cell": 9,
+              "box_id": "BSC_04_b17",
+              "box_2d": [
+                494,
+                570.7,
+                569.3,
+                599.9
+              ],
+              "conf": 0.4806
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 886,
+          "ttft_ms": 333,
+          "output_tokens": 130,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Cookies & Cream protein bar box",
+            "2": "Granola chocolate chip cookie",
+            "3": "Cookies & Cream protein bar box",
+            "4": "Cookies & Cream protein bar box",
+            "5": "Green packaged snack bar",
+            "6": "Chocolate chip cookie package",
+            "7": "Muesli cereal box",
+            "8": "Chocolate chip cookie box",
+            "9": "Cookies & Cream protein bar box"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cookies & Cream protein bar box\"},{\"cell\":2,\"label\":\"Granola chocolate chip cookie\"},{\"cell\":3,\"label\":\"Cookies & Cream protein bar box\"},{\"cell\":4,\"label\":\"Cookies & Cream protein bar box\"},{\"cell\":5,\"label\":\"Green packaged snack bar\"},{\"cell\":6,\"label\":\"Chocolate chip cookie package\"},{\"cell\":7,\"label\":\"Muesli cereal box\"},{\"cell\":8,\"label\":\"Chocolate chip cookie box\"},{\"cell\":9,\"label\":\"Cookies & Cream protein bar box\"}]}"
+        },
+        {
+          "frameId": "BSC_04",
+          "gridId": "BSC_04_g1",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_04_b0",
+              "box_2d": [
+                235.5,
+                1.2,
+                327.9,
+                99.1
+              ],
+              "conf": 0.6386
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_04_b1",
+              "box_2d": [
+                397.7,
+                220.2,
+                480.4,
+                324.8
+              ],
+              "conf": 0.588
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_04_b2",
+              "box_2d": [
+                510.3,
+                102.6,
+                558.8,
+                207.5
+              ],
+              "conf": 0.6553
+            },
+            {
+              "cell": 4,
+              "box_id": "BSC_04_b3",
+              "box_2d": [
+                866.6,
+                220.3,
+                917.8,
+                348.7
+              ],
+              "conf": 0.5251
+            },
+            {
+              "cell": 5,
+              "box_id": "BSC_04_b4",
+              "box_2d": [
+                806.6,
+                190.4,
+                860.4,
+                320.7
+              ],
+              "conf": 0.5087
+            },
+            {
+              "cell": 6,
+              "box_id": "BSC_04_b5",
+              "box_2d": [
+                260.7,
+                318.3,
+                339.8,
+                372
+              ],
+              "conf": 0.545
+            },
+            {
+              "cell": 7,
+              "box_id": "BSC_04_b6",
+              "box_2d": [
+                399.7,
+                329.1,
+                474.3,
+                378.3
+              ],
+              "conf": 0.5407
+            },
+            {
+              "cell": 8,
+              "box_id": "BSC_04_b7",
+              "box_2d": [
+                271.5,
+                407.5,
+                343,
+                463.1
+              ],
+              "conf": 0.5038
+            },
+            {
+              "cell": 9,
+              "box_id": "BSC_04_b8",
+              "box_2d": [
+                620,
+                404.6,
+                702.7,
+                438.2
+              ],
+              "conf": 0.5701
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1214,
+          "ttft_ms": 609,
+          "output_tokens": 137,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Granola chocolate chip granola bars box",
+            "2": "Cardboard box interior",
+            "3": "Granola chocolate chip granola bars box",
+            "4": "Granola chocolate chip granola bars box",
+            "5": "Granola chocolate chip granola bars box",
+            "6": "Yellow snack box side panel",
+            "7": "Granola chocolate chip granola bars box",
+            "8": "Yellow snack box side panel",
+            "9": "Yellow snack box side panel"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":2,\"label\":\"Cardboard box interior\"},{\"cell\":3,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":4,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":5,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":6,\"label\":\"Yellow snack box side panel\"},{\"cell\":7,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":8,\"label\":\"Yellow snack box side panel\"},{\"cell\":9,\"label\":\"Yellow snack box side panel\"}]}"
+        },
+        {
+          "frameId": "BSC_04",
+          "gridId": "BSC_04_g4",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_04_b27",
+              "box_2d": [
+                369.1,
+                745.5,
+                420.7,
+                813.3
+              ],
+              "conf": 0.3196
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_04_b28",
+              "box_2d": [
+                764.2,
+                79.9,
+                798.6,
+                165
+              ],
+              "conf": 0.34
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_04_b29",
+              "box_2d": [
+                926,
+                31.3,
+                984.8,
+                144
+              ],
+              "conf": 0.2499
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 685,
+          "ttft_ms": 373,
+          "output_tokens": 62,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Bag of rice or grain mix (white bag with red and blue label)",
+            "2": "Blue cardboard food box (side panel visible)",
+            "3": "Granola chocolate-coated bars, 6-pack box"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Bag of rice or grain mix (white bag with red and blue label)\"},{\"cell\":2,\"label\":\"Blue cardboard food box (side panel visible)\"},{\"cell\":3,\"label\":\"Granola chocolate-coated bars, 6-pack box\"}]}"
+        },
+        {
+          "frameId": "BSC_04",
+          "gridId": "BSC_04_g3",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "BSC_04_b18",
+              "box_2d": [
+                520.1,
+                244.1,
+                570.7,
+                319.2
+              ],
+              "conf": 0.3968
+            },
+            {
+              "cell": 2,
+              "box_id": "BSC_04_b19",
+              "box_2d": [
+                608.5,
+                488.8,
+                687,
+                525.9
+              ],
+              "conf": 0.4301
+            },
+            {
+              "cell": 3,
+              "box_id": "BSC_04_b20",
+              "box_2d": [
+                717.1,
+                176.7,
+                766.8,
+                254
+              ],
+              "conf": 0.3688
+            },
+            {
+              "cell": 4,
+              "box_id": "BSC_04_b21",
+              "box_2d": [
+                855.5,
+                216.5,
+                895.9,
+                346.8
+              ],
+              "conf": 0.3205
+            },
+            {
+              "cell": 5,
+              "box_id": "BSC_04_b22",
+              "box_2d": [
+                578.4,
+                178.1,
+                619.2,
+                248.3
+              ],
+              "conf": 0.3958
+            },
+            {
+              "cell": 6,
+              "box_id": "BSC_04_b23",
+              "box_2d": [
+                598,
+                526.8,
+                677.7,
+                558.3
+              ],
+              "conf": 0.4065
+            },
+            {
+              "cell": 7,
+              "box_id": "BSC_04_b24",
+              "box_2d": [
+                625.3,
+                371.4,
+                710.3,
+                402.3
+              ],
+              "conf": 0.3874
+            },
+            {
+              "cell": 8,
+              "box_id": "BSC_04_b25",
+              "box_2d": [
+                592.4,
+                561.7,
+                668,
+                591.5
+              ],
+              "conf": 0.4054
+            },
+            {
+              "cell": 9,
+              "box_id": "BSC_04_b26",
+              "box_2d": [
+                901.8,
+                28.1,
+                968.7,
+                206.3
+              ],
+              "conf": 0.2247
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 961,
+          "ttft_ms": 350,
+          "output_tokens": 154,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Kellogg's All-Bran cereal box",
+            "2": "Kellogg's All-Bran cereal box side panel",
+            "3": "Granola chocolate chip cookie box",
+            "4": "Granola chocolate chip cookie box",
+            "5": "Granola chocolate chip cookie",
+            "6": "Kellogg's All-Bran cereal box side panel",
+            "7": "Kellogg's All-Bran cereal box side panel",
+            "8": "Kellogg's All-Bran cereal box side panel",
+            "9": "Granola chocolate chip cookie box"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Kellogg's All-Bran cereal box\"},{\"cell\":2,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":3,\"label\":\"Granola chocolate chip cookie box\"},{\"cell\":4,\"label\":\"Granola chocolate chip cookie box\"},{\"cell\":5,\"label\":\"Granola chocolate chip cookie\"},{\"cell\":6,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":7,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":8,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":9,\"label\":\"Granola chocolate chip cookie box\"}]}"
+        }
+      ],
+      "labels_by_box": {
+        "BSC_04_b9": {
+          "label": "Cookies & Cream protein bar box",
+          "conf": 0.4132,
+          "box_2d": [
+            760.2,
+            351.1,
+            861.8,
+            419.7
+          ]
+        },
+        "BSC_04_b10": {
+          "label": "Granola chocolate chip cookie",
+          "conf": 0.4316,
+          "box_2d": [
+            134,
+            53.5,
+            205,
+            126.9
+          ]
+        },
+        "BSC_04_b11": {
+          "label": "Cookies & Cream protein bar box",
+          "conf": 0.5238,
+          "box_2d": [
+            613.2,
+            441.7,
+            694.4,
+            474.1
+          ]
+        },
+        "BSC_04_b12": {
+          "label": "Cookies & Cream protein bar box",
+          "conf": 0.4484,
+          "box_2d": [
+            639.8,
+            258.2,
+            726.3,
+            305.6
+          ]
+        },
+        "BSC_04_b13": {
+          "label": "Green packaged snack bar",
+          "conf": 0.5388,
+          "box_2d": [
+            425.5,
+            414.8,
+            467.4,
+            466.9
+          ]
+        },
+        "BSC_04_b14": {
+          "label": "Chocolate chip cookie package",
+          "conf": 0.4025,
+          "box_2d": [
+            397.4,
+            77.6,
+            441.9,
+            169.1
+          ]
+        },
+        "BSC_04_b15": {
+          "label": "Muesli cereal box",
+          "conf": 0.4496,
+          "box_2d": [
+            575.4,
+            254.8,
+            614.8,
+            328.6
+          ]
+        },
+        "BSC_04_b16": {
+          "label": "Chocolate chip cookie box",
+          "conf": 0.3236,
+          "box_2d": [
+            498,
+            0,
+            570,
+            96.6
+          ]
+        },
+        "BSC_04_b17": {
+          "label": "Cookies & Cream protein bar box",
+          "conf": 0.4806,
+          "box_2d": [
+            494,
+            570.7,
+            569.3,
+            599.9
+          ]
+        },
+        "BSC_04_b0": {
+          "label": "Granola chocolate chip granola bars box",
+          "conf": 0.6386,
+          "box_2d": [
+            235.5,
+            1.2,
+            327.9,
+            99.1
+          ]
+        },
+        "BSC_04_b1": {
+          "label": "Cardboard box interior",
+          "conf": 0.588,
+          "box_2d": [
+            397.7,
+            220.2,
+            480.4,
+            324.8
+          ]
+        },
+        "BSC_04_b2": {
+          "label": "Granola chocolate chip granola bars box",
+          "conf": 0.6553,
+          "box_2d": [
+            510.3,
+            102.6,
+            558.8,
+            207.5
+          ]
+        },
+        "BSC_04_b3": {
+          "label": "Granola chocolate chip granola bars box",
+          "conf": 0.5251,
+          "box_2d": [
+            866.6,
+            220.3,
+            917.8,
+            348.7
+          ]
+        },
+        "BSC_04_b4": {
+          "label": "Granola chocolate chip granola bars box",
+          "conf": 0.5087,
+          "box_2d": [
+            806.6,
+            190.4,
+            860.4,
+            320.7
+          ]
+        },
+        "BSC_04_b5": {
+          "label": "Yellow snack box side panel",
+          "conf": 0.545,
+          "box_2d": [
+            260.7,
+            318.3,
+            339.8,
+            372
+          ]
+        },
+        "BSC_04_b6": {
+          "label": "Granola chocolate chip granola bars box",
+          "conf": 0.5407,
+          "box_2d": [
+            399.7,
+            329.1,
+            474.3,
+            378.3
+          ]
+        },
+        "BSC_04_b7": {
+          "label": "Yellow snack box side panel",
+          "conf": 0.5038,
+          "box_2d": [
+            271.5,
+            407.5,
+            343,
+            463.1
+          ]
+        },
+        "BSC_04_b8": {
+          "label": "Yellow snack box side panel",
+          "conf": 0.5701,
+          "box_2d": [
+            620,
+            404.6,
+            702.7,
+            438.2
+          ]
+        },
+        "BSC_04_b27": {
+          "label": "Bag of rice or grain mix (white bag with red and blue label)",
+          "conf": 0.3196,
+          "box_2d": [
+            369.1,
+            745.5,
+            420.7,
+            813.3
+          ]
+        },
+        "BSC_04_b28": {
+          "label": "Blue cardboard food box (side panel visible)",
+          "conf": 0.34,
+          "box_2d": [
+            764.2,
+            79.9,
+            798.6,
+            165
+          ]
+        },
+        "BSC_04_b29": {
+          "label": "Granola chocolate-coated bars, 6-pack box",
+          "conf": 0.2499,
+          "box_2d": [
+            926,
+            31.3,
+            984.8,
+            144
+          ]
+        },
+        "BSC_04_b18": {
+          "label": "Kellogg's All-Bran cereal box",
+          "conf": 0.3968,
+          "box_2d": [
+            520.1,
+            244.1,
+            570.7,
+            319.2
+          ]
+        },
+        "BSC_04_b19": {
+          "label": "Kellogg's All-Bran cereal box side panel",
+          "conf": 0.4301,
+          "box_2d": [
+            608.5,
+            488.8,
+            687,
+            525.9
+          ]
+        },
+        "BSC_04_b20": {
+          "label": "Granola chocolate chip cookie box",
+          "conf": 0.3688,
+          "box_2d": [
+            717.1,
+            176.7,
+            766.8,
+            254
+          ]
+        },
+        "BSC_04_b21": {
+          "label": "Granola chocolate chip cookie box",
+          "conf": 0.3205,
+          "box_2d": [
+            855.5,
+            216.5,
+            895.9,
+            346.8
+          ]
+        },
+        "BSC_04_b22": {
+          "label": "Granola chocolate chip cookie",
+          "conf": 0.3958,
+          "box_2d": [
+            578.4,
+            178.1,
+            619.2,
+            248.3
+          ]
+        },
+        "BSC_04_b23": {
+          "label": "Kellogg's All-Bran cereal box side panel",
+          "conf": 0.4065,
+          "box_2d": [
+            598,
+            526.8,
+            677.7,
+            558.3
+          ]
+        },
+        "BSC_04_b24": {
+          "label": "Kellogg's All-Bran cereal box side panel",
+          "conf": 0.3874,
+          "box_2d": [
+            625.3,
+            371.4,
+            710.3,
+            402.3
+          ]
+        },
+        "BSC_04_b25": {
+          "label": "Kellogg's All-Bran cereal box side panel",
+          "conf": 0.4054,
+          "box_2d": [
+            592.4,
+            561.7,
+            668,
+            591.5
+          ]
+        },
+        "BSC_04_b26": {
+          "label": "Granola chocolate chip cookie box",
+          "conf": 0.2247,
+          "box_2d": [
+            901.8,
+            28.1,
+            968.7,
+            206.3
+          ]
+        }
+      }
+    },
+    "FRZ_01": {
+      "box_count": 30,
+      "grids": 4,
+      "calls": [
+        {
+          "frameId": "FRZ_01",
+          "gridId": "FRZ_01_g1",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_01_b0",
+              "box_2d": [
+                184,
+                669.9,
+                282.6,
+                826.5
+              ],
+              "conf": 0.7522
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_01_b1",
+              "box_2d": [
+                332.3,
+                362,
+                406.8,
+                537.8
+              ],
+              "conf": 0.7685
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_01_b2",
+              "box_2d": [
+                572,
+                262.3,
+                640.7,
+                409.2
+              ],
+              "conf": 0.7898
+            },
+            {
+              "cell": 4,
+              "box_id": "FRZ_01_b3",
+              "box_2d": [
+                587.7,
+                88.2,
+                652.9,
+                244.3
+              ],
+              "conf": 0.783
+            },
+            {
+              "cell": 5,
+              "box_id": "FRZ_01_b4",
+              "box_2d": [
+                459.5,
+                408.6,
+                523.3,
+                551.3
+              ],
+              "conf": 0.8099
+            },
+            {
+              "cell": 6,
+              "box_id": "FRZ_01_b5",
+              "box_2d": [
+                335.8,
+                678.5,
+                399.7,
+                822
+              ],
+              "conf": 0.7956
+            },
+            {
+              "cell": 7,
+              "box_id": "FRZ_01_b6",
+              "box_2d": [
+                448.5,
+                663.8,
+                510.2,
+                819.4
+              ],
+              "conf": 0.7589
+            },
+            {
+              "cell": 8,
+              "box_id": "FRZ_01_b7",
+              "box_2d": [
+                564.1,
+                415.2,
+                630.7,
+                552.9
+              ],
+              "conf": 0.764
+            },
+            {
+              "cell": 9,
+              "box_id": "FRZ_01_b8",
+              "box_2d": [
+                678.9,
+                11.8,
+                738.3,
+                193
+              ],
+              "conf": 0.7011
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 857,
+          "ttft_ms": 348,
+          "output_tokens": 162,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Auchan Chocolate Ice Cream Cones",
+            "2": "Magnum Caramel & Almond Waffle Cone Ice Cream",
+            "3": "Auchan Chocolate Pistachio Ice Cream Cones",
+            "4": "Magnum Almond Ice Cream Bar",
+            "5": "Auchan Chocolate Pistachio Ice Cream Cones",
+            "6": "Extreme Peanut & Caramel Ice Cream Cones",
+            "7": "Extreme Vanilla Praline Ice Cream Cones",
+            "8": "Auchan Café Coffee Ice Cream Cones",
+            "9": "Magnum White Chocolate Ice Cream Bars x8"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Auchan Chocolate Ice Cream Cones\"},{\"cell\":2,\"label\":\"Magnum Caramel & Almond Waffle Cone Ice Cream\"},{\"cell\":3,\"label\":\"Auchan Chocolate Pistachio Ice Cream Cones\"},{\"cell\":4,\"label\":\"Magnum Almond Ice Cream Bar\"},{\"cell\":5,\"label\":\"Auchan Chocolate Pistachio Ice Cream Cones\"},{\"cell\":6,\"label\":\"Extreme Peanut & Caramel Ice Cream Cones\"},{\"cell\":7,\"label\":\"Extreme Vanilla Praline Ice Cream Cones\"},{\"cell\":8,\"label\":\"Auchan Café Coffee Ice Cream Cones\"},{\"cell\":9,\"label\":\"Magnum White Chocolate Ice Cream Bars x8\"}]}"
+        },
+        {
+          "frameId": "FRZ_01",
+          "gridId": "FRZ_01_g4",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_01_b27",
+              "box_2d": [
+                352.1,
+                113.2,
+                413.1,
+                176.5
+              ],
+              "conf": 0.5485
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_01_b28",
+              "box_2d": [
+                801,
+                15.4,
+                872.9,
+                192.9
+              ],
+              "conf": 0.3158
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_01_b29",
+              "box_2d": [
+                730.3,
+                888.6,
+                799.6,
+                990.4
+              ],
+              "conf": 0.3734
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 711,
+          "ttft_ms": 460,
+          "output_tokens": 59,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Packaged food product (back label with barcode and nutrition text)",
+            "2": "Milka Mmmax chocolate bar",
+            "3": "Packaged food product (blurry pale box)"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Packaged food product (back label with barcode and nutrition text)\"},{\"cell\":2,\"label\":\"Milka Mmmax chocolate bar\"},{\"cell\":3,\"label\":\"Packaged food product (blurry pale box)\"}]}"
+        },
+        {
+          "frameId": "FRZ_01",
+          "gridId": "FRZ_01_g2",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_01_b9",
+              "box_2d": [
+                199.1,
+                842,
+                281.1,
+                997.1
+              ],
+              "conf": 0.643
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_01_b10",
+              "box_2d": [
+                343.3,
+                222.2,
+                409.1,
+                356.3
+              ],
+              "conf": 0.7246
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_01_b11",
+              "box_2d": [
+                339.7,
+                828,
+                396.3,
+                950.8
+              ],
+              "conf": 0.7843
+            },
+            {
+              "cell": 4,
+              "box_id": "FRZ_01_b12",
+              "box_2d": [
+                648.7,
+                407.7,
+                705.9,
+                537.6
+              ],
+              "conf": 0.766
+            },
+            {
+              "cell": 5,
+              "box_id": "FRZ_01_b13",
+              "box_2d": [
+                547.1,
+                683.5,
+                609.4,
+                816.6
+              ],
+              "conf": 0.7336
+            },
+            {
+              "cell": 6,
+              "box_id": "FRZ_01_b14",
+              "box_2d": [
+                443.4,
+                825,
+                503,
+                938.2
+              ],
+              "conf": 0.7874
+            },
+            {
+              "cell": 7,
+              "box_id": "FRZ_01_b15",
+              "box_2d": [
+                627.1,
+                703.4,
+                679.9,
+                829.7
+              ],
+              "conf": 0.784
+            },
+            {
+              "cell": 8,
+              "box_id": "FRZ_01_b16",
+              "box_2d": [
+                200.9,
+                349.9,
+                279.7,
+                536
+              ],
+              "conf": 0.5753
+            },
+            {
+              "cell": 9,
+              "box_id": "FRZ_01_b17",
+              "box_2d": [
+                459.1,
+                280,
+                528.7,
+                401.3
+              ],
+              "conf": 0.6833
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1141,
+          "ttft_ms": 411,
+          "output_tokens": 168,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Extrême Vanilla ice cream cones",
+            "2": "L'Angélis Vanille ice cream cones (x4)",
+            "3": "Extrême Vanilla Raisins ice cream cones",
+            "4": "Auchan Chocolat ice cream cones",
+            "5": "Auchan Crème Brûlée ice cream cones",
+            "6": "Extrême Strawberry ice cream cones",
+            "7": "Extrême Vanilla Raisins ice cream cones",
+            "8": "Magnum Caramel & Almond Waffle ice cream cones",
+            "9": "Auchan Chocolat Pistache ice cream cones"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême Vanilla ice cream cones\"},{\"cell\":2,\"label\":\"L'Angélis Vanille ice cream cones (x4)\"},{\"cell\":3,\"label\":\"Extrême Vanilla Raisins ice cream cones\"},{\"cell\":4,\"label\":\"Auchan Chocolat ice cream cones\"},{\"cell\":5,\"label\":\"Auchan Crème Brûlée ice cream cones\"},{\"cell\":6,\"label\":\"Extrême Strawberry ice cream cones\"},{\"cell\":7,\"label\":\"Extrême Vanilla Raisins ice cream cones\"},{\"cell\":8,\"label\":\"Magnum Caramel & Almond Waffle ice cream cones\"},{\"cell\":9,\"label\":\"Auchan Chocolat Pistache ice cream cones\"}]}"
+        },
+        {
+          "frameId": "FRZ_01",
+          "gridId": "FRZ_01_g3",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_01_b18",
+              "box_2d": [
+                617,
+                843.4,
+                667.7,
+                956.3
+              ],
+              "conf": 0.7624
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_01_b19",
+              "box_2d": [
+                198.7,
+                198.9,
+                279.3,
+                341.2
+              ],
+              "conf": 0.5707
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_01_b20",
+              "box_2d": [
+                541.1,
+                824.1,
+                599.2,
+                961.8
+              ],
+              "conf": 0.6387
+            },
+            {
+              "cell": 4,
+              "box_id": "FRZ_01_b21",
+              "box_2d": [
+                429.2,
+                395.7,
+                457.4,
+                541.8
+              ],
+              "conf": 0.7698
+            },
+            {
+              "cell": 5,
+              "box_id": "FRZ_01_b22",
+              "box_2d": [
+                456,
+                0,
+                543.6,
+                110.9
+              ],
+              "conf": 0.562
+            },
+            {
+              "cell": 6,
+              "box_id": "FRZ_01_b23",
+              "box_2d": [
+                461.9,
+                121.8,
+                535.1,
+                281
+              ],
+              "conf": 0.4884
+            },
+            {
+              "cell": 7,
+              "box_id": "FRZ_01_b24",
+              "box_2d": [
+                351.9,
+                32.5,
+                414.9,
+                94.6
+              ],
+              "conf": 0.7043
+            },
+            {
+              "cell": 8,
+              "box_id": "FRZ_01_b25",
+              "box_2d": [
+                205.7,
+                61.6,
+                276.4,
+                192.7
+              ],
+              "conf": 0.4552
+            },
+            {
+              "cell": 9,
+              "box_id": "FRZ_01_b26",
+              "box_2d": [
+                308.3,
+                845.5,
+                337.3,
+                977.2
+              ],
+              "conf": 0.5876
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1518,
+          "ttft_ms": 610,
+          "output_tokens": 152,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Extrême White Chocolate ice cream cones",
+            "2": "Magnum Golden Toffee ice cream bars",
+            "3": "Extrême Café ice cream cones",
+            "4": "Chocolat Pistache ice cream box",
+            "5": "Magnum Oh! My! Almond ice cream bars",
+            "6": "Auchan Café ice cream cones",
+            "7": "Ice cream package back label",
+            "8": "Magnum Mini Double Caramel ice cream bars",
+            "9": "Extrême Praliné & Caramel ice cream bars"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême White Chocolate ice cream cones\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee ice cream bars\"},{\"cell\":3,\"label\":\"Extrême Café ice cream cones\"},{\"cell\":4,\"label\":\"Chocolat Pistache ice cream box\"},{\"cell\":5,\"label\":\"Magnum Oh! My! Almond ice cream bars\"},{\"cell\":6,\"label\":\"Auchan Café ice cream cones\"},{\"cell\":7,\"label\":\"Ice cream package back label\"},{\"cell\":8,\"label\":\"Magnum Mini Double Caramel ice cream bars\"},{\"cell\":9,\"label\":\"Extrême Praliné & Caramel ice cream bars\"}]}"
+        }
+      ],
+      "labels_by_box": {
+        "FRZ_01_b0": {
+          "label": "Auchan Chocolate Ice Cream Cones",
+          "conf": 0.7522,
+          "box_2d": [
+            184,
+            669.9,
+            282.6,
+            826.5
+          ]
+        },
+        "FRZ_01_b1": {
+          "label": "Magnum Caramel & Almond Waffle Cone Ice Cream",
+          "conf": 0.7685,
+          "box_2d": [
+            332.3,
+            362,
+            406.8,
+            537.8
+          ]
+        },
+        "FRZ_01_b2": {
+          "label": "Auchan Chocolate Pistachio Ice Cream Cones",
+          "conf": 0.7898,
+          "box_2d": [
+            572,
+            262.3,
+            640.7,
+            409.2
+          ]
+        },
+        "FRZ_01_b3": {
+          "label": "Magnum Almond Ice Cream Bar",
+          "conf": 0.783,
+          "box_2d": [
+            587.7,
+            88.2,
+            652.9,
+            244.3
+          ]
+        },
+        "FRZ_01_b4": {
+          "label": "Auchan Chocolate Pistachio Ice Cream Cones",
+          "conf": 0.8099,
+          "box_2d": [
+            459.5,
+            408.6,
+            523.3,
+            551.3
+          ]
+        },
+        "FRZ_01_b5": {
+          "label": "Extreme Peanut & Caramel Ice Cream Cones",
+          "conf": 0.7956,
+          "box_2d": [
+            335.8,
+            678.5,
+            399.7,
+            822
+          ]
+        },
+        "FRZ_01_b6": {
+          "label": "Extreme Vanilla Praline Ice Cream Cones",
+          "conf": 0.7589,
+          "box_2d": [
+            448.5,
+            663.8,
+            510.2,
+            819.4
+          ]
+        },
+        "FRZ_01_b7": {
+          "label": "Auchan Café Coffee Ice Cream Cones",
+          "conf": 0.764,
+          "box_2d": [
+            564.1,
+            415.2,
+            630.7,
+            552.9
+          ]
+        },
+        "FRZ_01_b8": {
+          "label": "Magnum White Chocolate Ice Cream Bars x8",
+          "conf": 0.7011,
+          "box_2d": [
+            678.9,
+            11.8,
+            738.3,
+            193
+          ]
+        },
+        "FRZ_01_b27": {
+          "label": "Packaged food product (back label with barcode and nutrition text)",
+          "conf": 0.5485,
+          "box_2d": [
+            352.1,
+            113.2,
+            413.1,
+            176.5
+          ]
+        },
+        "FRZ_01_b28": {
+          "label": "Milka Mmmax chocolate bar",
+          "conf": 0.3158,
+          "box_2d": [
+            801,
+            15.4,
+            872.9,
+            192.9
+          ]
+        },
+        "FRZ_01_b29": {
+          "label": "Packaged food product (blurry pale box)",
+          "conf": 0.3734,
+          "box_2d": [
+            730.3,
+            888.6,
+            799.6,
+            990.4
+          ]
+        },
+        "FRZ_01_b9": {
+          "label": "Extrême Vanilla ice cream cones",
+          "conf": 0.643,
+          "box_2d": [
+            199.1,
+            842,
+            281.1,
+            997.1
+          ]
+        },
+        "FRZ_01_b10": {
+          "label": "L'Angélis Vanille ice cream cones (x4)",
+          "conf": 0.7246,
+          "box_2d": [
+            343.3,
+            222.2,
+            409.1,
+            356.3
+          ]
+        },
+        "FRZ_01_b11": {
+          "label": "Extrême Vanilla Raisins ice cream cones",
+          "conf": 0.7843,
+          "box_2d": [
+            339.7,
+            828,
+            396.3,
+            950.8
+          ]
+        },
+        "FRZ_01_b12": {
+          "label": "Auchan Chocolat ice cream cones",
+          "conf": 0.766,
+          "box_2d": [
+            648.7,
+            407.7,
+            705.9,
+            537.6
+          ]
+        },
+        "FRZ_01_b13": {
+          "label": "Auchan Crème Brûlée ice cream cones",
+          "conf": 0.7336,
+          "box_2d": [
+            547.1,
+            683.5,
+            609.4,
+            816.6
+          ]
+        },
+        "FRZ_01_b14": {
+          "label": "Extrême Strawberry ice cream cones",
+          "conf": 0.7874,
+          "box_2d": [
+            443.4,
+            825,
+            503,
+            938.2
+          ]
+        },
+        "FRZ_01_b15": {
+          "label": "Extrême Vanilla Raisins ice cream cones",
+          "conf": 0.784,
+          "box_2d": [
+            627.1,
+            703.4,
+            679.9,
+            829.7
+          ]
+        },
+        "FRZ_01_b16": {
+          "label": "Magnum Caramel & Almond Waffle ice cream cones",
+          "conf": 0.5753,
+          "box_2d": [
+            200.9,
+            349.9,
+            279.7,
+            536
+          ]
+        },
+        "FRZ_01_b17": {
+          "label": "Auchan Chocolat Pistache ice cream cones",
+          "conf": 0.6833,
+          "box_2d": [
+            459.1,
+            280,
+            528.7,
+            401.3
+          ]
+        },
+        "FRZ_01_b18": {
+          "label": "Extrême White Chocolate ice cream cones",
+          "conf": 0.7624,
+          "box_2d": [
+            617,
+            843.4,
+            667.7,
+            956.3
+          ]
+        },
+        "FRZ_01_b19": {
+          "label": "Magnum Golden Toffee ice cream bars",
+          "conf": 0.5707,
+          "box_2d": [
+            198.7,
+            198.9,
+            279.3,
+            341.2
+          ]
+        },
+        "FRZ_01_b20": {
+          "label": "Extrême Café ice cream cones",
+          "conf": 0.6387,
+          "box_2d": [
+            541.1,
+            824.1,
+            599.2,
+            961.8
+          ]
+        },
+        "FRZ_01_b21": {
+          "label": "Chocolat Pistache ice cream box",
+          "conf": 0.7698,
+          "box_2d": [
+            429.2,
+            395.7,
+            457.4,
+            541.8
+          ]
+        },
+        "FRZ_01_b22": {
+          "label": "Magnum Oh! My! Almond ice cream bars",
+          "conf": 0.562,
+          "box_2d": [
+            456,
+            0,
+            543.6,
+            110.9
+          ]
+        },
+        "FRZ_01_b23": {
+          "label": "Auchan Café ice cream cones",
+          "conf": 0.4884,
+          "box_2d": [
+            461.9,
+            121.8,
+            535.1,
+            281
+          ]
+        },
+        "FRZ_01_b24": {
+          "label": "Ice cream package back label",
+          "conf": 0.7043,
+          "box_2d": [
+            351.9,
+            32.5,
+            414.9,
+            94.6
+          ]
+        },
+        "FRZ_01_b25": {
+          "label": "Magnum Mini Double Caramel ice cream bars",
+          "conf": 0.4552,
+          "box_2d": [
+            205.7,
+            61.6,
+            276.4,
+            192.7
+          ]
+        },
+        "FRZ_01_b26": {
+          "label": "Extrême Praliné & Caramel ice cream bars",
+          "conf": 0.5876,
+          "box_2d": [
+            308.3,
+            845.5,
+            337.3,
+            977.2
+          ]
+        }
+      }
+    },
+    "FRZ_04": {
+      "box_count": 25,
+      "grids": 3,
+      "calls": [
+        {
+          "frameId": "FRZ_04",
+          "gridId": "FRZ_04_g1",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_04_b0",
+              "box_2d": [
+                533.9,
+                21.2,
+                604.8,
+                211.6
+              ],
+              "conf": 0.4312
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_04_b1",
+              "box_2d": [
+                370.9,
+                178.5,
+                403.1,
+                301.3
+              ],
+              "conf": 0.6574
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_04_b2",
+              "box_2d": [
+                325.3,
+                170.2,
+                368.4,
+                314.4
+              ],
+              "conf": 0.4722
+            },
+            {
+              "cell": 4,
+              "box_id": "FRZ_04_b3",
+              "box_2d": [
+                446.8,
+                1.9,
+                515.3,
+                203.9
+              ],
+              "conf": 0.3303
+            },
+            {
+              "cell": 5,
+              "box_id": "FRZ_04_b4",
+              "box_2d": [
+                208.1,
+                1.4,
+                276.5,
+                108.5
+              ],
+              "conf": 0.3467
+            },
+            {
+              "cell": 6,
+              "box_id": "FRZ_04_b5",
+              "box_2d": [
+                373.7,
+                316.4,
+                404.7,
+                415.6
+              ],
+              "conf": 0.4245
+            },
+            {
+              "cell": 7,
+              "box_id": "FRZ_04_b6",
+              "box_2d": [
+                257,
+                175.5,
+                293.5,
+                307.3
+              ],
+              "conf": 0.3194
+            },
+            {
+              "cell": 8,
+              "box_id": "FRZ_04_b7",
+              "box_2d": [
+                626,
+                120.1,
+                692,
+                259.1
+              ],
+              "conf": 0.2435
+            },
+            {
+              "cell": 9,
+              "box_id": "FRZ_04_b8",
+              "box_2d": [
+                339.6,
+                25.8,
+                400.7,
+                148.8
+              ],
+              "conf": 0.2561
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1008,
+          "ttft_ms": 433,
+          "output_tokens": 124,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Rösti potato patties",
+            "2": "Micro-diced potatoes",
+            "3": "Frozen food package back label",
+            "4": "Mini potato croquettes",
+            "5": "Frozen potato product bag",
+            "6": "Micro-diced potatoes",
+            "7": "Micro-diced potatoes",
+            "8": "Frozen potato croquettes",
+            "9": "Rösti potato patties"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Rösti potato patties\"},{\"cell\":2,\"label\":\"Micro-diced potatoes\"},{\"cell\":3,\"label\":\"Frozen food package back label\"},{\"cell\":4,\"label\":\"Mini potato croquettes\"},{\"cell\":5,\"label\":\"Frozen potato product bag\"},{\"cell\":6,\"label\":\"Micro-diced potatoes\"},{\"cell\":7,\"label\":\"Micro-diced potatoes\"},{\"cell\":8,\"label\":\"Frozen potato croquettes\"},{\"cell\":9,\"label\":\"Rösti potato patties\"}]}"
+        },
+        {
+          "frameId": "FRZ_04",
+          "gridId": "FRZ_04_g2",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_04_b9",
+              "box_2d": [
+                530.4,
+                239.8,
+                593.5,
+                357.3
+              ],
+              "conf": 0.2484
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_04_b10",
+              "box_2d": [
+                537.7,
+                378.7,
+                584.2,
+                431.8
+              ],
+              "conf": 0.3088
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_04_b11",
+              "box_2d": [
+                466.8,
+                215.5,
+                506.4,
+                299.6
+              ],
+              "conf": 0.25
+            },
+            {
+              "cell": 4,
+              "box_id": "FRZ_04_b12",
+              "box_2d": [
+                642.8,
+                2.5,
+                710.6,
+                109.9
+              ],
+              "conf": 0.1864
+            },
+            {
+              "cell": 5,
+              "box_id": "FRZ_04_b13",
+              "box_2d": [
+                367.4,
+                487.3,
+                407,
+                555.9
+              ],
+              "conf": 0.2611
+            },
+            {
+              "cell": 6,
+              "box_id": "FRZ_04_b14",
+              "box_2d": [
+                451.8,
+                108,
+                510.4,
+                204.5
+              ],
+              "conf": 0.179
+            },
+            {
+              "cell": 7,
+              "box_id": "FRZ_04_b15",
+              "box_2d": [
+                496.3,
+                607,
+                555.2,
+                684.8
+              ],
+              "conf": 0.1792
+            },
+            {
+              "cell": 8,
+              "box_id": "FRZ_04_b16",
+              "box_2d": [
+                605.4,
+                285.8,
+                657.4,
+                426
+              ],
+              "conf": 0.1521
+            },
+            {
+              "cell": 9,
+              "box_id": "FRZ_04_b17",
+              "box_2d": [
+                449.6,
+                1,
+                514.2,
+                104.1
+              ],
+              "conf": 0.155
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 902,
+          "ttft_ms": 351,
+          "output_tokens": 143,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "McCain Noisette potato croquettes",
+            "2": "Frozen potato croquettes in bag",
+            "3": "Frozen potato product bag",
+            "4": "Frozen breaded potato croquettes in bag",
+            "5": "Frozen potato product bag",
+            "6": "Frozen potato product bag",
+            "7": "Frozen potato product box",
+            "8": "McCain Noisette potato croquettes",
+            "9": "McCain Noisette potato croquettes"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"McCain Noisette potato croquettes\"},{\"cell\":2,\"label\":\"Frozen potato croquettes in bag\"},{\"cell\":3,\"label\":\"Frozen potato product bag\"},{\"cell\":4,\"label\":\"Frozen breaded potato croquettes in bag\"},{\"cell\":5,\"label\":\"Frozen potato product bag\"},{\"cell\":6,\"label\":\"Frozen potato product bag\"},{\"cell\":7,\"label\":\"Frozen potato product box\"},{\"cell\":8,\"label\":\"McCain Noisette potato croquettes\"},{\"cell\":9,\"label\":\"McCain Noisette potato croquettes\"}]}"
+        },
+        {
+          "frameId": "FRZ_04",
+          "gridId": "FRZ_04_g3",
+          "cells": [
+            {
+              "cell": 1,
+              "box_id": "FRZ_04_b18",
+              "box_2d": [
+                624.5,
+                143.7,
+                654.6,
+                266.5
+              ],
+              "conf": 0.1814
+            },
+            {
+              "cell": 2,
+              "box_id": "FRZ_04_b19",
+              "box_2d": [
+                666.4,
+                497,
+                729.8,
+                563
+              ],
+              "conf": 0.1619
+            },
+            {
+              "cell": 3,
+              "box_id": "FRZ_04_b20",
+              "box_2d": [
+                431.8,
+                602.3,
+                482.8,
+                684.6
+              ],
+              "conf": 0.1577
+            },
+            {
+              "cell": 4,
+              "box_id": "FRZ_04_b21",
+              "box_2d": [
+                713.5,
+                88.7,
+                747.2,
+                222.3
+              ],
+              "conf": 0.1531
+            },
+            {
+              "cell": 5,
+              "box_id": "FRZ_04_b22",
+              "box_2d": [
+                682.4,
+                577.1,
+                710.2,
+                659.1
+              ],
+              "conf": 0.1914
+            },
+            {
+              "cell": 6,
+              "box_id": "FRZ_04_b23",
+              "box_2d": [
+                582.1,
+                497.4,
+                614.5,
+                578.3
+              ],
+              "conf": 0.179
+            },
+            {
+              "cell": 7,
+              "box_id": "FRZ_04_b24",
+              "box_2d": [
+                431.8,
+                543.4,
+                484.8,
+                595.9
+              ],
+              "conf": 0.1539
+            }
+          ],
+          "provider": "vercel",
+          "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+          "latency_ms": 1058,
+          "ttft_ms": 493,
+          "output_tokens": 118,
+          "valid_json": true,
+          "error": null,
+          "by_cell": {
+            "1": "Breaded chicken nuggets in a bag",
+            "2": "Assorted packaged snacks and candy bars",
+            "3": "Frozen food bag in freezer",
+            "4": "Frozen breaded chicken cutlets in a tray",
+            "5": "Packaged round flatbreads or tortillas",
+            "6": "Frozen breaded chicken pieces in a bag",
+            "7": "Frozen food bag in freezer"
+          },
+          "raw": "{\"items\":[{\"cell\":1,\"label\":\"Breaded chicken nuggets in a bag\"},{\"cell\":2,\"label\":\"Assorted packaged snacks and candy bars\"},{\"cell\":3,\"label\":\"Frozen food bag in freezer\"},{\"cell\":4,\"label\":\"Frozen breaded chicken cutlets in a tray\"},{\"cell\":5,\"label\":\"Packaged round flatbreads or tortillas\"},{\"cell\":6,\"label\":\"Frozen breaded chicken pieces in a bag\"},{\"cell\":7,\"label\":\"Frozen food bag in freezer\"}]}"
+        }
+      ],
+      "labels_by_box": {
+        "FRZ_04_b0": {
+          "label": "Rösti potato patties",
+          "conf": 0.4312,
+          "box_2d": [
+            533.9,
+            21.2,
+            604.8,
+            211.6
+          ]
+        },
+        "FRZ_04_b1": {
+          "label": "Micro-diced potatoes",
+          "conf": 0.6574,
+          "box_2d": [
+            370.9,
+            178.5,
+            403.1,
+            301.3
+          ]
+        },
+        "FRZ_04_b2": {
+          "label": "Frozen food package back label",
+          "conf": 0.4722,
+          "box_2d": [
+            325.3,
+            170.2,
+            368.4,
+            314.4
+          ]
+        },
+        "FRZ_04_b3": {
+          "label": "Mini potato croquettes",
+          "conf": 0.3303,
+          "box_2d": [
+            446.8,
+            1.9,
+            515.3,
+            203.9
+          ]
+        },
+        "FRZ_04_b4": {
+          "label": "Frozen potato product bag",
+          "conf": 0.3467,
+          "box_2d": [
+            208.1,
+            1.4,
+            276.5,
+            108.5
+          ]
+        },
+        "FRZ_04_b5": {
+          "label": "Micro-diced potatoes",
+          "conf": 0.4245,
+          "box_2d": [
+            373.7,
+            316.4,
+            404.7,
+            415.6
+          ]
+        },
+        "FRZ_04_b6": {
+          "label": "Micro-diced potatoes",
+          "conf": 0.3194,
+          "box_2d": [
+            257,
+            175.5,
+            293.5,
+            307.3
+          ]
+        },
+        "FRZ_04_b7": {
+          "label": "Frozen potato croquettes",
+          "conf": 0.2435,
+          "box_2d": [
+            626,
+            120.1,
+            692,
+            259.1
+          ]
+        },
+        "FRZ_04_b8": {
+          "label": "Rösti potato patties",
+          "conf": 0.2561,
+          "box_2d": [
+            339.6,
+            25.8,
+            400.7,
+            148.8
+          ]
+        },
+        "FRZ_04_b9": {
+          "label": "McCain Noisette potato croquettes",
+          "conf": 0.2484,
+          "box_2d": [
+            530.4,
+            239.8,
+            593.5,
+            357.3
+          ]
+        },
+        "FRZ_04_b10": {
+          "label": "Frozen potato croquettes in bag",
+          "conf": 0.3088,
+          "box_2d": [
+            537.7,
+            378.7,
+            584.2,
+            431.8
+          ]
+        },
+        "FRZ_04_b11": {
+          "label": "Frozen potato product bag",
+          "conf": 0.25,
+          "box_2d": [
+            466.8,
+            215.5,
+            506.4,
+            299.6
+          ]
+        },
+        "FRZ_04_b12": {
+          "label": "Frozen breaded potato croquettes in bag",
+          "conf": 0.1864,
+          "box_2d": [
+            642.8,
+            2.5,
+            710.6,
+            109.9
+          ]
+        },
+        "FRZ_04_b13": {
+          "label": "Frozen potato product bag",
+          "conf": 0.2611,
+          "box_2d": [
+            367.4,
+            487.3,
+            407,
+            555.9
+          ]
+        },
+        "FRZ_04_b14": {
+          "label": "Frozen potato product bag",
+          "conf": 0.179,
+          "box_2d": [
+            451.8,
+            108,
+            510.4,
+            204.5
+          ]
+        },
+        "FRZ_04_b15": {
+          "label": "Frozen potato product box",
+          "conf": 0.1792,
+          "box_2d": [
+            496.3,
+            607,
+            555.2,
+            684.8
+          ]
+        },
+        "FRZ_04_b16": {
+          "label": "McCain Noisette potato croquettes",
+          "conf": 0.1521,
+          "box_2d": [
+            605.4,
+            285.8,
+            657.4,
+            426
+          ]
+        },
+        "FRZ_04_b17": {
+          "label": "McCain Noisette potato croquettes",
+          "conf": 0.155,
+          "box_2d": [
+            449.6,
+            1,
+            514.2,
+            104.1
+          ]
+        },
+        "FRZ_04_b18": {
+          "label": "Breaded chicken nuggets in a bag",
+          "conf": 0.1814,
+          "box_2d": [
+            624.5,
+            143.7,
+            654.6,
+            266.5
+          ]
+        },
+        "FRZ_04_b19": {
+          "label": "Assorted packaged snacks and candy bars",
+          "conf": 0.1619,
+          "box_2d": [
+            666.4,
+            497,
+            729.8,
+            563
+          ]
+        },
+        "FRZ_04_b20": {
+          "label": "Frozen food bag in freezer",
+          "conf": 0.1577,
+          "box_2d": [
+            431.8,
+            602.3,
+            482.8,
+            684.6
+          ]
+        },
+        "FRZ_04_b21": {
+          "label": "Frozen breaded chicken cutlets in a tray",
+          "conf": 0.1531,
+          "box_2d": [
+            713.5,
+            88.7,
+            747.2,
+            222.3
+          ]
+        },
+        "FRZ_04_b22": {
+          "label": "Packaged round flatbreads or tortillas",
+          "conf": 0.1914,
+          "box_2d": [
+            682.4,
+            577.1,
+            710.2,
+            659.1
+          ]
+        },
+        "FRZ_04_b23": {
+          "label": "Frozen breaded chicken pieces in a bag",
+          "conf": 0.179,
+          "box_2d": [
+            582.1,
+            497.4,
+            614.5,
+            578.3
+          ]
+        },
+        "FRZ_04_b24": {
+          "label": "Frozen food bag in freezer",
+          "conf": 0.1539,
+          "box_2d": [
+            431.8,
+            543.4,
+            484.8,
+            595.9
+          ]
+        }
+      }
+    },
+    "FRG_11": {
+      "box_count": 0,
+      "grids": 0,
+      "calls": [],
+      "labels_by_box": {}
+    }
+  },
+  "results": [
+    {
+      "frameId": "BRD_01",
+      "gridId": "BRD_01_g1",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_01_b0",
+          "box_2d": [
+            203.8,
+            643.7,
+            351.6,
+            794.1
+          ],
+          "conf": 0.6321
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_01_b1",
+          "box_2d": [
+            760.9,
+            358.8,
+            883.5,
+            467.5
+          ],
+          "conf": 0.7253
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_01_b2",
+          "box_2d": [
+            787.7,
+            477.9,
+            917.6,
+            597.1
+          ],
+          "conf": 0.6871
+        },
+        {
+          "cell": 4,
+          "box_id": "BRD_01_b3",
+          "box_2d": [
+            603.9,
+            568.6,
+            706.1,
+            703.9
+          ],
+          "conf": 0.7071
+        },
+        {
+          "cell": 5,
+          "box_id": "BRD_01_b4",
+          "box_2d": [
+            855.5,
+            881.5,
+            973.6,
+            999
+          ],
+          "conf": 0.6837
+        },
+        {
+          "cell": 6,
+          "box_id": "BRD_01_b5",
+          "box_2d": [
+            745.9,
+            251.8,
+            859.6,
+            350.5
+          ],
+          "conf": 0.7235
+        },
+        {
+          "cell": 7,
+          "box_id": "BRD_01_b6",
+          "box_2d": [
+            817,
+            610.2,
+            941.8,
+            758.6
+          ],
+          "conf": 0.5885
+        },
+        {
+          "cell": 8,
+          "box_id": "BRD_01_b7",
+          "box_2d": [
+            693.3,
+            0,
+            801,
+            115.8
+          ],
+          "conf": 0.6621
+        },
+        {
+          "cell": 9,
+          "box_id": "BRD_01_b8",
+          "box_2d": [
+            731.4,
+            152.3,
+            836.6,
+            243.3
+          ],
+          "conf": 0.6995
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1121,
+      "ttft_ms": 481,
+      "output_tokens": 181,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Harry's Pain de Mie Rustique Graines de Lin",
+        "2": "La Boulangère Pain de Mie Avoine et Graines",
+        "3": "La Boulangère Pain de Mie Avoine et Graines",
+        "4": "La Boulangère Pain Complet Graines",
+        "5": "La Boulangère Pain de Mie Bio",
+        "6": "La Boulangère Pain de Mie Avoine et Graines",
+        "7": "La Boulangère Tartines Céréales",
+        "8": "La Boulangère Pain de Mie Toastillège",
+        "9": "La Boulangère Pain de Mie Toastillège"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harry's Pain de Mie Rustique Graines de Lin\"},{\"cell\":2,\"label\":\"La Boulangère Pain de Mie Avoine et Graines\"},{\"cell\":3,\"label\":\"La Boulangère Pain de Mie Avoine et Graines\"},{\"cell\":4,\"label\":\"La Boulangère Pain Complet Graines\"},{\"cell\":5,\"label\":\"La Boulangère Pain de Mie Bio\"},{\"cell\":6,\"label\":\"La Boulangère Pain de Mie Avoine et Graines\"},{\"cell\":7,\"label\":\"La Boulangère Tartines Céréales\"},{\"cell\":8,\"label\":\"La Boulangère Pain de Mie Toastillège\"},{\"cell\":9,\"label\":\"La Boulangère Pain de Mie Toastillège\"}]}"
+    },
+    {
+      "frameId": "BRD_01",
+      "gridId": "BRD_01_g2",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_01_b9",
+          "box_2d": [
+            413.5,
+            791.1,
+            524.2,
+            918.7
+          ],
+          "conf": 0.5626
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_01_b10",
+          "box_2d": [
+            643.8,
+            898.5,
+            794.1,
+            998.7
+          ],
+          "conf": 0.5421
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_01_b11",
+          "box_2d": [
+            639.8,
+            727.4,
+            726.6,
+            870.1
+          ],
+          "conf": 0.5677
+        },
+        {
+          "cell": 4,
+          "box_id": "BRD_01_b12",
+          "box_2d": [
+            240.2,
+            414.8,
+            348.9,
+            543.2
+          ],
+          "conf": 0.5309
+        },
+        {
+          "cell": 5,
+          "box_id": "BRD_01_b13",
+          "box_2d": [
+            232.6,
+            881.2,
+            352.7,
+            994.6
+          ],
+          "conf": 0.4763
+        },
+        {
+          "cell": 6,
+          "box_id": "BRD_01_b14",
+          "box_2d": [
+            922.4,
+            234.2,
+            1000,
+            344.6
+          ],
+          "conf": 0.5574
+        },
+        {
+          "cell": 7,
+          "box_id": "BRD_01_b15",
+          "box_2d": [
+            938.9,
+            372.3,
+            1000,
+            463
+          ],
+          "conf": 0.5994
+        },
+        {
+          "cell": 8,
+          "box_id": "BRD_01_b16",
+          "box_2d": [
+            908.8,
+            148.4,
+            999.3,
+            226.4
+          ],
+          "conf": 0.5507
+        },
+        {
+          "cell": 9,
+          "box_id": "BRD_01_b17",
+          "box_2d": [
+            408.4,
+            927,
+            520.8,
+            998.5
+          ],
+          "conf": 0.4588
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1077,
+      "ttft_ms": 411,
+      "output_tokens": 147,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "La Boulangère Tartines sarrasin",
+        "2": "Harry's American Sandwich bread",
+        "3": "Harry's American Sandwich bread",
+        "4": "Harry's American Sandwich Rustique",
+        "5": "Harry's American Sandwich Rustique",
+        "6": "La Boulangère Avoine & Graines bread",
+        "7": "La Boulangère Avoine & Graines bread",
+        "8": "La Boulangère baguette",
+        "9": "La Boulangère Tartines sarrasin"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"La Boulangère Tartines sarrasin\"},{\"cell\":2,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":3,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":4,\"label\":\"Harry's American Sandwich Rustique\"},{\"cell\":5,\"label\":\"Harry's American Sandwich Rustique\"},{\"cell\":6,\"label\":\"La Boulangère Avoine & Graines bread\"},{\"cell\":7,\"label\":\"La Boulangère Avoine & Graines bread\"},{\"cell\":8,\"label\":\"La Boulangère baguette\"},{\"cell\":9,\"label\":\"La Boulangère Tartines sarrasin\"}]}"
+    },
+    {
+      "frameId": "BRD_01",
+      "gridId": "BRD_01_g3",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_01_b18",
+          "box_2d": [
+            864,
+            61.8,
+            987.6,
+            143.5
+          ],
+          "conf": 0.4159
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_01_b19",
+          "box_2d": [
+            557.3,
+            167.4,
+            681.6,
+            282.2
+          ],
+          "conf": 0.3648
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_01_b20",
+          "box_2d": [
+            268.7,
+            292.6,
+            344,
+            397.7
+          ],
+          "conf": 0.4169
+        },
+        {
+          "cell": 4,
+          "box_id": "BRD_01_b21",
+          "box_2d": [
+            594.7,
+            485.6,
+            690.4,
+            559.3
+          ],
+          "conf": 0.4327
+        },
+        {
+          "cell": 5,
+          "box_id": "BRD_01_b22",
+          "box_2d": [
+            372.6,
+            0.3,
+            506.2,
+            70.5
+          ],
+          "conf": 0.3794
+        },
+        {
+          "cell": 6,
+          "box_id": "BRD_01_b23",
+          "box_2d": [
+            824.6,
+            791.1,
+            925.5,
+            873.2
+          ],
+          "conf": 0.3872
+        },
+        {
+          "cell": 7,
+          "box_id": "BRD_01_b24",
+          "box_2d": [
+            949.8,
+            468.4,
+            999.7,
+            581.4
+          ],
+          "conf": 0.4035
+        },
+        {
+          "cell": 8,
+          "box_id": "BRD_01_b25",
+          "box_2d": [
+            271.2,
+            148.7,
+            345.3,
+            279
+          ],
+          "conf": 0.3313
+        },
+        {
+          "cell": 9,
+          "box_id": "BRD_01_b26",
+          "box_2d": [
+            547,
+            1.6,
+            643.2,
+            69.4
+          ],
+          "conf": 0.3566
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1097,
+      "ttft_ms": 466,
+      "output_tokens": 150,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Boulangerie baguette tradition",
+        "2": "Boulangerie sliced bread loaf",
+        "3": "Sliced bread loaf in plastic bag",
+        "4": "Boulangerie sliced bread loaf",
+        "5": "Sliced bread loaf in green-trimmed bag",
+        "6": "Boulangerie tartine bread",
+        "7": "Bread loaf in red-trimmed bag",
+        "8": "Boulangerie sliced bread loaf",
+        "9": "Boulangerie baguette tradition"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Boulangerie baguette tradition\"},{\"cell\":2,\"label\":\"Boulangerie sliced bread loaf\"},{\"cell\":3,\"label\":\"Sliced bread loaf in plastic bag\"},{\"cell\":4,\"label\":\"Boulangerie sliced bread loaf\"},{\"cell\":5,\"label\":\"Sliced bread loaf in green-trimmed bag\"},{\"cell\":6,\"label\":\"Boulangerie tartine bread\"},{\"cell\":7,\"label\":\"Bread loaf in red-trimmed bag\"},{\"cell\":8,\"label\":\"Boulangerie sliced bread loaf\"},{\"cell\":9,\"label\":\"Boulangerie baguette tradition\"}]}"
+    },
+    {
+      "frameId": "BRD_01",
+      "gridId": "BRD_01_g4",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_01_b27",
+          "box_2d": [
+            217.1,
+            44.5,
+            263.5,
+            177.7
+          ],
+          "conf": 0.3531
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_01_b28",
+          "box_2d": [
+            450.8,
+            555.9,
+            548.7,
+            657.4
+          ],
+          "conf": 0.2858
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_01_b29",
+          "box_2d": [
+            481.4,
+            392.7,
+            549,
+            550.7
+          ],
+          "conf": 0.2484
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 687,
+      "ttft_ms": 389,
+      "output_tokens": 53,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Bag of grain/rice in storage",
+        "2": "Green plastic bag of grain/rice",
+        "3": "Green bag of rice (Thai Hom Mali style)"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Bag of grain/rice in storage\"},{\"cell\":2,\"label\":\"Green plastic bag of grain/rice\"},{\"cell\":3,\"label\":\"Green bag of rice (Thai Hom Mali style)\"}]}"
+    },
+    {
+      "frameId": "BRD_04",
+      "gridId": "BRD_04_g1",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_04_b0",
+          "box_2d": [
+            169.8,
+            384.6,
+            337.3,
+            562.2
+          ],
+          "conf": 0.7637
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_04_b1",
+          "box_2d": [
+            137.9,
+            789.1,
+            333.3,
+            961.3
+          ],
+          "conf": 0.7168
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_04_b2",
+          "box_2d": [
+            371.4,
+            849.7,
+            563.5,
+            997.3
+          ],
+          "conf": 0.6926
+        },
+        {
+          "cell": 4,
+          "box_id": "BRD_04_b3",
+          "box_2d": [
+            0,
+            235.8,
+            158.6,
+            396.5
+          ],
+          "conf": 0.6893
+        },
+        {
+          "cell": 5,
+          "box_id": "BRD_04_b4",
+          "box_2d": [
+            156.1,
+            575.2,
+            333,
+            728.1
+          ],
+          "conf": 0.6707
+        },
+        {
+          "cell": 6,
+          "box_id": "BRD_04_b5",
+          "box_2d": [
+            369.4,
+            713.8,
+            532.2,
+            824.4
+          ],
+          "conf": 0.675
+        },
+        {
+          "cell": 7,
+          "box_id": "BRD_04_b6",
+          "box_2d": [
+            0,
+            587.4,
+            114.3,
+            712.5
+          ],
+          "conf": 0.6371
+        },
+        {
+          "cell": 8,
+          "box_id": "BRD_04_b7",
+          "box_2d": [
+            5,
+            424.8,
+            134.8,
+            552.9
+          ],
+          "conf": 0.6019
+        },
+        {
+          "cell": 9,
+          "box_id": "BRD_04_b8",
+          "box_2d": [
+            181.4,
+            258.1,
+            340.5,
+            376.6
+          ],
+          "conf": 0.542
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 648,
+      "ttft_ms": 354,
+      "output_tokens": 123,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Pain de mie complet sandwich",
+        "2": "Pain de mie complet sandwich",
+        "3": "Pain de mie complet sandwich",
+        "4": "Pain de mie complet sandwich",
+        "5": "Pain de mie complet sandwich",
+        "6": "Pain de mie complet sandwich",
+        "7": "Pain de mie complet sandwich",
+        "8": "Pain de mie complet sandwich",
+        "9": "Pain de mie complet sandwich"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":2,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":3,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":4,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":5,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":6,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":7,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":8,\"label\":\"Pain de mie complet sandwich\"},{\"cell\":9,\"label\":\"Pain de mie complet sandwich\"}]}"
+    },
+    {
+      "frameId": "BRD_04",
+      "gridId": "BRD_04_g2",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_04_b9",
+          "box_2d": [
+            367.2,
+            501.3,
+            505.4,
+            622.3
+          ],
+          "conf": 0.5433
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_04_b10",
+          "box_2d": [
+            210.1,
+            46.5,
+            343.9,
+            162.1
+          ],
+          "conf": 0.5574
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_04_b11",
+          "box_2d": [
+            790,
+            545,
+            914.8,
+            655.5
+          ],
+          "conf": 0.5723
+        },
+        {
+          "cell": 4,
+          "box_id": "BRD_04_b12",
+          "box_2d": [
+            388.5,
+            193,
+            508.8,
+            260.9
+          ],
+          "conf": 0.6723
+        },
+        {
+          "cell": 5,
+          "box_id": "BRD_04_b13",
+          "box_2d": [
+            390.1,
+            269.5,
+            508.2,
+            333.1
+          ],
+          "conf": 0.5629
+        },
+        {
+          "cell": 6,
+          "box_id": "BRD_04_b14",
+          "box_2d": [
+            371.5,
+            96.8,
+            497.4,
+            159
+          ],
+          "conf": 0.5316
+        },
+        {
+          "cell": 7,
+          "box_id": "BRD_04_b15",
+          "box_2d": [
+            373,
+            43.9,
+            486.2,
+            92.3
+          ],
+          "conf": 0.559
+        },
+        {
+          "cell": 8,
+          "box_id": "BRD_04_b16",
+          "box_2d": [
+            377.9,
+            396.6,
+            505.3,
+            482
+          ],
+          "conf": 0.4343
+        },
+        {
+          "cell": 9,
+          "box_id": "BRD_04_b17",
+          "box_2d": [
+            761.8,
+            469.1,
+            850.6,
+            541.9
+          ],
+          "conf": 0.5139
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 847,
+      "ttft_ms": 407,
+      "output_tokens": 137,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Pain de mie complet Harry's sandwich",
+        "2": "Harry's pain de mie complet",
+        "3": "Harry's 100% mie complet",
+        "4": "Carré de mie complet",
+        "5": "Carré de mie complet",
+        "6": "Harry's 100% mie",
+        "7": "Harry's 100% mie",
+        "8": "Pain de mie complet (back of pack)",
+        "9": "Harry's 100% mie complet"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Pain de mie complet Harry's sandwich\"},{\"cell\":2,\"label\":\"Harry's pain de mie complet\"},{\"cell\":3,\"label\":\"Harry's 100% mie complet\"},{\"cell\":4,\"label\":\"Carré de mie complet\"},{\"cell\":5,\"label\":\"Carré de mie complet\"},{\"cell\":6,\"label\":\"Harry's 100% mie\"},{\"cell\":7,\"label\":\"Harry's 100% mie\"},{\"cell\":8,\"label\":\"Pain de mie complet (back of pack)\"},{\"cell\":9,\"label\":\"Harry's 100% mie complet\"}]}"
+    },
+    {
+      "frameId": "BRD_04",
+      "gridId": "BRD_04_g3",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_04_b18",
+          "box_2d": [
+            700.2,
+            653.5,
+            775.8,
+            914.6
+          ],
+          "conf": 0.3398
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_04_b19",
+          "box_2d": [
+            626.9,
+            851.4,
+            694.3,
+            988.6
+          ],
+          "conf": 0.4199
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_04_b20",
+          "box_2d": [
+            818.6,
+            694.6,
+            902.6,
+            791.8
+          ],
+          "conf": 0.4309
+        },
+        {
+          "cell": 4,
+          "box_id": "BRD_04_b21",
+          "box_2d": [
+            390.7,
+            334.2,
+            508.2,
+            393
+          ],
+          "conf": 0.4474
+        },
+        {
+          "cell": 5,
+          "box_id": "BRD_04_b22",
+          "box_2d": [
+            608.2,
+            678.1,
+            680.3,
+            838.2
+          ],
+          "conf": 0.3225
+        },
+        {
+          "cell": 6,
+          "box_id": "BRD_04_b23",
+          "box_2d": [
+            198,
+            186,
+            341.2,
+            253.1
+          ],
+          "conf": 0.3432
+        },
+        {
+          "cell": 7,
+          "box_id": "BRD_04_b24",
+          "box_2d": [
+            376.4,
+            0,
+            479.5,
+            41.6
+          ],
+          "conf": 0.4244
+        },
+        {
+          "cell": 8,
+          "box_id": "BRD_04_b25",
+          "box_2d": [
+            38.2,
+            152.7,
+            172.5,
+            219.2
+          ],
+          "conf": 0.3064
+        },
+        {
+          "cell": 9,
+          "box_id": "BRD_04_b26",
+          "box_2d": [
+            0,
+            709,
+            98,
+            801.6
+          ],
+          "conf": 0.2823
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1047,
+      "ttft_ms": 402,
+      "output_tokens": 135,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Harry's American Sandwich bread loaf",
+        "2": "Harry's American Sandwich bread",
+        "3": "Harry's American Sandwich bread",
+        "4": "Harry's bread packaging back panel",
+        "5": "Harry's American Sandwich bread",
+        "6": "Harry's 100% Whole Wheat bread",
+        "7": "Harry's 100% Whole Wheat bread",
+        "8": "Harry's 100% Whole Wheat bread",
+        "9": "Harry's bread packaging side panel"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Harry's American Sandwich bread loaf\"},{\"cell\":2,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":3,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":4,\"label\":\"Harry's bread packaging back panel\"},{\"cell\":5,\"label\":\"Harry's American Sandwich bread\"},{\"cell\":6,\"label\":\"Harry's 100% Whole Wheat bread\"},{\"cell\":7,\"label\":\"Harry's 100% Whole Wheat bread\"},{\"cell\":8,\"label\":\"Harry's 100% Whole Wheat bread\"},{\"cell\":9,\"label\":\"Harry's bread packaging side panel\"}]}"
+    },
+    {
+      "frameId": "BRD_04",
+      "gridId": "BRD_04_g4",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BRD_04_b27",
+          "box_2d": [
+            596.5,
+            169.7,
+            640.7,
+            229.7
+          ],
+          "conf": 0.396
+        },
+        {
+          "cell": 2,
+          "box_id": "BRD_04_b28",
+          "box_2d": [
+            546.5,
+            223,
+            590.6,
+            280.1
+          ],
+          "conf": 0.3718
+        },
+        {
+          "cell": 3,
+          "box_id": "BRD_04_b29",
+          "box_2d": [
+            367,
+            647.9,
+            499.7,
+            712
+          ],
+          "conf": 0.2427
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 668,
+      "ttft_ms": 298,
+      "output_tokens": 50,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Walmart Classic White Sandwich Bread",
+        "2": "Walmart Classic White Sandwich Bread",
+        "3": "Great Value Pain de Mie Sandwich Bread"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Walmart Classic White Sandwich Bread\"},{\"cell\":2,\"label\":\"Walmart Classic White Sandwich Bread\"},{\"cell\":3,\"label\":\"Great Value Pain de Mie Sandwich Bread\"}]}"
+    },
+    {
+      "frameId": "BSC_03",
+      "gridId": "BSC_03_g1",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_03_b0",
+          "box_2d": [
+            297.4,
+            844.7,
+            357.1,
+            937.1
+          ],
+          "conf": 0.7998
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_03_b1",
+          "box_2d": [
+            291.9,
+            400.6,
+            358.2,
+            478.6
+          ],
+          "conf": 0.8065
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_03_b2",
+          "box_2d": [
+            215.1,
+            812.8,
+            259.6,
+            931.3
+          ],
+          "conf": 0.7604
+        },
+        {
+          "cell": 4,
+          "box_id": "BSC_03_b3",
+          "box_2d": [
+            301,
+            485.1,
+            357.4,
+            565
+          ],
+          "conf": 0.7739
+        },
+        {
+          "cell": 5,
+          "box_id": "BSC_03_b4",
+          "box_2d": [
+            415,
+            700,
+            447.3,
+            831.8
+          ],
+          "conf": 0.7836
+        },
+        {
+          "cell": 6,
+          "box_id": "BSC_03_b5",
+          "box_2d": [
+            323.3,
+            700.4,
+            356.7,
+            838.2
+          ],
+          "conf": 0.7484
+        },
+        {
+          "cell": 7,
+          "box_id": "BSC_03_b6",
+          "box_2d": [
+            208.7,
+            494.9,
+            271.2,
+            578.5
+          ],
+          "conf": 0.6987
+        },
+        {
+          "cell": 8,
+          "box_id": "BSC_03_b7",
+          "box_2d": [
+            293.2,
+            586.5,
+            357.2,
+            719.1
+          ],
+          "conf": 0.578
+        },
+        {
+          "cell": 9,
+          "box_id": "BSC_03_b8",
+          "box_2d": [
+            213.8,
+            582.9,
+            267.4,
+            655.7
+          ],
+          "conf": 0.7564
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1055,
+      "ttft_ms": 451,
+      "output_tokens": 119,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Brets Crispy Chips",
+        "2": "Brets Crepes",
+        "3": "Brets Crepes",
+        "4": "Brets Crepes",
+        "5": "Choco Stick Chocolat au Lait",
+        "6": "Cadbury Fingers",
+        "7": "Cadbury Animals",
+        "8": "Cadbury Fingers",
+        "9": "Cadbury Animals"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Brets Crispy Chips\"},{\"cell\":2,\"label\":\"Brets Crepes\"},{\"cell\":3,\"label\":\"Brets Crepes\"},{\"cell\":4,\"label\":\"Brets Crepes\"},{\"cell\":5,\"label\":\"Choco Stick Chocolat au Lait\"},{\"cell\":6,\"label\":\"Cadbury Fingers\"},{\"cell\":7,\"label\":\"Cadbury Animals\"},{\"cell\":8,\"label\":\"Cadbury Fingers\"},{\"cell\":9,\"label\":\"Cadbury Animals\"}]}"
+    },
+    {
+      "frameId": "BSC_03",
+      "gridId": "BSC_03_g2",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_03_b9",
+          "box_2d": [
+            217.2,
+            416.4,
+            273.5,
+            489
+          ],
+          "conf": 0.7401
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_03_b10",
+          "box_2d": [
+            224.2,
+            270.9,
+            277.6,
+            336.4
+          ],
+          "conf": 0.7392
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_03_b11",
+          "box_2d": [
+            407.4,
+            225.3,
+            473.7,
+            273.3
+          ],
+          "conf": 0.7109
+        },
+        {
+          "cell": 4,
+          "box_id": "BSC_03_b12",
+          "box_2d": [
+            373.7,
+            704.5,
+            412.5,
+            839
+          ],
+          "conf": 0.5393
+        },
+        {
+          "cell": 5,
+          "box_id": "BSC_03_b13",
+          "box_2d": [
+            614.1,
+            552,
+            662.2,
+            594.6
+          ],
+          "conf": 0.7445
+        },
+        {
+          "cell": 6,
+          "box_id": "BSC_03_b14",
+          "box_2d": [
+            478.5,
+            854.4,
+            520,
+            951.1
+          ],
+          "conf": 0.5793
+        },
+        {
+          "cell": 7,
+          "box_id": "BSC_03_b15",
+          "box_2d": [
+            514,
+            88,
+            540.1,
+            165
+          ],
+          "conf": 0.7122
+        },
+        {
+          "cell": 8,
+          "box_id": "BSC_03_b16",
+          "box_2d": [
+            627.5,
+            649.6,
+            673,
+            697.8
+          ],
+          "conf": 0.6777
+        },
+        {
+          "cell": 9,
+          "box_id": "BSC_03_b17",
+          "box_2d": [
+            322.5,
+            149.5,
+            389.9,
+            193.3
+          ],
+          "conf": 0.6086
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 885,
+      "ttft_ms": 344,
+      "output_tokens": 124,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Cadbury Fingers Mini",
+        "2": "Belvita Crispy Bites",
+        "3": "Green box of wafer biscuits",
+        "4": "Blue boxed chocolate bars",
+        "5": "Capri chocolate wafer sticks",
+        "6": "LU Choco Cookies",
+        "7": "BN smiley biscuits",
+        "8": "Choco Twizz Latte",
+        "9": "Brown box of wafer biscuits"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cadbury Fingers Mini\"},{\"cell\":2,\"label\":\"Belvita Crispy Bites\"},{\"cell\":3,\"label\":\"Green box of wafer biscuits\"},{\"cell\":4,\"label\":\"Blue boxed chocolate bars\"},{\"cell\":5,\"label\":\"Capri chocolate wafer sticks\"},{\"cell\":6,\"label\":\"LU Choco Cookies\"},{\"cell\":7,\"label\":\"BN smiley biscuits\"},{\"cell\":8,\"label\":\"Choco Twizz Latte\"},{\"cell\":9,\"label\":\"Brown box of wafer biscuits\"}]}"
+    },
+    {
+      "frameId": "BSC_03",
+      "gridId": "BSC_03_g3",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_03_b18",
+          "box_2d": [
+            482.8,
+            625,
+            519.4,
+            725.2
+          ],
+          "conf": 0.5593
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_03_b19",
+          "box_2d": [
+            302.3,
+            940.5,
+            356.1,
+            1000
+          ],
+          "conf": 0.5728
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_03_b20",
+          "box_2d": [
+            458.1,
+            550.7,
+            488.7,
+            625.7
+          ],
+          "conf": 0.6292
+        },
+        {
+          "cell": 4,
+          "box_id": "BSC_03_b21",
+          "box_2d": [
+            581.3,
+            163.7,
+            601.6,
+            275.4
+          ],
+          "conf": 0.6104
+        },
+        {
+          "cell": 5,
+          "box_id": "BSC_03_b22",
+          "box_2d": [
+            626.9,
+            816.4,
+            652.6,
+            917.5
+          ],
+          "conf": 0.5416
+        },
+        {
+          "cell": 6,
+          "box_id": "BSC_03_b23",
+          "box_2d": [
+            603.1,
+            161.9,
+            624.8,
+            272.9
+          ],
+          "conf": 0.5486
+        },
+        {
+          "cell": 7,
+          "box_id": "BSC_03_b24",
+          "box_2d": [
+            473.9,
+            735.7,
+            515.2,
+            846.7
+          ],
+          "conf": 0.4146
+        },
+        {
+          "cell": 8,
+          "box_id": "BSC_03_b25",
+          "box_2d": [
+            716.6,
+            547.2,
+            761.1,
+            605.2
+          ],
+          "conf": 0.5059
+        },
+        {
+          "cell": 9,
+          "box_id": "BSC_03_b26",
+          "box_2d": [
+            448.8,
+            316.4,
+            490.8,
+            368.3
+          ],
+          "conf": 0.536
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1577,
+      "ttft_ms": 385,
+      "output_tokens": 183,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "LU P'tit Cœur chocolat au lait",
+        "2": "Baguette préemballée (0,50 €)",
+        "3": "LU P'tit Cœur chocolat au lait",
+        "4": "Chocolat au lait en tablette",
+        "5": "Quadro Choco Caramel",
+        "6": "Chocolat au lait en tablette",
+        "7": "LU P'tit Cœur chocolat au lait",
+        "8": "Mikado Maxi Pack",
+        "9": "Briets Crispy"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"LU P'tit Cœur chocolat au lait\"},{\"cell\":2,\"label\":\"Baguette préemballée (0,50 €)\"},{\"cell\":3,\"label\":\"LU P'tit Cœur chocolat au lait\"},{\"cell\":4,\"label\":\"Chocolat au lait en tablette\"},{\"cell\":5,\"label\":\"Quadro Choco Caramel\"},{\"cell\":6,\"label\":\"Chocolat au lait en tablette\"},{\"cell\":7,\"label\":\"LU P'tit Cœur chocolat au lait\"},{\"cell\":8,\"label\":\"Mikado Maxi Pack\"},{\"cell\":9,\"label\":\"Briets Crispy\"}],\"note\":\"Cell 2 is a baguette; cell 9 brand reads 'Briets' (likely Brioche/Crispy snack).\"}"
+    },
+    {
+      "frameId": "BSC_03",
+      "gridId": "BSC_03_g4",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_03_b27",
+          "box_2d": [
+            189.4,
+            667.1,
+            225.5,
+            805.5
+          ],
+          "conf": 0.3901
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_03_b28",
+          "box_2d": [
+            214.8,
+            189.5,
+            289,
+            259.3
+          ],
+          "conf": 0.383
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_03_b29",
+          "box_2d": [
+            659.2,
+            700.9,
+            685.5,
+            804.8
+          ],
+          "conf": 0.4284
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 504,
+      "ttft_ms": 312,
+      "output_tokens": 48,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Choco Stick Tout Chocolat",
+        "2": "Grippie biscuit",
+        "3": "Cacao Baguettes"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Choco Stick Tout Chocolat\"},{\"cell\":2,\"label\":\"Grippie biscuit\"},{\"cell\":3,\"label\":\"Cacao Baguettes\"}]}"
+    },
+    {
+      "frameId": "BSC_04",
+      "gridId": "BSC_04_g1",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_04_b0",
+          "box_2d": [
+            235.5,
+            1.2,
+            327.9,
+            99.1
+          ],
+          "conf": 0.6386
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_04_b1",
+          "box_2d": [
+            397.7,
+            220.2,
+            480.4,
+            324.8
+          ],
+          "conf": 0.588
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_04_b2",
+          "box_2d": [
+            510.3,
+            102.6,
+            558.8,
+            207.5
+          ],
+          "conf": 0.6553
+        },
+        {
+          "cell": 4,
+          "box_id": "BSC_04_b3",
+          "box_2d": [
+            866.6,
+            220.3,
+            917.8,
+            348.7
+          ],
+          "conf": 0.5251
+        },
+        {
+          "cell": 5,
+          "box_id": "BSC_04_b4",
+          "box_2d": [
+            806.6,
+            190.4,
+            860.4,
+            320.7
+          ],
+          "conf": 0.5087
+        },
+        {
+          "cell": 6,
+          "box_id": "BSC_04_b5",
+          "box_2d": [
+            260.7,
+            318.3,
+            339.8,
+            372
+          ],
+          "conf": 0.545
+        },
+        {
+          "cell": 7,
+          "box_id": "BSC_04_b6",
+          "box_2d": [
+            399.7,
+            329.1,
+            474.3,
+            378.3
+          ],
+          "conf": 0.5407
+        },
+        {
+          "cell": 8,
+          "box_id": "BSC_04_b7",
+          "box_2d": [
+            271.5,
+            407.5,
+            343,
+            463.1
+          ],
+          "conf": 0.5038
+        },
+        {
+          "cell": 9,
+          "box_id": "BSC_04_b8",
+          "box_2d": [
+            620,
+            404.6,
+            702.7,
+            438.2
+          ],
+          "conf": 0.5701
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1214,
+      "ttft_ms": 609,
+      "output_tokens": 137,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Granola chocolate chip granola bars box",
+        "2": "Cardboard box interior",
+        "3": "Granola chocolate chip granola bars box",
+        "4": "Granola chocolate chip granola bars box",
+        "5": "Granola chocolate chip granola bars box",
+        "6": "Yellow snack box side panel",
+        "7": "Granola chocolate chip granola bars box",
+        "8": "Yellow snack box side panel",
+        "9": "Yellow snack box side panel"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":2,\"label\":\"Cardboard box interior\"},{\"cell\":3,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":4,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":5,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":6,\"label\":\"Yellow snack box side panel\"},{\"cell\":7,\"label\":\"Granola chocolate chip granola bars box\"},{\"cell\":8,\"label\":\"Yellow snack box side panel\"},{\"cell\":9,\"label\":\"Yellow snack box side panel\"}]}"
+    },
+    {
+      "frameId": "BSC_04",
+      "gridId": "BSC_04_g2",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_04_b9",
+          "box_2d": [
+            760.2,
+            351.1,
+            861.8,
+            419.7
+          ],
+          "conf": 0.4132
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_04_b10",
+          "box_2d": [
+            134,
+            53.5,
+            205,
+            126.9
+          ],
+          "conf": 0.4316
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_04_b11",
+          "box_2d": [
+            613.2,
+            441.7,
+            694.4,
+            474.1
+          ],
+          "conf": 0.5238
+        },
+        {
+          "cell": 4,
+          "box_id": "BSC_04_b12",
+          "box_2d": [
+            639.8,
+            258.2,
+            726.3,
+            305.6
+          ],
+          "conf": 0.4484
+        },
+        {
+          "cell": 5,
+          "box_id": "BSC_04_b13",
+          "box_2d": [
+            425.5,
+            414.8,
+            467.4,
+            466.9
+          ],
+          "conf": 0.5388
+        },
+        {
+          "cell": 6,
+          "box_id": "BSC_04_b14",
+          "box_2d": [
+            397.4,
+            77.6,
+            441.9,
+            169.1
+          ],
+          "conf": 0.4025
+        },
+        {
+          "cell": 7,
+          "box_id": "BSC_04_b15",
+          "box_2d": [
+            575.4,
+            254.8,
+            614.8,
+            328.6
+          ],
+          "conf": 0.4496
+        },
+        {
+          "cell": 8,
+          "box_id": "BSC_04_b16",
+          "box_2d": [
+            498,
+            0,
+            570,
+            96.6
+          ],
+          "conf": 0.3236
+        },
+        {
+          "cell": 9,
+          "box_id": "BSC_04_b17",
+          "box_2d": [
+            494,
+            570.7,
+            569.3,
+            599.9
+          ],
+          "conf": 0.4806
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 886,
+      "ttft_ms": 333,
+      "output_tokens": 130,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Cookies & Cream protein bar box",
+        "2": "Granola chocolate chip cookie",
+        "3": "Cookies & Cream protein bar box",
+        "4": "Cookies & Cream protein bar box",
+        "5": "Green packaged snack bar",
+        "6": "Chocolate chip cookie package",
+        "7": "Muesli cereal box",
+        "8": "Chocolate chip cookie box",
+        "9": "Cookies & Cream protein bar box"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Cookies & Cream protein bar box\"},{\"cell\":2,\"label\":\"Granola chocolate chip cookie\"},{\"cell\":3,\"label\":\"Cookies & Cream protein bar box\"},{\"cell\":4,\"label\":\"Cookies & Cream protein bar box\"},{\"cell\":5,\"label\":\"Green packaged snack bar\"},{\"cell\":6,\"label\":\"Chocolate chip cookie package\"},{\"cell\":7,\"label\":\"Muesli cereal box\"},{\"cell\":8,\"label\":\"Chocolate chip cookie box\"},{\"cell\":9,\"label\":\"Cookies & Cream protein bar box\"}]}"
+    },
+    {
+      "frameId": "BSC_04",
+      "gridId": "BSC_04_g3",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_04_b18",
+          "box_2d": [
+            520.1,
+            244.1,
+            570.7,
+            319.2
+          ],
+          "conf": 0.3968
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_04_b19",
+          "box_2d": [
+            608.5,
+            488.8,
+            687,
+            525.9
+          ],
+          "conf": 0.4301
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_04_b20",
+          "box_2d": [
+            717.1,
+            176.7,
+            766.8,
+            254
+          ],
+          "conf": 0.3688
+        },
+        {
+          "cell": 4,
+          "box_id": "BSC_04_b21",
+          "box_2d": [
+            855.5,
+            216.5,
+            895.9,
+            346.8
+          ],
+          "conf": 0.3205
+        },
+        {
+          "cell": 5,
+          "box_id": "BSC_04_b22",
+          "box_2d": [
+            578.4,
+            178.1,
+            619.2,
+            248.3
+          ],
+          "conf": 0.3958
+        },
+        {
+          "cell": 6,
+          "box_id": "BSC_04_b23",
+          "box_2d": [
+            598,
+            526.8,
+            677.7,
+            558.3
+          ],
+          "conf": 0.4065
+        },
+        {
+          "cell": 7,
+          "box_id": "BSC_04_b24",
+          "box_2d": [
+            625.3,
+            371.4,
+            710.3,
+            402.3
+          ],
+          "conf": 0.3874
+        },
+        {
+          "cell": 8,
+          "box_id": "BSC_04_b25",
+          "box_2d": [
+            592.4,
+            561.7,
+            668,
+            591.5
+          ],
+          "conf": 0.4054
+        },
+        {
+          "cell": 9,
+          "box_id": "BSC_04_b26",
+          "box_2d": [
+            901.8,
+            28.1,
+            968.7,
+            206.3
+          ],
+          "conf": 0.2247
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 961,
+      "ttft_ms": 350,
+      "output_tokens": 154,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Kellogg's All-Bran cereal box",
+        "2": "Kellogg's All-Bran cereal box side panel",
+        "3": "Granola chocolate chip cookie box",
+        "4": "Granola chocolate chip cookie box",
+        "5": "Granola chocolate chip cookie",
+        "6": "Kellogg's All-Bran cereal box side panel",
+        "7": "Kellogg's All-Bran cereal box side panel",
+        "8": "Kellogg's All-Bran cereal box side panel",
+        "9": "Granola chocolate chip cookie box"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Kellogg's All-Bran cereal box\"},{\"cell\":2,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":3,\"label\":\"Granola chocolate chip cookie box\"},{\"cell\":4,\"label\":\"Granola chocolate chip cookie box\"},{\"cell\":5,\"label\":\"Granola chocolate chip cookie\"},{\"cell\":6,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":7,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":8,\"label\":\"Kellogg's All-Bran cereal box side panel\"},{\"cell\":9,\"label\":\"Granola chocolate chip cookie box\"}]}"
+    },
+    {
+      "frameId": "BSC_04",
+      "gridId": "BSC_04_g4",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "BSC_04_b27",
+          "box_2d": [
+            369.1,
+            745.5,
+            420.7,
+            813.3
+          ],
+          "conf": 0.3196
+        },
+        {
+          "cell": 2,
+          "box_id": "BSC_04_b28",
+          "box_2d": [
+            764.2,
+            79.9,
+            798.6,
+            165
+          ],
+          "conf": 0.34
+        },
+        {
+          "cell": 3,
+          "box_id": "BSC_04_b29",
+          "box_2d": [
+            926,
+            31.3,
+            984.8,
+            144
+          ],
+          "conf": 0.2499
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 685,
+      "ttft_ms": 373,
+      "output_tokens": 62,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Bag of rice or grain mix (white bag with red and blue label)",
+        "2": "Blue cardboard food box (side panel visible)",
+        "3": "Granola chocolate-coated bars, 6-pack box"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Bag of rice or grain mix (white bag with red and blue label)\"},{\"cell\":2,\"label\":\"Blue cardboard food box (side panel visible)\"},{\"cell\":3,\"label\":\"Granola chocolate-coated bars, 6-pack box\"}]}"
+    },
+    {
+      "frameId": "FRZ_01",
+      "gridId": "FRZ_01_g1",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_01_b0",
+          "box_2d": [
+            184,
+            669.9,
+            282.6,
+            826.5
+          ],
+          "conf": 0.7522
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_01_b1",
+          "box_2d": [
+            332.3,
+            362,
+            406.8,
+            537.8
+          ],
+          "conf": 0.7685
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_01_b2",
+          "box_2d": [
+            572,
+            262.3,
+            640.7,
+            409.2
+          ],
+          "conf": 0.7898
+        },
+        {
+          "cell": 4,
+          "box_id": "FRZ_01_b3",
+          "box_2d": [
+            587.7,
+            88.2,
+            652.9,
+            244.3
+          ],
+          "conf": 0.783
+        },
+        {
+          "cell": 5,
+          "box_id": "FRZ_01_b4",
+          "box_2d": [
+            459.5,
+            408.6,
+            523.3,
+            551.3
+          ],
+          "conf": 0.8099
+        },
+        {
+          "cell": 6,
+          "box_id": "FRZ_01_b5",
+          "box_2d": [
+            335.8,
+            678.5,
+            399.7,
+            822
+          ],
+          "conf": 0.7956
+        },
+        {
+          "cell": 7,
+          "box_id": "FRZ_01_b6",
+          "box_2d": [
+            448.5,
+            663.8,
+            510.2,
+            819.4
+          ],
+          "conf": 0.7589
+        },
+        {
+          "cell": 8,
+          "box_id": "FRZ_01_b7",
+          "box_2d": [
+            564.1,
+            415.2,
+            630.7,
+            552.9
+          ],
+          "conf": 0.764
+        },
+        {
+          "cell": 9,
+          "box_id": "FRZ_01_b8",
+          "box_2d": [
+            678.9,
+            11.8,
+            738.3,
+            193
+          ],
+          "conf": 0.7011
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 857,
+      "ttft_ms": 348,
+      "output_tokens": 162,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Auchan Chocolate Ice Cream Cones",
+        "2": "Magnum Caramel & Almond Waffle Cone Ice Cream",
+        "3": "Auchan Chocolate Pistachio Ice Cream Cones",
+        "4": "Magnum Almond Ice Cream Bar",
+        "5": "Auchan Chocolate Pistachio Ice Cream Cones",
+        "6": "Extreme Peanut & Caramel Ice Cream Cones",
+        "7": "Extreme Vanilla Praline Ice Cream Cones",
+        "8": "Auchan Café Coffee Ice Cream Cones",
+        "9": "Magnum White Chocolate Ice Cream Bars x8"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Auchan Chocolate Ice Cream Cones\"},{\"cell\":2,\"label\":\"Magnum Caramel & Almond Waffle Cone Ice Cream\"},{\"cell\":3,\"label\":\"Auchan Chocolate Pistachio Ice Cream Cones\"},{\"cell\":4,\"label\":\"Magnum Almond Ice Cream Bar\"},{\"cell\":5,\"label\":\"Auchan Chocolate Pistachio Ice Cream Cones\"},{\"cell\":6,\"label\":\"Extreme Peanut & Caramel Ice Cream Cones\"},{\"cell\":7,\"label\":\"Extreme Vanilla Praline Ice Cream Cones\"},{\"cell\":8,\"label\":\"Auchan Café Coffee Ice Cream Cones\"},{\"cell\":9,\"label\":\"Magnum White Chocolate Ice Cream Bars x8\"}]}"
+    },
+    {
+      "frameId": "FRZ_01",
+      "gridId": "FRZ_01_g2",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_01_b9",
+          "box_2d": [
+            199.1,
+            842,
+            281.1,
+            997.1
+          ],
+          "conf": 0.643
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_01_b10",
+          "box_2d": [
+            343.3,
+            222.2,
+            409.1,
+            356.3
+          ],
+          "conf": 0.7246
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_01_b11",
+          "box_2d": [
+            339.7,
+            828,
+            396.3,
+            950.8
+          ],
+          "conf": 0.7843
+        },
+        {
+          "cell": 4,
+          "box_id": "FRZ_01_b12",
+          "box_2d": [
+            648.7,
+            407.7,
+            705.9,
+            537.6
+          ],
+          "conf": 0.766
+        },
+        {
+          "cell": 5,
+          "box_id": "FRZ_01_b13",
+          "box_2d": [
+            547.1,
+            683.5,
+            609.4,
+            816.6
+          ],
+          "conf": 0.7336
+        },
+        {
+          "cell": 6,
+          "box_id": "FRZ_01_b14",
+          "box_2d": [
+            443.4,
+            825,
+            503,
+            938.2
+          ],
+          "conf": 0.7874
+        },
+        {
+          "cell": 7,
+          "box_id": "FRZ_01_b15",
+          "box_2d": [
+            627.1,
+            703.4,
+            679.9,
+            829.7
+          ],
+          "conf": 0.784
+        },
+        {
+          "cell": 8,
+          "box_id": "FRZ_01_b16",
+          "box_2d": [
+            200.9,
+            349.9,
+            279.7,
+            536
+          ],
+          "conf": 0.5753
+        },
+        {
+          "cell": 9,
+          "box_id": "FRZ_01_b17",
+          "box_2d": [
+            459.1,
+            280,
+            528.7,
+            401.3
+          ],
+          "conf": 0.6833
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1141,
+      "ttft_ms": 411,
+      "output_tokens": 168,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Extrême Vanilla ice cream cones",
+        "2": "L'Angélis Vanille ice cream cones (x4)",
+        "3": "Extrême Vanilla Raisins ice cream cones",
+        "4": "Auchan Chocolat ice cream cones",
+        "5": "Auchan Crème Brûlée ice cream cones",
+        "6": "Extrême Strawberry ice cream cones",
+        "7": "Extrême Vanilla Raisins ice cream cones",
+        "8": "Magnum Caramel & Almond Waffle ice cream cones",
+        "9": "Auchan Chocolat Pistache ice cream cones"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême Vanilla ice cream cones\"},{\"cell\":2,\"label\":\"L'Angélis Vanille ice cream cones (x4)\"},{\"cell\":3,\"label\":\"Extrême Vanilla Raisins ice cream cones\"},{\"cell\":4,\"label\":\"Auchan Chocolat ice cream cones\"},{\"cell\":5,\"label\":\"Auchan Crème Brûlée ice cream cones\"},{\"cell\":6,\"label\":\"Extrême Strawberry ice cream cones\"},{\"cell\":7,\"label\":\"Extrême Vanilla Raisins ice cream cones\"},{\"cell\":8,\"label\":\"Magnum Caramel & Almond Waffle ice cream cones\"},{\"cell\":9,\"label\":\"Auchan Chocolat Pistache ice cream cones\"}]}"
+    },
+    {
+      "frameId": "FRZ_01",
+      "gridId": "FRZ_01_g3",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_01_b18",
+          "box_2d": [
+            617,
+            843.4,
+            667.7,
+            956.3
+          ],
+          "conf": 0.7624
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_01_b19",
+          "box_2d": [
+            198.7,
+            198.9,
+            279.3,
+            341.2
+          ],
+          "conf": 0.5707
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_01_b20",
+          "box_2d": [
+            541.1,
+            824.1,
+            599.2,
+            961.8
+          ],
+          "conf": 0.6387
+        },
+        {
+          "cell": 4,
+          "box_id": "FRZ_01_b21",
+          "box_2d": [
+            429.2,
+            395.7,
+            457.4,
+            541.8
+          ],
+          "conf": 0.7698
+        },
+        {
+          "cell": 5,
+          "box_id": "FRZ_01_b22",
+          "box_2d": [
+            456,
+            0,
+            543.6,
+            110.9
+          ],
+          "conf": 0.562
+        },
+        {
+          "cell": 6,
+          "box_id": "FRZ_01_b23",
+          "box_2d": [
+            461.9,
+            121.8,
+            535.1,
+            281
+          ],
+          "conf": 0.4884
+        },
+        {
+          "cell": 7,
+          "box_id": "FRZ_01_b24",
+          "box_2d": [
+            351.9,
+            32.5,
+            414.9,
+            94.6
+          ],
+          "conf": 0.7043
+        },
+        {
+          "cell": 8,
+          "box_id": "FRZ_01_b25",
+          "box_2d": [
+            205.7,
+            61.6,
+            276.4,
+            192.7
+          ],
+          "conf": 0.4552
+        },
+        {
+          "cell": 9,
+          "box_id": "FRZ_01_b26",
+          "box_2d": [
+            308.3,
+            845.5,
+            337.3,
+            977.2
+          ],
+          "conf": 0.5876
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1518,
+      "ttft_ms": 610,
+      "output_tokens": 152,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Extrême White Chocolate ice cream cones",
+        "2": "Magnum Golden Toffee ice cream bars",
+        "3": "Extrême Café ice cream cones",
+        "4": "Chocolat Pistache ice cream box",
+        "5": "Magnum Oh! My! Almond ice cream bars",
+        "6": "Auchan Café ice cream cones",
+        "7": "Ice cream package back label",
+        "8": "Magnum Mini Double Caramel ice cream bars",
+        "9": "Extrême Praliné & Caramel ice cream bars"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Extrême White Chocolate ice cream cones\"},{\"cell\":2,\"label\":\"Magnum Golden Toffee ice cream bars\"},{\"cell\":3,\"label\":\"Extrême Café ice cream cones\"},{\"cell\":4,\"label\":\"Chocolat Pistache ice cream box\"},{\"cell\":5,\"label\":\"Magnum Oh! My! Almond ice cream bars\"},{\"cell\":6,\"label\":\"Auchan Café ice cream cones\"},{\"cell\":7,\"label\":\"Ice cream package back label\"},{\"cell\":8,\"label\":\"Magnum Mini Double Caramel ice cream bars\"},{\"cell\":9,\"label\":\"Extrême Praliné & Caramel ice cream bars\"}]}"
+    },
+    {
+      "frameId": "FRZ_01",
+      "gridId": "FRZ_01_g4",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_01_b27",
+          "box_2d": [
+            352.1,
+            113.2,
+            413.1,
+            176.5
+          ],
+          "conf": 0.5485
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_01_b28",
+          "box_2d": [
+            801,
+            15.4,
+            872.9,
+            192.9
+          ],
+          "conf": 0.3158
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_01_b29",
+          "box_2d": [
+            730.3,
+            888.6,
+            799.6,
+            990.4
+          ],
+          "conf": 0.3734
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 711,
+      "ttft_ms": 460,
+      "output_tokens": 59,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Packaged food product (back label with barcode and nutrition text)",
+        "2": "Milka Mmmax chocolate bar",
+        "3": "Packaged food product (blurry pale box)"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Packaged food product (back label with barcode and nutrition text)\"},{\"cell\":2,\"label\":\"Milka Mmmax chocolate bar\"},{\"cell\":3,\"label\":\"Packaged food product (blurry pale box)\"}]}"
+    },
+    {
+      "frameId": "FRZ_04",
+      "gridId": "FRZ_04_g1",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_04_b0",
+          "box_2d": [
+            533.9,
+            21.2,
+            604.8,
+            211.6
+          ],
+          "conf": 0.4312
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_04_b1",
+          "box_2d": [
+            370.9,
+            178.5,
+            403.1,
+            301.3
+          ],
+          "conf": 0.6574
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_04_b2",
+          "box_2d": [
+            325.3,
+            170.2,
+            368.4,
+            314.4
+          ],
+          "conf": 0.4722
+        },
+        {
+          "cell": 4,
+          "box_id": "FRZ_04_b3",
+          "box_2d": [
+            446.8,
+            1.9,
+            515.3,
+            203.9
+          ],
+          "conf": 0.3303
+        },
+        {
+          "cell": 5,
+          "box_id": "FRZ_04_b4",
+          "box_2d": [
+            208.1,
+            1.4,
+            276.5,
+            108.5
+          ],
+          "conf": 0.3467
+        },
+        {
+          "cell": 6,
+          "box_id": "FRZ_04_b5",
+          "box_2d": [
+            373.7,
+            316.4,
+            404.7,
+            415.6
+          ],
+          "conf": 0.4245
+        },
+        {
+          "cell": 7,
+          "box_id": "FRZ_04_b6",
+          "box_2d": [
+            257,
+            175.5,
+            293.5,
+            307.3
+          ],
+          "conf": 0.3194
+        },
+        {
+          "cell": 8,
+          "box_id": "FRZ_04_b7",
+          "box_2d": [
+            626,
+            120.1,
+            692,
+            259.1
+          ],
+          "conf": 0.2435
+        },
+        {
+          "cell": 9,
+          "box_id": "FRZ_04_b8",
+          "box_2d": [
+            339.6,
+            25.8,
+            400.7,
+            148.8
+          ],
+          "conf": 0.2561
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1008,
+      "ttft_ms": 433,
+      "output_tokens": 124,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Rösti potato patties",
+        "2": "Micro-diced potatoes",
+        "3": "Frozen food package back label",
+        "4": "Mini potato croquettes",
+        "5": "Frozen potato product bag",
+        "6": "Micro-diced potatoes",
+        "7": "Micro-diced potatoes",
+        "8": "Frozen potato croquettes",
+        "9": "Rösti potato patties"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Rösti potato patties\"},{\"cell\":2,\"label\":\"Micro-diced potatoes\"},{\"cell\":3,\"label\":\"Frozen food package back label\"},{\"cell\":4,\"label\":\"Mini potato croquettes\"},{\"cell\":5,\"label\":\"Frozen potato product bag\"},{\"cell\":6,\"label\":\"Micro-diced potatoes\"},{\"cell\":7,\"label\":\"Micro-diced potatoes\"},{\"cell\":8,\"label\":\"Frozen potato croquettes\"},{\"cell\":9,\"label\":\"Rösti potato patties\"}]}"
+    },
+    {
+      "frameId": "FRZ_04",
+      "gridId": "FRZ_04_g2",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_04_b9",
+          "box_2d": [
+            530.4,
+            239.8,
+            593.5,
+            357.3
+          ],
+          "conf": 0.2484
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_04_b10",
+          "box_2d": [
+            537.7,
+            378.7,
+            584.2,
+            431.8
+          ],
+          "conf": 0.3088
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_04_b11",
+          "box_2d": [
+            466.8,
+            215.5,
+            506.4,
+            299.6
+          ],
+          "conf": 0.25
+        },
+        {
+          "cell": 4,
+          "box_id": "FRZ_04_b12",
+          "box_2d": [
+            642.8,
+            2.5,
+            710.6,
+            109.9
+          ],
+          "conf": 0.1864
+        },
+        {
+          "cell": 5,
+          "box_id": "FRZ_04_b13",
+          "box_2d": [
+            367.4,
+            487.3,
+            407,
+            555.9
+          ],
+          "conf": 0.2611
+        },
+        {
+          "cell": 6,
+          "box_id": "FRZ_04_b14",
+          "box_2d": [
+            451.8,
+            108,
+            510.4,
+            204.5
+          ],
+          "conf": 0.179
+        },
+        {
+          "cell": 7,
+          "box_id": "FRZ_04_b15",
+          "box_2d": [
+            496.3,
+            607,
+            555.2,
+            684.8
+          ],
+          "conf": 0.1792
+        },
+        {
+          "cell": 8,
+          "box_id": "FRZ_04_b16",
+          "box_2d": [
+            605.4,
+            285.8,
+            657.4,
+            426
+          ],
+          "conf": 0.1521
+        },
+        {
+          "cell": 9,
+          "box_id": "FRZ_04_b17",
+          "box_2d": [
+            449.6,
+            1,
+            514.2,
+            104.1
+          ],
+          "conf": 0.155
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 902,
+      "ttft_ms": 351,
+      "output_tokens": 143,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "McCain Noisette potato croquettes",
+        "2": "Frozen potato croquettes in bag",
+        "3": "Frozen potato product bag",
+        "4": "Frozen breaded potato croquettes in bag",
+        "5": "Frozen potato product bag",
+        "6": "Frozen potato product bag",
+        "7": "Frozen potato product box",
+        "8": "McCain Noisette potato croquettes",
+        "9": "McCain Noisette potato croquettes"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"McCain Noisette potato croquettes\"},{\"cell\":2,\"label\":\"Frozen potato croquettes in bag\"},{\"cell\":3,\"label\":\"Frozen potato product bag\"},{\"cell\":4,\"label\":\"Frozen breaded potato croquettes in bag\"},{\"cell\":5,\"label\":\"Frozen potato product bag\"},{\"cell\":6,\"label\":\"Frozen potato product bag\"},{\"cell\":7,\"label\":\"Frozen potato product box\"},{\"cell\":8,\"label\":\"McCain Noisette potato croquettes\"},{\"cell\":9,\"label\":\"McCain Noisette potato croquettes\"}]}"
+    },
+    {
+      "frameId": "FRZ_04",
+      "gridId": "FRZ_04_g3",
+      "cells": [
+        {
+          "cell": 1,
+          "box_id": "FRZ_04_b18",
+          "box_2d": [
+            624.5,
+            143.7,
+            654.6,
+            266.5
+          ],
+          "conf": 0.1814
+        },
+        {
+          "cell": 2,
+          "box_id": "FRZ_04_b19",
+          "box_2d": [
+            666.4,
+            497,
+            729.8,
+            563
+          ],
+          "conf": 0.1619
+        },
+        {
+          "cell": 3,
+          "box_id": "FRZ_04_b20",
+          "box_2d": [
+            431.8,
+            602.3,
+            482.8,
+            684.6
+          ],
+          "conf": 0.1577
+        },
+        {
+          "cell": 4,
+          "box_id": "FRZ_04_b21",
+          "box_2d": [
+            713.5,
+            88.7,
+            747.2,
+            222.3
+          ],
+          "conf": 0.1531
+        },
+        {
+          "cell": 5,
+          "box_id": "FRZ_04_b22",
+          "box_2d": [
+            682.4,
+            577.1,
+            710.2,
+            659.1
+          ],
+          "conf": 0.1914
+        },
+        {
+          "cell": 6,
+          "box_id": "FRZ_04_b23",
+          "box_2d": [
+            582.1,
+            497.4,
+            614.5,
+            578.3
+          ],
+          "conf": 0.179
+        },
+        {
+          "cell": 7,
+          "box_id": "FRZ_04_b24",
+          "box_2d": [
+            431.8,
+            543.4,
+            484.8,
+            595.9
+          ],
+          "conf": 0.1539
+        }
+      ],
+      "provider": "vercel",
+      "servedModel": "deepseek/deepseek-v4.1-flash-1214",
+      "latency_ms": 1058,
+      "ttft_ms": 493,
+      "output_tokens": 118,
+      "valid_json": true,
+      "error": null,
+      "by_cell": {
+        "1": "Breaded chicken nuggets in a bag",
+        "2": "Assorted packaged snacks and candy bars",
+        "3": "Frozen food bag in freezer",
+        "4": "Frozen breaded chicken cutlets in a tray",
+        "5": "Packaged round flatbreads or tortillas",
+        "6": "Frozen breaded chicken pieces in a bag",
+        "7": "Frozen food bag in freezer"
+      },
+      "raw": "{\"items\":[{\"cell\":1,\"label\":\"Breaded chicken nuggets in a bag\"},{\"cell\":2,\"label\":\"Assorted packaged snacks and candy bars\"},{\"cell\":3,\"label\":\"Frozen food bag in freezer\"},{\"cell\":4,\"label\":\"Frozen breaded chicken cutlets in a tray\"},{\"cell\":5,\"label\":\"Packaged round flatbreads or tortillas\"},{\"cell\":6,\"label\":\"Frozen breaded chicken pieces in a bag\"},{\"cell\":7,\"label\":\"Frozen food bag in freezer\"}]}"
+    }
+  ]
+}

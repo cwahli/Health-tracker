@@ -1,0 +1,1200 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "provider": "vercel",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "selected": {
+    "conf": 0.15,
+    "min_area": 0.002,
+    "max_area": 0.45,
+    "nms_iou": 0.55,
+    "rank_by": "area_conf",
+    "cap_k": 30
+  },
+  "frg11_boxes": 0,
+  "frg11_fp": 0,
+  "calls": 23,
+  "valid_json": 23,
+  "stalls_ttft_gt_10s": 0,
+  "wall_ms": 7926,
+  "est_parallel_ms_per_frame": 1425,
+  "latency_ms": {
+    "p50": 961,
+    "p95": 1518
+  },
+  "ttft_ms": {
+    "p50": 402,
+    "p95": 609
+  },
+  "by_cap": {
+    "cap18": {
+      "cap_k": 18,
+      "boxes": 108,
+      "grids": 12,
+      "grids_per_frame": 2,
+      "v26": {
+        "all_gt": {
+          "total": 56,
+          "iou025": {
+            "det_hits": 28,
+            "det_recall": 0.5,
+            "exact_hits": 19,
+            "exact_recall": 0.3393,
+            "strict_type_hits": 25,
+            "strict_type_recall": 0.4464,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 2
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 9,
+                "exact": 6,
+                "type": 8
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 20,
+            "det_recall": 0.3571,
+            "exact_hits": 16,
+            "exact_recall": 0.2857,
+            "strict_type_hits": 20,
+            "strict_type_recall": 0.3571,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 2,
+                "exact": 1,
+                "type": 2
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 6,
+                "exact": 6,
+                "type": 6
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        },
+        "cleaned_gt": {
+          "total": 39,
+          "iou025": {
+            "det_hits": 24,
+            "det_recall": 0.6154,
+            "exact_hits": 18,
+            "exact_recall": 0.4615,
+            "strict_type_hits": 23,
+            "strict_type_recall": 0.5897,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 2,
+                "exact": 1,
+                "type": 2
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 8,
+                "exact": 6,
+                "type": 7
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 19,
+            "det_recall": 0.4872,
+            "exact_hits": 15,
+            "exact_recall": 0.3846,
+            "strict_type_hits": 19,
+            "strict_type_recall": 0.4872,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 1,
+                "exact": 0,
+                "type": 1
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 6,
+                "exact": 6,
+                "type": 6
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        }
+      },
+      "v27_overlay": {
+        "all_gt": {
+          "total": 56,
+          "iou025": {
+            "det_hits": 28,
+            "det_recall": 0.5,
+            "exact_hits": 19,
+            "exact_recall": 0.3393,
+            "strict_type_hits": 25,
+            "strict_type_recall": 0.4464,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 2
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 9,
+                "exact": 6,
+                "type": 8
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 20,
+            "det_recall": 0.3571,
+            "exact_hits": 16,
+            "exact_recall": 0.2857,
+            "strict_type_hits": 20,
+            "strict_type_recall": 0.3571,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 2,
+                "exact": 1,
+                "type": 2
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 6,
+                "exact": 6,
+                "type": 6
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        },
+        "cleaned_gt": {
+          "total": 39,
+          "iou025": {
+            "det_hits": 24,
+            "det_recall": 0.6154,
+            "exact_hits": 18,
+            "exact_recall": 0.4615,
+            "strict_type_hits": 23,
+            "strict_type_recall": 0.5897,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 2,
+                "exact": 1,
+                "type": 2
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 8,
+                "exact": 6,
+                "type": 7
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 19,
+            "det_recall": 0.4872,
+            "exact_hits": 15,
+            "exact_recall": 0.3846,
+            "strict_type_hits": 19,
+            "strict_type_recall": 0.4872,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 1,
+                "exact": 0,
+                "type": 1
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 6,
+                "exact": 6,
+                "type": 6
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "cap24": {
+      "cap_k": 24,
+      "boxes": 144,
+      "grids": 18,
+      "grids_per_frame": 3,
+      "v26": {
+        "all_gt": {
+          "total": 56,
+          "iou025": {
+            "det_hits": 36,
+            "det_recall": 0.6429,
+            "exact_hits": 25,
+            "exact_recall": 0.4464,
+            "strict_type_hits": 33,
+            "strict_type_recall": 0.5893,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 12,
+                "exact": 8,
+                "type": 11
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 25,
+            "det_recall": 0.4464,
+            "exact_hits": 20,
+            "exact_recall": 0.3571,
+            "strict_type_hits": 25,
+            "strict_type_recall": 0.4464,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 8,
+                "exact": 8,
+                "type": 8
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        },
+        "cleaned_gt": {
+          "total": 39,
+          "iou025": {
+            "det_hits": 31,
+            "det_recall": 0.7949,
+            "exact_hits": 24,
+            "exact_recall": 0.6154,
+            "strict_type_hits": 30,
+            "strict_type_recall": 0.7692,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 10,
+                "exact": 8,
+                "type": 9
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 24,
+            "det_recall": 0.6154,
+            "exact_hits": 19,
+            "exact_recall": 0.4872,
+            "strict_type_hits": 24,
+            "strict_type_recall": 0.6154,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 4
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 8,
+                "exact": 8,
+                "type": 8
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        }
+      },
+      "v27_overlay": {
+        "all_gt": {
+          "total": 56,
+          "iou025": {
+            "det_hits": 36,
+            "det_recall": 0.6429,
+            "exact_hits": 26,
+            "exact_recall": 0.4643,
+            "strict_type_hits": 33,
+            "strict_type_recall": 0.5893,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 12,
+                "exact": 9,
+                "type": 11
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 25,
+            "det_recall": 0.4464,
+            "exact_hits": 20,
+            "exact_recall": 0.3571,
+            "strict_type_hits": 25,
+            "strict_type_recall": 0.4464,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 8,
+                "exact": 8,
+                "type": 8
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        },
+        "cleaned_gt": {
+          "total": 39,
+          "iou025": {
+            "det_hits": 31,
+            "det_recall": 0.7949,
+            "exact_hits": 24,
+            "exact_recall": 0.6154,
+            "strict_type_hits": 30,
+            "strict_type_recall": 0.7692,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 10,
+                "exact": 8,
+                "type": 9
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 24,
+            "det_recall": 0.6154,
+            "exact_hits": 19,
+            "exact_recall": 0.4872,
+            "strict_type_hits": 24,
+            "strict_type_recall": 0.6154,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 4
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 8,
+                "exact": 8,
+                "type": 8
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "cap30": {
+      "cap_k": 30,
+      "boxes": 175,
+      "grids": 23,
+      "grids_per_frame": 3.8333,
+      "v26": {
+        "all_gt": {
+          "total": 56,
+          "iou025": {
+            "det_hits": 38,
+            "det_recall": 0.6786,
+            "exact_hits": 27,
+            "exact_recall": 0.4821,
+            "strict_type_hits": 35,
+            "strict_type_recall": 0.625,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 14,
+                "exact": 10,
+                "type": 13
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 27,
+            "det_recall": 0.4821,
+            "exact_hits": 22,
+            "exact_recall": 0.3929,
+            "strict_type_hits": 27,
+            "strict_type_recall": 0.4821,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 10,
+                "exact": 10,
+                "type": 10
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        },
+        "cleaned_gt": {
+          "total": 39,
+          "iou025": {
+            "det_hits": 33,
+            "det_recall": 0.8462,
+            "exact_hits": 26,
+            "exact_recall": 0.6667,
+            "strict_type_hits": 32,
+            "strict_type_recall": 0.8205,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 12,
+                "exact": 10,
+                "type": 11
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 26,
+            "det_recall": 0.6667,
+            "exact_hits": 21,
+            "exact_recall": 0.5385,
+            "strict_type_hits": 26,
+            "strict_type_recall": 0.6667,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 4
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 10,
+                "exact": 10,
+                "type": 10
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        }
+      },
+      "v27_overlay": {
+        "all_gt": {
+          "total": 56,
+          "iou025": {
+            "det_hits": 38,
+            "det_recall": 0.6786,
+            "exact_hits": 28,
+            "exact_recall": 0.5,
+            "strict_type_hits": 35,
+            "strict_type_recall": 0.625,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 14,
+                "exact": 11,
+                "type": 13
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 27,
+            "det_recall": 0.4821,
+            "exact_hits": 22,
+            "exact_recall": 0.3929,
+            "strict_type_hits": 27,
+            "strict_type_recall": 0.4821,
+            "by_frame": {
+              "BRD_01": {
+                "total": 9,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 6,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 12,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 5,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 19,
+                "det": 10,
+                "exact": 10,
+                "type": 10
+              },
+              "FRZ_04": {
+                "total": 5,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        },
+        "cleaned_gt": {
+          "total": 39,
+          "iou025": {
+            "det_hits": 33,
+            "det_recall": 0.8462,
+            "exact_hits": 26,
+            "exact_recall": 0.6667,
+            "strict_type_hits": 32,
+            "strict_type_recall": 0.8205,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 5,
+                "exact": 3,
+                "type": 5
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 4,
+                "exact": 4,
+                "type": 4
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 3,
+                "type": 3
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 12,
+                "exact": 10,
+                "type": 11
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          },
+          "iou050": {
+            "det_hits": 26,
+            "det_recall": 0.6667,
+            "exact_hits": 21,
+            "exact_recall": 0.5385,
+            "strict_type_hits": 26,
+            "strict_type_recall": 0.6667,
+            "by_frame": {
+              "BRD_01": {
+                "total": 5,
+                "det": 4,
+                "exact": 2,
+                "type": 4
+              },
+              "BRD_04": {
+                "total": 4,
+                "det": 2,
+                "exact": 2,
+                "type": 2
+              },
+              "BSC_03": {
+                "total": 10,
+                "det": 6,
+                "exact": 4,
+                "type": 6
+              },
+              "BSC_04": {
+                "total": 3,
+                "det": 1,
+                "exact": 1,
+                "type": 1
+              },
+              "FRZ_01": {
+                "total": 14,
+                "det": 10,
+                "exact": 10,
+                "type": 10
+              },
+              "FRZ_04": {
+                "total": 3,
+                "det": 3,
+                "exact": 2,
+                "type": 3
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

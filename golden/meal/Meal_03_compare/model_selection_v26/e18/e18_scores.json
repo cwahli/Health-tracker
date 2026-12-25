@@ -1,0 +1,1015 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "provider": "vercel",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "tile_spec": "portrait: 3 horizontal strips (45% H, ~20% overlap, 1024px q85); landscape: 2x2 tiles (58%, ~16% overlap, 1024px q85)",
+  "wall_ms": 87174,
+  "note": "Per-scene scoring against 90% target. NO single blended score.",
+  "scenes": {
+    "shelf_all14": {
+      "scene": "shelf (all 14 supermarket frames)",
+      "frames": 14,
+      "tile_calls": 42,
+      "valid_json": 33,
+      "stalls_ttft_gt_10s": 0,
+      "latency_frame_parallel_ms": {
+        "p50": 9165.5,
+        "p95": 34026
+      },
+      "latency_frame_sum_ms": {
+        "p50": 12964,
+        "p95": 90077
+      },
+      "v26": {
+        "cleaned_gt": {
+          "gt": 85,
+          "preds": 376,
+          "exact_hits": 63,
+          "exact_recall": 0.7412,
+          "strict_type_hits": 73,
+          "strict_type_recall": 0.8588,
+          "precision_strict_vs_this_gt": 0.1941,
+          "f1_strict_vs_this_gt": 0.3167,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 17,
+              "exact": 3,
+              "type": 5
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 13,
+              "exact": 4,
+              "type": 4
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 4,
+              "exact": 4,
+              "type": 4
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 9,
+              "exact": 4,
+              "type": 4
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 21,
+              "exact": 9,
+              "type": 9
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 28,
+              "exact": 3,
+              "type": 7
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 175,
+              "exact": 3,
+              "type": 3
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 13,
+              "exact": 4,
+              "type": 6
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 18,
+              "exact": 12,
+              "type": 13
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 18,
+              "exact": 5,
+              "type": 5
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 30,
+              "exact": 3,
+              "type": 3
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 20,
+              "exact": 3,
+              "type": 3
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 10,
+              "exact": 6,
+              "type": 7
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 376,
+          "exact_hits": 81,
+          "exact_recall": 0.675,
+          "strict_type_hits": 95,
+          "strict_type_recall": 0.7917,
+          "precision_strict_vs_this_gt": 0.2527,
+          "f1_strict_vs_this_gt": 0.3831,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 17,
+              "exact": 3,
+              "type": 6
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 13,
+              "exact": 5,
+              "type": 5
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 4,
+              "exact": 4,
+              "type": 4
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "type": 5
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 21,
+              "exact": 10,
+              "type": 10
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 28,
+              "exact": 4,
+              "type": 9
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 175,
+              "exact": 5,
+              "type": 5
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 13,
+              "exact": 6,
+              "type": 8
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 18,
+              "exact": 14,
+              "type": 17
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 18,
+              "exact": 9,
+              "type": 9
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 30,
+              "exact": 6,
+              "type": 6
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 20,
+              "exact": 4,
+              "type": 4
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 10,
+              "exact": 6,
+              "type": 7
+            }
+          }
+        }
+      },
+      "v27_overlay": {
+        "cleaned_gt": {
+          "gt": 85,
+          "preds": 376,
+          "exact_hits": 63,
+          "exact_recall": 0.7412,
+          "strict_type_hits": 73,
+          "strict_type_recall": 0.8588,
+          "precision_strict_vs_this_gt": 0.1941,
+          "f1_strict_vs_this_gt": 0.3167,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 17,
+              "exact": 3,
+              "type": 5
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 13,
+              "exact": 4,
+              "type": 4
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 4,
+              "exact": 4,
+              "type": 4
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 9,
+              "exact": 4,
+              "type": 4
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 21,
+              "exact": 9,
+              "type": 9
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 28,
+              "exact": 3,
+              "type": 7
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 175,
+              "exact": 3,
+              "type": 3
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 13,
+              "exact": 4,
+              "type": 6
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 18,
+              "exact": 12,
+              "type": 13
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 18,
+              "exact": 5,
+              "type": 5
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 30,
+              "exact": 3,
+              "type": 3
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 20,
+              "exact": 3,
+              "type": 3
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 10,
+              "exact": 6,
+              "type": 7
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 376,
+          "exact_hits": 80,
+          "exact_recall": 0.6667,
+          "strict_type_hits": 95,
+          "strict_type_recall": 0.7917,
+          "precision_strict_vs_this_gt": 0.2527,
+          "f1_strict_vs_this_gt": 0.3831,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 17,
+              "exact": 3,
+              "type": 6
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 13,
+              "exact": 5,
+              "type": 5
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 4,
+              "exact": 4,
+              "type": 4
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "type": 5
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 21,
+              "exact": 10,
+              "type": 10
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 28,
+              "exact": 4,
+              "type": 9
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 175,
+              "exact": 5,
+              "type": 5
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 13,
+              "exact": 6,
+              "type": 8
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 18,
+              "exact": 13,
+              "type": 17
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 18,
+              "exact": 9,
+              "type": 9
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 30,
+              "exact": 6,
+              "type": 6
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 20,
+              "exact": 4,
+              "type": 4
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 10,
+              "exact": 6,
+              "type": 7
+            }
+          }
+        }
+      }
+    },
+    "shelf_e16c_6": {
+      "scene": "shelf (6-frame E16b/E16c subset)",
+      "frames": 6,
+      "tile_calls": 18,
+      "valid_json": 14,
+      "stalls_ttft_gt_10s": 0,
+      "latency_frame_parallel_ms": {
+        "p50": 1543,
+        "p95": 34026
+      },
+      "latency_frame_sum_ms": {
+        "p50": 3811,
+        "p95": 90077
+      },
+      "v26": {
+        "cleaned_gt": {
+          "gt": 39,
+          "preds": 239,
+          "exact_hits": 25,
+          "exact_recall": 0.641,
+          "strict_type_hits": 28,
+          "strict_type_recall": 0.7179,
+          "precision_strict_vs_this_gt": 0.1172,
+          "f1_strict_vs_this_gt": 0.2014,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 17,
+              "exact": 3,
+              "type": 5
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 9,
+              "exact": 4,
+              "type": 4
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 175,
+              "exact": 3,
+              "type": 3
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 18,
+              "exact": 12,
+              "type": 13
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 20,
+              "exact": 3,
+              "type": 3
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 56,
+          "preds": 239,
+          "exact_hits": 31,
+          "exact_recall": 0.5536,
+          "strict_type_hits": 37,
+          "strict_type_recall": 0.6607,
+          "precision_strict_vs_this_gt": 0.1548,
+          "f1_strict_vs_this_gt": 0.2508,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 17,
+              "exact": 3,
+              "type": 6
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "type": 5
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 175,
+              "exact": 5,
+              "type": 5
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 18,
+              "exact": 14,
+              "type": 17
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 20,
+              "exact": 4,
+              "type": 4
+            }
+          }
+        }
+      },
+      "v27_overlay": {
+        "cleaned_gt": {
+          "gt": 39,
+          "preds": 239,
+          "exact_hits": 25,
+          "exact_recall": 0.641,
+          "strict_type_hits": 28,
+          "strict_type_recall": 0.7179,
+          "precision_strict_vs_this_gt": 0.1172,
+          "f1_strict_vs_this_gt": 0.2014,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 17,
+              "exact": 3,
+              "type": 5
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 9,
+              "exact": 4,
+              "type": 4
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 175,
+              "exact": 3,
+              "type": 3
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 18,
+              "exact": 12,
+              "type": 13
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 20,
+              "exact": 3,
+              "type": 3
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 56,
+          "preds": 239,
+          "exact_hits": 30,
+          "exact_recall": 0.5357,
+          "strict_type_hits": 37,
+          "strict_type_recall": 0.6607,
+          "precision_strict_vs_this_gt": 0.1548,
+          "f1_strict_vs_this_gt": 0.2508,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 17,
+              "exact": 3,
+              "type": 6
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "type": 5
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 0,
+              "exact": 0,
+              "type": 0
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 175,
+              "exact": 5,
+              "type": 5
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 18,
+              "exact": 13,
+              "type": 17
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 20,
+              "exact": 4,
+              "type": 4
+            }
+          }
+        }
+      }
+    },
+    "fridge_all11": {
+      "scene": "fridge (11 home fridge/freezer frames)",
+      "frames": 11,
+      "tile_calls": 33,
+      "valid_json": 33,
+      "stalls_ttft_gt_10s": 0,
+      "latency_frame_parallel_ms": {
+        "p50": 869,
+        "p95": 1965
+      },
+      "latency_frame_sum_ms": {
+        "p50": 1937,
+        "p95": 3495
+      },
+      "v26": {
+        "cleaned_gt": {
+          "gt": 31,
+          "preds": 77,
+          "exact_hits": 18,
+          "exact_recall": 0.5806,
+          "strict_type_hits": 21,
+          "strict_type_recall": 0.6774,
+          "precision_strict_vs_this_gt": 0.2727,
+          "f1_strict_vs_this_gt": 0.3889,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 4,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 13,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 14,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 6,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "type": 0
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 2,
+              "type": 3
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 5,
+              "exact": 2,
+              "type": 4
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 14,
+              "exact": 3,
+              "type": 3
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 77,
+          "exact_hits": 29,
+          "exact_recall": 0.4531,
+          "strict_type_hits": 33,
+          "strict_type_recall": 0.5156,
+          "precision_strict_vs_this_gt": 0.4286,
+          "f1_strict_vs_this_gt": 0.4681,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 3,
+              "type": 3
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 13,
+              "exact": 2,
+              "type": 3
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 6,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 5,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 14,
+              "exact": 5,
+              "type": 5
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "type": 2
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 2,
+              "type": 3
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 4,
+              "type": 5
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 14,
+              "exact": 5,
+              "type": 5
+            }
+          }
+        }
+      },
+      "v27_overlay": {
+        "cleaned_gt": {
+          "gt": 31,
+          "preds": 77,
+          "exact_hits": 18,
+          "exact_recall": 0.5806,
+          "strict_type_hits": 21,
+          "strict_type_recall": 0.6774,
+          "precision_strict_vs_this_gt": 0.2727,
+          "f1_strict_vs_this_gt": 0.3889,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 4,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 13,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 14,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 6,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "type": 0
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 2,
+              "type": 3
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 5,
+              "exact": 2,
+              "type": 4
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 14,
+              "exact": 3,
+              "type": 3
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 77,
+          "exact_hits": 26,
+          "exact_recall": 0.4063,
+          "strict_type_hits": 31,
+          "strict_type_recall": 0.4844,
+          "precision_strict_vs_this_gt": 0.4026,
+          "f1_strict_vs_this_gt": 0.4397,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 3,
+              "type": 3
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 13,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 6,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 5,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 14,
+              "exact": 4,
+              "type": 4
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "type": 1
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 2,
+              "type": 2
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "type": 2
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 2,
+              "type": 3
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 4,
+              "type": 5
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 14,
+              "exact": 4,
+              "type": 6
+            }
+          }
+        }
+      }
+    },
+    "empty_frg11": {
+      "scene": "empty (FRG_11)",
+      "tile_calls": 3,
+      "raw_items": 0,
+      "merged_items": 0,
+      "false_positives": [],
+      "pass_zero_fp": true,
+      "latency_frame_parallel_ms": 422
+    },
+    "menu_4stills": {
+      "scene": "menu",
+      "frames": 4,
+      "gt": 183,
+      "preds": 170,
+      "hits": 157,
+      "dish_recall": 0.8579,
+      "precision": 0.9235,
+      "f1": 0.8895,
+      "tile_calls": 12,
+      "valid_json": 12,
+      "stalls_ttft_gt_10s": 0,
+      "latency_frame_parallel_ms": {
+        "p50": 2064,
+        "p95": 3144
+      },
+      "per_menu": {
+        "MENU_S3_P1": {
+          "gt": 40,
+          "preds": 29,
+          "hits": 27,
+          "recall": 0.675,
+          "frame_parallel_ms": 2318,
+          "tiles": 3
+        },
+        "MENU_S3_P2": {
+          "gt": 57,
+          "preds": 56,
+          "hits": 52,
+          "recall": 0.9123,
+          "frame_parallel_ms": 3144,
+          "tiles": 3
+        },
+        "MENU_S4_BEV": {
+          "gt": 30,
+          "preds": 34,
+          "hits": 27,
+          "recall": 0.9,
+          "frame_parallel_ms": 1554,
+          "tiles": 3
+        },
+        "MENU_S5_BANNER": {
+          "gt": 56,
+          "preds": 51,
+          "hits": 51,
+          "recall": 0.9107,
+          "frame_parallel_ms": 1810,
+          "tiles": 3
+        }
+      }
+    }
+  }
+}
