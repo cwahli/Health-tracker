@@ -706,4 +706,19 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(out2[0].name).toBe("Pom'Lisse Chips Paysannes");
   });
 
+  it('prompts preserve original packaging language without invented foreign slash translations (#974)', async () => {
+    const { REG6_IDENTIFY_PROMPT, REG6_TAP_IDENTIFY_PROMPT } = await import('./liveCompareReg6');
+    const { foodCompareLiveSystemInstruction, foodCompareLivePass1SystemInstruction, foodCompareLiveSinglePassSystemInstruction } = await import('./liveCompareInstructions');
+    for (const p of [
+      REG6_IDENTIFY_PROMPT,
+      REG6_TAP_IDENTIFY_PROMPT,
+      foodCompareLiveSystemInstruction,
+      foodCompareLivePass1SystemInstruction,
+      foodCompareLiveSinglePassSystemInstruction,
+    ]) {
+      expect(p).not.toContain('Local Name / English Translation');
+      expect(p.toLowerCase()).toContain('printed packaging/menu language');
+    }
+  });
+
 });

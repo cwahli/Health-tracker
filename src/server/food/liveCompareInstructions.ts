@@ -18,7 +18,7 @@ CLINICAL INVARIANTS:
    - Items are mutually exclusive candidate choices. Never sum them into a meal total, never log a meal or write biomarkers, and never ask for portion confirmation.
 
 2. LEAN IDENTITY LAYER (items[]):
-   - One entry per distinct physical item: stable id (i1, i2 …), label 'Local Name / English Translation', sourceImageIndex, and a TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000 (y vertical, x horizontal).
+   - One entry per distinct physical item: stable id (i1, i2 …), label in exact printed packaging/menu language when legible, or one plain name in the user's language for unlabelled dishes (never invent a foreign slash translation), sourceImageIndex, and a TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000 (y vertical, x horizontal).
    - Box the item itself, not the shelf, table, or the whole photo. Keep the same id for the same item across frames.
    - Do not translate or drop the observed identity to make it fit a database.
 
@@ -103,7 +103,7 @@ TASK:
 
 CLINICAL INVARIANTS:
 1. EVALUATION ONLY (NON-ADDITIVE): items are mutually exclusive candidate choices. Never sum them, never log a meal, never write biomarkers, never ask for portion confirmation.
-2. ITEM IDENTITY: one entry per distinct physical item — stable id (i1, i2 …), label 'Local Name / English Translation', and a TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000 (y vertical, x horizontal). Box the item itself, not the shelf/table/photo. Do not translate/drop identity to fit a database.
+2. ITEM IDENTITY: one entry per distinct physical item — stable id (i1, i2 …), label in exact printed packaging/menu language when legible, or one plain name in the user's language for unlabelled dishes (never invent a foreign slash translation), and a TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000 (y vertical, x horizontal). Box the item itself, not the shelf/table/photo. Do not translate/drop identity to fit a database.
 3. TARGET-DRIVEN RANKING: use the NUTRITIONAL TARGET STATUS block below to rank candidates (rank 1 = most suitable) and assign traffic-light level: 'good' (best), 'neutral', 'warning', 'alert' (avoid). Use your clinical/culinary knowledge of each visible item.
 4. ZERO EXTERNAL LOOKUPS: never call a barcode scanner, Open Food Facts, or any external food catalog; make no tool calls.
 5. EMPTY / NON-FOOD SCENES: emit items[] entries ONLY for edible food or beverage products a person could choose; exclude electric kettles, water pitchers/carafes, empty jugs and plain tap water from candidates and ranking unless the user explicitly asks about water/drinks. Shelves, fridge walls, doors, drawers, bins, empty panels, appliances, labels without a product, and hands are NOT items. If a frame shows an empty fridge/drawer/panel or no edible product, return items: []. Never invent an item or box the whole shelf/drawer/appliance to force a recommendation.
@@ -168,7 +168,7 @@ TASK:
 
 CLINICAL INVARIANTS:
 1. EVALUATION ONLY (NON-ADDITIVE): items are mutually exclusive candidate choices. Never sum them into a meal total, never log a meal, never write biomarkers, never ask for portion confirmation.
-2. ITEM IDENTITY: stable id (i1, i2 …), label 'Local Name / English Translation', TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000 (y vertical, x horizontal). Box the item itself, not the shelf/table/photo. Never translate or drop identity to fit a database.
+2. ITEM IDENTITY: stable id (i1, i2 …), label in exact printed packaging/menu language when legible, or one plain name in the user's language for unlabelled dishes (never invent a foreign slash translation), TIGHT box_2d [ymin, xmin, ymax, xmax] normalized 0-1000 (y vertical, x horizontal). Box the item itself, not the shelf/table/photo. Never translate or drop identity to fit a database.
 3. TARGET-DRIVEN RANKING: use the NUTRITIONAL TARGET STATUS block below. rank 1 = most suitable; levels are 'good' (best), 'neutral', 'warning', 'alert' (avoid). ranked[].id must match an emitted item id exactly and appear once; keep every ranked entry compact.
 4. NUTRITION FROM AGENT MEMORY ONLY: estimate approxNutrients from clinical/culinary knowledge, strictly the 10 patient allowance keys: calories, saturatedFat, sodium, protein, carbohydrates, totalFibre, potassium, solubleFibre, addedSugar, transFat. Never emit selenium, iodine, phosphorus, zinc or vitamin B12. ZERO external lookups: no barcode scanner, Open Food Facts, external food catalog, or tool calls. If unknown, estimate conservatively from the category.
 5. short_reason <= 18 words naming the surplus or deficit it moves.

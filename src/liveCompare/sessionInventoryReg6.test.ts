@@ -224,4 +224,35 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(list[0].temporalStatus).toBe('confirmed');
   });
 
+  it('attaches tap-identified item to active keyframe & pose and prefers specific label (#974)', () => {
+    const inv = new SessionInventory();
+    const added = inv.addTapIdentifiedItem(
+      {
+        name: 'Rillettes de Crabe',
+        confidence: 0.92,
+        region: 'tap',
+        frame_id: 'tap_100',
+      },
+      [250, 620, 560, 910],
+      { keyframeId: 'kf_2', pose: { camX: 0.2, camY: -0.1 } },
+    );
+    expect(added.keyframeId).toBe('kf_2');
+    expect(added.pose.camX).toBeCloseTo(0.2 + 0.765, 3);
+    expect(added.pose.camY).toBeCloseTo(-0.1 + 0.405, 3);
+
+    // Merging a longer vague label on tap must not overwrite the clean name
+    const merged = inv.addTapIdentifiedItem(
+      {
+        name: 'Rillettes de Crabe (partially visible)',
+        confidence: 0.7,
+        region: 'tap',
+        frame_id: 'tap_101',
+      },
+      [250, 620, 560, 910],
+      { keyframeId: 'kf_2', pose: { camX: 0.2, camY: -0.1 } },
+    );
+    expect(merged.itemId).toBe(added.itemId);
+    expect(merged.label).toBe('Rillettes de Crabe');
+  });
+
 });

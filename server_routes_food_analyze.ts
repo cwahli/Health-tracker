@@ -660,6 +660,12 @@ foodAnalyzeRouter.post("/api/gemini/food-analyze", (req, res) => {
 });
 
 
+// #974 — Runtime reg_6 availability so client stays in sync even if a build omits VITE_LIVE_COMPARE_REG6.
+foodAnalyzeRouter.get("/api/gemini/food-compare-live/config", (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ reg6Enabled: isLiveCompareReg6Enabled() });
+});
+
 // #974 v0.3.2 — Tap-to-identify single native-res crop endpoint (feature flag OFF by default).
 foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", async (req, res) => {
   if (!isLiveCompareReg6Enabled()) {

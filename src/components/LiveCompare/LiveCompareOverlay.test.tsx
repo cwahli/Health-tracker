@@ -11,6 +11,7 @@ import LiveCompareOverlay, {
   isReg6CompletePayload,
   isReg6RankedPayload,
   isReg6TargetVisibleOnScreen,
+  mergeTapItemIntoManifest,
   scanModelLabel,
   shouldPreservePopulatedManifestOnEmptyReg6,
   shouldSuppressReg6AutoScan,
@@ -680,5 +681,55 @@ describe('LiveCompareOverlay reg_6 lock, arrow, and empty-scan guards (#974)', (
       existingItemCount: 2,
       reason: 'gyro-pause',
     })).toBe(false);
+  });
+});
+
+describe('LiveCompareOverlay mergeTapItemIntoManifest (#974)', () => {
+  it('appends a tapped item box onto the active manifest while preserving existing items and rankings', () => {
+    const base = buildReg6LiveManifest({
+      items: [{
+        name: 'Cereal with milk',
+        confidence: 0.9,
+        region: 'whole',
+        frame_id: 'kf_2',
+        box_2d: [380, 90, 740, 680],
+      }],
+      ranked: [{
+        id: 'i1',
+        rank: 1,
+        level: 'good',
+        approxNutrients: { calories: 220, protein: 7 },
+        short_reason: 'Moderate protein breakfast.',
+      }],
+      summary: 'Good start.',
+      recommendedId: 'i1',
+    });
+    const merged = mergeTapItemIntoManifest({
+      manifest: base,
+      id: 'tap_1',
+      label: 'Carrefour Extra Rillettes de Crabe & Gingembre',
+      box2d: [250, 620, 560, 910],
+    });
+    expect(merged.items).toHaveLength(2);
+    expect(merged.items[0].label).toBe('Cereal with milk');
+    expect(merged.items[1]).toMatchObject({
+      id: 'tap_1',
+      label: 'Carrefour Extra Rillettes de Crabe & Gingembre',
+      box_2d: [250, 620, 560, 910],
+    });
+    expect(merged.ranked).toHaveLength(1);
+    expect(merged.recommendedId).toBe('i1');
+  });
+
+  it('creates a single-item manifest when tapping before any scan completed', () => {
+    const created = mergeTapItemIntoManifest({
+      manifest: null,
+      id: 'tap_1',
+      label: 'Rillettes de Crabe',
+      box2d: [250, 620, 560, 910],
+    });
+    expect(created.items).toHaveLength(1);
+    expect(created.items[0].id).toBe('tap_1');
+    expect(created.recommendedId).toBe('tap_1');
   });
 });

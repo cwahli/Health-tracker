@@ -31,7 +31,7 @@ export const foodCompareLiveResponseSchema = {
           },
           label: {
             type: Type.STRING,
-            description: "Item name as 'Local Name / English Translation' (identity stays as seen on the label/menu).",
+            description: "Item name in its original printed packaging/menu language when legible, or one plain name in the user's language for unlabelled dishes (no invented foreign slash translations).",
           },
           box_2d: {
             type: Type.ARRAY,
@@ -123,7 +123,7 @@ export const foodCompareLivePass1ResponseSchema = {
           },
           label: {
             type: Type.STRING,
-            description: "Item name as 'Local Name / English Translation'.",
+            description: "Item name in its original printed packaging/menu language when legible, or one plain name in the user's language for unlabelled dishes (no invented foreign slash translations).",
           },
           box_2d: {
             type: Type.ARRAY,
@@ -235,7 +235,7 @@ export const foodCompareLiveSinglePassResponseSchema = {
         type: Type.OBJECT,
         properties: {
           id: { type: Type.STRING, description: 'Stable short id: i1, i2, i3 …' },
-          label: { type: Type.STRING, description: "Item name as 'Local Name / English Translation'." },
+          label: { type: Type.STRING, description: "Item name in its original printed packaging/menu language when legible, or one plain name in the user's language for unlabelled dishes (no invented foreign slash translations)." },
           box_2d: {
             type: Type.ARRAY,
             items: { type: Type.INTEGER },

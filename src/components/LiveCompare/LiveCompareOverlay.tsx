@@ -530,6 +530,38 @@ export function isReg6TargetVisibleOnScreen(args: {
   ));
 }
 
+export function mergeTapItemIntoManifest(args: {
+  manifest: LiveCompareManifestData | null;
+  id: string;
+  label: string;
+  box2d: [number, number, number, number];
+}): LiveCompareManifestData {
+  const cleanLabel = String(args.label || '').replace(/\s+/g, ' ').trim();
+  const box2d: [number, number, number, number] = [
+    args.box2d[0], args.box2d[1], args.box2d[2], args.box2d[3],
+  ];
+  if (!args.manifest) {
+    return normalizeLiveCompareManifest({
+      items: [{ id: args.id, label: cleanLabel, box_2d: box2d, sourceImageIndex: 0 }],
+      ranked: [],
+      summary: '',
+      recommendedId: args.id,
+    });
+  }
+  const existingIdx = args.manifest.items.findIndex(
+    (it) => it.id === args.id || (cleanLabel && labelsMatchSemanticUnicode(it.label, cleanLabel)),
+  );
+  const nextItems = existingIdx >= 0
+    ? args.manifest.items.map((it, idx) => (idx === existingIdx ? { ...it, label: cleanLabel || it.label, box_2d: box2d } : it))
+    : [...args.manifest.items, { id: args.id, label: cleanLabel, box_2d: box2d, sourceImageIndex: 0 }];
+  return normalizeLiveCompareManifest({
+    items: nextItems,
+    ranked: args.manifest.ranked,
+    summary: args.manifest.summary,
+    recommendedId: args.manifest.recommendedId || nextItems[0]?.id || '',
+  });
+}
+
 export function buildReg6LiveManifest(args: {
   items: Reg6Observation[];
   ranked?: any[];
@@ -580,7 +612,7 @@ export default function LiveCompareOverlay({
   voiceEnabled = true,
   autoScan = true,
   scanLongEdge = DEFAULT_SCAN_LONG_EDGE,
-  reg6Enabled = isLiveCompareReg6ClientEnabled(),
+  reg6Enabled: reg6EnabledProp,
   tapIdentifyEndpoint = '/api/gemini/food-compare-live/tap-identify',
 }: LiveCompareOverlayProps) {
   const t = translations[language || 'en'] || translations.en;
@@ -600,6 +632,12 @@ export default function LiveCompareOverlay({
   const [voiceModel, setVoiceModel] = useState('');
   const [voiceStatus, setVoiceStatus] = useState('');
   const [voiceError, setVoiceError] = useState('');
+  const [runtimeReg6Enabled, setRuntimeReg6Enabled] = useState<boolean>(() => (
+    typeof reg6EnabledProp === 'boolean' ? reg6EnabledProp : isLiveCompareReg6ClientEnabled()
+  ));
+  const reg6Enabled = typeof reg6EnabledProp === 'boolean' ? reg6EnabledProp : runtimeReg6Enabled;
+  const reg6EnabledRef = useRef(reg6Enabled);
+  reg6EnabledRef.current = reg6Enabled;
   const [scanModel, setScanModel] = useState(() => (reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL));
   const [lastScanMeta, setLastScanMeta] = useState<{
     scanId: string;
@@ -1259,6 +1297,8 @@ export default function LiveCompareOverlay({
             scanPose: capturePose,
             currentPose: poseTrackerRef.current?.getPose() || capturePose,
             hasActiveManifest: !!manifestRef.current,
+            incomingItemCount: nextManifest.items.length,
+            activeItemCount: manifestRef.current?.items?.length ?? 0,
           });
           if (shouldActivate && !activated) {
             activateKeyframeManifest(kfId);
@@ -1705,6 +1745,8 @@ export default function LiveCompareOverlay({
         scanPose: capturePose,
         currentPose: poseTrackerRef.current?.getPose() || capturePose,
         hasActiveManifest: !!manifestRef.current,
+        incomingItemCount: next.items.length,
+        activeItemCount: manifestRef.current?.items?.length ?? 0,
       });
       if (shouldActivate) {
         activateKeyframeManifest(kfId);
@@ -1797,7 +1839,7 @@ export default function LiveCompareOverlay({
         }
       }
     }
-  }, [t, activateKeyframeManifest, sendCompareManifest, syncInventoryState]);
+  }, [t, activateKeyframeManifest, sendCompareManifest, syncInventoryState, reg6Enabled]);
 
   const triggerScanRef = useRef(triggerScan);
   triggerScanRef.current = triggerScan;
@@ -1967,6 +2009,25 @@ export default function LiveCompareOverlay({
     window.addEventListener('live-compare:toolcall', onEvent as EventListener);
     return () => window.removeEventListener('live-compare:toolcall', onEvent as EventListener);
   }, [isOpen]);
+
+  // Hydrate runtime reg_6 flag from server when caller did not pass reg6Enabled explicitly.
+  useEffect(() => {
+    if (!isOpen || typeof reg6EnabledProp === 'boolean') return;
+    if (typeof fetch !== 'function') return;
+    let cancelled = false;
+    const base = String(scanEndpoint || '/api/gemini/food-compare-live').replace(/\/+$/, '');
+    fetch(`${base}/config`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || typeof data.reg6Enabled !== 'boolean') return;
+        setRuntimeReg6Enabled(data.reg6Enabled);
+        if (data.reg6Enabled && !manifestRef.current) {
+          setScanModel(DEFAULT_REG6_SCAN_MODEL);
+        }
+      })
+      .catch(() => { /* best-effort; falls back to build-time flag */ });
+    return () => { cancelled = true; };
+  }, [isOpen, reg6EnabledProp, scanEndpoint]);
 
   // Bind the overlay lifetime: camera + tracker + voice + draw loop.
   useEffect(() => {
@@ -2528,7 +2589,7 @@ export default function LiveCompareOverlay({
           nowMs: now,
           lastScanAtMs: lastScanStartedAtRef.current,
           inFlight: inFlightScansRef.current,
-          maxInFlight: reg6Enabled ? 1 : 2,
+          maxInFlight: reg6EnabledRef.current ? 1 : 2,
           // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping
           // safely below the free-tier RPM. A gyro turn or pause may scan
           // sooner (2.5s) but still obeys all the shared gates below.
@@ -2551,7 +2612,7 @@ export default function LiveCompareOverlay({
             reason = gyroHint.reason === 'pause' ? 'gyro-pause' : 'gyro-shift';
           }
           if (shouldSuppressReg6AutoScan({
-            reg6Enabled,
+            reg6Enabled: reg6EnabledRef.current,
             reason,
             trackedKeyframeId: trackedKeyframeIdRef.current,
             manifestItemCount: manifestRef.current?.items?.length ?? 0,
@@ -2715,7 +2776,29 @@ export default function LiveCompareOverlay({
       })
       .then((data) => {
         if (data?.item?.name && inventoryRef.current) {
-          const added = inventoryRef.current.addTapIdentifiedItem(data.item, crop.box2d);
+          const activeKf = activeKeyframeIdRef.current || frameId;
+          const currentPose = poseTrackerRef.current?.getPose() || { camX: 0, camY: 0 };
+          const added = inventoryRef.current.addTapIdentifiedItem(
+            data.item,
+            crop.box2d,
+            { keyframeId: activeKf, pose: currentPose },
+          );
+          const nextManifest = mergeTapItemIntoManifest({
+            manifest: manifestRef.current,
+            id: added.localId,
+            label: added.label,
+            box2d: crop.box2d,
+          });
+          inventoryRef.current.setKeyframeManifest(activeKf, nextManifest, currentPose, 'reg_6');
+          manifestRef.current = nextManifest;
+          setManifest(nextManifest);
+          activeKeyframeIdRef.current = activeKf;
+          setActiveKeyframeId(activeKf);
+          projectedRef.current = null;
+          setProjected(null);
+          highlightedRef.current = [added.localId];
+          setHighlightedIds([added.localId]);
+          setSelectedId(added.localId);
           setInventoryItems(inventoryRef.current.list());
           setNeedsUserPrompts(inventoryRef.current.getNeedsUserPrompts());
           targetItemIdRef.current = added.itemId;
