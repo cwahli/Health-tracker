@@ -1,0 +1,6204 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "provider": "vercel",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "wall_ms": 143288,
+  "arm_e_status": "SKIPPED — no generic open-vocab food/text region detector installed on VPS2 (only SKU-110K retail-pack YOLO11n/s ONNX + onnxruntime; no ultralytics/torch/transformers/OCR).",
+  "router_accuracy_40": {
+    "correct": 38,
+    "total": 40,
+    "p50_ms": 451.5,
+    "p95_ms": 637,
+    "misroutes": [
+      {
+        "id": "FRG_01",
+        "exp": "fridge",
+        "pred": "shelf",
+        "conf": 0.78
+      },
+      {
+        "id": "poster_01",
+        "exp": "poster",
+        "pred": "menu",
+        "conf": 0.78
+      }
+    ]
+  },
+  "shelf_localized_iou025_arm_a": {
+    "gt": 85,
+    "det_hits": 70,
+    "exact_hits": 60,
+    "strict_hits": 68,
+    "strict_recall": 0.8,
+    "exact_recall": 0.7059
+  },
+  "poster_01_check": {
+    "A": {
+      "route": "menu",
+      "items": 44,
+      "ms": 3559,
+      "invalid": true,
+      "loop": true,
+      "sample": [
+        "高麗菜",
+        "凍豆腐",
+        "豆皮",
+        "湯底",
+        "肉片",
+        "羊骨+羊皮",
+        "羊肉片",
+        "羊骨",
+        "羊腸",
+        "羊肚"
+      ]
+    },
+    "B": {
+      "route": "e18",
+      "items": 51,
+      "ms": 2483,
+      "invalid": false,
+      "loop": false,
+      "sample": [
+        "高麗菜",
+        "凍豆腐",
+        "豆皮",
+        "湯底（羊骨+羊皮）",
+        "肉片",
+        "羊肝",
+        "羊肉涮涮鍋（含羊肉片、羊骨、高麗菜、凍豆腐、豆皮）",
+        "清蒸三層肉",
+        "清蒸羊腩",
+        "清蒸羊腿"
+      ]
+    },
+    "C": {
+      "route": "adaptive->e18",
+      "items": 72,
+      "ms": 6369,
+      "invalid": true,
+      "loop": true,
+      "sample": [
+        "高麗菜",
+        "凍豆腐",
+        "豆皮",
+        "湯底(大)",
+        "湯底(小)",
+        "肉片",
+        "湯底（羊骨+羊皮）",
+        "羊肉片",
+        "羊骨",
+        "羊腸"
+      ]
+    },
+    "D_B": {
+      "route": "e18+none",
+      "items": 51,
+      "ms": 2483,
+      "invalid": false,
+      "loop": false,
+      "sample": [
+        "高麗菜",
+        "凍豆腐",
+        "豆皮",
+        "湯底（羊骨+羊皮）",
+        "肉片",
+        "羊肝",
+        "羊肉涮涮鍋（含羊肉片、羊骨、高麗菜、凍豆腐、豆皮）",
+        "清蒸三層肉",
+        "清蒸羊腩",
+        "清蒸羊腿"
+      ]
+    },
+    "D_C": {
+      "route": "adaptive->e18+none",
+      "items": 72,
+      "ms": 6369,
+      "invalid": true,
+      "loop": true,
+      "sample": [
+        "高麗菜",
+        "凍豆腐",
+        "豆皮",
+        "湯底(大)",
+        "湯底(小)",
+        "肉片",
+        "湯底（羊骨+羊皮）",
+        "羊肉片",
+        "羊骨",
+        "羊腸"
+      ]
+    }
+  },
+  "arms": {
+    "A": {
+      "worst_scene_recall": 0.6129,
+      "worst_scene": "fridge",
+      "total_clean_hits_out_of_299": 264,
+      "meets_latency_budget": true,
+      "meets_latency_p95": false,
+      "meets_empty_zero_fp": true,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 230,
+          "exact_hits": 72,
+          "exact_recall": 0.8471,
+          "strict_hits": 81,
+          "strict_recall": 0.9529,
+          "precision_strict": 0.3522,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 17,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2489,
+              "calls": 5,
+              "cost": 0.0013726,
+              "route": "shelf"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 18,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2135,
+              "calls": 5,
+              "cost": 0.0013329,
+              "route": "shelf"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 11,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1898,
+              "calls": 5,
+              "cost": 0.0012126,
+              "route": "shelf"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 12,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2008,
+              "calls": 5,
+              "cost": 0.0011762,
+              "route": "shelf"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 13,
+              "exact": 6,
+              "strict": 9,
+              "ms": 3985,
+              "calls": 4,
+              "cost": 0.0009007,
+              "route": "shelf"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 17,
+              "exact": 4,
+              "strict": 7,
+              "ms": 1896,
+              "calls": 5,
+              "cost": 0.0012425,
+              "route": "shelf"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 22,
+              "exact": 8,
+              "strict": 10,
+              "ms": 2507,
+              "calls": 5,
+              "cost": 0.0012005,
+              "route": "shelf"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 14,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2116,
+              "calls": 5,
+              "cost": 0.0012026,
+              "route": "shelf"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 18,
+              "exact": 6,
+              "strict": 6,
+              "ms": 1913,
+              "calls": 5,
+              "cost": 0.0012115,
+              "route": "shelf"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 20,
+              "exact": 13,
+              "strict": 13,
+              "ms": 1977,
+              "calls": 5,
+              "cost": 0.0012322,
+              "route": "shelf"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 16,
+              "exact": 1,
+              "strict": 2,
+              "ms": 2105,
+              "calls": 5,
+              "cost": 0.0012042,
+              "route": "shelf"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 16,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1986,
+              "calls": 5,
+              "cost": 0.0011672,
+              "route": "shelf"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 15,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4244,
+              "calls": 4,
+              "cost": 0.0009733,
+              "route": "shelf"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 21,
+              "exact": 7,
+              "strict": 7,
+              "ms": 3498,
+              "calls": 5,
+              "cost": 0.0012332,
+              "route": "shelf"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 230,
+          "exact_hits": 89,
+          "exact_recall": 0.7417,
+          "strict_hits": 102,
+          "strict_recall": 0.85,
+          "precision_strict": 0.4435,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 17,
+              "exact": 8,
+              "strict": 8,
+              "ms": 2489,
+              "calls": 5,
+              "cost": 0.0013726,
+              "route": "shelf"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 18,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2135,
+              "calls": 5,
+              "cost": 0.0013329,
+              "route": "shelf"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 11,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1898,
+              "calls": 5,
+              "cost": 0.0012126,
+              "route": "shelf"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 12,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2008,
+              "calls": 5,
+              "cost": 0.0011762,
+              "route": "shelf"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 13,
+              "exact": 7,
+              "strict": 10,
+              "ms": 3985,
+              "calls": 4,
+              "cost": 0.0009007,
+              "route": "shelf"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 17,
+              "exact": 5,
+              "strict": 9,
+              "ms": 1896,
+              "calls": 5,
+              "cost": 0.0012425,
+              "route": "shelf"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 22,
+              "exact": 10,
+              "strict": 12,
+              "ms": 2507,
+              "calls": 5,
+              "cost": 0.0012005,
+              "route": "shelf"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 14,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2116,
+              "calls": 5,
+              "cost": 0.0012026,
+              "route": "shelf"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 18,
+              "exact": 7,
+              "strict": 7,
+              "ms": 1913,
+              "calls": 5,
+              "cost": 0.0012115,
+              "route": "shelf"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 20,
+              "exact": 14,
+              "strict": 17,
+              "ms": 1977,
+              "calls": 5,
+              "cost": 0.0012322,
+              "route": "shelf"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 16,
+              "exact": 1,
+              "strict": 2,
+              "ms": 2105,
+              "calls": 5,
+              "cost": 0.0012042,
+              "route": "shelf"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 16,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1986,
+              "calls": 5,
+              "cost": 0.0011672,
+              "route": "shelf"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 15,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4244,
+              "calls": 4,
+              "cost": 0.0009733,
+              "route": "shelf"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 21,
+              "exact": 8,
+              "strict": 8,
+              "ms": 3498,
+              "calls": 5,
+              "cost": 0.0012332,
+              "route": "shelf"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 2.1,
+          "p95": 4.2
+        },
+        "calls_per_frame": 4.8571,
+        "cost_usd_per_frame": 0.00119,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1
+      },
+      "fridge": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 72,
+          "exact_hits": 15,
+          "exact_recall": 0.4839,
+          "strict_hits": 19,
+          "strict_recall": 0.6129,
+          "precision_strict": 0.2639,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 460,
+              "calls": 1,
+              "cost": 0.0000996,
+              "route": "shelf"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 11,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1545,
+              "calls": 4,
+              "cost": 0.0006395,
+              "route": "fridge"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2508,
+              "calls": 4,
+              "cost": 0.0005995,
+              "route": "fridge"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1142,
+              "calls": 4,
+              "cost": 0.0006025,
+              "route": "fridge"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 14,
+              "exact": 2,
+              "strict": 2,
+              "ms": 1862,
+              "calls": 4,
+              "cost": 0.0006755,
+              "route": "fridge"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1703,
+              "calls": 4,
+              "cost": 0.0005915,
+              "route": "fridge"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1247,
+              "calls": 4,
+              "cost": 0.0006455,
+              "route": "fridge"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 1145,
+              "calls": 4,
+              "cost": 0.0006732,
+              "route": "fridge"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 3093,
+              "calls": 4,
+              "cost": 0.0006345,
+              "route": "fridge"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 1202,
+              "calls": 4,
+              "cost": 0.0006135,
+              "route": "fridge"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 15,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1654,
+              "calls": 4,
+              "cost": 0.0007075,
+              "route": "fridge"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 72,
+          "exact_hits": 23,
+          "exact_recall": 0.3594,
+          "strict_hits": 30,
+          "strict_recall": 0.4688,
+          "precision_strict": 0.4167,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 460,
+              "calls": 1,
+              "cost": 0.0000996,
+              "route": "shelf"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 11,
+              "exact": 2,
+              "strict": 3,
+              "ms": 1545,
+              "calls": 4,
+              "cost": 0.0006395,
+              "route": "fridge"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2508,
+              "calls": 4,
+              "cost": 0.0005995,
+              "route": "fridge"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1142,
+              "calls": 4,
+              "cost": 0.0006025,
+              "route": "fridge"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 14,
+              "exact": 6,
+              "strict": 7,
+              "ms": 1862,
+              "calls": 4,
+              "cost": 0.0006755,
+              "route": "fridge"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1703,
+              "calls": 4,
+              "cost": 0.0005915,
+              "route": "fridge"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1247,
+              "calls": 4,
+              "cost": 0.0006455,
+              "route": "fridge"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 1145,
+              "calls": 4,
+              "cost": 0.0006732,
+              "route": "fridge"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 3093,
+              "calls": 4,
+              "cost": 0.0006345,
+              "route": "fridge"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 1202,
+              "calls": 4,
+              "cost": 0.0006135,
+              "route": "fridge"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 15,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1654,
+              "calls": 4,
+              "cost": 0.0007075,
+              "route": "fridge"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 1.5,
+          "p95": 3.1
+        },
+        "calls_per_frame": 3.7273,
+        "cost_usd_per_frame": 0.000589,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 0.0909
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 167,
+        "hits": 164,
+        "recall": 0.8962,
+        "precision": 0.982,
+        "latency_s": {
+          "p50": 3.6,
+          "p95": 4.5
+        },
+        "calls_per_frame": 2,
+        "cost_usd_per_frame": 0.000796,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 31,
+            "hits": 31,
+            "ms": 3400,
+            "calls": 2,
+            "cost": 0.0007346,
+            "route": "menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 56,
+            "hits": 53,
+            "ms": 4505,
+            "calls": 2,
+            "cost": 0.0009716,
+            "route": "menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 27,
+            "hits": 27,
+            "ms": 2550,
+            "calls": 2,
+            "cost": 0.000555,
+            "route": "menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 53,
+            "hits": 53,
+            "ms": 3898,
+            "calls": 2,
+            "cost": 0.0009236,
+            "route": "menu",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.441,
+        "calls": 1,
+        "cost_usd": 0.0000986,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "empty"
+      },
+      "online": {
+        "shelf": {
+          "frames": 3,
+          "items_avg": 13.6667,
+          "latency_s": {
+            "p50": 2.9,
+            "p95": 2.9
+          },
+          "calls_per_frame": 4.6667,
+          "cost_usd_per_frame": 0.001177,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "shelf_01": {
+              "items": 13,
+              "ms": 2871,
+              "calls": 5,
+              "cost": 0.001244,
+              "invalid": false,
+              "loop": false,
+              "route": "shelf"
+            },
+            "shelf_02": {
+              "items": 14,
+              "ms": 2881,
+              "calls": 5,
+              "cost": 0.0013609,
+              "invalid": false,
+              "loop": false,
+              "route": "shelf"
+            },
+            "shelf_03": {
+              "items": 14,
+              "ms": 2318,
+              "calls": 4,
+              "cost": 0.000925,
+              "invalid": false,
+              "loop": false,
+              "route": "shelf"
+            }
+          }
+        },
+        "fridge": {
+          "frames": 3,
+          "items_avg": 12.3333,
+          "latency_s": {
+            "p50": 1.3,
+            "p95": 1.5
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.000741,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "fridge_01": {
+              "items": 8,
+              "ms": 1243,
+              "calls": 5,
+              "cost": 0.0006072,
+              "invalid": false,
+              "loop": false,
+              "route": "fridge"
+            },
+            "fridge_02": {
+              "items": 12,
+              "ms": 1312,
+              "calls": 5,
+              "cost": 0.0008029,
+              "invalid": false,
+              "loop": false,
+              "route": "fridge"
+            },
+            "fridge_03": {
+              "items": 17,
+              "ms": 1495,
+              "calls": 5,
+              "cost": 0.0008127,
+              "invalid": false,
+              "loop": false,
+              "route": "fridge"
+            }
+          }
+        },
+        "table": {
+          "frames": 2,
+          "items_avg": 24.5,
+          "latency_s": {
+            "p50": 1.6,
+            "p95": 1.7
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.000871,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "table_01": {
+              "items": 33,
+              "ms": 1654,
+              "calls": 5,
+              "cost": 0.0008927,
+              "invalid": false,
+              "loop": false,
+              "route": "table"
+            },
+            "table_02": {
+              "items": 16,
+              "ms": 1579,
+              "calls": 5,
+              "cost": 0.0008487,
+              "invalid": false,
+              "loop": false,
+              "route": "table"
+            }
+          }
+        },
+        "poster": {
+          "frames": 2,
+          "items_avg": 22,
+          "latency_s": {
+            "p50": 2.3,
+            "p95": 3.6
+          },
+          "calls_per_frame": 3,
+          "cost_usd_per_frame": 0.000445,
+          "invalid_frames": 1,
+          "loop_frames": 1,
+          "escalation_rate": 0,
+          "per_frame": {
+            "poster_01": {
+              "items": 44,
+              "ms": 3559,
+              "calls": 2,
+              "cost": 0.0004191,
+              "invalid": true,
+              "loop": true,
+              "route": "menu"
+            },
+            "poster_02": {
+              "items": 0,
+              "ms": 941,
+              "calls": 4,
+              "cost": 0.0004713,
+              "invalid": false,
+              "loop": false,
+              "route": "poster"
+            }
+          }
+        }
+      }
+    },
+    "B": {
+      "worst_scene_recall": 0.6774,
+      "worst_scene": "fridge",
+      "total_clean_hits_out_of_299": 263,
+      "meets_latency_budget": true,
+      "meets_latency_p95": false,
+      "meets_empty_zero_fp": true,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 388,
+          "exact_hits": 75,
+          "exact_recall": 0.8824,
+          "strict_hits": 84,
+          "strict_recall": 0.9882,
+          "precision_strict": 0.2165,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 15,
+              "exact": 3,
+              "strict": 5,
+              "ms": 1296,
+              "calls": 3,
+              "cost": 0.0007276,
+              "route": "e18"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 11,
+              "exact": 4,
+              "strict": 4,
+              "ms": 1278,
+              "calls": 3,
+              "cost": 0.0006919,
+              "route": "e18"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 8,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2064,
+              "calls": 3,
+              "cost": 0.0006396,
+              "route": "e18"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 8,
+              "exact": 4,
+              "strict": 4,
+              "ms": 886,
+              "calls": 3,
+              "cost": 0.0006233,
+              "route": "e18"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 20,
+              "exact": 9,
+              "strict": 9,
+              "ms": 1564,
+              "calls": 3,
+              "cost": 0.0006929,
+              "route": "e18"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 50,
+              "exact": 4,
+              "strict": 7,
+              "ms": 5195,
+              "calls": 3,
+              "cost": 0.0015355,
+              "route": "e18"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 34,
+              "exact": 7,
+              "strict": 10,
+              "ms": 7834,
+              "calls": 3,
+              "cost": 0.0043198,
+              "route": "e18"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 122,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4555,
+              "calls": 3,
+              "cost": 0.0013743,
+              "route": "e18"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 18,
+              "exact": 6,
+              "strict": 6,
+              "ms": 1627,
+              "calls": 3,
+              "cost": 0.0005859,
+              "route": "e18"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 15,
+              "exact": 12,
+              "strict": 13,
+              "ms": 1477,
+              "calls": 3,
+              "cost": 0.0007559,
+              "route": "e18"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 21,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3656,
+              "calls": 3,
+              "cost": 0.0017938,
+              "route": "e18"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 36,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2610,
+              "calls": 3,
+              "cost": 0.0009798,
+              "route": "e18"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 16,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1107,
+              "calls": 3,
+              "cost": 0.0005769,
+              "route": "e18"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 14,
+              "exact": 7,
+              "strict": 7,
+              "ms": 1777,
+              "calls": 3,
+              "cost": 0.0006948,
+              "route": "e18"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 388,
+          "exact_hits": 90,
+          "exact_recall": 0.75,
+          "strict_hits": 103,
+          "strict_recall": 0.8583,
+          "precision_strict": 0.2655,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 15,
+              "exact": 3,
+              "strict": 6,
+              "ms": 1296,
+              "calls": 3,
+              "cost": 0.0007276,
+              "route": "e18"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 11,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1278,
+              "calls": 3,
+              "cost": 0.0006919,
+              "route": "e18"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 8,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2064,
+              "calls": 3,
+              "cost": 0.0006396,
+              "route": "e18"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 8,
+              "exact": 5,
+              "strict": 5,
+              "ms": 886,
+              "calls": 3,
+              "cost": 0.0006233,
+              "route": "e18"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 20,
+              "exact": 10,
+              "strict": 10,
+              "ms": 1564,
+              "calls": 3,
+              "cost": 0.0006929,
+              "route": "e18"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 50,
+              "exact": 5,
+              "strict": 9,
+              "ms": 5195,
+              "calls": 3,
+              "cost": 0.0015355,
+              "route": "e18"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 34,
+              "exact": 9,
+              "strict": 12,
+              "ms": 7834,
+              "calls": 3,
+              "cost": 0.0043198,
+              "route": "e18"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 122,
+              "exact": 5,
+              "strict": 5,
+              "ms": 4555,
+              "calls": 3,
+              "cost": 0.0013743,
+              "route": "e18"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 18,
+              "exact": 6,
+              "strict": 6,
+              "ms": 1627,
+              "calls": 3,
+              "cost": 0.0005859,
+              "route": "e18"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 15,
+              "exact": 12,
+              "strict": 15,
+              "ms": 1477,
+              "calls": 3,
+              "cost": 0.0007559,
+              "route": "e18"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 21,
+              "exact": 9,
+              "strict": 9,
+              "ms": 3656,
+              "calls": 3,
+              "cost": 0.0017938,
+              "route": "e18"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 36,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2610,
+              "calls": 3,
+              "cost": 0.0009798,
+              "route": "e18"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 16,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1107,
+              "calls": 3,
+              "cost": 0.0005769,
+              "route": "e18"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 14,
+              "exact": 7,
+              "strict": 7,
+              "ms": 1777,
+              "calls": 3,
+              "cost": 0.0006948,
+              "route": "e18"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 1.7,
+          "p95": 7.8
+        },
+        "calls_per_frame": 3,
+        "cost_usd_per_frame": 0.001142,
+        "invalid_frames": 5,
+        "loop_frames": 5,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 0
+      },
+      "fridge": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 77,
+          "exact_hits": 17,
+          "exact_recall": 0.5484,
+          "strict_hits": 21,
+          "strict_recall": 0.6774,
+          "precision_strict": 0.2727,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 695,
+              "calls": 3,
+              "cost": 0.0005209,
+              "route": "e18"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 11,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1067,
+              "calls": 3,
+              "cost": 0.0005399,
+              "route": "e18"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2150,
+              "calls": 3,
+              "cost": 0.0004999,
+              "route": "e18"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 680,
+              "calls": 3,
+              "cost": 0.0005029,
+              "route": "e18"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 14,
+              "exact": 2,
+              "strict": 2,
+              "ms": 1369,
+              "calls": 3,
+              "cost": 0.0005759,
+              "route": "e18"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 628,
+              "calls": 3,
+              "cost": 0.0004919,
+              "route": "e18"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 864,
+              "calls": 3,
+              "cost": 0.0005459,
+              "route": "e18"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 746,
+              "calls": 3,
+              "cost": 0.0005736,
+              "route": "e18"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2600,
+              "calls": 3,
+              "cost": 0.0005349,
+              "route": "e18"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 745,
+              "calls": 3,
+              "cost": 0.0005139,
+              "route": "e18"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 15,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1290,
+              "calls": 3,
+              "cost": 0.0006079,
+              "route": "e18"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 77,
+          "exact_hits": 26,
+          "exact_recall": 0.4063,
+          "strict_hits": 33,
+          "strict_recall": 0.5156,
+          "precision_strict": 0.4286,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 3,
+              "strict": 3,
+              "ms": 695,
+              "calls": 3,
+              "cost": 0.0005209,
+              "route": "e18"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 11,
+              "exact": 2,
+              "strict": 3,
+              "ms": 1067,
+              "calls": 3,
+              "cost": 0.0005399,
+              "route": "e18"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2150,
+              "calls": 3,
+              "cost": 0.0004999,
+              "route": "e18"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 680,
+              "calls": 3,
+              "cost": 0.0005029,
+              "route": "e18"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 14,
+              "exact": 6,
+              "strict": 7,
+              "ms": 1369,
+              "calls": 3,
+              "cost": 0.0005759,
+              "route": "e18"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 628,
+              "calls": 3,
+              "cost": 0.0004919,
+              "route": "e18"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 864,
+              "calls": 3,
+              "cost": 0.0005459,
+              "route": "e18"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 746,
+              "calls": 3,
+              "cost": 0.0005736,
+              "route": "e18"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2600,
+              "calls": 3,
+              "cost": 0.0005349,
+              "route": "e18"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 745,
+              "calls": 3,
+              "cost": 0.0005139,
+              "route": "e18"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 15,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1290,
+              "calls": 3,
+              "cost": 0.0006079,
+              "route": "e18"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 0.9,
+          "p95": 2.6
+        },
+        "calls_per_frame": 3,
+        "cost_usd_per_frame": 0.000537,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 165,
+        "hits": 158,
+        "recall": 0.8634,
+        "precision": 0.9576,
+        "latency_s": {
+          "p50": 2.2,
+          "p95": 2.7
+        },
+        "calls_per_frame": 3,
+        "cost_usd_per_frame": 0.001076,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 0,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 29,
+            "hits": 27,
+            "ms": 2745,
+            "calls": 3,
+            "cost": 0.0013644,
+            "route": "e18",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 56,
+            "hits": 53,
+            "ms": 2210,
+            "calls": 3,
+            "cost": 0.0011694,
+            "route": "e18",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 29,
+            "hits": 27,
+            "ms": 972,
+            "calls": 3,
+            "cost": 0.0006004,
+            "route": "e18",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 51,
+            "hits": 51,
+            "ms": 2188,
+            "calls": 3,
+            "cost": 0.0011694,
+            "route": "e18",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.397,
+        "calls": 3,
+        "cost_usd": 0.0004699,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "e18"
+      },
+      "online": {
+        "shelf": {
+          "frames": 3,
+          "items_avg": 218,
+          "latency_s": {
+            "p50": 10.4,
+            "p95": 11.1
+          },
+          "calls_per_frame": 4,
+          "cost_usd_per_frame": 0.003256,
+          "invalid_frames": 3,
+          "loop_frames": 2,
+          "escalation_rate": 0,
+          "per_frame": {
+            "shelf_01": {
+              "items": 273,
+              "ms": 10244,
+              "calls": 4,
+              "cost": 0.0031373,
+              "invalid": true,
+              "loop": true,
+              "route": "e18"
+            },
+            "shelf_02": {
+              "items": 261,
+              "ms": 11054,
+              "calls": 4,
+              "cost": 0.0042239,
+              "invalid": true,
+              "loop": true,
+              "route": "e18"
+            },
+            "shelf_03": {
+              "items": 120,
+              "ms": 10397,
+              "calls": 4,
+              "cost": 0.0024076,
+              "invalid": true,
+              "loop": false,
+              "route": "e18"
+            }
+          }
+        },
+        "fridge": {
+          "frames": 3,
+          "items_avg": 12.3333,
+          "latency_s": {
+            "p50": 0.9,
+            "p95": 1.1
+          },
+          "calls_per_frame": 4,
+          "cost_usd_per_frame": 0.000633,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "fridge_01": {
+              "items": 8,
+              "ms": 767,
+              "calls": 4,
+              "cost": 0.0005096,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            },
+            "fridge_02": {
+              "items": 12,
+              "ms": 941,
+              "calls": 4,
+              "cost": 0.0006746,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            },
+            "fridge_03": {
+              "items": 17,
+              "ms": 1129,
+              "calls": 4,
+              "cost": 0.0007146,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            }
+          }
+        },
+        "table": {
+          "frames": 2,
+          "items_avg": 24.5,
+          "latency_s": {
+            "p50": 1.2,
+            "p95": 1.3
+          },
+          "calls_per_frame": 4,
+          "cost_usd_per_frame": 0.000774,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "table_01": {
+              "items": 33,
+              "ms": 1310,
+              "calls": 4,
+              "cost": 0.0007956,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            },
+            "table_02": {
+              "items": 16,
+              "ms": 1094,
+              "calls": 4,
+              "cost": 0.0007516,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            }
+          }
+        },
+        "poster": {
+          "frames": 2,
+          "items_avg": 25.5,
+          "latency_s": {
+            "p50": 1.5,
+            "p95": 2.5
+          },
+          "calls_per_frame": 3.5,
+          "cost_usd_per_frame": 0.000593,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "poster_01": {
+              "items": 51,
+              "ms": 2483,
+              "calls": 4,
+              "cost": 0.0008136,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            },
+            "poster_02": {
+              "items": 0,
+              "ms": 487,
+              "calls": 3,
+              "cost": 0.0003724,
+              "invalid": false,
+              "loop": false,
+              "route": "e18"
+            }
+          }
+        }
+      }
+    },
+    "C": {
+      "worst_scene_recall": 0.7742,
+      "worst_scene": "fridge",
+      "total_clean_hits_out_of_299": 267,
+      "meets_latency_budget": false,
+      "meets_latency_p95": false,
+      "meets_empty_zero_fp": true,
+      "eligible": false,
+      "shelf": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 476,
+          "exact_hits": 77,
+          "exact_recall": 0.9059,
+          "strict_hits": 84,
+          "strict_recall": 0.9882,
+          "precision_strict": 0.1765,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 16,
+              "exact": 3,
+              "strict": 5,
+              "ms": 2925,
+              "calls": 4,
+              "cost": 0.0011168,
+              "route": "adaptive->e18"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 11,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2958,
+              "calls": 4,
+              "cost": 0.0010494,
+              "route": "adaptive->e18"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 9,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3393,
+              "calls": 4,
+              "cost": 0.0009251,
+              "route": "adaptive->e18"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 12,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2336,
+              "calls": 4,
+              "cost": 0.0008831,
+              "route": "adaptive->e18"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 25,
+              "exact": 9,
+              "strict": 9,
+              "ms": 2658,
+              "calls": 4,
+              "cost": 0.0010492,
+              "route": "adaptive->e18"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 75,
+              "exact": 6,
+              "strict": 7,
+              "ms": 11430,
+              "calls": 4,
+              "cost": 0.0029953,
+              "route": "adaptive->e18"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 36,
+              "exact": 7,
+              "strict": 10,
+              "ms": 8855,
+              "calls": 4,
+              "cost": 0.004629,
+              "route": "adaptive->e18"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 128,
+              "exact": 3,
+              "strict": 3,
+              "ms": 6285,
+              "calls": 4,
+              "cost": 0.0018995,
+              "route": "adaptive->e18"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 21,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3738,
+              "calls": 4,
+              "cost": 0.0010571,
+              "route": "adaptive->e18"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 28,
+              "exact": 12,
+              "strict": 13,
+              "ms": 3099,
+              "calls": 4,
+              "cost": 0.0010854,
+              "route": "adaptive->e18"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 24,
+              "exact": 5,
+              "strict": 5,
+              "ms": 4894,
+              "calls": 4,
+              "cost": 0.002137,
+              "route": "adaptive->e18"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 39,
+              "exact": 3,
+              "strict": 3,
+              "ms": 3740,
+              "calls": 4,
+              "cost": 0.0012206,
+              "route": "adaptive->e18"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 20,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2229,
+              "calls": 4,
+              "cost": 0.0008117,
+              "route": "adaptive->e18"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 32,
+              "exact": 7,
+              "strict": 7,
+              "ms": 5102,
+              "calls": 4,
+              "cost": 0.0013306,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 476,
+          "exact_hits": 96,
+          "exact_recall": 0.8,
+          "strict_hits": 105,
+          "strict_recall": 0.875,
+          "precision_strict": 0.2206,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 16,
+              "exact": 3,
+              "strict": 6,
+              "ms": 2925,
+              "calls": 4,
+              "cost": 0.0011168,
+              "route": "adaptive->e18"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 11,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2958,
+              "calls": 4,
+              "cost": 0.0010494,
+              "route": "adaptive->e18"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3393,
+              "calls": 4,
+              "cost": 0.0009251,
+              "route": "adaptive->e18"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 12,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2336,
+              "calls": 4,
+              "cost": 0.0008831,
+              "route": "adaptive->e18"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 25,
+              "exact": 10,
+              "strict": 10,
+              "ms": 2658,
+              "calls": 4,
+              "cost": 0.0010492,
+              "route": "adaptive->e18"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 75,
+              "exact": 7,
+              "strict": 9,
+              "ms": 11430,
+              "calls": 4,
+              "cost": 0.0029953,
+              "route": "adaptive->e18"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 36,
+              "exact": 9,
+              "strict": 12,
+              "ms": 8855,
+              "calls": 4,
+              "cost": 0.004629,
+              "route": "adaptive->e18"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 128,
+              "exact": 5,
+              "strict": 5,
+              "ms": 6285,
+              "calls": 4,
+              "cost": 0.0018995,
+              "route": "adaptive->e18"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 21,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3738,
+              "calls": 4,
+              "cost": 0.0010571,
+              "route": "adaptive->e18"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 28,
+              "exact": 16,
+              "strict": 17,
+              "ms": 3099,
+              "calls": 4,
+              "cost": 0.0010854,
+              "route": "adaptive->e18"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 24,
+              "exact": 9,
+              "strict": 9,
+              "ms": 4894,
+              "calls": 4,
+              "cost": 0.002137,
+              "route": "adaptive->e18"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 39,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3740,
+              "calls": 4,
+              "cost": 0.0012206,
+              "route": "adaptive->e18"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 20,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2229,
+              "calls": 4,
+              "cost": 0.0008117,
+              "route": "adaptive->e18"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 32,
+              "exact": 7,
+              "strict": 7,
+              "ms": 5102,
+              "calls": 4,
+              "cost": 0.0013306,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 3.6,
+          "p95": 11.4
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.001585,
+        "invalid_frames": 9,
+        "loop_frames": 9,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 0
+      },
+      "fridge": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 124,
+          "exact_hits": 20,
+          "exact_recall": 0.6452,
+          "strict_hits": 24,
+          "strict_recall": 0.7742,
+          "precision_strict": 0.1935,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 8,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2113,
+              "calls": 4,
+              "cost": 0.0008444,
+              "route": "adaptive->e18"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 18,
+              "exact": 2,
+              "strict": 2,
+              "ms": 10673,
+              "calls": 4,
+              "cost": 0.0008744,
+              "route": "adaptive->e18"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 11,
+              "exact": 2,
+              "strict": 2,
+              "ms": 3261,
+              "calls": 4,
+              "cost": 0.0007397,
+              "route": "adaptive->e18"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 7,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1628,
+              "calls": 4,
+              "cost": 0.0007724,
+              "route": "adaptive->e18"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 24,
+              "exact": 3,
+              "strict": 3,
+              "ms": 3247,
+              "calls": 4,
+              "cost": 0.0008627,
+              "route": "adaptive->e18"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1482,
+              "calls": 4,
+              "cost": 0.0007424,
+              "route": "adaptive->e18"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 9,
+              "exact": 1,
+              "strict": 1,
+              "ms": 2099,
+              "calls": 4,
+              "cost": 0.0007657,
+              "route": "adaptive->e18"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 1354,
+              "calls": 4,
+              "cost": 0.0008281,
+              "route": "adaptive->e18"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 12,
+              "exact": 3,
+              "strict": 5,
+              "ms": 4122,
+              "calls": 4,
+              "cost": 0.0007627,
+              "route": "adaptive->e18"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2250,
+              "calls": 4,
+              "cost": 0.0007307,
+              "route": "adaptive->e18"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 23,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2890,
+              "calls": 4,
+              "cost": 0.0009164,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 124,
+          "exact_hits": 34,
+          "exact_recall": 0.5313,
+          "strict_hits": 42,
+          "strict_recall": 0.6563,
+          "precision_strict": 0.3387,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 8,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2113,
+              "calls": 4,
+              "cost": 0.0008444,
+              "route": "adaptive->e18"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 18,
+              "exact": 3,
+              "strict": 4,
+              "ms": 10673,
+              "calls": 4,
+              "cost": 0.0008744,
+              "route": "adaptive->e18"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 11,
+              "exact": 2,
+              "strict": 3,
+              "ms": 3261,
+              "calls": 4,
+              "cost": 0.0007397,
+              "route": "adaptive->e18"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 7,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1628,
+              "calls": 4,
+              "cost": 0.0007724,
+              "route": "adaptive->e18"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 24,
+              "exact": 10,
+              "strict": 10,
+              "ms": 3247,
+              "calls": 4,
+              "cost": 0.0008627,
+              "route": "adaptive->e18"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1482,
+              "calls": 4,
+              "cost": 0.0007424,
+              "route": "adaptive->e18"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 9,
+              "exact": 1,
+              "strict": 1,
+              "ms": 2099,
+              "calls": 4,
+              "cost": 0.0007657,
+              "route": "adaptive->e18"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 1354,
+              "calls": 4,
+              "cost": 0.0008281,
+              "route": "adaptive->e18"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 12,
+              "exact": 3,
+              "strict": 6,
+              "ms": 4122,
+              "calls": 4,
+              "cost": 0.0007627,
+              "route": "adaptive->e18"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 7,
+              "exact": 3,
+              "strict": 5,
+              "ms": 2250,
+              "calls": 4,
+              "cost": 0.0007307,
+              "route": "adaptive->e18"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 23,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2890,
+              "calls": 4,
+              "cost": 0.0009164,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 2.3,
+          "p95": 10.7
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.000804,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 180,
+        "hits": 159,
+        "recall": 0.8689,
+        "precision": 0.8833,
+        "latency_s": {
+          "p50": 6.5,
+          "p95": 6.9
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.001782,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 0,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 33,
+            "hits": 26,
+            "ms": 6701,
+            "calls": 4,
+            "cost": 0.0023219,
+            "route": "adaptive->e18",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 58,
+            "hits": 53,
+            "ms": 6860,
+            "calls": 4,
+            "cost": 0.0019259,
+            "route": "adaptive->e18",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 29,
+            "hits": 27,
+            "ms": 2687,
+            "calls": 4,
+            "cost": 0.0009889,
+            "route": "adaptive->e18",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 60,
+            "hits": 53,
+            "ms": 6322,
+            "calls": 4,
+            "cost": 0.0018899,
+            "route": "adaptive->e18",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.478,
+        "calls": 1,
+        "cost_usd": 0.0001788,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "adaptive_p1"
+      },
+      "online": {
+        "shelf": {
+          "frames": 3,
+          "items_avg": 231.6667,
+          "latency_s": {
+            "p50": 13.1,
+            "p95": 17.6
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.003695,
+          "invalid_frames": 3,
+          "loop_frames": 2,
+          "escalation_rate": 1,
+          "per_frame": {
+            "shelf_01": {
+              "items": 288,
+              "ms": 12100,
+              "calls": 5,
+              "cost": 0.0034448,
+              "invalid": true,
+              "loop": true,
+              "route": "adaptive->e18"
+            },
+            "shelf_02": {
+              "items": 271,
+              "ms": 17628,
+              "calls": 5,
+              "cost": 0.0048721,
+              "invalid": true,
+              "loop": true,
+              "route": "adaptive->e18"
+            },
+            "shelf_03": {
+              "items": 136,
+              "ms": 13089,
+              "calls": 5,
+              "cost": 0.0027691,
+              "invalid": true,
+              "loop": false,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "fridge": {
+          "frames": 3,
+          "items_avg": 21,
+          "latency_s": {
+            "p50": 2.1,
+            "p95": 3.6
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.000924,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 1,
+          "per_frame": {
+            "fridge_01": {
+              "items": 14,
+              "ms": 1642,
+              "calls": 5,
+              "cost": 0.0007271,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18"
+            },
+            "fridge_02": {
+              "items": 19,
+              "ms": 2137,
+              "calls": 5,
+              "cost": 0.0009848,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18"
+            },
+            "fridge_03": {
+              "items": 30,
+              "ms": 3597,
+              "calls": 5,
+              "cost": 0.0010601,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "table": {
+          "frames": 2,
+          "items_avg": 31,
+          "latency_s": {
+            "p50": 3,
+            "p95": 3.5
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.001081,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 1,
+          "per_frame": {
+            "table_01": {
+              "items": 43,
+              "ms": 3466,
+              "calls": 5,
+              "cost": 0.0011261,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18"
+            },
+            "table_02": {
+              "items": 19,
+              "ms": 2474,
+              "calls": 5,
+              "cost": 0.0010351,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18"
+            }
+          }
+        },
+        "poster": {
+          "frames": 2,
+          "items_avg": 36,
+          "latency_s": {
+            "p50": 3.5,
+            "p95": 6.4
+          },
+          "calls_per_frame": 3,
+          "cost_usd_per_frame": 0.000683,
+          "invalid_frames": 1,
+          "loop_frames": 1,
+          "escalation_rate": 0.5,
+          "per_frame": {
+            "poster_01": {
+              "items": 72,
+              "ms": 6369,
+              "calls": 5,
+              "cost": 0.0011478,
+              "invalid": true,
+              "loop": true,
+              "route": "adaptive->e18"
+            },
+            "poster_02": {
+              "items": 0,
+              "ms": 618,
+              "calls": 1,
+              "cost": 0.0002175,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive_p1"
+            }
+          }
+        }
+      }
+    },
+    "D_B": {
+      "worst_scene_recall": 0.6774,
+      "worst_scene": "fridge",
+      "total_clean_hits_out_of_299": 270,
+      "meets_latency_budget": false,
+      "meets_latency_p95": false,
+      "meets_empty_zero_fp": true,
+      "eligible": false,
+      "shelf": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 576,
+          "exact_hits": 80,
+          "exact_recall": 0.9412,
+          "strict_hits": 84,
+          "strict_recall": 0.9882,
+          "precision_strict": 0.1458,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 30,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2489,
+              "calls": 8,
+              "cost": 0.0021002,
+              "route": "e18+shelf"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 27,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2135,
+              "calls": 8,
+              "cost": 0.0020248,
+              "route": "e18+shelf"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 14,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2064,
+              "calls": 8,
+              "cost": 0.0018522,
+              "route": "e18+shelf"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 18,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2008,
+              "calls": 8,
+              "cost": 0.0017995,
+              "route": "e18+shelf"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 29,
+              "exact": 9,
+              "strict": 9,
+              "ms": 3985,
+              "calls": 7,
+              "cost": 0.0015936,
+              "route": "e18+shelf"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 66,
+              "exact": 5,
+              "strict": 7,
+              "ms": 5195,
+              "calls": 8,
+              "cost": 0.002778,
+              "route": "e18+shelf"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 51,
+              "exact": 8,
+              "strict": 10,
+              "ms": 7834,
+              "calls": 8,
+              "cost": 0.0055203,
+              "route": "e18+shelf"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 136,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4555,
+              "calls": 8,
+              "cost": 0.0025769,
+              "route": "e18+shelf"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 33,
+              "exact": 6,
+              "strict": 6,
+              "ms": 1913,
+              "calls": 8,
+              "cost": 0.0017974,
+              "route": "e18+shelf"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 26,
+              "exact": 13,
+              "strict": 13,
+              "ms": 1977,
+              "calls": 8,
+              "cost": 0.0019881,
+              "route": "e18+shelf"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 36,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3656,
+              "calls": 8,
+              "cost": 0.002998,
+              "route": "e18+shelf"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 47,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2610,
+              "calls": 8,
+              "cost": 0.002147,
+              "route": "e18+shelf"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 31,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4244,
+              "calls": 7,
+              "cost": 0.0015502,
+              "route": "e18+shelf"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 32,
+              "exact": 7,
+              "strict": 7,
+              "ms": 3498,
+              "calls": 8,
+              "cost": 0.001928,
+              "route": "e18+shelf"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 576,
+          "exact_hits": 106,
+          "exact_recall": 0.8833,
+          "strict_hits": 111,
+          "strict_recall": 0.925,
+          "precision_strict": 0.1927,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 30,
+              "exact": 8,
+              "strict": 8,
+              "ms": 2489,
+              "calls": 8,
+              "cost": 0.0021002,
+              "route": "e18+shelf"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 27,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2135,
+              "calls": 8,
+              "cost": 0.0020248,
+              "route": "e18+shelf"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 14,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2064,
+              "calls": 8,
+              "cost": 0.0018522,
+              "route": "e18+shelf"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 18,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2008,
+              "calls": 8,
+              "cost": 0.0017995,
+              "route": "e18+shelf"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 29,
+              "exact": 10,
+              "strict": 10,
+              "ms": 3985,
+              "calls": 7,
+              "cost": 0.0015936,
+              "route": "e18+shelf"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 66,
+              "exact": 6,
+              "strict": 9,
+              "ms": 5195,
+              "calls": 8,
+              "cost": 0.002778,
+              "route": "e18+shelf"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 51,
+              "exact": 10,
+              "strict": 12,
+              "ms": 7834,
+              "calls": 8,
+              "cost": 0.0055203,
+              "route": "e18+shelf"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 136,
+              "exact": 5,
+              "strict": 5,
+              "ms": 4555,
+              "calls": 8,
+              "cost": 0.0025769,
+              "route": "e18+shelf"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 33,
+              "exact": 7,
+              "strict": 7,
+              "ms": 1913,
+              "calls": 8,
+              "cost": 0.0017974,
+              "route": "e18+shelf"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 26,
+              "exact": 18,
+              "strict": 18,
+              "ms": 1977,
+              "calls": 8,
+              "cost": 0.0019881,
+              "route": "e18+shelf"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 36,
+              "exact": 9,
+              "strict": 9,
+              "ms": 3656,
+              "calls": 8,
+              "cost": 0.002998,
+              "route": "e18+shelf"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 47,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2610,
+              "calls": 8,
+              "cost": 0.002147,
+              "route": "e18+shelf"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 31,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4244,
+              "calls": 7,
+              "cost": 0.0015502,
+              "route": "e18+shelf"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 32,
+              "exact": 8,
+              "strict": 8,
+              "ms": 3498,
+              "calls": 8,
+              "cost": 0.001928,
+              "route": "e18+shelf"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 3.1,
+          "p95": 7.8
+        },
+        "calls_per_frame": 7.8571,
+        "cost_usd_per_frame": 0.002332,
+        "invalid_frames": 5,
+        "loop_frames": 5,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1
+      },
+      "fridge": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 77,
+          "exact_hits": 17,
+          "exact_recall": 0.5484,
+          "strict_hits": 21,
+          "strict_recall": 0.6774,
+          "precision_strict": 0.2727,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 695,
+              "calls": 4,
+              "cost": 0.0006205,
+              "route": "e18+none"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 11,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1067,
+              "calls": 4,
+              "cost": 0.0006395,
+              "route": "e18+none"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2150,
+              "calls": 4,
+              "cost": 0.0005995,
+              "route": "e18+none"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 680,
+              "calls": 4,
+              "cost": 0.0006025,
+              "route": "e18+none"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 14,
+              "exact": 2,
+              "strict": 2,
+              "ms": 1369,
+              "calls": 4,
+              "cost": 0.0006755,
+              "route": "e18+none"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1075,
+              "calls": 4,
+              "cost": 0.0005915,
+              "route": "e18+none"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 864,
+              "calls": 4,
+              "cost": 0.0006455,
+              "route": "e18+none"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 746,
+              "calls": 4,
+              "cost": 0.0006732,
+              "route": "e18+none"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2600,
+              "calls": 4,
+              "cost": 0.0006345,
+              "route": "e18+none"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 745,
+              "calls": 4,
+              "cost": 0.0006135,
+              "route": "e18+none"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 15,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1290,
+              "calls": 4,
+              "cost": 0.0007075,
+              "route": "e18+none"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 77,
+          "exact_hits": 26,
+          "exact_recall": 0.4063,
+          "strict_hits": 33,
+          "strict_recall": 0.5156,
+          "precision_strict": 0.4286,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 3,
+              "strict": 3,
+              "ms": 695,
+              "calls": 4,
+              "cost": 0.0006205,
+              "route": "e18+none"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 11,
+              "exact": 2,
+              "strict": 3,
+              "ms": 1067,
+              "calls": 4,
+              "cost": 0.0006395,
+              "route": "e18+none"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2150,
+              "calls": 4,
+              "cost": 0.0005995,
+              "route": "e18+none"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 680,
+              "calls": 4,
+              "cost": 0.0006025,
+              "route": "e18+none"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 14,
+              "exact": 6,
+              "strict": 7,
+              "ms": 1369,
+              "calls": 4,
+              "cost": 0.0006755,
+              "route": "e18+none"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1075,
+              "calls": 4,
+              "cost": 0.0005915,
+              "route": "e18+none"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 864,
+              "calls": 4,
+              "cost": 0.0006455,
+              "route": "e18+none"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 746,
+              "calls": 4,
+              "cost": 0.0006732,
+              "route": "e18+none"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2600,
+              "calls": 4,
+              "cost": 0.0006345,
+              "route": "e18+none"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 745,
+              "calls": 4,
+              "cost": 0.0006135,
+              "route": "e18+none"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 15,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1290,
+              "calls": 4,
+              "cost": 0.0007075,
+              "route": "e18+none"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 1.1,
+          "p95": 2.6
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.000637,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 182,
+        "hits": 165,
+        "recall": 0.9016,
+        "precision": 0.9066,
+        "latency_s": {
+          "p50": 3.6,
+          "p95": 4.5
+        },
+        "calls_per_frame": 5,
+        "cost_usd_per_frame": 0.001872,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 38,
+            "hits": 33,
+            "ms": 3400,
+            "calls": 5,
+            "cost": 0.002099,
+            "route": "e18+menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 57,
+            "hits": 53,
+            "ms": 4505,
+            "calls": 5,
+            "cost": 0.002141,
+            "route": "e18+menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 32,
+            "hits": 27,
+            "ms": 2550,
+            "calls": 5,
+            "cost": 0.0011554,
+            "route": "e18+menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 55,
+            "hits": 52,
+            "ms": 3898,
+            "calls": 5,
+            "cost": 0.002093,
+            "route": "e18+menu",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.441,
+        "calls": 4,
+        "cost_usd": 0.0005685,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "e18+none"
+      },
+      "online": {
+        "shelf": {
+          "frames": 3,
+          "items_avg": 230,
+          "latency_s": {
+            "p50": 10.4,
+            "p95": 11.1
+          },
+          "calls_per_frame": 8.6667,
+          "cost_usd_per_frame": 0.004433,
+          "invalid_frames": 3,
+          "loop_frames": 2,
+          "escalation_rate": 0,
+          "per_frame": {
+            "shelf_01": {
+              "items": 285,
+              "ms": 10244,
+              "calls": 9,
+              "cost": 0.0043813,
+              "invalid": true,
+              "loop": true,
+              "route": "e18+shelf"
+            },
+            "shelf_02": {
+              "items": 273,
+              "ms": 11054,
+              "calls": 9,
+              "cost": 0.0055848,
+              "invalid": true,
+              "loop": true,
+              "route": "e18+shelf"
+            },
+            "shelf_03": {
+              "items": 132,
+              "ms": 10397,
+              "calls": 8,
+              "cost": 0.0033326,
+              "invalid": true,
+              "loop": false,
+              "route": "e18+shelf"
+            }
+          }
+        },
+        "fridge": {
+          "frames": 3,
+          "items_avg": 12.3333,
+          "latency_s": {
+            "p50": 0.9,
+            "p95": 1.1
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.000741,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "fridge_01": {
+              "items": 8,
+              "ms": 767,
+              "calls": 5,
+              "cost": 0.0006072,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            },
+            "fridge_02": {
+              "items": 12,
+              "ms": 941,
+              "calls": 5,
+              "cost": 0.0008029,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            },
+            "fridge_03": {
+              "items": 17,
+              "ms": 1129,
+              "calls": 5,
+              "cost": 0.0008127,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            }
+          }
+        },
+        "table": {
+          "frames": 2,
+          "items_avg": 24.5,
+          "latency_s": {
+            "p50": 1.2,
+            "p95": 1.3
+          },
+          "calls_per_frame": 5,
+          "cost_usd_per_frame": 0.000871,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "table_01": {
+              "items": 33,
+              "ms": 1310,
+              "calls": 5,
+              "cost": 0.0008927,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            },
+            "table_02": {
+              "items": 16,
+              "ms": 1094,
+              "calls": 5,
+              "cost": 0.0008487,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            }
+          }
+        },
+        "poster": {
+          "frames": 2,
+          "items_avg": 25.5,
+          "latency_s": {
+            "p50": 1.5,
+            "p95": 2.5
+          },
+          "calls_per_frame": 4.5,
+          "cost_usd_per_frame": 0.00069,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 0,
+          "per_frame": {
+            "poster_01": {
+              "items": 51,
+              "ms": 2483,
+              "calls": 5,
+              "cost": 0.0009095,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            },
+            "poster_02": {
+              "items": 0,
+              "ms": 487,
+              "calls": 4,
+              "cost": 0.0004713,
+              "invalid": false,
+              "loop": false,
+              "route": "e18+none"
+            }
+          }
+        }
+      }
+    },
+    "D_C": {
+      "worst_scene_recall": 0.7742,
+      "worst_scene": "fridge",
+      "total_clean_hits_out_of_299": 273,
+      "meets_latency_budget": false,
+      "meets_latency_p95": false,
+      "meets_empty_zero_fp": true,
+      "eligible": false,
+      "shelf": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 670,
+          "exact_hits": 81,
+          "exact_recall": 0.9529,
+          "strict_hits": 84,
+          "strict_recall": 0.9882,
+          "precision_strict": 0.1254,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 30,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2925,
+              "calls": 9,
+              "cost": 0.0024894,
+              "route": "adaptive->e18+shelf"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 29,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2958,
+              "calls": 9,
+              "cost": 0.0023823,
+              "route": "adaptive->e18+shelf"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 15,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3393,
+              "calls": 9,
+              "cost": 0.0021377,
+              "route": "adaptive->e18+shelf"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 21,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2336,
+              "calls": 9,
+              "cost": 0.0020593,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 34,
+              "exact": 9,
+              "strict": 9,
+              "ms": 3985,
+              "calls": 8,
+              "cost": 0.0019499,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 90,
+              "exact": 6,
+              "strict": 7,
+              "ms": 11430,
+              "calls": 9,
+              "cost": 0.0042378,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 56,
+              "exact": 8,
+              "strict": 10,
+              "ms": 8855,
+              "calls": 9,
+              "cost": 0.0058295,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 141,
+              "exact": 3,
+              "strict": 3,
+              "ms": 6285,
+              "calls": 9,
+              "cost": 0.0031021,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 36,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3738,
+              "calls": 9,
+              "cost": 0.0022686,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 39,
+              "exact": 13,
+              "strict": 13,
+              "ms": 3099,
+              "calls": 9,
+              "cost": 0.0023176,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 40,
+              "exact": 5,
+              "strict": 5,
+              "ms": 4894,
+              "calls": 9,
+              "cost": 0.0033412,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 54,
+              "exact": 3,
+              "strict": 3,
+              "ms": 3740,
+              "calls": 9,
+              "cost": 0.0023878,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 35,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4244,
+              "calls": 8,
+              "cost": 0.001785,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 50,
+              "exact": 7,
+              "strict": 7,
+              "ms": 5102,
+              "calls": 9,
+              "cost": 0.0025638,
+              "route": "adaptive->e18+shelf"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 670,
+          "exact_hits": 107,
+          "exact_recall": 0.8917,
+          "strict_hits": 111,
+          "strict_recall": 0.925,
+          "precision_strict": 0.1657,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 30,
+              "exact": 8,
+              "strict": 8,
+              "ms": 2925,
+              "calls": 9,
+              "cost": 0.0024894,
+              "route": "adaptive->e18+shelf"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 29,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2958,
+              "calls": 9,
+              "cost": 0.0023823,
+              "route": "adaptive->e18+shelf"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 15,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3393,
+              "calls": 9,
+              "cost": 0.0021377,
+              "route": "adaptive->e18+shelf"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 21,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2336,
+              "calls": 9,
+              "cost": 0.0020593,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 34,
+              "exact": 10,
+              "strict": 10,
+              "ms": 3985,
+              "calls": 8,
+              "cost": 0.0019499,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 90,
+              "exact": 7,
+              "strict": 9,
+              "ms": 11430,
+              "calls": 9,
+              "cost": 0.0042378,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 56,
+              "exact": 10,
+              "strict": 12,
+              "ms": 8855,
+              "calls": 9,
+              "cost": 0.0058295,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 141,
+              "exact": 5,
+              "strict": 5,
+              "ms": 6285,
+              "calls": 9,
+              "cost": 0.0031021,
+              "route": "adaptive->e18+shelf"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 36,
+              "exact": 7,
+              "strict": 7,
+              "ms": 3738,
+              "calls": 9,
+              "cost": 0.0022686,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 39,
+              "exact": 18,
+              "strict": 18,
+              "ms": 3099,
+              "calls": 9,
+              "cost": 0.0023176,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 40,
+              "exact": 9,
+              "strict": 9,
+              "ms": 4894,
+              "calls": 9,
+              "cost": 0.0033412,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 54,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3740,
+              "calls": 9,
+              "cost": 0.0023878,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 35,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4244,
+              "calls": 8,
+              "cost": 0.001785,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 50,
+              "exact": 8,
+              "strict": 8,
+              "ms": 5102,
+              "calls": 9,
+              "cost": 0.0025638,
+              "route": "adaptive->e18+shelf"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 3.9,
+          "p95": 11.4
+        },
+        "calls_per_frame": 8.8571,
+        "cost_usd_per_frame": 0.002775,
+        "invalid_frames": 9,
+        "loop_frames": 9,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 1
+      },
+      "fridge": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 124,
+          "exact_hits": 20,
+          "exact_recall": 0.6452,
+          "strict_hits": 24,
+          "strict_recall": 0.7742,
+          "precision_strict": 0.1935,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 8,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2113,
+              "calls": 5,
+              "cost": 0.000944,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 18,
+              "exact": 2,
+              "strict": 2,
+              "ms": 10673,
+              "calls": 5,
+              "cost": 0.000974,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 11,
+              "exact": 2,
+              "strict": 2,
+              "ms": 3261,
+              "calls": 5,
+              "cost": 0.0008393,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 7,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1628,
+              "calls": 5,
+              "cost": 0.000872,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 24,
+              "exact": 3,
+              "strict": 3,
+              "ms": 3247,
+              "calls": 5,
+              "cost": 0.0009623,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1482,
+              "calls": 5,
+              "cost": 0.000842,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 9,
+              "exact": 1,
+              "strict": 1,
+              "ms": 2099,
+              "calls": 5,
+              "cost": 0.0008653,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 1354,
+              "calls": 5,
+              "cost": 0.0009277,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 12,
+              "exact": 3,
+              "strict": 5,
+              "ms": 4122,
+              "calls": 5,
+              "cost": 0.0008623,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 7,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2250,
+              "calls": 5,
+              "cost": 0.0008303,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 23,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2890,
+              "calls": 5,
+              "cost": 0.001016,
+              "route": "adaptive->e18+none"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 124,
+          "exact_hits": 34,
+          "exact_recall": 0.5313,
+          "strict_hits": 42,
+          "strict_recall": 0.6563,
+          "precision_strict": 0.3387,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 8,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2113,
+              "calls": 5,
+              "cost": 0.000944,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 18,
+              "exact": 3,
+              "strict": 4,
+              "ms": 10673,
+              "calls": 5,
+              "cost": 0.000974,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 11,
+              "exact": 2,
+              "strict": 3,
+              "ms": 3261,
+              "calls": 5,
+              "cost": 0.0008393,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 7,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1628,
+              "calls": 5,
+              "cost": 0.000872,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 24,
+              "exact": 10,
+              "strict": 10,
+              "ms": 3247,
+              "calls": 5,
+              "cost": 0.0009623,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1482,
+              "calls": 5,
+              "cost": 0.000842,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 9,
+              "exact": 1,
+              "strict": 1,
+              "ms": 2099,
+              "calls": 5,
+              "cost": 0.0008653,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 1354,
+              "calls": 5,
+              "cost": 0.0009277,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 12,
+              "exact": 3,
+              "strict": 6,
+              "ms": 4122,
+              "calls": 5,
+              "cost": 0.0008623,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 7,
+              "exact": 3,
+              "strict": 5,
+              "ms": 2250,
+              "calls": 5,
+              "cost": 0.0008303,
+              "route": "adaptive->e18+none"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 23,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2890,
+              "calls": 5,
+              "cost": 0.001016,
+              "route": "adaptive->e18+none"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 2.3,
+          "p95": 10.7
+        },
+        "calls_per_frame": 5,
+        "cost_usd_per_frame": 0.000903,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 195,
+        "hits": 165,
+        "recall": 0.9016,
+        "precision": 0.8462,
+        "latency_s": {
+          "p50": 6.5,
+          "p95": 6.9
+        },
+        "calls_per_frame": 6,
+        "cost_usd_per_frame": 0.002578,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 1,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 44,
+            "hits": 32,
+            "ms": 6701,
+            "calls": 6,
+            "cost": 0.0030565,
+            "route": "adaptive->e18+menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 59,
+            "hits": 53,
+            "ms": 6860,
+            "calls": 6,
+            "cost": 0.0028975,
+            "route": "adaptive->e18+menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 32,
+            "hits": 27,
+            "ms": 2687,
+            "calls": 6,
+            "cost": 0.0015439,
+            "route": "adaptive->e18+menu",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 60,
+            "hits": 53,
+            "ms": 6322,
+            "calls": 6,
+            "cost": 0.0028135,
+            "route": "adaptive->e18+menu",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.478,
+        "calls": 2,
+        "cost_usd": 0.0002774,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "adaptive_p1+none"
+      },
+      "online": {
+        "shelf": {
+          "frames": 3,
+          "items_avg": 244.3333,
+          "latency_s": {
+            "p50": 13.1,
+            "p95": 17.6
+          },
+          "calls_per_frame": 9.6667,
+          "cost_usd_per_frame": 0.004872,
+          "invalid_frames": 3,
+          "loop_frames": 2,
+          "escalation_rate": 1,
+          "per_frame": {
+            "shelf_01": {
+              "items": 301,
+              "ms": 12100,
+              "calls": 10,
+              "cost": 0.0046888,
+              "invalid": true,
+              "loop": true,
+              "route": "adaptive->e18+shelf"
+            },
+            "shelf_02": {
+              "items": 285,
+              "ms": 17628,
+              "calls": 10,
+              "cost": 0.006233,
+              "invalid": true,
+              "loop": true,
+              "route": "adaptive->e18+shelf"
+            },
+            "shelf_03": {
+              "items": 147,
+              "ms": 13089,
+              "calls": 9,
+              "cost": 0.0036941,
+              "invalid": true,
+              "loop": false,
+              "route": "adaptive->e18+shelf"
+            }
+          }
+        },
+        "fridge": {
+          "frames": 3,
+          "items_avg": 21,
+          "latency_s": {
+            "p50": 2.1,
+            "p95": 3.6
+          },
+          "calls_per_frame": 6,
+          "cost_usd_per_frame": 0.001032,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 1,
+          "per_frame": {
+            "fridge_01": {
+              "items": 14,
+              "ms": 1642,
+              "calls": 6,
+              "cost": 0.0008247,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18+none"
+            },
+            "fridge_02": {
+              "items": 19,
+              "ms": 2137,
+              "calls": 6,
+              "cost": 0.0011131,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18+none"
+            },
+            "fridge_03": {
+              "items": 30,
+              "ms": 3597,
+              "calls": 6,
+              "cost": 0.0011582,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18+none"
+            }
+          }
+        },
+        "table": {
+          "frames": 2,
+          "items_avg": 31,
+          "latency_s": {
+            "p50": 3,
+            "p95": 3.5
+          },
+          "calls_per_frame": 6,
+          "cost_usd_per_frame": 0.001178,
+          "invalid_frames": 0,
+          "loop_frames": 0,
+          "escalation_rate": 1,
+          "per_frame": {
+            "table_01": {
+              "items": 43,
+              "ms": 3466,
+              "calls": 6,
+              "cost": 0.0012232,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18+none"
+            },
+            "table_02": {
+              "items": 19,
+              "ms": 2474,
+              "calls": 6,
+              "cost": 0.0011322,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive->e18+none"
+            }
+          }
+        },
+        "poster": {
+          "frames": 2,
+          "items_avg": 36,
+          "latency_s": {
+            "p50": 3.5,
+            "p95": 6.4
+          },
+          "calls_per_frame": 4,
+          "cost_usd_per_frame": 0.00078,
+          "invalid_frames": 1,
+          "loop_frames": 1,
+          "escalation_rate": 0.5,
+          "per_frame": {
+            "poster_01": {
+              "items": 72,
+              "ms": 6369,
+              "calls": 6,
+              "cost": 0.0012437,
+              "invalid": true,
+              "loop": true,
+              "route": "adaptive->e18+none"
+            },
+            "poster_02": {
+              "items": 0,
+              "ms": 618,
+              "calls": 2,
+              "cost": 0.0003164,
+              "invalid": false,
+              "loop": false,
+              "route": "adaptive_p1+none"
+            }
+          }
+        }
+      }
+    }
+  },
+  "wrong_route_stress": {
+    "A": {
+      "shelf_forced_menu": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 310,
+          "exact_hits": 34,
+          "exact_recall": 0.4,
+          "strict_hits": 52,
+          "strict_recall": 0.6118,
+          "precision_strict": 0.1677,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 6,
+              "exact": 2,
+              "strict": 2,
+              "ms": 994,
+              "calls": 1,
+              "cost": 0.000221,
+              "route": "menu"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 9,
+              "exact": 4,
+              "strict": 4,
+              "ms": 1180,
+              "calls": 1,
+              "cost": 0.00023,
+              "route": "menu"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 5,
+              "strict": 5,
+              "ms": 925,
+              "calls": 1,
+              "cost": 0.000216,
+              "route": "menu"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 5,
+              "exact": 2,
+              "strict": 4,
+              "ms": 898,
+              "calls": 1,
+              "cost": 0.000214,
+              "route": "menu"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 6,
+              "exact": 5,
+              "strict": 6,
+              "ms": 1087,
+              "calls": 1,
+              "cost": 0.0002772,
+              "route": "menu"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 6,
+              "exact": 4,
+              "strict": 6,
+              "ms": 644,
+              "calls": 1,
+              "cost": 0.000203,
+              "route": "menu"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 14,
+              "exact": 0,
+              "strict": 0,
+              "ms": 13452,
+              "calls": 1,
+              "cost": 0.002734,
+              "route": "menu"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 1,
+              "exact": 0,
+              "strict": 0,
+              "ms": 534,
+              "calls": 1,
+              "cost": 0.000184,
+              "route": "menu"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 2,
+              "strict": 5,
+              "ms": 1671,
+              "calls": 1,
+              "cost": 0.0003152,
+              "route": "menu"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 234,
+              "exact": 6,
+              "strict": 13,
+              "ms": 12506,
+              "calls": 1,
+              "cost": 0.0028232,
+              "route": "menu"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 12,
+              "exact": 1,
+              "strict": 4,
+              "ms": 1770,
+              "calls": 1,
+              "cost": 0.000253,
+              "route": "menu"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 1,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1011,
+              "calls": 1,
+              "cost": 0.000185,
+              "route": "menu"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 460,
+              "calls": 1,
+              "cost": 0.00018,
+              "route": "menu"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 2,
+              "exact": 2,
+              "strict": 2,
+              "ms": 652,
+              "calls": 1,
+              "cost": 0.0002262,
+              "route": "menu"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 310,
+          "exact_hits": 36,
+          "exact_recall": 0.3,
+          "strict_hits": 58,
+          "strict_recall": 0.4833,
+          "precision_strict": 0.1871,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 6,
+              "exact": 2,
+              "strict": 2,
+              "ms": 994,
+              "calls": 1,
+              "cost": 0.000221,
+              "route": "menu"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 9,
+              "exact": 4,
+              "strict": 5,
+              "ms": 1180,
+              "calls": 1,
+              "cost": 0.00023,
+              "route": "menu"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 5,
+              "exact": 5,
+              "strict": 5,
+              "ms": 925,
+              "calls": 1,
+              "cost": 0.000216,
+              "route": "menu"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 5,
+              "exact": 3,
+              "strict": 5,
+              "ms": 898,
+              "calls": 1,
+              "cost": 0.000214,
+              "route": "menu"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 6,
+              "exact": 5,
+              "strict": 6,
+              "ms": 1087,
+              "calls": 1,
+              "cost": 0.0002772,
+              "route": "menu"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 6,
+              "exact": 5,
+              "strict": 6,
+              "ms": 644,
+              "calls": 1,
+              "cost": 0.000203,
+              "route": "menu"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 14,
+              "exact": 0,
+              "strict": 0,
+              "ms": 13452,
+              "calls": 1,
+              "cost": 0.002734,
+              "route": "menu"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 1,
+              "exact": 0,
+              "strict": 0,
+              "ms": 534,
+              "calls": 1,
+              "cost": 0.000184,
+              "route": "menu"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 9,
+              "exact": 2,
+              "strict": 5,
+              "ms": 1671,
+              "calls": 1,
+              "cost": 0.0003152,
+              "route": "menu"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 234,
+              "exact": 6,
+              "strict": 17,
+              "ms": 12506,
+              "calls": 1,
+              "cost": 0.0028232,
+              "route": "menu"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 12,
+              "exact": 1,
+              "strict": 4,
+              "ms": 1770,
+              "calls": 1,
+              "cost": 0.000253,
+              "route": "menu"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 1,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1011,
+              "calls": 1,
+              "cost": 0.000185,
+              "route": "menu"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 460,
+              "calls": 1,
+              "cost": 0.00018,
+              "route": "menu"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 2,
+              "exact": 2,
+              "strict": 2,
+              "ms": 652,
+              "calls": 1,
+              "cost": 0.0002262,
+              "route": "menu"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 1,
+          "p95": 13.5
+        },
+        "calls_per_frame": 1,
+        "cost_usd_per_frame": 0.00059,
+        "invalid_frames": 5,
+        "loop_frames": 4,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1
+      },
+      "fridge_forced_shelf": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 19,
+          "exact_hits": 3,
+          "exact_recall": 0.0968,
+          "strict_hits": 5,
+          "strict_recall": 0.1613,
+          "precision_strict": 0.2632,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 99,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 1,
+              "exact": 0,
+              "strict": 0,
+              "ms": 697,
+              "calls": 1,
+              "cost": 0.0001839,
+              "route": "shelf"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 1,
+              "exact": 0,
+              "strict": 0,
+              "ms": 991,
+              "calls": 1,
+              "cost": 0.0001729,
+              "route": "shelf"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 108,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 0,
+              "strict": 0,
+              "ms": 1361,
+              "calls": 1,
+              "cost": 0.0002462,
+              "route": "shelf"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 113,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 114,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 107,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 1121,
+              "calls": 1,
+              "cost": 0.0002319,
+              "route": "shelf"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 6,
+              "exact": 0,
+              "strict": 1,
+              "ms": 1367,
+              "calls": 1,
+              "cost": 0.0002629,
+              "route": "shelf"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 1422,
+              "calls": 1,
+              "cost": 0.0002319,
+              "route": "shelf"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 19,
+          "exact_hits": 3,
+          "exact_recall": 0.0469,
+          "strict_hits": 6,
+          "strict_recall": 0.0938,
+          "precision_strict": 0.3158,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 99,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 1,
+              "exact": 0,
+              "strict": 0,
+              "ms": 697,
+              "calls": 1,
+              "cost": 0.0001839,
+              "route": "shelf"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 1,
+              "exact": 0,
+              "strict": 0,
+              "ms": 991,
+              "calls": 1,
+              "cost": 0.0001729,
+              "route": "shelf"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 108,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 4,
+              "exact": 0,
+              "strict": 1,
+              "ms": 1361,
+              "calls": 1,
+              "cost": 0.0002462,
+              "route": "shelf"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 113,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 114,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 0,
+              "exact": 0,
+              "strict": 0,
+              "ms": 107,
+              "calls": 0,
+              "cost": 0,
+              "route": "shelf"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 1121,
+              "calls": 1,
+              "cost": 0.0002319,
+              "route": "shelf"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 6,
+              "exact": 0,
+              "strict": 1,
+              "ms": 1367,
+              "calls": 1,
+              "cost": 0.0002629,
+              "route": "shelf"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 1422,
+              "calls": 1,
+              "cost": 0.0002319,
+              "route": "shelf"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 0.7,
+          "p95": 1.4
+        },
+        "calls_per_frame": 0.5455,
+        "cost_usd_per_frame": 0.000121,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1
+      },
+      "menu_forced_shelf": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 27,
+        "hits": 2,
+        "recall": 0.0109,
+        "precision": 0.0741,
+        "latency_s": {
+          "p50": 0.7,
+          "p95": 1.8
+        },
+        "calls_per_frame": 1.25,
+        "cost_usd_per_frame": 0.000305,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 0,
+            "hits": 0,
+            "ms": 125,
+            "calls": 0,
+            "cost": 0,
+            "route": "shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 0,
+            "hits": 0,
+            "ms": 131,
+            "calls": 0,
+            "cost": 0,
+            "route": "shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 24,
+            "hits": 0,
+            "ms": 1785,
+            "calls": 4,
+            "cost": 0.0010016,
+            "route": "shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 3,
+            "hits": 2,
+            "ms": 1211,
+            "calls": 1,
+            "cost": 0.0002179,
+            "route": "shelf",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty_forced_shelf": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.116,
+        "calls": 0,
+        "cost_usd": 0,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "shelf"
+      },
+      "empty_forced_menu": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.507,
+        "calls": 1,
+        "cost_usd": 0.00018,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "menu"
+      },
+      "poster_01_forced_menu": {
+        "items": 44,
+        "sample": [
+          "高麗菜",
+          "凍豆腐",
+          "豆皮",
+          "湯底",
+          "肉片",
+          "羊骨+羊皮",
+          "羊肉片",
+          "羊骨"
+        ],
+        "ms": 3106,
+        "invalid": true,
+        "loop": true,
+        "route": "menu"
+      }
+    },
+    "D_B": {
+      "shelf_forced_menu": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 669,
+          "exact_hits": 76,
+          "exact_recall": 0.8941,
+          "strict_hits": 84,
+          "strict_recall": 0.9882,
+          "precision_strict": 0.1256,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 21,
+              "exact": 3,
+              "strict": 5,
+              "ms": 1296,
+              "calls": 4,
+              "cost": 0.0009486,
+              "route": "e18+menu"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 17,
+              "exact": 4,
+              "strict": 4,
+              "ms": 1278,
+              "calls": 4,
+              "cost": 0.0009219,
+              "route": "e18+menu"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 9,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2064,
+              "calls": 4,
+              "cost": 0.0008556,
+              "route": "e18+menu"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 13,
+              "exact": 4,
+              "strict": 4,
+              "ms": 898,
+              "calls": 4,
+              "cost": 0.0008373,
+              "route": "e18+menu"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 25,
+              "exact": 9,
+              "strict": 9,
+              "ms": 1564,
+              "calls": 4,
+              "cost": 0.0009701,
+              "route": "e18+menu"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 51,
+              "exact": 5,
+              "strict": 7,
+              "ms": 5195,
+              "calls": 4,
+              "cost": 0.0017385,
+              "route": "e18+menu"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 45,
+              "exact": 7,
+              "strict": 10,
+              "ms": 13452,
+              "calls": 4,
+              "cost": 0.0070538,
+              "route": "e18+menu"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 123,
+              "exact": 3,
+              "strict": 3,
+              "ms": 4555,
+              "calls": 4,
+              "cost": 0.0015583,
+              "route": "e18+menu"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 22,
+              "exact": 6,
+              "strict": 6,
+              "ms": 1671,
+              "calls": 4,
+              "cost": 0.0009011,
+              "route": "e18+menu"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 249,
+              "exact": 12,
+              "strict": 13,
+              "ms": 12506,
+              "calls": 4,
+              "cost": 0.0035791,
+              "route": "e18+menu"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 31,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3656,
+              "calls": 4,
+              "cost": 0.0020468,
+              "route": "e18+menu"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 32,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2610,
+              "calls": 4,
+              "cost": 0.0011648,
+              "route": "e18+menu"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 16,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1107,
+              "calls": 4,
+              "cost": 0.0007569,
+              "route": "e18+menu"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 15,
+              "exact": 7,
+              "strict": 7,
+              "ms": 1777,
+              "calls": 4,
+              "cost": 0.000921,
+              "route": "e18+menu"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 669,
+          "exact_hits": 92,
+          "exact_recall": 0.7667,
+          "strict_hits": 105,
+          "strict_recall": 0.875,
+          "precision_strict": 0.157,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 21,
+              "exact": 3,
+              "strict": 6,
+              "ms": 1296,
+              "calls": 4,
+              "cost": 0.0009486,
+              "route": "e18+menu"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 17,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1278,
+              "calls": 4,
+              "cost": 0.0009219,
+              "route": "e18+menu"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2064,
+              "calls": 4,
+              "cost": 0.0008556,
+              "route": "e18+menu"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 13,
+              "exact": 5,
+              "strict": 5,
+              "ms": 898,
+              "calls": 4,
+              "cost": 0.0008373,
+              "route": "e18+menu"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 25,
+              "exact": 10,
+              "strict": 10,
+              "ms": 1564,
+              "calls": 4,
+              "cost": 0.0009701,
+              "route": "e18+menu"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 51,
+              "exact": 6,
+              "strict": 9,
+              "ms": 5195,
+              "calls": 4,
+              "cost": 0.0017385,
+              "route": "e18+menu"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 45,
+              "exact": 9,
+              "strict": 12,
+              "ms": 13452,
+              "calls": 4,
+              "cost": 0.0070538,
+              "route": "e18+menu"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 123,
+              "exact": 5,
+              "strict": 5,
+              "ms": 4555,
+              "calls": 4,
+              "cost": 0.0015583,
+              "route": "e18+menu"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 22,
+              "exact": 6,
+              "strict": 6,
+              "ms": 1671,
+              "calls": 4,
+              "cost": 0.0009011,
+              "route": "e18+menu"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 249,
+              "exact": 13,
+              "strict": 17,
+              "ms": 12506,
+              "calls": 4,
+              "cost": 0.0035791,
+              "route": "e18+menu"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 31,
+              "exact": 9,
+              "strict": 9,
+              "ms": 3656,
+              "calls": 4,
+              "cost": 0.0020468,
+              "route": "e18+menu"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 32,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2610,
+              "calls": 4,
+              "cost": 0.0011648,
+              "route": "e18+menu"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 16,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1107,
+              "calls": 4,
+              "cost": 0.0007569,
+              "route": "e18+menu"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 15,
+              "exact": 7,
+              "strict": 7,
+              "ms": 1777,
+              "calls": 4,
+              "cost": 0.000921,
+              "route": "e18+menu"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 1.9,
+          "p95": 13.5
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.001732,
+        "invalid_frames": 8,
+        "loop_frames": 8,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1
+      },
+      "fridge_forced_shelf": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 96,
+          "exact_hits": 17,
+          "exact_recall": 0.5484,
+          "strict_hits": 22,
+          "strict_recall": 0.7097,
+          "precision_strict": 0.2292,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 5,
+              "exact": 2,
+              "strict": 2,
+              "ms": 695,
+              "calls": 3,
+              "cost": 0.0005209,
+              "route": "e18+shelf"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 12,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1067,
+              "calls": 4,
+              "cost": 0.0007238,
+              "route": "e18+shelf"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2150,
+              "calls": 4,
+              "cost": 0.0006728,
+              "route": "e18+shelf"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 680,
+              "calls": 3,
+              "cost": 0.0005029,
+              "route": "e18+shelf"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 18,
+              "exact": 2,
+              "strict": 2,
+              "ms": 1369,
+              "calls": 4,
+              "cost": 0.0008221,
+              "route": "e18+shelf"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 628,
+              "calls": 3,
+              "cost": 0.0004919,
+              "route": "e18+shelf"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 864,
+              "calls": 3,
+              "cost": 0.0005459,
+              "route": "e18+shelf"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 746,
+              "calls": 3,
+              "cost": 0.0005736,
+              "route": "e18+shelf"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 12,
+              "exact": 2,
+              "strict": 5,
+              "ms": 2600,
+              "calls": 4,
+              "cost": 0.0007668,
+              "route": "e18+shelf"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 11,
+              "exact": 2,
+              "strict": 4,
+              "ms": 1367,
+              "calls": 4,
+              "cost": 0.0007768,
+              "route": "e18+shelf"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 17,
+              "exact": 3,
+              "strict": 3,
+              "ms": 1422,
+              "calls": 4,
+              "cost": 0.0008398,
+              "route": "e18+shelf"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 96,
+          "exact_hits": 27,
+          "exact_recall": 0.4219,
+          "strict_hits": 35,
+          "strict_recall": 0.5469,
+          "precision_strict": 0.3646,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 5,
+              "exact": 3,
+              "strict": 3,
+              "ms": 695,
+              "calls": 3,
+              "cost": 0.0005209,
+              "route": "e18+shelf"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 12,
+              "exact": 2,
+              "strict": 3,
+              "ms": 1067,
+              "calls": 4,
+              "cost": 0.0007238,
+              "route": "e18+shelf"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 6,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2150,
+              "calls": 4,
+              "cost": 0.0006728,
+              "route": "e18+shelf"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 4,
+              "exact": 1,
+              "strict": 1,
+              "ms": 680,
+              "calls": 3,
+              "cost": 0.0005029,
+              "route": "e18+shelf"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 18,
+              "exact": 6,
+              "strict": 7,
+              "ms": 1369,
+              "calls": 4,
+              "cost": 0.0008221,
+              "route": "e18+shelf"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 628,
+              "calls": 3,
+              "cost": 0.0004919,
+              "route": "e18+shelf"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 6,
+              "exact": 1,
+              "strict": 1,
+              "ms": 864,
+              "calls": 3,
+              "cost": 0.0005459,
+              "route": "e18+shelf"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 746,
+              "calls": 3,
+              "cost": 0.0005736,
+              "route": "e18+shelf"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 12,
+              "exact": 2,
+              "strict": 5,
+              "ms": 2600,
+              "calls": 4,
+              "cost": 0.0007668,
+              "route": "e18+shelf"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 11,
+              "exact": 3,
+              "strict": 5,
+              "ms": 1367,
+              "calls": 4,
+              "cost": 0.0007768,
+              "route": "e18+shelf"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 17,
+              "exact": 5,
+              "strict": 5,
+              "ms": 1422,
+              "calls": 4,
+              "cost": 0.0008398,
+              "route": "e18+shelf"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 1.1,
+          "p95": 2.6
+        },
+        "calls_per_frame": 3.5455,
+        "cost_usd_per_frame": 0.000658,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1
+      },
+      "menu_forced_shelf": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 190,
+        "hits": 156,
+        "recall": 0.8525,
+        "precision": 0.8211,
+        "latency_s": {
+          "p50": 2.2,
+          "p95": 2.7
+        },
+        "calls_per_frame": 4.25,
+        "cost_usd_per_frame": 0.001381,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 0,
+        "specialist_fire_rate": 1,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 27,
+            "hits": 25,
+            "ms": 2745,
+            "calls": 3,
+            "cost": 0.0013644,
+            "route": "e18+shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 56,
+            "hits": 53,
+            "ms": 2210,
+            "calls": 3,
+            "cost": 0.0011694,
+            "route": "e18+shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 53,
+            "hits": 27,
+            "ms": 1785,
+            "calls": 7,
+            "cost": 0.001602,
+            "route": "e18+shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 54,
+            "hits": 51,
+            "ms": 2188,
+            "calls": 4,
+            "cost": 0.0013873,
+            "route": "e18+shelf",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty_forced_shelf": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.397,
+        "calls": 3,
+        "cost_usd": 0.0004699,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "e18+shelf"
+      },
+      "empty_forced_menu": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.507,
+        "calls": 4,
+        "cost_usd": 0.0006499,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "e18+menu"
+      },
+      "poster_01_forced_menu": {
+        "items": 84,
+        "sample": [
+          "高麗菜",
+          "凍豆腐",
+          "豆皮",
+          "湯底（羊骨+羊皮）",
+          "肉片",
+          "羊肝",
+          "羊肉涮涮鍋（含羊肉片、羊骨、高麗菜、凍豆腐、豆皮）",
+          "清蒸三層肉"
+        ],
+        "ms": 3106,
+        "invalid": true,
+        "loop": true,
+        "route": "e18+menu"
+      }
+    },
+    "D_C": {
+      "shelf_forced_menu": {
+        "frames": 14,
+        "clean": {
+          "gt": 85,
+          "preds": 757,
+          "exact_hits": 77,
+          "exact_recall": 0.9059,
+          "strict_hits": 84,
+          "strict_recall": 0.9882,
+          "precision_strict": 0.111,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 5,
+              "preds": 22,
+              "exact": 3,
+              "strict": 5,
+              "ms": 2925,
+              "calls": 5,
+              "cost": 0.0013378,
+              "route": "adaptive->e18+menu"
+            },
+            "BRD_02": {
+              "gt": 4,
+              "preds": 19,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2958,
+              "calls": 5,
+              "cost": 0.0012794,
+              "route": "adaptive->e18+menu"
+            },
+            "BRD_03": {
+              "gt": 5,
+              "preds": 9,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3393,
+              "calls": 5,
+              "cost": 0.0011411,
+              "route": "adaptive->e18+menu"
+            },
+            "BRD_04": {
+              "gt": 4,
+              "preds": 15,
+              "exact": 4,
+              "strict": 4,
+              "ms": 2336,
+              "calls": 5,
+              "cost": 0.0010971,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_01": {
+              "gt": 9,
+              "preds": 28,
+              "exact": 9,
+              "strict": 9,
+              "ms": 2658,
+              "calls": 5,
+              "cost": 0.0013264,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_02": {
+              "gt": 7,
+              "preds": 76,
+              "exact": 6,
+              "strict": 7,
+              "ms": 11430,
+              "calls": 5,
+              "cost": 0.0031983,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_03": {
+              "gt": 10,
+              "preds": 50,
+              "exact": 7,
+              "strict": 10,
+              "ms": 13452,
+              "calls": 5,
+              "cost": 0.007363,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_04": {
+              "gt": 3,
+              "preds": 129,
+              "exact": 3,
+              "strict": 3,
+              "ms": 6285,
+              "calls": 5,
+              "cost": 0.0020835,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_05": {
+              "gt": 6,
+              "preds": 24,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3738,
+              "calls": 5,
+              "cost": 0.0013723,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_01": {
+              "gt": 14,
+              "preds": 258,
+              "exact": 12,
+              "strict": 13,
+              "ms": 12506,
+              "calls": 5,
+              "cost": 0.0039086,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_02": {
+              "gt": 5,
+              "preds": 35,
+              "exact": 5,
+              "strict": 5,
+              "ms": 4894,
+              "calls": 5,
+              "cost": 0.00239,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_03": {
+              "gt": 3,
+              "preds": 39,
+              "exact": 3,
+              "strict": 3,
+              "ms": 3740,
+              "calls": 5,
+              "cost": 0.0014056,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_04": {
+              "gt": 3,
+              "preds": 20,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2229,
+              "calls": 5,
+              "cost": 0.0009917,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_05": {
+              "gt": 7,
+              "preds": 33,
+              "exact": 7,
+              "strict": 7,
+              "ms": 5102,
+              "calls": 5,
+              "cost": 0.0015568,
+              "route": "adaptive->e18+menu"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 120,
+          "preds": 757,
+          "exact_hits": 96,
+          "exact_recall": 0.8,
+          "strict_hits": 105,
+          "strict_recall": 0.875,
+          "precision_strict": 0.1387,
+          "per_frame": {
+            "BRD_01": {
+              "gt": 9,
+              "preds": 22,
+              "exact": 3,
+              "strict": 6,
+              "ms": 2925,
+              "calls": 5,
+              "cost": 0.0013378,
+              "route": "adaptive->e18+menu"
+            },
+            "BRD_02": {
+              "gt": 7,
+              "preds": 19,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2958,
+              "calls": 5,
+              "cost": 0.0012794,
+              "route": "adaptive->e18+menu"
+            },
+            "BRD_03": {
+              "gt": 6,
+              "preds": 9,
+              "exact": 5,
+              "strict": 5,
+              "ms": 3393,
+              "calls": 5,
+              "cost": 0.0011411,
+              "route": "adaptive->e18+menu"
+            },
+            "BRD_04": {
+              "gt": 6,
+              "preds": 15,
+              "exact": 5,
+              "strict": 5,
+              "ms": 2336,
+              "calls": 5,
+              "cost": 0.0010971,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_01": {
+              "gt": 10,
+              "preds": 28,
+              "exact": 10,
+              "strict": 10,
+              "ms": 2658,
+              "calls": 5,
+              "cost": 0.0013264,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_02": {
+              "gt": 9,
+              "preds": 76,
+              "exact": 7,
+              "strict": 9,
+              "ms": 11430,
+              "calls": 5,
+              "cost": 0.0031983,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_03": {
+              "gt": 12,
+              "preds": 50,
+              "exact": 9,
+              "strict": 12,
+              "ms": 13452,
+              "calls": 5,
+              "cost": 0.007363,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_04": {
+              "gt": 5,
+              "preds": 129,
+              "exact": 5,
+              "strict": 5,
+              "ms": 6285,
+              "calls": 5,
+              "cost": 0.0020835,
+              "route": "adaptive->e18+menu"
+            },
+            "BSC_05": {
+              "gt": 8,
+              "preds": 24,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3738,
+              "calls": 5,
+              "cost": 0.0013723,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_01": {
+              "gt": 19,
+              "preds": 258,
+              "exact": 16,
+              "strict": 17,
+              "ms": 12506,
+              "calls": 5,
+              "cost": 0.0039086,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_02": {
+              "gt": 9,
+              "preds": 35,
+              "exact": 9,
+              "strict": 9,
+              "ms": 4894,
+              "calls": 5,
+              "cost": 0.00239,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_03": {
+              "gt": 7,
+              "preds": 39,
+              "exact": 6,
+              "strict": 6,
+              "ms": 3740,
+              "calls": 5,
+              "cost": 0.0014056,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_04": {
+              "gt": 5,
+              "preds": 20,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2229,
+              "calls": 5,
+              "cost": 0.0009917,
+              "route": "adaptive->e18+menu"
+            },
+            "FRZ_05": {
+              "gt": 8,
+              "preds": 33,
+              "exact": 7,
+              "strict": 7,
+              "ms": 5102,
+              "calls": 5,
+              "cost": 0.0015568,
+              "route": "adaptive->e18+menu"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 3.7,
+          "p95": 13.5
+        },
+        "calls_per_frame": 5,
+        "cost_usd_per_frame": 0.002175,
+        "invalid_frames": 10,
+        "loop_frames": 10,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 1
+      },
+      "fridge_forced_shelf": {
+        "frames": 11,
+        "clean": {
+          "gt": 31,
+          "preds": 143,
+          "exact_hits": 20,
+          "exact_recall": 0.6452,
+          "strict_hits": 24,
+          "strict_recall": 0.7742,
+          "precision_strict": 0.1678,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 2,
+              "preds": 8,
+              "exact": 2,
+              "strict": 2,
+              "ms": 2113,
+              "calls": 4,
+              "cost": 0.0008444,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_02": {
+              "gt": 4,
+              "preds": 19,
+              "exact": 2,
+              "strict": 2,
+              "ms": 10673,
+              "calls": 5,
+              "cost": 0.0010583,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_03": {
+              "gt": 3,
+              "preds": 12,
+              "exact": 2,
+              "strict": 2,
+              "ms": 3261,
+              "calls": 5,
+              "cost": 0.0009126,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_04": {
+              "gt": 3,
+              "preds": 7,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1628,
+              "calls": 4,
+              "cost": 0.0007724,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_05": {
+              "gt": 3,
+              "preds": 28,
+              "exact": 3,
+              "strict": 3,
+              "ms": 3247,
+              "calls": 5,
+              "cost": 0.0011089,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_06": {
+              "gt": 2,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1482,
+              "calls": 4,
+              "cost": 0.0007424,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_07": {
+              "gt": 1,
+              "preds": 9,
+              "exact": 1,
+              "strict": 1,
+              "ms": 2099,
+              "calls": 4,
+              "cost": 0.0007657,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_08": {
+              "gt": 0,
+              "preds": 2,
+              "exact": 0,
+              "strict": 0,
+              "ms": 1354,
+              "calls": 4,
+              "cost": 0.0008281,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_09": {
+              "gt": 5,
+              "preds": 17,
+              "exact": 3,
+              "strict": 5,
+              "ms": 4122,
+              "calls": 5,
+              "cost": 0.0009946,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_10": {
+              "gt": 4,
+              "preds": 13,
+              "exact": 2,
+              "strict": 4,
+              "ms": 2250,
+              "calls": 5,
+              "cost": 0.0009936,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_12": {
+              "gt": 4,
+              "preds": 25,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2890,
+              "calls": 5,
+              "cost": 0.0011483,
+              "route": "adaptive->e18+shelf"
+            }
+          }
+        },
+        "all_gt": {
+          "gt": 64,
+          "preds": 143,
+          "exact_hits": 34,
+          "exact_recall": 0.5313,
+          "strict_hits": 42,
+          "strict_recall": 0.6563,
+          "precision_strict": 0.2937,
+          "per_frame": {
+            "FRG_01": {
+              "gt": 3,
+              "preds": 8,
+              "exact": 3,
+              "strict": 3,
+              "ms": 2113,
+              "calls": 4,
+              "cost": 0.0008444,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_02": {
+              "gt": 6,
+              "preds": 19,
+              "exact": 3,
+              "strict": 4,
+              "ms": 10673,
+              "calls": 5,
+              "cost": 0.0010583,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_03": {
+              "gt": 5,
+              "preds": 12,
+              "exact": 2,
+              "strict": 3,
+              "ms": 3261,
+              "calls": 5,
+              "cost": 0.0009126,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_04": {
+              "gt": 6,
+              "preds": 7,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1628,
+              "calls": 4,
+              "cost": 0.0007724,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_05": {
+              "gt": 11,
+              "preds": 28,
+              "exact": 10,
+              "strict": 10,
+              "ms": 3247,
+              "calls": 5,
+              "cost": 0.0011089,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_06": {
+              "gt": 4,
+              "preds": 3,
+              "exact": 1,
+              "strict": 1,
+              "ms": 1482,
+              "calls": 4,
+              "cost": 0.0007424,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_07": {
+              "gt": 3,
+              "preds": 9,
+              "exact": 1,
+              "strict": 1,
+              "ms": 2099,
+              "calls": 4,
+              "cost": 0.0007657,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_08": {
+              "gt": 4,
+              "preds": 2,
+              "exact": 1,
+              "strict": 2,
+              "ms": 1354,
+              "calls": 4,
+              "cost": 0.0008281,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_09": {
+              "gt": 7,
+              "preds": 17,
+              "exact": 3,
+              "strict": 6,
+              "ms": 4122,
+              "calls": 5,
+              "cost": 0.0009946,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_10": {
+              "gt": 7,
+              "preds": 13,
+              "exact": 3,
+              "strict": 5,
+              "ms": 2250,
+              "calls": 5,
+              "cost": 0.0009936,
+              "route": "adaptive->e18+shelf"
+            },
+            "FRG_12": {
+              "gt": 8,
+              "preds": 25,
+              "exact": 6,
+              "strict": 6,
+              "ms": 2890,
+              "calls": 5,
+              "cost": 0.0011483,
+              "route": "adaptive->e18+shelf"
+            }
+          }
+        },
+        "latency_s": {
+          "p50": 2.3,
+          "p95": 10.7
+        },
+        "calls_per_frame": 4.5455,
+        "cost_usd_per_frame": 0.000924,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 1
+      },
+      "menu_forced_shelf": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 207,
+        "hits": 159,
+        "recall": 0.8689,
+        "precision": 0.7681,
+        "latency_s": {
+          "p50": 6.5,
+          "p95": 6.9
+        },
+        "calls_per_frame": 5.25,
+        "cost_usd_per_frame": 0.002087,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "escalation_rate": 1,
+        "specialist_fire_rate": 1,
+        "per_frame": {
+          "MENU_S3_P1": {
+            "gt": 40,
+            "preds": 33,
+            "hits": 26,
+            "ms": 6701,
+            "calls": 4,
+            "cost": 0.0023219,
+            "route": "adaptive->e18+shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S3_P2": {
+            "gt": 57,
+            "preds": 58,
+            "hits": 53,
+            "ms": 6860,
+            "calls": 4,
+            "cost": 0.0019259,
+            "route": "adaptive->e18+shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S4_BEV": {
+            "gt": 30,
+            "preds": 53,
+            "hits": 27,
+            "ms": 2687,
+            "calls": 8,
+            "cost": 0.0019905,
+            "route": "adaptive->e18+shelf",
+            "invalid": false,
+            "loop": false
+          },
+          "MENU_S5_BANNER": {
+            "gt": 56,
+            "preds": 63,
+            "hits": 53,
+            "ms": 6322,
+            "calls": 5,
+            "cost": 0.0021078,
+            "route": "adaptive->e18+shelf",
+            "invalid": false,
+            "loop": false
+          }
+        }
+      },
+      "empty_forced_shelf": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.478,
+        "calls": 1,
+        "cost_usd": 0.0001788,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "adaptive_p1+shelf"
+      },
+      "empty_forced_menu": {
+        "fp": 0,
+        "items": [],
+        "latency_s": 0.507,
+        "calls": 2,
+        "cost_usd": 0.0003588,
+        "invalid": false,
+        "loop": false,
+        "escalated": false,
+        "route_used": "adaptive_p1+menu"
+      },
+      "poster_01_forced_menu": {
+        "items": 98,
+        "sample": [
+          "高麗菜",
+          "凍豆腐",
+          "豆皮",
+          "湯底(大)",
+          "湯底(小)",
+          "肉片",
+          "湯底（羊骨+羊皮）",
+          "羊肉片"
+        ],
+        "ms": 6369,
+        "invalid": true,
+        "loop": true,
+        "route": "adaptive->e18+menu"
+      }
+    }
+  },
+  "decision": {
+    "rule": "Highest worst_scene_recall within <=3.0s/frame live (shelf, fridge p50) and <=6.0s/frame still (menu p50), empty FP==0; if within 5 items, pick simpler (B < C < A < D_B < D_C).",
+    "eligible_arms": [
+      "A",
+      "B"
+    ],
+    "best_worst_scene_recall": 0.6774,
+    "best_total_clean_hits": 264,
+    "finalists_within_5_items": [
+      "B"
+    ],
+    "winner": "B"
+  }
+}
