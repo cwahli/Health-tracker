@@ -173,7 +173,7 @@ const REG6_ANTI_LOOP = 'CRITICAL: Never repeat the same item name or JSON line. 
 export const REG6_IDENTIFY_PROMPT = [
   'You are scanning ONE cropped region of a food image (shelf, fridge, menu, brochure, poster, or plated dish).',
   'List EVERY distinct edible food, beverage, or dish visible in this region, keeping exact printed packaging/menu language as-is (for unlabelled dishes use one plain name in the user\'s language; no invented foreign slash translations), including small or distant printed text when legible, with confidence "c" (0.0 to 1.0).',
-  'FOOD ONLY: exclude shelves, appliances, empty containers, utensils, hands, prices alone, headers, addresses, and non-food products.',
+  'FOOD ONLY: exclude shelves, appliances, empty containers, utensils, hands, prices alone, headers, addresses, non-food products, electric kettles, water pitchers/carafes, plain tap water, and unnamed generic liquids.',
   'ONLY list an entry in "unreadable" when NO characters or food identity are legible at all.',
   'Collapse identical adjacent retail facings.',
   'Include a tight bounding box "b":[ymin,xmin,ymax,xmax] normalized 0-1000 relative to THIS image/crop.',
@@ -903,6 +903,17 @@ function pickBetterName(existing: string, incoming: string): string {
  * Dedupe items across overlapping reg_6 borders AND suppress close-up partial
  * tile crops contained inside a large whole-frame item.
  */
+const EXCLUDED_PLAIN_WATER_RE = /^(a\s+|an\s+|the\s+)?(plain\s+|tap\s+|drinking\s+|still\s+|filtered\s+|clear\s+|cold\s+|warm\s+|hot\s+)?((glass|jar|cup|jug|pitcher|carafe|mug|bowl|pot|bottle)\s+of\s+)?(water|tap\s+water|plain\s+water|drinking\s+water|water\s+(pitcher|carafe|jug|kettle|bottle|jar|glass))$/i;
+const EXCLUDED_GENERIC_LIQUID_RE = /^(a\s+|an\s+|the\s+)?((brown|clear|dark|light|yellow|red|green|orange|amber|cloudy|milky|colored|coloured|unknown|unidentified|mystery|generic)\s+)*(liquid|beverage|drink)(\s+(in|inside)\s+(a\s+)?(glass|jar|cup|bottle|mug|container|pitcher|carafe))?$/i;
+
+export function isExcludedNonFoodOrWater(label: string): boolean {
+  const norm = normUnicode(String(label || '').replace(/\s+/g, ' ').trim());
+  if (!norm) return true;
+  if (EXCLUDED_PLAIN_WATER_RE.test(norm)) return true;
+  if (EXCLUDED_GENERIC_LIQUID_RE.test(norm)) return true;
+  return false;
+}
+
 export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false): Reg6DetectedItem[] {
   // Process whole-frame detections first so large single products anchor containment suppression.
   const ordered = [...items].sort((a, b) => Number(Boolean(b.fromWhole)) - Number(Boolean(a.fromWhole)));
@@ -910,7 +921,7 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
 
   for (const it of ordered) {
     const cleanName = String(it.name || '').replace(/\s+/g, ' ').trim();
-    if (!cleanName || !normUnicode(cleanName)) continue;
+    if (!cleanName || !normUnicode(cleanName) || isExcludedNonFoodOrWater(cleanName)) continue;
     const itBox = it.box_2d ? sanitizeBox2d(it.box_2d) : null;
     const itHasTight = Boolean(it.hasTightBox ?? (itBox && box2dArea(itBox) < 0.92));
 

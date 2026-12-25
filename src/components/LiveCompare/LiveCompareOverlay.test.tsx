@@ -30,6 +30,8 @@ import {
   normalizeLiveCompareManifest,
   handleCompareLiveToolCall,
   buildOverlayDisplayBoxes,
+  canvasPointToVideoPoint,
+  videoBoxesToCanvasBoxes,
   resolveHighlightIds,
   levelColor,
   formatCompactNutrition,
@@ -899,5 +901,42 @@ describe('LiveCompareOverlay keyframe/projection & lifecycle invariants (#974)',
     expect(isOverlayClosedAbort(new Error('overlay_closed'), true)).toBe(true);
     expect(isOverlayClosedAbort(new Error('Failed to fetch'), false)).toBe(true);
     expect(isOverlayClosedAbort(new Error('Failed to fetch'), true)).toBe(false);
+  });
+});
+
+describe('liveCompareCanvas object-contain inversion & clamping (#974)', () => {
+  it('inverts pillarboxed container coordinates accurately and rejects black-bar taps', () => {
+    // Portrait phone container 390x600 showing a 3:4 video pillarboxed horizontally?
+    // Use 400x500 container with 100x200 video -> scale 2.5 -> rect {x:75, y:0, w:250, h:500}.
+    const inside = canvasPointToVideoPoint(0.5, 0.4, 400, 500, 100, 200);
+    expect(inside.inside).toBe(true);
+    expect(inside.x).toBeCloseTo(0.5, 3);
+    expect(inside.y).toBeCloseTo(0.4, 3);
+
+    // Left black bar (x = 40px < 75px)
+    const leftBar = canvasPointToVideoPoint(0.1, 0.5, 400, 500, 100, 200);
+    expect(leftBar.inside).toBe(false);
+    expect(leftBar.x).toBe(0);
+
+    // Right black bar (x = 360px > 325px)
+    const rightBar = canvasPointToVideoPoint(0.9, 0.5, 400, 500, 100, 200);
+    expect(rightBar.inside).toBe(false);
+    expect(rightBar.x).toBe(1);
+
+    // Round-trip a box center from video -> canvas -> video
+    const [cb] = videoBoxesToCanvasBoxes([{ x: 0.2, y: 0.3, w: 0.4, h: 0.2 }], 400, 500, 100, 200);
+    const back = canvasPointToVideoPoint(cb.x + cb.w / 2, cb.y + cb.h / 2, 400, 500, 100, 200);
+    expect(back.inside).toBe(true);
+    expect(back.x).toBeCloseTo(0.4, 3);
+    expect(back.y).toBeCloseTo(0.4, 3);
+  });
+
+  it('clamps boxes strictly inside the contained video rect so they never bleed into black bars', () => {
+    const [clamped] = videoBoxesToCanvasBoxes([{ x: -0.2, y: -0.1, w: 0.6, h: 1.3 }], 400, 500, 100, 200);
+    // Contained rect x ranges [75/400 = 0.1875, 325/400 = 0.8125]
+    expect(clamped.x).toBeCloseTo(75 / 400, 4);
+    expect(clamped.y).toBeCloseTo(0, 4);
+    expect(clamped.x + clamped.w).toBeCloseTo((75 + 0.4 * 250) / 400, 4);
+    expect(clamped.y + clamped.h).toBeCloseTo(1, 4);
   });
 });

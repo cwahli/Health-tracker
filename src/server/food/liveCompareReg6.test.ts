@@ -721,4 +721,21 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     }
   });
 
+  it('filters plain water and unnamed generic liquids while keeping real drinks and foods (#974)', () => {
+    const out = dedupeReg6Items([
+      { name: 'water', confidence: 0.9, region: 'whole', frame_id: 'desk' },
+      { name: 'jar of water', confidence: 0.85, region: 'whole', frame_id: 'desk' },
+      { name: 'brown liquid', confidence: 0.7, region: 'r1c1', frame_id: 'desk' },
+      { name: 'clear liquid', confidence: 0.6, region: 'r1c0', frame_id: 'desk' },
+      { name: 'Evian mineral water', confidence: 0.92, region: 'whole', frame_id: 'desk' },
+      { name: 'green tea', confidence: 0.88, region: 'whole', frame_id: 'desk' },
+      { name: 'Spicy Chickpeas', confidence: 0.94, region: 'whole', frame_id: 'desk' },
+    ]);
+    expect(out.map((it) => it.name)).toEqual([
+      'Evian mineral water',
+      'green tea',
+      'Spicy Chickpeas',
+    ]);
+  });
+
 });

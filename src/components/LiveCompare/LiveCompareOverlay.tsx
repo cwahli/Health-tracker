@@ -19,6 +19,7 @@ import type { KeyframeInput, ProjectedBox } from '../../liveCompare/trackerWorke
 import {
   box2dToTrackedBox,
   buildOverlayDisplayBoxes,
+  canvasPointToVideoPoint,
   computeOffscreenEdgeArrow,
   drawLiveCompareOverlay,
   hitTestOverlayBoxes,
@@ -770,6 +771,8 @@ export default function LiveCompareOverlay({
   const [inventoryItems, setInventoryItems] = useState<SessionInventoryItem[]>([]);
   const [needsUserPrompts, setNeedsUserPrompts] = useState<NeedsUserPrompt[]>([]);
   const [tapStatus, setTapStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [tapIndicator, setTapIndicator] = useState<{ xPct: number; yPct: number; status: 'loading' | 'error' | 'empty' } | null>(null);
+  const tapIndicatorTimerRef = useRef<number | null>(null);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null);
   const [targetItemId, setTargetItemId] = useState<string | null>(null);
@@ -2168,6 +2171,12 @@ export default function LiveCompareOverlay({
     projectedRef.current = null;
     setProjectedKeyframeId(null);
     projectedKeyframeIdRef.current = null;
+    setTapStatus('idle');
+    setTapIndicator(null);
+    if (tapIndicatorTimerRef.current !== null) {
+      window.clearTimeout(tapIndicatorTimerRef.current);
+      tapIndicatorTimerRef.current = null;
+    }
     setHighlightedIds([]);
     highlightedRef.current = [];
     setSelectedId(null);
@@ -2532,6 +2541,7 @@ export default function LiveCompareOverlay({
           setVoiceState('listening');
           if (info?.model) setVoiceModel(info.model);
           setVoiceError('');
+          setVoiceCaption('');
           setVoiceStatus(info?.resumed ? 'resumed' : 'ready');
         },
         onReconnecting: (attempt) => {
@@ -2716,13 +2726,15 @@ export default function LiveCompareOverlay({
           // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping
           // safely below the free-tier RPM. A gyro turn or pause may scan
           // sooner (2.5s) but still obeys all the shared gates below.
-          minSpacingMs: gyroHint.suggestedSpacingMs,
+          minSpacingMs: reg6EnabledRef.current && trackedKeyframeIdRef.current
+            ? Math.max(gyroHint.suggestedSpacingMs, 4000)
+            : gyroHint.suggestedSpacingMs,
           frozen: frozenRef.current,
           online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
           enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
           needsNewScan: needsNewScanRef.current || gyroTrigger,
           displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
-          minDisplacement: 0.22,
+          minDisplacement: reg6EnabledRef.current ? 0.28 : 0.22,
           // Only trigger a background scan when the CURRENT frame is sharp:
           // capturing a stale/blurred ring frame makes a keyframe reference
           // that a later revisit cannot relock.
@@ -2884,10 +2896,48 @@ export default function LiveCompareOverlay({
       return;
     }
     if (!reg6Enabled) return;
-    const crop = cropNativeRegionAroundTap(videoRef.current, xNorm, yNorm);
+    const video = videoRef.current;
+    const videoPt = canvasPointToVideoPoint(
+      xNorm,
+      yNorm,
+      rect.width,
+      rect.height,
+      video?.videoWidth || rect.width,
+      video?.videoHeight || rect.height,
+    );
+    const round3 = (n: number) => Math.round(n * 1000) / 1000;
+    if (!videoPt.inside) {
+      recordLiveDebug('scan', 'tap_outside_video', {
+        xNorm: round3(xNorm),
+        yNorm: round3(yNorm),
+      });
+      return;
+    }
+    const crop = cropNativeRegionAroundTap(video, videoPt.x, videoPt.y);
     if (!crop) return;
     const frameId = `tap_${Date.now()}`;
+    const tapStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (tapIndicatorTimerRef.current !== null) {
+      window.clearTimeout(tapIndicatorTimerRef.current);
+      tapIndicatorTimerRef.current = null;
+    }
     setTapStatus('loading');
+    setTapIndicator({ xPct: xNorm * 100, yPct: yNorm * 100, status: 'loading' });
+    recordLiveDebug('scan', 'tap_trigger', {
+      frameId,
+      xNorm: round3(xNorm),
+      yNorm: round3(yNorm),
+      videoX: round3(videoPt.x),
+      videoY: round3(videoPt.y),
+    });
+    const scheduleClearTapFeedback = () => {
+      if (tapIndicatorTimerRef.current !== null) window.clearTimeout(tapIndicatorTimerRef.current);
+      tapIndicatorTimerRef.current = window.setTimeout(() => {
+        tapIndicatorTimerRef.current = null;
+        setTapIndicator(null);
+        setTapStatus((prev) => (prev === 'error' ? 'idle' : prev));
+      }, 2400);
+    };
     fetch(tapIdentifyEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2898,6 +2948,7 @@ export default function LiveCompareOverlay({
         return res.json();
       })
       .then((data) => {
+        const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - tapStartMs);
         if (data?.item?.name && inventoryRef.current) {
           const activeKf = activeKeyframeIdRef.current || frameId;
           const currentPose = poseTrackerRef.current?.getPose() || { camX: 0, camY: 0 };
@@ -2928,11 +2979,33 @@ export default function LiveCompareOverlay({
           setNeedsUserPrompts(inventoryRef.current.getNeedsUserPrompts());
           targetItemIdRef.current = added.itemId;
           setTargetItemId(added.itemId);
+          setTapIndicator(null);
+          setTapStatus('idle');
+          recordLiveDebug('scan', 'tap_complete', {
+            frameId,
+            name: added.label,
+            confidence: data.item.confidence ?? null,
+            ms,
+          });
+        } else {
+          setTapStatus('error');
+          setTapIndicator({ xPct: xNorm * 100, yPct: yNorm * 100, status: 'empty' });
+          scheduleClearTapFeedback();
+          recordLiveDebug('scan', 'tap_empty', { frameId, ms });
         }
-        setTapStatus('idle');
+        scheduleDebugSyncRef.current?.();
       })
-      .catch(() => {
+      .catch((err) => {
+        const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - tapStartMs);
         setTapStatus('error');
+        setTapIndicator({ xPct: xNorm * 100, yPct: yNorm * 100, status: 'error' });
+        scheduleClearTapFeedback();
+        recordLiveDebug('scan', 'tap_error', {
+          frameId,
+          ms,
+          error: String(err?.message || err).slice(0, 120),
+        });
+        scheduleDebugSyncRef.current?.();
       });
   }, [reg6Enabled, tapIdentifyEndpoint]);
 
@@ -2973,9 +3046,14 @@ export default function LiveCompareOverlay({
       projected,
       projectedKeyframeId,
     });
+    const cw = containerRef.current?.clientWidth || 0;
+    const ch = containerRef.current?.clientHeight || 0;
+    const canvasProjected = cw > 0 && ch > 0
+      ? videoBoxesToCanvasBoxes(normProjected, cw, ch, vw, vh)
+      : normProjected;
     return buildOverlayDisplayBoxes({
       manifest,
-      projected: normProjected,
+      projected: canvasProjected,
       highlightedIds,
     });
   }, [manifest, activeKeyframeId, projected, projectedKeyframeId, highlightedIds]);
@@ -3296,9 +3374,53 @@ export default function LiveCompareOverlay({
           className="absolute inset-0 w-full h-full touch-none"
         />
 
+        {(scanState === 'scanning' || refining || tapStatus === 'loading') && (
+          <div
+            data-testid="live-compare-activity-bar"
+            role="status"
+            aria-label={
+              tapStatus === 'loading'
+                ? (t.liveCompareTapIdentifying || 'Identifying…')
+                : refining
+                  ? (t.liveCompareRefining || 'Refining details…')
+                  : (t.liveCompareScanning || 'Scanning…')
+            }
+            className="absolute top-0 inset-x-0 h-0.5 z-30 pointer-events-none bg-gradient-to-r from-sky-400/20 via-emerald-400 to-sky-400/20 animate-pulse"
+          />
+        )}
+        {tapIndicator && (
+          <div
+            data-testid="live-compare-tap-reticle"
+            style={{ left: `${tapIndicator.xPct}%`, top: `${tapIndicator.yPct}%` }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none flex flex-col items-center gap-1.5"
+          >
+            <span
+              className={`block w-11 h-11 rounded-full border-2 ${
+                tapIndicator.status === 'loading'
+                  ? 'border-sky-300 animate-ping bg-sky-400/15'
+                  : 'border-amber-300 bg-amber-400/15'
+              }`}
+            />
+            <span className="px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/20 text-[10px] font-medium text-slate-100 whitespace-nowrap backdrop-blur">
+              {tapIndicator.status === 'loading'
+                ? (t.liveCompareTapIdentifying || 'Identifying…')
+                : (t.liveCompareTapIdentifyFailed || 'Could not identify that spot.')}
+            </span>
+          </div>
+        )}
         <div className="absolute left-3 right-3 top-3 z-30 flex flex-col gap-1.5 pointer-events-none">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-1.5 min-w-0 items-start">
+              {tapStatus === 'loading' && scanState !== 'scanning' && (
+                <div
+                  data-testid="live-compare-tap-pill"
+                  role="status"
+                  className="pointer-events-none max-w-full inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 border border-sky-300/40 text-[10px] font-medium text-sky-100 backdrop-blur"
+                >
+                  <RefreshCw className="w-2.5 h-2.5 animate-spin shrink-0" />
+                  <span className="truncate">{t.liveCompareTapIdentifying || 'Identifying…'}</span>
+                </div>
+              )}
               {scanState === 'scanning' && (
                 <div
                   data-testid="live-compare-mapping-pill"
