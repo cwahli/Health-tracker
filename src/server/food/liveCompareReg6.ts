@@ -84,6 +84,7 @@ export interface Reg6DetectedItem {
   box_2d?: [number, number, number, number];
   edible?: boolean;
   category?: Reg6FoodCategory;
+  source?: 'whole' | 'tile';
 }
 
 export interface Reg6UnreadableItem {
@@ -1010,6 +1011,13 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
     }
 
     if (matchIdx < 0) {
+      // #998 PR 4: unmatched tile-only items MUST have a tight box (area <= 0.60).
+      if (!it.fromWhole && it.source !== 'whole') {
+        const isWholeExplicit = it.fromWhole === undefined && it.source === undefined && it.region === 'whole';
+        if (!isWholeExplicit && (it.fromWhole === false || it.source === 'tile' || (it.region && it.region !== 'whole'))) {
+          if (!itBox || !itHasTight || box2dArea(itBox) > 0.60) continue;
+        }
+      }
       kept.push({
         name: cleanName,
         confidence: clampConfidence(it.confidence, 0.7),
@@ -1018,6 +1026,7 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
         ...(itBox ? { box_2d: itBox } : {}),
         ...(it.edible !== undefined ? { edible: it.edible } : {}),
         ...(it.category ? { category: it.category } : {}),
+        source: it.fromWhole || it.source === 'whole' || it.region === 'whole' ? 'whole' : 'tile',
         fromWhole: Boolean(it.fromWhole),
         hasTightBox: itHasTight,
       });
@@ -1049,6 +1058,7 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
     ...(k.box_2d ? { box_2d: k.box_2d } : {}),
     ...(k.edible !== undefined ? { edible: k.edible } : {}),
     ...(k.category ? { category: k.category } : {}),
+    ...(k.source ? { source: k.source } : {}),
   }));
 }
 
@@ -1133,6 +1143,7 @@ export async function runLiveCompareReg6Scan(args: {
           box_2d: projectedBox,
           edible: true,
           category: it.cat,
+          source: job.stage === 'whole' ? 'whole' : 'tile',
           fromWhole: job.stage === 'whole',
           hasTightBox: true,
         });

@@ -1800,7 +1800,7 @@ export default function LiveCompareOverlay({
             const progEv = ev as any;
             const progModel = scanModelLabel(progEv.model || DEFAULT_REG6_SCAN_MODEL);
             setScanModel(progModel);
-            if (!reg6CompleteSeen && (progEv.stage === 'whole' || progEv.stage === 'region') && Array.isArray(progEv.items) && progEv.items.length > 0) {
+            if (!reg6CompleteSeen && progEv.stage === 'whole' && Array.isArray(progEv.items) && progEv.items.length > 0) {
               let addedCount = 0;
               for (const rawItem of progEv.items as Reg6Observation[]) {
                 const key = String(rawItem?.name || '').trim().toLowerCase();

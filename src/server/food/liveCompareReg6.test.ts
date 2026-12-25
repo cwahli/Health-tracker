@@ -103,12 +103,12 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
 
   it('dedupes border items without over-merging distinct bread/biscuit/ice cream products', () => {
     const items = [
-      { name: 'Harry\'s Rustique whole grain bread', confidence: 0.8, region: 'r0c0', frame_id: 'f1' },
-      { name: 'Pain de mie brioche', confidence: 0.85, region: 'r0c1', frame_id: 'f1' },
-      { name: 'Magnum Double Caramel ice cream', confidence: 0.9, region: 'r1c0', frame_id: 'f1' },
-      { name: 'Extreme Vanilla cone ice cream', confidence: 0.82, region: 'r1c1', frame_id: 'f1' },
-      { name: 'Peanut butter', confidence: 0.7, region: 'r0c0', frame_id: 'f1' },
-      { name: 'Beurre de cacahuete', confidence: 0.9, region: 'r0c1', frame_id: 'f1' },
+      { name: 'Harry\'s Rustique whole grain bread', confidence: 0.8, region: 'r0c0', frame_id: 'f1', box_2d: [20, 20, 180, 180] as [number, number, number, number] },
+      { name: 'Pain de mie brioche', confidence: 0.85, region: 'r0c1', frame_id: 'f1', box_2d: [20, 520, 180, 680] as [number, number, number, number] },
+      { name: 'Magnum Double Caramel ice cream', confidence: 0.9, region: 'r1c0', frame_id: 'f1', box_2d: [320, 20, 480, 180] as [number, number, number, number] },
+      { name: 'Extreme Vanilla cone ice cream', confidence: 0.82, region: 'r1c1', frame_id: 'f1', box_2d: [320, 520, 480, 680] as [number, number, number, number] },
+      { name: 'Peanut butter', confidence: 0.7, region: 'r0c0', frame_id: 'f1', box_2d: [620, 20, 780, 180] as [number, number, number, number] },
+      { name: 'Beurre de cacahuete', confidence: 0.9, region: 'r0c1', frame_id: 'f1', box_2d: [620, 30, 780, 190] as [number, number, number, number] },
     ];
     const out = dedupeReg6Items(items);
     // Distinct bread & ice cream stay separate; peanut butter / beurre de cacahuete merge!
@@ -920,4 +920,16 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.labelBox2d).toEqual([100, 100, 800, 900]);
   });
 
+
+  it('#998 PR 4: whole-frame decides objects; tile refines matching whole item and drops oversized unmatched tile', () => {
+    const out = dedupeReg6Items([
+      { name: 'Cola', confidence: 0.85, region: 'whole', frame_id: 'f1', box_2d: [150, 350, 820, 750], source: 'whole', edible: true, category: 'drink' },
+      { name: 'Coca-Cola Goût Original', confidence: 0.96, region: 'r1c1', frame_id: 'f1', box_2d: [160, 360, 800, 740], source: 'tile', edible: true, category: 'drink' },
+      { name: 'Tiny jam jar', confidence: 0.88, region: 'r0c0', frame_id: 'f1', box_2d: [20, 20, 180, 180], source: 'tile', edible: true, category: 'pantry_ingredient' },
+      { name: 'Huge ghost tile', confidence: 0.8, region: 'r1c0', frame_id: 'f1', box_2d: [0, 0, 900, 800], source: 'tile', edible: true, category: 'packaged_food' },
+    ]);
+    expect(out.map((x) => x.name)).toEqual(['Coca-Cola Goût Original', 'Tiny jam jar']);
+    expect(out[0].source).toBe('whole');
+    expect(out[1].source).toBe('tile');
+  });
 });
