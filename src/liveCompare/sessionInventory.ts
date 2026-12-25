@@ -694,6 +694,7 @@ export class SessionInventory {
   /** Deduplicated needs_user queue capped at MAX_NEEDS_USER_PER_SESSION. */
   private needsUserPrompts: NeedsUserPrompt[] = [];
   private reg6Seq = 0;
+  private pendingUnclear: Array<{ box_2d: [number, number, number, number]; region: string; label: string; frames: Set<string>; pose: Pose2D }> = [];
   private order: string[] = [];
   private overlapRadius: number;
   private labelJaccardThreshold: number;
@@ -1196,23 +1197,13 @@ export class SessionInventory {
           rawConfidence: conf,
           region: obs.region || 'reg_6',
           lastFrameId: frameId,
-          nutrition: createEmptyNutrition(conf < 0.65 ? 'unclear' : 'identified', 'packaged'),
+          nutrition: createEmptyNutrition('identified', 'packaged'),
         };
         this.items.set(itemId, created);
         this.order.push(itemId);
         this.itemFrames.set(itemId, new Set([frameId]));
         this.itemViews.set(itemId, new Set([frameId]));
-        if (conf < 0.65) {
-          this.enqueueNeedsUser({
-            id: `nu_${itemId}`,
-            itemId,
-            label: cleanName,
-            reason: 'low_confidence',
-            region: created.region || 'reg_6',
-            frame_id: frameId,
-            priority: 2,
-          });
-        }
+        // #998 PR 3: removed confidence < 0.65 -> unclear rule.
         touched.push(created);
       }
     }
@@ -1221,47 +1212,78 @@ export class SessionInventory {
       const label = String(u?.label || u?.reason || 'unreadable').trim();
       const region = String(u?.region || 'reg_6').trim();
       const uBox = validReg6Box((u as any)?.box_2d);
-      // Surface unclear items visibly in SessionInventory (needs_user cap 3 limits prompts, not visibility).
-      const alreadyTracked = this.list().some((it) =>
+      // #998 PR 3: unclear items require their own tight box (<= 25% of frame) and 2+ distinct frames.
+      if (!uBox) continue;
+      const uArea = ((uBox[2] - uBox[0]) * (uBox[3] - uBox[1])) / 1_000_000;
+      if (uArea > 0.25) continue;
+
+      const existingUnclear = this.list().find((it) =>
         it.nutrition?.status === 'unclear'
-        && (it.region === region || (uBox && !isFullFrameFallbackBox(it.box_2d) && reg6BoxIoU(it.box_2d, uBox) >= 0.45)),
+        && !isFullFrameFallbackBox(it.box_2d)
+        && reg6BoxIoU(it.box_2d, uBox) >= 0.35,
       );
-      if (!alreadyTracked && uBox) {
-        this.reg6Seq += 1;
-        const localId = `unc_${this.reg6Seq}`;
-        const itemId = inventoryItemId(args.frameId, localId);
-        const boxCenter = box2dCenter(uBox);
-        const camX = pose.camX + boxCenter.x;
-        const camY = pose.camY + boxCenter.y;
-        const unclearItem: SessionInventoryItem = {
-          itemId,
-          localId,
-          keyframeId: args.frameId,
-          label: 'Unclear item',
-          section: 'reg_6',
-          box_2d: [...uBox] as [number, number, number, number],
-          rank: null,
-          level: 'neutral',
-          approxNutrients: {},
-          short_reason: label,
-          pose: { camX, camY },
-          camX,
-          camY,
-          confidence: 'coarse',
-          bestQualityScore: 0.2,
-          viewCount: 1,
-          temporalStatus: 'tentative',
-          rawConfidence: 0.2,
-          region,
-          lastFrameId: args.frameId,
-          nutrition: createEmptyNutrition('unclear', 'packaged'),
-        };
-        this.items.set(itemId, unclearItem);
-        this.order.push(itemId);
-        this.itemFrames.set(itemId, new Set([args.frameId]));
-        this.itemViews.set(itemId, new Set([args.frameId]));
-        touched.push(unclearItem);
+      if (existingUnclear) {
+        existingUnclear.box_2d = [...uBox] as [number, number, number, number];
+        existingUnclear.lastFrameId = args.frameId;
+        existingUnclear.region = region;
+        touched.push(existingUnclear);
+        continue;
       }
+
+      let pending = this.pendingUnclear.find((p) => reg6BoxIoU(p.box_2d, uBox) >= 0.35);
+      if (!pending) {
+        pending = {
+          box_2d: [...uBox] as [number, number, number, number],
+          region,
+          label,
+          frames: new Set<string>(),
+          pose: { camX: pose.camX, camY: pose.camY },
+        };
+        this.pendingUnclear.push(pending);
+      } else {
+        pending.box_2d = [...uBox] as [number, number, number, number];
+        pending.region = region;
+        pending.label = label;
+      }
+      pending.frames.add(args.frameId);
+      if (pending.frames.size < 2) continue;
+
+      // Promoted after 2+ distinct frames with its own tight box (<= 25% of frame).
+      this.pendingUnclear = this.pendingUnclear.filter((p) => p !== pending);
+      this.reg6Seq += 1;
+      const localId = `unc_${this.reg6Seq}`;
+      const itemId = inventoryItemId(args.frameId, localId);
+      const boxCenter = box2dCenter(uBox);
+      const camX = pose.camX + boxCenter.x;
+      const camY = pose.camY + boxCenter.y;
+      const unclearItem: SessionInventoryItem = {
+        itemId,
+        localId,
+        keyframeId: args.frameId,
+        label: 'Unclear item',
+        section: 'reg_6',
+        box_2d: [...uBox] as [number, number, number, number],
+        rank: null,
+        level: 'neutral',
+        approxNutrients: {},
+        short_reason: label,
+        pose: { camX, camY },
+        camX,
+        camY,
+        confidence: 'coarse',
+        bestQualityScore: 0.2,
+        viewCount: pending.frames.size,
+        temporalStatus: 'tentative',
+        rawConfidence: 0.2,
+        region,
+        lastFrameId: args.frameId,
+        nutrition: createEmptyNutrition('unclear', 'packaged'),
+      };
+      this.items.set(itemId, unclearItem);
+      this.order.push(itemId);
+      this.itemFrames.set(itemId, new Set(pending.frames));
+      this.itemViews.set(itemId, new Set(pending.frames));
+      touched.push(unclearItem);
       this.enqueueNeedsUser({
         id: `nu_unr_${args.frameId}_${region}`,
         label,
@@ -1346,7 +1368,7 @@ export class SessionInventory {
         portionG: entry.portionG ?? null,
       });
       const existingNut = target.nutrition || createEmptyNutrition(
-        target.rawConfidence !== undefined && target.rawConfidence < 0.65 ? 'unclear' : 'identified',
+        'identified',
         normalizeFoodForm(entry.form, 'packaged'),
       );
       target.nutrition = mergeEstimateIntoNutrition(existingNut, {

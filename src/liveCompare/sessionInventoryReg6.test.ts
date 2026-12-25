@@ -62,19 +62,15 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
 
   it('caps needs_user strictly at 3 per session and clears on confirmation or tap', () => {
     const inv = new SessionInventory();
-    inv.addReg6Frame({
-      frameId: 'f1',
-      items: [
-        { name: 'mystery jar alpha', confidence: 0.4, region: 'r0c0', frame_id: 'f1' },
-        { name: 'blurry sauce beta', confidence: 0.45, region: 'r0c1', frame_id: 'f1' },
-        { name: 'dark tub gamma', confidence: 0.5, region: 'r1c0', frame_id: 'f1' },
-        { name: 'small tin delta', confidence: 0.55, region: 'r1c1', frame_id: 'f1' },
-      ],
-      unreadable: [
-        { region: 'r2c0', reason: 'blurry', label: 'glare spot' },
-        { region: 'r2c1', reason: 'occluded', label: 'hidden box' },
-      ],
-    });
+    const tightUnreadable = [
+      { region: 'r0c0', reason: 'blurry', label: 'mystery jar alpha', box_2d: [50, 50, 200, 250] as [number, number, number, number] },
+      { region: 'r0c1', reason: 'blurry', label: 'blurry sauce beta', box_2d: [50, 550, 200, 750] as [number, number, number, number] },
+      { region: 'r1c0', reason: 'occluded', label: 'dark tub gamma', box_2d: [400, 50, 550, 250] as [number, number, number, number] },
+      { region: 'r1c1', reason: 'blurry', label: 'small tin delta', box_2d: [400, 550, 550, 750] as [number, number, number, number] },
+    ];
+    inv.addReg6Frame({ frameId: 'f1', items: [], unreadable: tightUnreadable });
+    expect(inv.getNeedsUserPrompts()).toHaveLength(0); // PR 3: 1 frame is not enough
+    inv.addReg6Frame({ frameId: 'f2', items: [], unreadable: tightUnreadable });
     const prompts = inv.getNeedsUserPrompts();
     expect(prompts.length).toBeLessThanOrEqual(MAX_NEEDS_USER_PER_SESSION);
     expect(prompts.length).toBe(3);
@@ -257,14 +253,29 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
 
   it('surfaces unreadable items with box_2d as unclear items and merges Look Closer results without duplicates (#998)', () => {
     const inv = new SessionInventory();
+    // Frame 1: unreadable with tight box (<=25% area) stays pending, not yet visible!
     inv.addReg6Frame({
       frameId: 'fr_u',
       pose: { camX: 0, camY: 0 },
-      items: [{ name: 'Spicy Chickpeas', confidence: 0.9, region: 'r0c0', frame_id: 'fr_u', box_2d: [100, 100, 400, 400] }],
-      unreadable: [{ region: 'r1c1', reason: 'blurry', label: 'jar', box_2d: [500, 500, 750, 750] }],
+      items: [{ name: 'Spicy Chickpeas', confidence: 0.55, region: 'r0c0', frame_id: 'fr_u', box_2d: [100, 100, 400, 400] }],
+      unreadable: [
+        { region: 'r1c1', reason: 'blurry', label: 'jar', box_2d: [500, 500, 750, 750] }, // 0.0625 <= 0.25
+        { region: 'r0c1', reason: 'blurry', label: 'huge_tile', box_2d: [0, 0, 600, 600] }, // 0.36 > 0.25 -> rejected
+      ],
+    });
+    // PR 3: conf 0.55 stays identified (no conf < 0.65 -> unclear rule)
+    expect(inv.list()[0].nutrition?.status).toBe('identified');
+    expect(inv.list().some((it) => it.nutrition?.status === 'unclear')).toBe(false);
+
+    // Frame 2: same tight unreadable box seen again -> now surfaced as Unclear item
+    inv.addReg6Frame({
+      frameId: 'fr_u2',
+      pose: { camX: 0, camY: 0 },
+      items: [],
+      unreadable: [{ region: 'r1c1', reason: 'blurry', label: 'jar', box_2d: [505, 505, 745, 745] }],
     });
     const all = inv.list();
-    expect(all.some((it) => it.nutrition?.status === 'unclear' && it.label === 'Unclear item')).toBe(true);
+    expect(all.filter((it) => it.nutrition?.status === 'unclear' && it.label === 'Unclear item')).toHaveLength(1);
     const unclear = all.find((it) => it.nutrition?.status === 'unclear')!;
 
     const empty = inv.mergeLookCloserResult({

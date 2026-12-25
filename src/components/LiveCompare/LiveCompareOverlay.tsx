@@ -3999,7 +3999,7 @@ export default function LiveCompareOverlay({
 
     const v10ViewItems: V10ViewItem[] = allRows.map((row) => {
       const nut = row.nutrition || createEmptyNutrition(
-        (row.rawConfidence !== undefined && row.rawConfidence < 0.65) || row.label === 'Unclear item' ? 'unclear' : 'identified',
+        row.label === 'Unclear item' ? 'unclear' : 'identified',
         'packaged',
       );
       const colorEval = evaluateItemColor(nut, v10Basis, v10Targets, row.level);
