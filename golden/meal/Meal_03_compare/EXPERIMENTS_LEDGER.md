@@ -59,16 +59,16 @@ Locked Benchmark v2.6 manifest SHA-256: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888
 
 ## Locked Decisions
 
-- **Pipeline v0 Frozen Baseline:** See `PIPELINE_V0_FREEZE.md` (no tuning before first v2.7 scored run). `V2_7_CAPTURE_CHECKLIST.md` + `V2_7_GT_TEMPLATE.json` define the capture & GT contract.
-- **Production Vision Model & Gateway:** `deepseek/deepseek-v4.1-flash-1214` via **Vercel AI Gateway** (0 stalls, ~0.5–1.5 s/call vs. OpenKodo 27–58% stalls). Route via `384px` scene router (`E16c` YOLO11n for `shelf`, single-pass `1280px` for `menu`, `E18` strips for `fridge`/default). (`thinking: { type: "disabled" }`, `reasoning_effort: "none"`, `response_format: { type: "json_object" }`, `max_tokens: 8192`). Do **not** re-test `1017`, `gemini-3.5-flash-lite`, `glm-5.3`, `hy4`, or Qwen-VL.
+- **Active Frozen Pipeline (`v0.3.2` — supersedes Pipeline v0):** See `PIPELINE_V0_3_2_FREEZE.md` (no tuning before first v2.7 scored run). `V2_7_CAPTURE_CHECKLIST.md` + `V2_7_GT_TEMPLATE.json` define the capture & GT contract.
+- **Single Universal Route (`reg_6_v031`, implemented behind default-off flags in PR #982):** 6 ~10%-overlapping crops (`3×2` portrait / `2×3` landscape, `≤1024px`, JPEG q85, parallel) — **no scene router SPOF and no YOLO**. Temporal confirmation (`tentative` on 1 frame → `confirmed` on `≥2` distinct frames, Unicode/CJK-safe merge with specific synonyms only), `needs_user` capped at 3/session, plus native-res tap-to-identify.
+- **Production Vision Model & Gateway:** `deepseek/deepseek-v4.1-flash-1214` via **Vercel AI Gateway** primary (`https://ai-gateway.vercel.sh/v1`, 0 stalls, ~1.1s p50), **OpenKodo** fallback with **hedged retry on TTFT > 6s** + streaming loop guard (`thinking: { type: "disabled" }`, `reasoning_effort: "none"`, `response_format: { type: "json_object" }`, `max_tokens: 1536` per region). Do **not** re-test `1017`, `gemini-3.5-flash-lite`, `glm-5.3`, `hy4`, or Qwen-VL.
 - **Zero external lookups:** No barcode scanning, Open Food Facts, or external food catalogs (Contract #934 R4).
-- **Scoring Overlay:** Score all new runs against locked v2.6 manifest + `path_to_90/gt_corrections_v27.json` (`N_clean = 116`) + `path_to_90/product_type_aliases_strict.json`.
+- **Scoring Overlay:** Score locked v2.6 comparisons against `path_to_90/gt_corrections_v27.json` (`N_clean = 116`) + `path_to_90/product_type_aliases_strict.json` (locked v2.6 manifest untouched).
 
 ---
 
-## Remaining Gated Roadmap (E16b–E17)
-- **E15 (DONE — FAIL):** Aspect-preserving tight packed grid: Strict Type **81.90% (95/116)** (<88), raw p50 **4.08s** (>3; non-stalled p50 2.00s, 15/41 stalled), Supermarket **94.12% (80/85)** PASS, 0/7 grid-collapse repeats; seq concurrency 1 still 11/41 stalled. Vercel 0/41 stalled, Strict 87.07% still <88. Do not redo.
-- **E16a (DONE — FAIL → PIVOT):** Lean full-frame Pass-1 → E15 Pass-2 failed Close-up/Medium box recall **74.29% `@0.25` (26/35)** (<80) and wall >6s (22.1s capped; all-Pass2 261.5s for 10 frames, 25/50 Pass-2 stalled); all-Pass2 e2e v2.6 cleaned 17/48 Exact (35.42%) / 20/48 Strict (41.67%) @0.25; `FRG_06` 5 boxes / `FRG_11` 0 FP passed. **TRIGGER E16b.**
-- **E16b (DONE — bounded sprint complete, not production-ready):** SKU-110K YOLO11n ONNX (conf 0.05, threads 2) meets 82.05% cleaned supermarket box recall @0.50 (32/39), FRZ_04 clean box localization 3/3, FRG_11 0 FP, 104ms/frame, but all-56-GT @0.50 is 33/56 (58.93%) below literal 80% gate; detector → existing 3×3 identify raises supermarket e2e cleaned @0.25 to 27/39 Exact (69.23%) / 31/39 Strict (79.49%) (@0.50 24/39 / 27/39), but 750 boxes → 86 grids / 556.7s wall (50/86 stalled) and FRZ_04 identify 2/3. See summary.
-- **Vercel-1214 (DONE — provider stall comparison):** `deepseek/deepseek-v4.1-flash-1214` via `ai-gateway.vercel.sh`: E15 0/41 stalled p50 765ms; E16a all-Pass2 0/65 stalled, 55/55 JSON valid; does not change locked selection, E15 Strict 87.07% still <88 and E16a Close-up 65.71% still <80.
-- **E17:** Android Chrome `"Move closer (4–10 items)"` cue in `sharpFrameGate.ts` + full-res still (`takePhoto()`) + 2–3 keyframe merge in `sessionInventory.ts` → target **≥90% session recall** on Demo A (`#937`) & Demo B (`#938`).
+## Remaining Gated Roadmap (Post-v0.3.2)
+- **PR #982 (IN REVIEW — supersedes PR #979):** Feature-flagged `reg_6` + tap-to-identify (`feat/974-reg6-flagged`), flags OFF by default. Merge once CI + `SUBAGENT-REVIEW` pass.
+- **v2.7 Capture & Unbiased Scoring:** Owner captures 32–40 full-res phone stills + 2 paired still/video sets (`V2_7_CAPTURE_CHECKLIST.md`) into `gdrive:Share/Live food camera/benchmark/v27_raw/`; score frozen `v0.3.2` (`≥90%` per scene target) before flipping flags ON.
+- **Clinical Ranking (`R2`) & Spatial UX (`R1`/`R3`):** Wire a fast text-only `buildNutritionTargetStatus` clinical ranker on top of `reg_6`'s deduplicated item list to populate `rank`/`level`/`approxNutrients`/`short_reason` for Compare parity.
+- **E17 / Field Proof:** Live flag-ON smoke + Android Chrome Demo A (`#937`) & Demo B (`#938`) recordings + `#934` DoD board update.
