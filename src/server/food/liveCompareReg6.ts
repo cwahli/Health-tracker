@@ -37,6 +37,8 @@ export const REG6_DEFAULT_VERCEL_BASE_URL = 'https://ai-gateway.vercel.sh/v1';
 export const REG6_DEFAULT_OPENKODO_BASE_URL = 'https://api.openkodo.dev/v1';
 export const REG6_DEFAULT_OVERLAP_FRAC = 0.10;
 export const REG6_DEFAULT_MAX_DIM = 1024;
+export const REG6_WHOLE_FAST_DIM = 768;
+export const REG6_WHOLE_FAST_QUALITY = 80;
 export const REG6_DEFAULT_JPEG_QUALITY = 85;
 export const REG6_DEFAULT_MAX_TOKENS = 1536;
 export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
@@ -292,10 +294,12 @@ export function computeReg6Grid(
 /** Slice native image into 6 ~10%-overlapping crops, longest edge <= 1024, JPEG q85. */
 export async function sliceImageToReg6(
   imagePayload: string,
-  options: { overlapFrac?: number; maxDim?: number; jpegQuality?: number } = {},
+  options: { overlapFrac?: number; maxDim?: number; jpegQuality?: number; preRotatedBuffer?: Buffer } = {},
 ): Promise<Reg6Slice[]> {
-  const input = decodeImageBase64(imagePayload);
-  const meta = await sharp(input).rotate().metadata();
+  const normalized = options.preRotatedBuffer
+    ? options.preRotatedBuffer
+    : await sharp(decodeImageBase64(imagePayload)).rotate().toBuffer();
+  const meta = await sharp(normalized).metadata();
   const width = meta.width || 0;
   const height = meta.height || 0;
   if (!width || !height) throw new Error('Unable to read image dimensions');
@@ -303,7 +307,6 @@ export async function sliceImageToReg6(
   const maxDim = options.maxDim ?? REG6_DEFAULT_MAX_DIM;
   const quality = options.jpegQuality ?? REG6_DEFAULT_JPEG_QUALITY;
   const rects = computeReg6Grid(width, height, options.overlapFrac ?? REG6_DEFAULT_OVERLAP_FRAC);
-  const normalized = await sharp(input).rotate().toBuffer();
 
   return Promise.all(
     rects.map(async (rect) => {
@@ -1013,14 +1016,9 @@ export async function runLiveCompareReg6Scan(args: {
 }): Promise<Reg6ScanResult> {
   const t0 = Date.now();
   const input = decodeImageBase64(args.imagePayload);
-  const [wholeBuf, slices] = await Promise.all([
-    sharp(input)
-      .rotate()
-      .resize({ width: REG6_DEFAULT_MAX_DIM, height: REG6_DEFAULT_MAX_DIM, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
-      .toBuffer(),
-    sliceImageToReg6(args.imagePayload),
-  ]);
+  // Decode & EXIF-rotate ONCE, then launch the fast whole-frame predetection
+  // immediately without waiting for the 6 high-res tile encodes.
+  const rotatedBuf = await sharp(input).rotate().toBuffer();
 
   const rawItems: Reg6DedupeCandidate[] = [];
   const unreadable: Reg6UnreadableItem[] = [];
@@ -1032,115 +1030,129 @@ export async function runLiveCompareReg6Scan(args: {
   let loopGuardedCount = 0;
   let denseTextRegions = 0;
 
-  const jobs: Array<{
+  const runJob = async (job: {
     stage: 'whole' | 'region';
     region: string;
     box2d: [number, number, number, number];
     jpegBase64: string;
-  }> = [
-    {
-      stage: 'whole',
-      region: 'whole',
-      box2d: [0, 0, 1000, 1000],
-      jpegBase64: wholeBuf.toString('base64'),
-    },
-    ...slices.map((sl) => ({
-      stage: 'region' as const,
-      region: sl.region,
-      box2d: sl.box2d,
-      jpegBase64: sl.jpegBase64,
-    })),
-  ];
+  }) => {
+    const rt0 = Date.now();
+    try {
+      const res = await callReg6ProviderWithHedge({
+        systemPrompt: REG6_IDENTIFY_PROMPT,
+        userPrompt: job.stage === 'whole'
+          ? 'List every distinct edible food/drink/dish visible in this FULL frame with tight box_2d [ymin,xmin,ymax,xmax]. If one single product fills the frame, return it once. Return ONLY valid JSON.'
+          : 'List every distinct edible food/drink/dish item in this region (including small/distant legible text) with box_2d [ymin,xmin,ymax,xmax]. Return ONLY valid JSON.',
+        imageB64: job.jpegBase64,
+        env: args.env,
+        providers: args.providers,
+        hedgeTtftMs: args.hedgeTtftMs,
+        timeoutMs: args.timeoutMs,
+        fetchFn: args.fetchFn,
+      });
+      providersUsed.add(res.provider);
+      if (res.model) modelsUsed.add(res.model);
+      if (res.hedged) hedgedCount += 1;
+      if (res.fallback) fallbackCount += 1;
+      if (res.loopGuarded) loopGuardedCount += 1;
+      if (res.parsed.items.length >= 8) denseTextRegions += 1;
 
-  await Promise.all(
-    jobs.map(async (job) => {
-      const rt0 = Date.now();
-      try {
-        const res = await callReg6ProviderWithHedge({
-          systemPrompt: REG6_IDENTIFY_PROMPT,
-          userPrompt: job.stage === 'whole'
-            ? 'List every distinct edible food/drink/dish visible in this FULL frame with tight box_2d [ymin,xmin,ymax,xmax]. If one single product fills the frame, return it once. Return ONLY valid JSON.'
-            : 'List every distinct edible food/drink/dish item in this region (including small/distant legible text) with box_2d [ymin,xmin,ymax,xmax]. Return ONLY valid JSON.',
-          imageB64: job.jpegBase64,
-          env: args.env,
-          providers: args.providers,
-          hedgeTtftMs: args.hedgeTtftMs,
-          timeoutMs: args.timeoutMs,
-          fetchFn: args.fetchFn,
-        });
-        providersUsed.add(res.provider);
-        if (res.model) modelsUsed.add(res.model);
-        if (res.hedged) hedgedCount += 1;
-        if (res.fallback) fallbackCount += 1;
-        if (res.loopGuarded) loopGuardedCount += 1;
-        if (res.parsed.items.length >= 8) denseTextRegions += 1;
-
-        const jobItems: Reg6DedupeCandidate[] = res.parsed.items.map((it) => {
-          const hasLocalBox = Boolean(it.b);
-          const projectedBox = hasLocalBox
-            ? (job.stage === 'whole' ? it.b! : projectTileBoxToFrame(it.b!, job.box2d))
-            : job.box2d;
-          return {
-            name: it.n,
-            confidence: it.c,
-            region: job.region,
-            frame_id: args.frameId,
-            box_2d: projectedBox,
-            fromWhole: job.stage === 'whole',
-            hasTightBox: hasLocalBox,
-          };
-        });
-        rawItems.push(...jobItems);
-
-        for (const u of res.parsed.unreadable) {
-          if (job.stage === 'region') {
-            unreadable.push({
-              region: job.region,
-              reason: u.reason || 'unreadable',
-              label: u.label || u.r,
-            });
-          }
-        }
-        perRegion.push({
+      const jobItems: Reg6DedupeCandidate[] = res.parsed.items.map((it) => {
+        const hasLocalBox = Boolean(it.b);
+        const projectedBox = hasLocalBox
+          ? (job.stage === 'whole' ? it.b! : projectTileBoxToFrame(it.b!, job.box2d))
+          : job.box2d;
+        return {
+          name: it.n,
+          confidence: it.c,
           region: job.region,
-          provider: res.provider,
-          ttftMs: res.ttftMs,
-          totalMs: res.totalMs,
-          hedged: res.hedged,
-          fallback: res.fallback,
-          loopGuarded: res.loopGuarded,
-          itemCount: res.parsed.items.length,
-        });
-        try {
-          args.onProgress?.({
-            stage: job.stage,
+          frame_id: args.frameId,
+          box_2d: projectedBox,
+          fromWhole: job.stage === 'whole',
+          hasTightBox: hasLocalBox,
+        };
+      });
+      rawItems.push(...jobItems);
+
+      for (const u of res.parsed.unreadable) {
+        if (job.stage === 'region') {
+          unreadable.push({
             region: job.region,
-            model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
-            provider: res.provider,
-            items: jobItems.map((it) => ({
-              name: it.name,
-              confidence: it.confidence,
-              region: it.region,
-              frame_id: it.frame_id,
-              box_2d: it.box_2d,
-            })),
+            reason: u.reason || 'unreadable',
+            label: u.label || u.r,
           });
-        } catch { /* non-fatal progress hook */ }
-      } catch (err: any) {
-        perRegion.push({
-          region: job.region,
-          provider: 'none',
-          ttftMs: null,
-          totalMs: Date.now() - rt0,
-          hedged: false,
-          fallback: false,
-          loopGuarded: false,
-          itemCount: 0,
-          error: String(err?.message || err),
-        });
+        }
       }
-    }),
-  );
+      perRegion.push({
+        region: job.region,
+        provider: res.provider,
+        ttftMs: res.ttftMs,
+        totalMs: res.totalMs,
+        hedged: res.hedged,
+        fallback: res.fallback,
+        loopGuarded: res.loopGuarded,
+        itemCount: res.parsed.items.length,
+      });
+      try {
+        args.onProgress?.({
+          stage: job.stage,
+          region: job.region,
+          model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
+          provider: res.provider,
+          items: jobItems.map((it) => ({
+            name: it.name,
+            confidence: it.confidence,
+            region: it.region,
+            frame_id: it.frame_id,
+            box_2d: it.box_2d,
+          })),
+        });
+      } catch { /* non-fatal progress hook */ }
+    } catch (err: any) {
+      perRegion.push({
+        region: job.region,
+        provider: 'none',
+        ttftMs: null,
+        totalMs: Date.now() - rt0,
+        hedged: false,
+        fallback: false,
+        loopGuarded: false,
+        itemCount: 0,
+        error: String(err?.message || err),
+      });
+    }
+  };
+
+  const wholeTask = sharp(rotatedBuf)
+    .resize({ width: REG6_WHOLE_FAST_DIM, height: REG6_WHOLE_FAST_DIM, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: REG6_WHOLE_FAST_QUALITY })
+    .toBuffer()
+    .then((wholeBuf) =>
+      runJob({
+        stage: 'whole',
+        region: 'whole',
+        box2d: [0, 0, 1000, 1000],
+        jpegBase64: wholeBuf.toString('base64'),
+      }),
+    );
+
+  let regionCount = 0;
+  const tilesTask = sliceImageToReg6(args.imagePayload, { preRotatedBuffer: rotatedBuf })
+    .then((slices) => {
+      regionCount = slices.length;
+      return Promise.all(
+        slices.map((sl) =>
+          runJob({
+            stage: 'region',
+            region: sl.region,
+            box2d: sl.box2d,
+            jpegBase64: sl.jpegBase64,
+          }),
+        ),
+      );
+    });
+
+  await Promise.all([wholeTask, tilesTask]);
 
   const items = dedupeReg6Items(rawItems, denseTextRegions >= 2);
   const winningModel = [...modelsUsed][0] || REG6_DEFAULT_PRIMARY_MODEL;
@@ -1151,7 +1163,7 @@ export async function runLiveCompareReg6Scan(args: {
     unreadable,
     meta: {
       latencyMs: Date.now() - t0,
-      regionCount: slices.length,
+      regionCount,
       model: winningModel,
       providersUsed: [...providersUsed],
       hedgedCount,

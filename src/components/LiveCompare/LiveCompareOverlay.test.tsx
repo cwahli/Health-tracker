@@ -8,6 +8,8 @@ import LiveCompareOverlay, {
   compactProfileForLiveCompare,
   buildTapIdentifyRequestBody,
   collectKnownLabels,
+  computeReg6MinDisplacement,
+  computeReg6ScanSpacingMs,
   decideReg6ManifestCommit,
   isOverlayClosedAbort,
   isReg6CompletePayload,
@@ -782,7 +784,7 @@ describe('LiveCompareOverlay keyframe/projection & lifecycle invariants (#974)',
 
   it('decideReg6ManifestCommit routes progress, complete, and ranked updates without hijacking a locked view', () => {
     const pose = { camX: 0, camY: 0 };
-    // progress: cold start activates; populated screen ignores coarse whole-frame flashes
+    // progress: cold start, untracked new scene, and manual rescan paint early; locked view ignores flashes
     expect(decideReg6ManifestCommit({
       stage: 'progress',
       scanKeyframeId: 'kf_1',
@@ -791,6 +793,28 @@ describe('LiveCompareOverlay keyframe/projection & lifecycle invariants (#974)',
       reason: 'initial-sharp',
       incomingItemCount: 2,
       existingItemCount: 0,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('activate_new');
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_5',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: null,
+      reason: 'displaced',
+      incomingItemCount: 2,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('activate_new');
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_5',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'manual',
+      incomingItemCount: 2,
+      existingItemCount: 5,
       scanPose: pose,
       currentPose: pose,
     })).toBe('activate_new');
@@ -938,5 +962,47 @@ describe('liveCompareCanvas object-contain inversion & clamping (#974)', () => {
     expect(clamped.y).toBeCloseTo(0, 4);
     expect(clamped.x + clamped.w).toBeCloseTo((75 + 0.4 * 250) / 400, 4);
     expect(clamped.y + clamped.h).toBeCloseTo(1, 4);
+  });
+});
+
+describe('LiveCompareOverlay sub-2s cadence & active-#1 arrow guards (#974)', () => {
+  it('uses fast untracked spacing/displacement in reg_6 and calm spacing when locked', () => {
+    expect(computeReg6ScanSpacingMs({
+      reg6Enabled: true,
+      trackedKeyframeId: null,
+      gyroSuggestedSpacingMs: 9000,
+    })).toBe(1200);
+    expect(computeReg6ScanSpacingMs({
+      reg6Enabled: true,
+      trackedKeyframeId: 'kf_2',
+      gyroSuggestedSpacingMs: 1600,
+    })).toBe(3500);
+    expect(computeReg6ScanSpacingMs({
+      reg6Enabled: false,
+      trackedKeyframeId: null,
+      gyroSuggestedSpacingMs: 9000,
+    })).toBe(9000);
+    expect(computeReg6MinDisplacement({ reg6Enabled: true, trackedKeyframeId: null })).toBe(0.20);
+    expect(computeReg6MinDisplacement({ reg6Enabled: true, trackedKeyframeId: 'kf_2' })).toBe(0.28);
+  });
+
+  it('suppresses stale off-screen #1 arrow when active frame already shows a recommended #1 item', () => {
+    expect(isReg6TargetVisibleOnScreen({
+      target: { localId: 'r6_1', keyframeId: 'kf_2', label: '韓風麻辣味 即食海蜇絲', rank: 1 },
+      displayBoxes: [{
+        id: 'i1',
+        label: 'SPICY CHICKPEAS WITH PAPRIKA',
+        rank: 1,
+        recommended: true,
+        visible: true,
+        x: 0.2,
+        y: 0.1,
+        w: 0.5,
+        h: 0.4,
+      }],
+      activeKeyframeId: 'kf_4',
+      explicit: false,
+      reg6Enabled: true,
+    })).toBe(true);
   });
 });

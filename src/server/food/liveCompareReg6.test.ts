@@ -738,4 +738,41 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     ]);
   });
 
+  it('fires whole-frame onProgress before slower region tiles complete and still merges all items (#974)', async () => {
+    const sharp = (await import('sharp')).default;
+    const png = await sharp({
+      create: { width: 400, height: 600, channels: 3, background: { r: 220, g: 220, b: 220 } },
+    }).jpeg().toBuffer();
+    const dataUrl = `data:image/jpeg;base64,${png.toString('base64')}`;
+    const events: string[] = [];
+    let callIdx = 0;
+    const fakeFetch = async (_url: string, init?: RequestInit) => {
+      const idx = callIdx++;
+      const bodyStr = String(init?.body || '');
+      const isWhole = bodyStr.includes('FULL frame');
+      if (!isWhole) await new Promise((r) => setTimeout(r, 60));
+      const payload = isWhole
+        ? { items: [{ n: 'Spicy Chickpeas', c: 0.92, b: [40, 40, 280, 440] }], unreadable: [] }
+        : idx === 6
+          ? { items: [{ n: "Pom'Lisse Chips", c: 0.9, b: [200, 100, 800, 900] }], unreadable: [] }
+          : { items: [], unreadable: [] };
+      const sse = `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(payload) } }] })}\n\ndata: [DONE]\n\n`;
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    };
+    const res = await runLiveCompareReg6Scan({
+      imagePayload: dataUrl,
+      frameId: 'sub2s_test',
+      providers: {
+        primary: { name: 'vercel', baseUrl: 'https://example.test/v1', apiKey: 'test-key', model: 'deepseek/deepseek-v4.1-flash-1214' },
+        fallback: null,
+      },
+      fetchFn: fakeFetch as any,
+      onProgress: (ev) => events.push(`${ev.stage}:${ev.region}:${ev.items.length}`),
+    });
+    expect(events[0]).toBe('whole:whole:1');
+    expect(res.items.some((it) => it.name === 'Spicy Chickpeas')).toBe(true);
+    expect(res.items.some((it) => it.name === "Pom'Lisse Chips")).toBe(true);
+    expect(res.meta.regionCount).toBe(6);
+  });
+
 });
