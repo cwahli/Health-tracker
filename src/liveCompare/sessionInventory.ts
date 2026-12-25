@@ -98,6 +98,8 @@ export interface SessionInventoryItem {
   region?: string;
   /** Optional most recent reg_6 frame_id where this item was observed. */
   lastFrameId?: string;
+  /** #998 PR 1/5: optional closed food category from reg_6 detection. */
+  category?: string;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
 }
@@ -1169,6 +1171,7 @@ export class SessionInventory {
         existing.rawConfidence = Math.max(existing.rawConfidence ?? 0, conf);
         existing.lastFrameId = frameId;
         existing.region = obs.region || existing.region;
+        if (obs.category) existing.category = obs.category;
         existing.viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(existing.viewCount, frames.size));
         if (frames.size >= 2) {
           existing.temporalStatus = 'confirmed';
@@ -1230,8 +1233,9 @@ export class SessionInventory {
           temporalStatus: promotedFrames ? 'confirmed' : 'tentative',
           rawConfidence: conf,
           region: obs.region || 'reg_6',
+          ...(obs.category ? { category: obs.category } : {}),
           lastFrameId: frameId,
-          nutrition: createEmptyNutrition('identified', 'packaged'),
+          nutrition: createEmptyNutrition('identified', obs.category === 'drink' ? 'drink' : 'packaged'),
         };
         this.items.set(itemId, created);
         this.order.push(itemId);
