@@ -52,6 +52,7 @@ export interface Reg6DetectedItem {
   confidence: number;
   region: string;
   frame_id: string;
+  box_2d?: [number, number, number, number];
 }
 
 export interface Reg6UnreadableItem {
@@ -80,6 +81,7 @@ export interface Reg6ScanResult {
   meta: {
     latencyMs: number;
     regionCount: number;
+    model: string;
     providersUsed: string[];
     hedgedCount: number;
     fallbackCount: number;
@@ -147,7 +149,7 @@ export interface Reg6ProviderEndpoint {
 
 export interface Reg6ParsedResponse {
   status?: string;
-  items: Array<{ n: string; c: number }>;
+  items: Array<{ n: string; c: number; b?: [number, number, number, number] }>;
   unreadable: Array<{ r?: string; label?: string; reason?: string }>;
 }
 
@@ -174,7 +176,9 @@ export const REG6_IDENTIFY_PROMPT = [
   'FOOD ONLY: exclude shelves, appliances, empty containers, utensils, hands, prices alone, headers, addresses, and non-food products.',
   'ONLY list an entry in "unreadable" when NO characters or food identity are legible at all.',
   'Collapse identical adjacent retail facings.',
-  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9}],"unreadable":[{"r":"short hint","reason":"small|blurry|occluded|unlabelled|other"}]}',
+  'Include a tight bounding box "b":[ymin,xmin,ymax,xmax] normalized 0-1000 relative to THIS image/crop.',
+  'If one large single product fills most of the frame, return it ONCE as one item covering the whole product — do NOT split its logo, text, or graphic into separate items.',
+  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"b":[100,120,880,860]}],"unreadable":[{"r":"short hint","reason":"small|blurry|occluded|unlabelled|other"}]}',
   REG6_ANTI_LOOP,
 ].join('\n');
 
@@ -355,6 +359,70 @@ function clampConfidence(v: unknown, fallback = 0.7): number {
 }
 
 /** Parse full JSON or recover partial valid items when loop-guarded. */
+export function sanitizeBox2d(raw: unknown): [number, number, number, number] | null {
+  if (!Array.isArray(raw) || raw.length !== 4) return null;
+  const nums = raw.map((v) => Number(v));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  const clamp = (n: number) => Math.max(0, Math.min(1000, Math.round(n)));
+  const y0 = clamp(nums[0]);
+  const x0 = clamp(nums[1]);
+  const y1 = clamp(nums[2]);
+  const x1 = clamp(nums[3]);
+  if (y1 <= y0 || x1 <= x0) return null;
+  return [y0, x0, y1, x1];
+}
+
+export function projectTileBoxToFrame(
+  localBox: [number, number, number, number],
+  regionBox: [number, number, number, number],
+): [number, number, number, number] {
+  const [ry0, rx0, ry1, rx1] = regionBox;
+  const rw = rx1 - rx0;
+  const rh = ry1 - ry0;
+  const clamp = (n: number) => Math.max(0, Math.min(1000, Math.round(n)));
+  const y0 = clamp(ry0 + (localBox[0] / 1000) * rh);
+  const x0 = clamp(rx0 + (localBox[1] / 1000) * rw);
+  const y1 = clamp(ry0 + (localBox[2] / 1000) * rh);
+  const x1 = clamp(rx0 + (localBox[3] / 1000) * rw);
+  return [y0, x0, Math.max(y0 + 1, y1), Math.max(x0 + 1, x1)];
+}
+
+export function box2dArea(b: [number, number, number, number]): number {
+  return Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]) / 1_000_000;
+}
+
+function box2dIntersection(
+  a: [number, number, number, number],
+  b: [number, number, number, number],
+): number {
+  const y0 = Math.max(a[0], b[0]);
+  const x0 = Math.max(a[1], b[1]);
+  const y1 = Math.min(a[2], b[2]);
+  const x1 = Math.min(a[3], b[3]);
+  return Math.max(0, y1 - y0) * Math.max(0, x1 - x0);
+}
+
+export function box2dIoU(
+  a: [number, number, number, number],
+  b: [number, number, number, number],
+): number {
+  const inter = box2dIntersection(a, b);
+  if (inter <= 0) return 0;
+  const aa = Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+  const ab = Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const union = aa + ab - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+export function box2dContainment(
+  inner: [number, number, number, number],
+  outer: [number, number, number, number],
+): number {
+  const innerArea = Math.max(0, inner[2] - inner[0]) * Math.max(0, inner[3] - inner[1]);
+  if (innerArea <= 0) return 0;
+  return box2dIntersection(inner, outer) / innerArea;
+}
+
 export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResponse {
   const trimmed = String(text || '').trim();
   const tryParse = (s: string): any | null => {
@@ -372,9 +440,13 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
         const n = String(
           typeof raw === 'string' ? raw : (raw?.n ?? raw?.name ?? raw?.label ?? ''),
         ).replace(/\s+/g, ' ').trim();
-        return n ? { n, c: clampConfidence(raw?.c ?? raw?.confidence, 0.7) } : null;
+        if (!n) return null;
+        const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
+        return b
+          ? { n, c: clampConfidence(raw?.c ?? raw?.confidence, 0.7), b }
+          : { n, c: clampConfidence(raw?.c ?? raw?.confidence, 0.7) };
       })
-      .filter((x: { n: string; c: number } | null): x is { n: string; c: number } => Boolean(x));
+      .filter((x: { n: string; c: number; b?: [number, number, number, number] } | null): x is { n: string; c: number; b?: [number, number, number, number] } => Boolean(x));
     const unreadable = (Array.isArray(obj.unreadable) ? obj.unreadable : [])
       .map((raw: any) => {
         if (!raw || typeof raw !== 'object') return null;
@@ -787,32 +859,118 @@ function itemsMatchForDedupe(a: string, b: string, textHeavy: boolean): boolean 
   return inter / (sa.size + sb.size - inter) >= 0.55;
 }
 
-/** Dedupe items across overlapping reg_6 borders; keep longest name & highest confidence. */
-export function dedupeReg6Items(items: Reg6DetectedItem[], textHeavy = false): Reg6DetectedItem[] {
-  const kept: Reg6DetectedItem[] = [];
-  for (const it of items) {
+export interface Reg6DedupeCandidate extends Reg6DetectedItem {
+  fromWhole?: boolean;
+  hasTightBox?: boolean;
+}
+
+const GENERIC_SINGLE_WORDS = new Set([
+  'food', 'snack', 'snacks', 'product', 'item', 'package', 'bag', 'box', 'jar', 'bottle', 'can', 'logo', 'label',
+]);
+
+function pickBetterName(existing: string, incoming: string): string {
+  const eNorm = normUnicode(existing);
+  const iNorm = normUnicode(incoming);
+  if (!eNorm) return incoming;
+  if (!iNorm) return existing;
+  const eGeneric = GENERIC_SINGLE_WORDS.has(eNorm);
+  const iGeneric = GENERIC_SINGLE_WORDS.has(iNorm);
+  if (eGeneric && !iGeneric) return incoming;
+  if (!eGeneric && iGeneric) return existing;
+  return incoming.length > existing.length ? incoming : existing;
+}
+
+/**
+ * Dedupe items across overlapping reg_6 borders AND suppress close-up partial
+ * tile crops contained inside a large whole-frame item.
+ */
+export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false): Reg6DetectedItem[] {
+  // Process whole-frame detections first so large single products anchor containment suppression.
+  const ordered = [...items].sort((a, b) => Number(Boolean(b.fromWhole)) - Number(Boolean(a.fromWhole)));
+  const kept: Reg6DedupeCandidate[] = [];
+
+  for (const it of ordered) {
     const cleanName = String(it.name || '').replace(/\s+/g, ' ').trim();
     if (!cleanName || !normUnicode(cleanName)) continue;
-    const idx = kept.findIndex((k) => itemsMatchForDedupe(k.name, cleanName, textHeavy));
-    if (idx < 0) {
+    const itBox = it.box_2d ? sanitizeBox2d(it.box_2d) : null;
+    const itHasTight = Boolean(it.hasTightBox ?? (itBox && box2dArea(itBox) < 0.92));
+
+    let matchIdx = -1;
+    // 1) Close-up single-item containment suppression: if a tile item sits inside a large whole-frame item.
+    if (!textHeavy && !it.fromWhole && itBox) {
+      matchIdx = kept.findIndex((k) =>
+        Boolean(k.fromWhole)
+        && Boolean(k.box_2d)
+        && box2dArea(k.box_2d!) >= 0.22
+        && box2dContainment(itBox, k.box_2d!) >= 0.60,
+      );
+    }
+    // 2) Semantic match.
+    if (matchIdx < 0) {
+      matchIdx = kept.findIndex((k) => itemsMatchForDedupe(k.name, cleanName, textHeavy));
+    }
+    // 3) Spatial IoU match for overlapping boxes (non-text-heavy scenes).
+    if (matchIdx < 0 && !textHeavy && itBox && itHasTight) {
+      matchIdx = kept.findIndex((k) =>
+        Boolean(k.box_2d)
+        && Boolean(k.hasTightBox)
+        && box2dIoU(k.box_2d!, itBox) >= 0.45,
+      );
+    }
+
+    if (matchIdx < 0) {
       kept.push({
         name: cleanName,
         confidence: clampConfidence(it.confidence, 0.7),
         region: it.region,
         frame_id: it.frame_id,
+        ...(itBox ? { box_2d: itBox } : {}),
+        fromWhole: Boolean(it.fromWhole),
+        hasTightBox: itHasTight,
       });
     } else {
-      if (cleanName.length > kept[idx].name.length) {
-        kept[idx].name = cleanName;
-        kept[idx].region = it.region;
+      const target = kept[matchIdx];
+      const nextName = pickBetterName(target.name, cleanName);
+      if (nextName !== target.name) {
+        target.name = nextName;
+        if (!target.fromWhole) target.region = it.region;
       }
-      if (it.confidence > kept[idx].confidence) kept[idx].confidence = clampConfidence(it.confidence, kept[idx].confidence);
+      if (it.confidence > target.confidence) {
+        target.confidence = clampConfidence(it.confidence, target.confidence);
+      }
+      // Keep the whole-frame box for large close-up objects; otherwise prefer tighter non-fallback boxes.
+      if (!target.fromWhole && itBox && itHasTight) {
+        if (!target.hasTightBox || !target.box_2d) {
+          target.box_2d = itBox;
+          target.hasTightBox = true;
+        }
+      }
     }
   }
-  return kept;
+
+  return kept.map((k) => ({
+    name: k.name,
+    confidence: k.confidence,
+    region: k.region,
+    frame_id: k.frame_id,
+    ...(k.box_2d ? { box_2d: k.box_2d } : {}),
+  }));
 }
 
-/** Execute the single `reg_6` route on one frame (6 parallel overlapping regions). */
+export interface Reg6ScanProgressEvent {
+  stage: 'whole' | 'region';
+  region: string;
+  model: string;
+  provider: string;
+  items: Reg6DetectedItem[];
+}
+
+/**
+ * Execute the single `reg_6` route on one frame: 1 whole-frame pass + 6
+ * parallel overlapping tiles. Running `whole` in parallel gives fast coarse
+ * boxes (~1 s), anchors close-up single-product containment dedupe, and resets
+ * the client's idle watchdog via `onProgress`.
+ */
 export async function runLiveCompareReg6Scan(args: {
   imagePayload: string;
   frameId: string;
@@ -821,26 +979,59 @@ export async function runLiveCompareReg6Scan(args: {
   hedgeTtftMs?: number;
   timeoutMs?: number;
   fetchFn?: Reg6FetchFn;
+  onProgress?: (ev: Reg6ScanProgressEvent) => void;
 }): Promise<Reg6ScanResult> {
   const t0 = Date.now();
-  const slices = await sliceImageToReg6(args.imagePayload);
-  const rawItems: Reg6DetectedItem[] = [];
+  const input = decodeImageBase64(args.imagePayload);
+  const [wholeBuf, slices] = await Promise.all([
+    sharp(input)
+      .rotate()
+      .resize({ width: REG6_DEFAULT_MAX_DIM, height: REG6_DEFAULT_MAX_DIM, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
+      .toBuffer(),
+    sliceImageToReg6(args.imagePayload),
+  ]);
+
+  const rawItems: Reg6DedupeCandidate[] = [];
   const unreadable: Reg6UnreadableItem[] = [];
   const perRegion: Reg6RegionMeta[] = [];
   const providersUsed = new Set<string>();
+  const modelsUsed = new Set<string>();
   let hedgedCount = 0;
   let fallbackCount = 0;
   let loopGuardedCount = 0;
   let denseTextRegions = 0;
 
+  const jobs: Array<{
+    stage: 'whole' | 'region';
+    region: string;
+    box2d: [number, number, number, number];
+    jpegBase64: string;
+  }> = [
+    {
+      stage: 'whole',
+      region: 'whole',
+      box2d: [0, 0, 1000, 1000],
+      jpegBase64: wholeBuf.toString('base64'),
+    },
+    ...slices.map((sl) => ({
+      stage: 'region' as const,
+      region: sl.region,
+      box2d: sl.box2d,
+      jpegBase64: sl.jpegBase64,
+    })),
+  ];
+
   await Promise.all(
-    slices.map(async (slice) => {
+    jobs.map(async (job) => {
       const rt0 = Date.now();
       try {
         const res = await callReg6ProviderWithHedge({
           systemPrompt: REG6_IDENTIFY_PROMPT,
-          userPrompt: 'List every distinct edible food/drink/dish item in this region (including small/distant legible text). Return ONLY valid JSON.',
-          imageB64: slice.jpegBase64,
+          userPrompt: job.stage === 'whole'
+            ? 'List every distinct edible food/drink/dish visible in this FULL frame with tight box_2d [ymin,xmin,ymax,xmax]. If one single product fills the frame, return it once. Return ONLY valid JSON.'
+            : 'List every distinct edible food/drink/dish item in this region (including small/distant legible text) with box_2d [ymin,xmin,ymax,xmax]. Return ONLY valid JSON.',
+          imageB64: job.jpegBase64,
           env: args.env,
           providers: args.providers,
           hedgeTtftMs: args.hedgeTtftMs,
@@ -848,27 +1039,40 @@ export async function runLiveCompareReg6Scan(args: {
           fetchFn: args.fetchFn,
         });
         providersUsed.add(res.provider);
+        if (res.model) modelsUsed.add(res.model);
         if (res.hedged) hedgedCount += 1;
         if (res.fallback) fallbackCount += 1;
         if (res.loopGuarded) loopGuardedCount += 1;
         if (res.parsed.items.length >= 8) denseTextRegions += 1;
-        for (const it of res.parsed.items) {
-          rawItems.push({
+
+        const jobItems: Reg6DedupeCandidate[] = res.parsed.items.map((it) => {
+          const hasLocalBox = Boolean(it.b);
+          const projectedBox = hasLocalBox
+            ? (job.stage === 'whole' ? it.b! : projectTileBoxToFrame(it.b!, job.box2d))
+            : job.box2d;
+          return {
             name: it.n,
             confidence: it.c,
-            region: slice.region,
+            region: job.region,
             frame_id: args.frameId,
-          });
-        }
+            box_2d: projectedBox,
+            fromWhole: job.stage === 'whole',
+            hasTightBox: hasLocalBox,
+          };
+        });
+        rawItems.push(...jobItems);
+
         for (const u of res.parsed.unreadable) {
-          unreadable.push({
-            region: slice.region,
-            reason: u.reason || 'unreadable',
-            label: u.label || u.r,
-          });
+          if (job.stage === 'region') {
+            unreadable.push({
+              region: job.region,
+              reason: u.reason || 'unreadable',
+              label: u.label || u.r,
+            });
+          }
         }
         perRegion.push({
-          region: slice.region,
+          region: job.region,
           provider: res.provider,
           ttftMs: res.ttftMs,
           totalMs: res.totalMs,
@@ -877,9 +1081,24 @@ export async function runLiveCompareReg6Scan(args: {
           loopGuarded: res.loopGuarded,
           itemCount: res.parsed.items.length,
         });
+        try {
+          args.onProgress?.({
+            stage: job.stage,
+            region: job.region,
+            model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
+            provider: res.provider,
+            items: jobItems.map((it) => ({
+              name: it.name,
+              confidence: it.confidence,
+              region: it.region,
+              frame_id: it.frame_id,
+              box_2d: it.box_2d,
+            })),
+          });
+        } catch { /* non-fatal progress hook */ }
       } catch (err: any) {
         perRegion.push({
-          region: slice.region,
+          region: job.region,
           provider: 'none',
           ttftMs: null,
           totalMs: Date.now() - rt0,
@@ -894,6 +1113,7 @@ export async function runLiveCompareReg6Scan(args: {
   );
 
   const items = dedupeReg6Items(rawItems, denseTextRegions >= 2);
+  const winningModel = [...modelsUsed][0] || REG6_DEFAULT_PRIMARY_MODEL;
   return {
     frame_id: args.frameId,
     route: 'reg_6',
@@ -902,6 +1122,7 @@ export async function runLiveCompareReg6Scan(args: {
     meta: {
       latencyMs: Date.now() - t0,
       regionCount: slices.length,
+      model: winningModel,
       providersUsed: [...providersUsed],
       hedgedCount,
       fallbackCount,

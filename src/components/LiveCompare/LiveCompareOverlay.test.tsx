@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import LiveCompareOverlay, {
+  DEFAULT_REG6_SCAN_MODEL,
+  buildReg6LiveManifest,
   buildTapIdentifyRequestBody,
   collectKnownLabels,
   isReg6CompletePayload,
@@ -502,5 +504,30 @@ describe('LiveCompareOverlay', () => {
     expect(boxes.map((b) => b.id)).toEqual(expect.arrayContaining(['s1', 's2']));
     expect(boxes.find((b) => b.id === 's1')?.label).toContain('Shelf Two Oats');
     expect(boxes.find((b) => b.id === 's2')?.w).toBeGreaterThan(0);
+  });
+});
+
+describe('LiveCompareOverlay reg_6 UX helpers (#974)', () => {
+  it('exposes deepseek-v4.1-flash-1214 as the reg_6 scan model label', () => {
+    expect(DEFAULT_REG6_SCAN_MODEL).toBe('deepseek-v4.1-flash-1214');
+  });
+
+  it('builds a drawable LiveCompareManifestData with box_2d and ranked[] from reg_6 items', () => {
+    const manifest = buildReg6LiveManifest({
+      items: [
+        { name: 'Dark rye bread', confidence: 0.92, region: 'whole', frame_id: 'kf_1', box_2d: [100, 120, 480, 460] },
+        { name: 'White toast', confidence: 0.88, region: 'r0c1', frame_id: 'kf_1', box_2d: [110, 500, 490, 880] },
+      ],
+      ranked: [
+        { id: 'i1', rank: 1, level: 'good', approxNutrients: { calories: 220 }, short_reason: 'Higher fibre.' },
+      ],
+      summary: 'Dark rye is the better pick.',
+      recommendedId: 'i1',
+    });
+    expect(manifest.items).toHaveLength(2);
+    expect(manifest.items[0].box_2d).toEqual([100, 120, 480, 460]);
+    expect(manifest.ranked).toHaveLength(1);
+    expect(manifest.recommendedId).toBe('i1');
+    expect(manifest.summary).toBe('Dark rye is the better pick.');
   });
 });

@@ -30,6 +30,7 @@ export interface Reg6Observation {
   confidence: number;
   region: string;
   frame_id: string;
+  box_2d?: [number, number, number, number];
 }
 
 export interface NeedsUserPrompt {
@@ -260,6 +261,51 @@ export function labelSegments(label: string): string[] {
  * into "dry cured dry cured sausage").
  */
 const CJK_SCRIPT_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+function reg6BoxIntersection(a: [number, number, number, number], b: [number, number, number, number]): number {
+  const y0 = Math.max(a[0], b[0]);
+  const x0 = Math.max(a[1], b[1]);
+  const y1 = Math.min(a[2], b[2]);
+  const x1 = Math.min(a[3], b[3]);
+  return Math.max(0, y1 - y0) * Math.max(0, x1 - x0);
+}
+
+export function reg6BoxArea(b: [number, number, number, number]): number {
+  return (Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1])) / 1_000_000;
+}
+
+export function isFullFrameFallbackBox(b: [number, number, number, number] | null | undefined): boolean {
+  if (!b || b.length !== 4) return true;
+  return reg6BoxArea(b) >= 0.92;
+}
+
+export function reg6BoxIoU(a: [number, number, number, number], b: [number, number, number, number]): number {
+  const inter = reg6BoxIntersection(a, b);
+  if (inter <= 0) return 0;
+  const aa = Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+  const ab = Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const union = aa + ab - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+export function reg6BoxContainment(inner: [number, number, number, number], outer: [number, number, number, number]): number {
+  const innerArea = Math.max(0, inner[2] - inner[0]) * Math.max(0, inner[3] - inner[1]);
+  if (innerArea <= 0) return 0;
+  return reg6BoxIntersection(inner, outer) / innerArea;
+}
+
+function validReg6Box(raw: unknown): [number, number, number, number] | null {
+  if (!Array.isArray(raw) || raw.length !== 4) return null;
+  const nums = raw.map((v) => Number(v));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  const clamp = (n: number) => Math.max(0, Math.min(1000, Math.round(n)));
+  const y0 = clamp(nums[0]);
+  const x0 = clamp(nums[1]);
+  const y1 = clamp(nums[2]);
+  const x1 = clamp(nums[3]);
+  if (y1 <= y0 || x1 <= x0) return null;
+  return [y0, x0, y1, x1];
+}
 
 export function normalizeUnicodeLabel(label: string): string {
   return stripDiacritics(String(label || ''))
@@ -1003,11 +1049,31 @@ export class SessionInventory {
         ? Math.max(0, Math.min(1, Number(obs.confidence)))
         : 0.7;
 
+      const box2d: [number, number, number, number] = validReg6Box(obs.box_2d) || [0, 0, 1000, 1000];
+      const boxCenter = box2dCenter(box2d);
+      const camX = pose.camX + boxCenter.x;
+      const camY = pose.camY + boxCenter.y;
+      const newIsTight = !isFullFrameFallbackBox(box2d);
+
       let existing: SessionInventoryItem | null = null;
       for (const id of this.order) {
         const cand = this.items.get(id);
         if (!cand || cand.confidence === 'scanning') continue;
         if (labelsMatchSemanticUnicode(cand.label, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold })) {
+          existing = cand;
+          break;
+        }
+        if (
+          !args.textHeavy
+          && newIsTight
+          && !isFullFrameFallbackBox(cand.box_2d)
+          && Math.hypot(cand.camX - camX, cand.camY - camY) <= 0.35
+          && (
+            reg6BoxIoU(cand.box_2d, box2d) >= 0.45
+            || reg6BoxContainment(box2d, cand.box_2d) >= 0.65
+            || reg6BoxContainment(cand.box_2d, box2d) >= 0.65
+          )
+        ) {
           existing = cand;
           break;
         }
@@ -1020,7 +1086,14 @@ export class SessionInventory {
           this.itemFrames.set(existing.itemId, frames);
         }
         frames.add(frameId);
+        // Prefer more specific/longer label; never shorten a multi-word brand label.
         if (cleanName.length > existing.label.length) existing.label = cleanName;
+        if (newIsTight && isFullFrameFallbackBox(existing.box_2d)) {
+          existing.box_2d = [...box2d] as [number, number, number, number];
+          existing.camX = camX;
+          existing.camY = camY;
+          existing.pose = { camX, camY };
+        }
         existing.rawConfidence = Math.max(existing.rawConfidence ?? 0, conf);
         existing.lastFrameId = frameId;
         existing.region = obs.region || existing.region;
@@ -1041,14 +1114,14 @@ export class SessionInventory {
           keyframeId: frameId,
           label: cleanName,
           section: 'reg_6',
-          box_2d: [0, 0, 1000, 1000],
+          box_2d: [...box2d] as [number, number, number, number],
           rank: null,
           level: 'neutral',
           approxNutrients: {},
           short_reason: '',
-          pose: { ...pose },
-          camX: pose.camX,
-          camY: pose.camY,
+          pose: { camX, camY },
+          camX,
+          camY,
           confidence: 'coarse',
           bestQualityScore: conf,
           viewCount: 1,
@@ -1260,6 +1333,24 @@ export class SessionInventory {
 
   dismissNeedsUserPrompt(id: string): void {
     this.needsUserPrompts = this.needsUserPrompts.filter((p) => p.id !== id);
+  }
+
+  /** Store/update the authoritative display manifest for a reg_6 keyframe so tracker relock activates real boxes. */
+  setKeyframeManifest(
+    keyframeId: string,
+    manifest: LiveCompareManifestData,
+    pose: Pose2D,
+    section = 'reg_6',
+    createdAtMs = Date.now(),
+  ): void {
+    if (!keyframeId) return;
+    this.records.set(keyframeId, {
+      keyframeId,
+      section,
+      manifest,
+      pose: { camX: Number(pose?.camX) || 0, camY: Number(pose?.camY) || 0 },
+      createdAtMs,
+    });
   }
 
   clear(): void {

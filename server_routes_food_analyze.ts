@@ -488,10 +488,6 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
     // #974 v0.3.2 — opt-in single reg_6 route behind default-off feature flag.
     if (isLiveCompareReg6Enabled() && (body.pipeline === 'reg_6' || body.reg6 === true)) {
       const frameId = typeof body.frameId === 'string' && body.frameId.trim() ? body.frameId.trim() : scanId;
-      const reg6Result = await runLiveCompareReg6Scan({
-        imagePayload: imagePayloads[0],
-        frameId,
-      });
       res.setHeader('X-Scan-Id', scanId);
       const wantsReg6Stream = body.stream === true || body.stream === 'true'
         || String(req.headers.accept || '').includes('application/x-ndjson');
@@ -521,10 +517,10 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
           error: String(err?.message || err),
         },
       });
-      const runClinicalRank = async () => {
+      const runClinicalRank = async (items: any[]) => {
         try {
           return await runLiveCompareReg6ClinicalRank({
-            items: reg6Result.items,
+            items,
             ...clinicalRankArgs,
           });
         } catch (err: any) {
@@ -537,20 +533,36 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         res.setHeader('Cache-Control', 'no-cache, no-transform');
         res.setHeader('X-Accel-Buffering', 'no');
         res.flushHeaders?.();
-        // Write the vision result immediately so ranking adds zero vision latency.
-        res.write(`${JSON.stringify({ type: 'reg6_complete', scanId, ...reg6Result })}\n`);
-        if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
-          const clinicalResult = await runClinicalRank();
-          if (!res.writableEnded) {
-            try {
-              res.write(`${JSON.stringify({ type: 'reg6_ranked', scanId, ...clinicalResult })}\n`);
-            } catch { /* client went away */ }
+        const writeReg6 = (payload: any) => {
+          if (res.writableEnded) return;
+          try { res.write(`${JSON.stringify(payload)}\n`); } catch { /* client went away */ }
+        };
+        try {
+          const reg6Result = await runLiveCompareReg6Scan({
+            imagePayload: imagePayloads[0],
+            frameId,
+            onProgress: (ev) => {
+              writeReg6({ type: 'reg6_progress', scanId, frame_id: frameId, ...ev });
+            },
+          });
+          // Write the vision result immediately so ranking adds zero vision latency.
+          writeReg6({ type: 'reg6_complete', scanId, ...reg6Result });
+          if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
+            const clinicalResult = await runClinicalRank(reg6Result.items);
+            writeReg6({ type: 'reg6_ranked', scanId, ...clinicalResult });
           }
+        } catch (err: any) {
+          console.error('[FoodCompareLive] reg_6 stream failed:', err?.message || err);
+          writeReg6({ type: 'error', scanId, error: String(err?.message || 'reg_6 scan failed') });
         }
         return res.end();
       }
+      const reg6Result = await runLiveCompareReg6Scan({
+        imagePayload: imagePayloads[0],
+        frameId,
+      });
       if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
-        const clinical = await runClinicalRank();
+        const clinical = await runClinicalRank(reg6Result.items);
         return res.json({ ...reg6Result, clinical });
       }
       return res.json(reg6Result);
