@@ -1,0 +1,428 @@
+{
+  "version": "v0.3.2",
+  "synonym_fix": "Removed bare generic bread, biscuit, ice cream groups from v031_lib.mjs",
+  "shelf_neighbor_latency": {
+    "frames": 56,
+    "calls": 336,
+    "p50_ms": 1093,
+    "p95_ms": 6086,
+    "invalid_frames": 0,
+    "loop_frames": 0,
+    "trunc_frames": 6,
+    "error_frames": 0,
+    "cost_total_usd": 0.0592,
+    "cost_per_frame_usd": 0.001057
+  },
+  "results": {
+    "Bread.mp4 (4w)": {
+      "1_of_1": {
+        "raw": {
+          "hits": 18,
+          "gt": 18,
+          "preds": 37,
+          "recall": 1,
+          "prec": 0.4865
+        },
+        "ov": {
+          "hits": 19,
+          "gt": 22,
+          "preds": 37,
+          "recall": 0.8636,
+          "prec": 0.5135
+        }
+      },
+      "1_of_3": {
+        "raw": {
+          "hits": 18,
+          "gt": 18,
+          "preds": 78,
+          "recall": 1,
+          "prec": 0.2308
+        },
+        "ov": {
+          "hits": 19,
+          "gt": 22,
+          "preds": 78,
+          "recall": 0.8636,
+          "prec": 0.2436
+        }
+      },
+      "2_of_3": {
+        "raw": {
+          "hits": 17,
+          "gt": 18,
+          "preds": 23,
+          "recall": 0.9444,
+          "prec": 0.7391
+        },
+        "ov": {
+          "hits": 17,
+          "gt": 22,
+          "preds": 23,
+          "recall": 0.7727,
+          "prec": 0.7391
+        }
+      },
+      "1_of_5": {
+        "raw": {
+          "hits": 18,
+          "gt": 18,
+          "preds": 114,
+          "recall": 1,
+          "prec": 0.1579
+        },
+        "ov": {
+          "hits": 19,
+          "gt": 22,
+          "preds": 114,
+          "recall": 0.8636,
+          "prec": 0.1667
+        }
+      },
+      "2_of_5": {
+        "raw": {
+          "hits": 18,
+          "gt": 18,
+          "preds": 34,
+          "recall": 1,
+          "prec": 0.5294
+        },
+        "ov": {
+          "hits": 18,
+          "gt": 22,
+          "preds": 34,
+          "recall": 0.8182,
+          "prec": 0.5294
+        }
+      }
+    },
+    "Biscuit.mp4 (5w)": {
+      "1_of_1": {
+        "raw": {
+          "hits": 35,
+          "gt": 35,
+          "preds": 96,
+          "recall": 1,
+          "prec": 0.3646
+        },
+        "ov": {
+          "hits": 35,
+          "gt": 38,
+          "preds": 96,
+          "recall": 0.9211,
+          "prec": 0.3646
+        }
+      },
+      "1_of_3": {
+        "raw": {
+          "hits": 35,
+          "gt": 35,
+          "preds": 205,
+          "recall": 1,
+          "prec": 0.1707
+        },
+        "ov": {
+          "hits": 35,
+          "gt": 38,
+          "preds": 205,
+          "recall": 0.9211,
+          "prec": 0.1707
+        }
+      },
+      "2_of_3": {
+        "raw": {
+          "hits": 30,
+          "gt": 35,
+          "preds": 38,
+          "recall": 0.8571,
+          "prec": 0.7895
+        },
+        "ov": {
+          "hits": 30,
+          "gt": 38,
+          "preds": 38,
+          "recall": 0.7895,
+          "prec": 0.7895
+        }
+      },
+      "1_of_5": {
+        "raw": {
+          "hits": 35,
+          "gt": 35,
+          "preds": 343,
+          "recall": 1,
+          "prec": 0.102
+        },
+        "ov": {
+          "hits": 35,
+          "gt": 38,
+          "preds": 343,
+          "recall": 0.9211,
+          "prec": 0.102
+        }
+      },
+      "2_of_5": {
+        "raw": {
+          "hits": 35,
+          "gt": 35,
+          "preds": 57,
+          "recall": 1,
+          "prec": 0.614
+        },
+        "ov": {
+          "hits": 35,
+          "gt": 38,
+          "preds": 57,
+          "recall": 0.9211,
+          "prec": 0.614
+        }
+      }
+    },
+    "Frozen.mp4 (5w)": {
+      "1_of_1": {
+        "raw": {
+          "hits": 29,
+          "gt": 32,
+          "preds": 56,
+          "recall": 0.9063,
+          "prec": 0.5179
+        },
+        "ov": {
+          "hits": 30,
+          "gt": 34,
+          "preds": 56,
+          "recall": 0.8824,
+          "prec": 0.5357
+        }
+      },
+      "1_of_3": {
+        "raw": {
+          "hits": 31,
+          "gt": 32,
+          "preds": 138,
+          "recall": 0.9688,
+          "prec": 0.2246
+        },
+        "ov": {
+          "hits": 33,
+          "gt": 34,
+          "preds": 138,
+          "recall": 0.9706,
+          "prec": 0.2391
+        }
+      },
+      "2_of_3": {
+        "raw": {
+          "hits": 15,
+          "gt": 32,
+          "preds": 23,
+          "recall": 0.4688,
+          "prec": 0.6522
+        },
+        "ov": {
+          "hits": 15,
+          "gt": 34,
+          "preds": 23,
+          "recall": 0.4412,
+          "prec": 0.6522
+        }
+      },
+      "1_of_5": {
+        "raw": {
+          "hits": 31,
+          "gt": 32,
+          "preds": 224,
+          "recall": 0.9688,
+          "prec": 0.1384
+        },
+        "ov": {
+          "hits": 33,
+          "gt": 34,
+          "preds": 224,
+          "recall": 0.9706,
+          "prec": 0.1473
+        }
+      },
+      "2_of_5": {
+        "raw": {
+          "hits": 27,
+          "gt": 32,
+          "preds": 52,
+          "recall": 0.8438,
+          "prec": 0.5192
+        },
+        "ov": {
+          "hits": 28,
+          "gt": 34,
+          "preds": 52,
+          "recall": 0.8235,
+          "prec": 0.5385
+        }
+      }
+    },
+    "Shelf_all (14w)": {
+      "1_of_1": {
+        "raw": {
+          "hits": 82,
+          "gt": 85,
+          "preds": 189,
+          "recall": 0.9647,
+          "prec": 0.4339
+        },
+        "ov": {
+          "hits": 84,
+          "gt": 94,
+          "preds": 189,
+          "recall": 0.8936,
+          "prec": 0.4444
+        }
+      },
+      "1_of_3": {
+        "raw": {
+          "hits": 84,
+          "gt": 85,
+          "preds": 421,
+          "recall": 0.9882,
+          "prec": 0.1995
+        },
+        "ov": {
+          "hits": 87,
+          "gt": 94,
+          "preds": 421,
+          "recall": 0.9255,
+          "prec": 0.2067
+        }
+      },
+      "2_of_3": {
+        "raw": {
+          "hits": 62,
+          "gt": 85,
+          "preds": 84,
+          "recall": 0.7294,
+          "prec": 0.7381
+        },
+        "ov": {
+          "hits": 62,
+          "gt": 94,
+          "preds": 84,
+          "recall": 0.6596,
+          "prec": 0.7381
+        }
+      },
+      "1_of_5": {
+        "raw": {
+          "hits": 84,
+          "gt": 85,
+          "preds": 681,
+          "recall": 0.9882,
+          "prec": 0.1233
+        },
+        "ov": {
+          "hits": 87,
+          "gt": 94,
+          "preds": 681,
+          "recall": 0.9255,
+          "prec": 0.1278
+        }
+      },
+      "2_of_5": {
+        "raw": {
+          "hits": 80,
+          "gt": 85,
+          "preds": 143,
+          "recall": 0.9412,
+          "prec": 0.5594
+        },
+        "ov": {
+          "hits": 81,
+          "gt": 94,
+          "preds": 143,
+          "recall": 0.8617,
+          "prec": 0.5664
+        }
+      }
+    },
+    "live_food.mp4 (11w)": {
+      "1_of_1": {
+        "raw": {
+          "hits": 17,
+          "gt": 31,
+          "preds": 51,
+          "recall": 0.5484,
+          "prec": 0.3333
+        },
+        "ov": {
+          "hits": 19,
+          "gt": 43,
+          "preds": 51,
+          "recall": 0.4419,
+          "prec": 0.3725
+        }
+      },
+      "1_of_3": {
+        "raw": {
+          "hits": 23,
+          "gt": 31,
+          "preds": 100,
+          "recall": 0.7419,
+          "prec": 0.23
+        },
+        "ov": {
+          "hits": 25,
+          "gt": 43,
+          "preds": 100,
+          "recall": 0.5814,
+          "prec": 0.25
+        }
+      },
+      "2_of_3": {
+        "raw": {
+          "hits": 15,
+          "gt": 31,
+          "preds": 30,
+          "recall": 0.4839,
+          "prec": 0.5
+        },
+        "ov": {
+          "hits": 15,
+          "gt": 43,
+          "preds": 30,
+          "recall": 0.3488,
+          "prec": 0.5
+        }
+      },
+      "1_of_5": {
+        "raw": {
+          "hits": 25,
+          "gt": 31,
+          "preds": 143,
+          "recall": 0.8065,
+          "prec": 0.1748
+        },
+        "ov": {
+          "hits": 27,
+          "gt": 43,
+          "preds": 143,
+          "recall": 0.6279,
+          "prec": 0.1888
+        }
+      },
+      "2_of_5": {
+        "raw": {
+          "hits": 16,
+          "gt": 31,
+          "preds": 47,
+          "recall": 0.5161,
+          "prec": 0.3404
+        },
+        "ov": {
+          "hits": 17,
+          "gt": 43,
+          "preds": 47,
+          "recall": 0.3953,
+          "prec": 0.3617
+        }
+      }
+    }
+  }
+}

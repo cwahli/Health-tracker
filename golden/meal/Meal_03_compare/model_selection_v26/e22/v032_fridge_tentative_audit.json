@@ -1,0 +1,770 @@
+{
+  "dataset": "live_food.mp4 (reg_6, 1_of_5 tentative pool, 11 FRG_* windows)",
+  "seed": 42,
+  "n_total_pool": 143,
+  "n_raw_matched_tp": 25,
+  "n_unmatched_fp": 118,
+  "n_audited": 30,
+  "counts": {
+    "real_missing_from_gt": 12,
+    "duplicate_after_merge": 12,
+    "hallucinated": 5,
+    "non_food": 1
+  },
+  "shares": {
+    "real_missing_from_gt": 0.4,
+    "duplicate_after_merge": 0.4,
+    "hallucinated": 0.1667,
+    "non_food": 0.0333
+  },
+  "projected_fp_counts": {
+    "real_missing_from_gt": 47.2,
+    "duplicate_after_merge": 47.2,
+    "hallucinated": 19.6667,
+    "non_food": 3.9333
+  },
+  "precision": {
+    "raw": 0.1748,
+    "raw_ci95": [
+      0.1213,
+      0.2454
+    ],
+    "corrected_all_preds": 0.5049,
+    "corrected_all_preds_ci95": [
+      0.4225,
+      0.5843
+    ],
+    "corrected_unique_food": 0.7537,
+    "corrected_unique_food_ci95": [
+      0.6549,
+      0.8259
+    ]
+  },
+  "frame_context": {
+    "FRG_01": {
+      "gt_cleaned": [
+        "Migros Bio Manzanilla Green Olives",
+        "Migros Hojiblanca Black Olives"
+      ],
+      "gt_excluded": [
+        "Migros Pitted Black Olives"
+      ],
+      "ov_additions": [
+        "Migros Oliven - Oliven Kalamata (black olives)"
+      ],
+      "matched": [
+        {
+          "n": "black olives",
+          "cnt": 4,
+          "c": 0.95,
+          "matched": "EXACT:Migros Bio Manzanilla Green Olives"
+        },
+        {
+          "n": "green olives stuffed with pimento",
+          "cnt": 4,
+          "c": 0.95,
+          "matched": "EXACT:Migros Hojiblanca Black Olives"
+        }
+      ],
+      "unmatched_count": 7
+    },
+    "FRG_02": {
+      "gt_cleaned": [
+        "Moutarde de Dijon 525 g",
+        "Lee Kum Kee sauce bottle",
+        "Miel de Fleurs (petit bocal)",
+        "Saucisson sec emballé"
+      ],
+      "gt_excluded": [
+        "Bocal confiture (couvercle quadrillé)",
+        "Pâte / confiture jar (couvercle rouge)"
+      ],
+      "ov_additions": [
+        "Chili oil with fermented black beans"
+      ],
+      "matched": [
+        {
+          "n": "jarred sauce",
+          "cnt": 2,
+          "c": 0.55,
+          "matched": "EXACT:Lee Kum Kee sauce bottle"
+        },
+        {
+          "n": "flower honey",
+          "cnt": 2,
+          "c": 0.85,
+          "matched": "EXACT:Miel de Fleurs (petit bocal)"
+        },
+        {
+          "n": "mustard",
+          "cnt": 1,
+          "c": 0.85,
+          "matched": "EXACT:Moutarde de Dijon 525 g"
+        }
+      ],
+      "unmatched_count": 31
+    },
+    "FRG_03": {
+      "gt_cleaned": [
+        "Basque burnt cheesecake",
+        "SUNQUEEN salad / produce bag",
+        "Par Amour du Goût jar"
+      ],
+      "gt_excluded": [
+        "Yellow snack/produce pouch",
+        "Prepared food container (yellow lid)"
+      ],
+      "ov_additions": [
+        "yellow packaged snack"
+      ],
+      "matched": [
+        {
+          "n": "burnt cake",
+          "cnt": 3,
+          "c": 0.85,
+          "matched": "EXACT:Basque burnt cheesecake"
+        },
+        {
+          "n": "SunQueen dried fruit snack",
+          "cnt": 2,
+          "c": 0.72,
+          "matched": "EXACT:SUNQUEEN salad / produce bag"
+        }
+      ],
+      "unmatched_count": 7
+    },
+    "FRG_04": {
+      "gt_cleaned": [
+        "Coca-Cola Goût Original",
+        "Oasis Tropical",
+        "Chocolate cake"
+      ],
+      "gt_excluded": [
+        "Prepared food container (yellow lid)",
+        "Prepared food container (yellow lid, lower)",
+        "Packaged food (brown lidded box)"
+      ],
+      "ov_additions": [
+        "Orangina Original sparkling orange drink"
+      ],
+      "matched": [
+        {
+          "n": "yellow cake with dark chocolate frosting",
+          "cnt": 1,
+          "c": 0.55,
+          "matched": "EXACT:Coca-Cola Goût Original"
+        },
+        {
+          "n": "black sesame cake",
+          "cnt": 1,
+          "c": 0.85,
+          "matched": "EXACT:Chocolate cake"
+        },
+        {
+          "n": "Coca-Cola Original soda can",
+          "cnt": 3,
+          "c": 0.95,
+          "matched": "EXACT:Oasis Tropical"
+        }
+      ],
+      "unmatched_count": 9
+    },
+    "FRG_05": {
+      "gt_cleaned": [
+        "Miel de Fleurs 500 g",
+        "Basque burnt cheesecake",
+        "Saucisson sec emballé"
+      ],
+      "gt_excluded": [
+        "Prepared food container (yellow lid)",
+        "SUNQUEEN salad / produce bag",
+        "Bocal confiture (couvercle quadrillé)",
+        "Miel de Fleurs (petit bocal)",
+        "Pâte / confiture jar (couvercle rouge)",
+        "Sauce soja bottle",
+        "Par Amour du Goût jar",
+        "Crème / dessert tub"
+      ],
+      "ov_additions": [
+        "bottled sauce (tall glass bottle, red neck label)",
+        "jarred spread (yellow lid, dark contents)"
+      ],
+      "matched": [
+        {
+          "n": "honey",
+          "cnt": 4,
+          "c": 0.75,
+          "matched": "EXACT:Miel de Fleurs 500 g"
+        },
+        {
+          "n": "cake",
+          "cnt": 2,
+          "c": 0.6,
+          "matched": "EXACT:Basque burnt cheesecake"
+        }
+      ],
+      "unmatched_count": 12
+    },
+    "FRG_06": {
+      "gt_cleaned": [
+        "Frozen chicken pieces (bulk bag)",
+        "Frozen white fish fillets (bulk bag)"
+      ],
+      "gt_excluded": [
+        "Unidentified frozen bundle",
+        "Unidentified pale frozen bundle"
+      ],
+      "ov_additions": [],
+      "matched": [
+        {
+          "n": "raw chicken",
+          "cnt": 1,
+          "c": 0.55,
+          "matched": "EXACT:Frozen chicken pieces (bulk bag)"
+        }
+      ],
+      "unmatched_count": 2
+    },
+    "FRG_07": {
+      "gt_cleaned": [
+        "Delhaize Poivrons en lanières"
+      ],
+      "gt_excluded": [
+        "Frozen white fish fillets (bulk bag)",
+        "Unidentified small white/red pack"
+      ],
+      "ov_additions": [
+        "frozen mixed vegetables (frozen cauliflower florets and green vegetables)"
+      ],
+      "matched": [
+        {
+          "n": "yellow bell pepper strips",
+          "cnt": 3,
+          "c": 0.85,
+          "matched": "EXACT:Delhaize Poivrons en lanières"
+        }
+      ],
+      "unmatched_count": 6
+    },
+    "FRG_08": {
+      "gt_cleaned": [],
+      "gt_excluded": [
+        "Minestrone surgelato 1 kg",
+        "Frozen green vegetables bag",
+        "Frozen meat in plastic wrap",
+        "Unidentified frosted white bag"
+      ],
+      "ov_additions": [
+        "minestrone soup mix (frozen, with pasta, peas, carrots, leek, celery, basil, and tomato)"
+      ],
+      "matched": [],
+      "unmatched_count": 3
+    },
+    "FRG_09": {
+      "gt_cleaned": [
+        "Champignons de Paris émincés",
+        "Poireaux coupés",
+        "Légumes surgelés (green mix)",
+        "Viande surgelée (1 kg)",
+        "Légumes anciens (ENTIÈRES bag)"
+      ],
+      "gt_excluded": [
+        "Frozen vegetable pack 1 kg (left)",
+        "Unidentified narrow white/green bag"
+      ],
+      "ov_additions": [
+        "frozen chopped celery",
+        "bagged food product (1kg, green/white packaging)"
+      ],
+      "matched": [
+        {
+          "n": "frozen chopped green vegetables (broccoli/cauliflower florets)",
+          "cnt": 5,
+          "c": 0.55,
+          "matched": "TYPE:Poireaux coupés"
+        },
+        {
+          "n": "white button mushrooms",
+          "cnt": 4,
+          "c": 0.95,
+          "matched": "EXACT:Champignons de Paris émincés"
+        },
+        {
+          "n": "frozen meat",
+          "cnt": 4,
+          "c": 0.6,
+          "matched": "EXACT:Viande surgelée (1 kg)"
+        },
+        {
+          "n": "frozen green vegetables (peas and broccoli)",
+          "cnt": 1,
+          "c": 0.6,
+          "matched": "EXACT:Légumes surgelés (green mix)"
+        },
+        {
+          "n": "dried mushrooms",
+          "cnt": 1,
+          "c": 0.55,
+          "matched": "TYPE:Légumes anciens (ENTIÈRES bag)"
+        }
+      ],
+      "unmatched_count": 8
+    },
+    "FRG_10": {
+      "gt_cleaned": [
+        "Champignons de Paris émincés",
+        "Poireaux coupés",
+        "Légumes surgelés (green mix)",
+        "Légumes anciens (ENTIÈRES bag)"
+      ],
+      "gt_excluded": [
+        "Frozen vegetable pack 1 kg (left)",
+        "Viande surgelée (500 g)",
+        "Unidentified dark frozen bag"
+      ],
+      "ov_additions": [],
+      "matched": [
+        {
+          "n": "sliced white mushrooms",
+          "cnt": 3,
+          "c": 0.95,
+          "matched": "EXACT:Champignons de Paris émincés"
+        },
+        {
+          "n": "chopped green vegetables",
+          "cnt": 2,
+          "c": 0.6,
+          "matched": "TYPE:Poireaux coupés"
+        },
+        {
+          "n": "morel mushrooms",
+          "cnt": 1,
+          "c": 0.85,
+          "matched": "TYPE:Légumes surgelés (green mix)"
+        }
+      ],
+      "unmatched_count": 5
+    },
+    "FRG_12": {
+      "gt_cleaned": [
+        "Miel de Fleurs (petit bocal)",
+        "Sauce soja bottle",
+        "Par Amour du Goût jar",
+        "Saucisson sec emballé"
+      ],
+      "gt_excluded": [
+        "Bocal confiture (couvercle quadrillé)",
+        "Pâte / confiture jar (couvercle rouge)",
+        "Crème / dessert tub",
+        "Unidentified yellow wrapped food"
+      ],
+      "ov_additions": [
+        "Chinese chili oil jar with yellow checkered lid",
+        "Wrapped food item in white paper"
+      ],
+      "matched": [
+        {
+          "n": "bottled sauce or condiment",
+          "cnt": 3,
+          "c": 0.6,
+          "matched": "EXACT:Sauce soja bottle"
+        },
+        {
+          "n": "flower honey",
+          "cnt": 1,
+          "c": 0.85,
+          "matched": "EXACT:Miel de Fleurs (petit bocal)"
+        },
+        {
+          "n": "dark sauce jar",
+          "cnt": 1,
+          "c": 0.5,
+          "matched": "EXACT:Par Amour du Goût jar"
+        }
+      ],
+      "unmatched_count": 28
+    }
+  },
+  "items": [
+    {
+      "index": 1,
+      "fid": "FRG_01",
+      "name": "yellow food pieces (possibly fruit or snack)",
+      "conf": 0.3,
+      "frame_count": 1,
+      "frames": [
+        "m04"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Visible in FRG_01 m04/m08 neighbor frames (yellow pieces on upper shelf mat next to knife; absent from FRG_01 center GT)"
+    },
+    {
+      "index": 2,
+      "fid": "FRG_01",
+      "name": "yellow food pieces in plastic bag",
+      "conf": 0.3,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "Same yellow pieces on upper shelf mat in FRG_01 m08 as item #1; phrased with \"in plastic bag\""
+    },
+    {
+      "index": 3,
+      "fid": "FRG_02",
+      "name": "jarred preserved food (dark, red-lidded jar)",
+      "conf": 0.45,
+      "frame_count": 1,
+      "frames": [
+        "p08"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Red-lidded dark jar visible in FRG_02 (v2.6 EXCL \"Pâte / confiture jar (couvercle rouge)\")"
+    },
+    {
+      "index": 4,
+      "fid": "FRG_02",
+      "name": "soy sauce",
+      "conf": 0.6,
+      "frame_count": 1,
+      "frames": [
+        "p00"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_02 already matched \"jarred sauce\" (Lee Kum Kee sauce bottle); \"soy sauce\" refers to the same bottle"
+    },
+    {
+      "index": 5,
+      "fid": "FRG_02",
+      "name": "wrapped ice cream bar",
+      "conf": 0.55,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "hallucinated",
+      "note": "FRG_02 m08 has white-wrapped saucisson sec cylinder; model misread it as a \"wrapped ice cream bar\""
+    },
+    {
+      "index": 6,
+      "fid": "FRG_02",
+      "name": "jarred spread (yellowish, blue label)",
+      "conf": 0.4,
+      "frame_count": 1,
+      "frames": [
+        "p04"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Blue-labeled peanut butter jar clearly visible on FRG_02 left (v2.6 GT mislabeled it Moutarde de Dijon)"
+    },
+    {
+      "index": 7,
+      "fid": "FRG_02",
+      "name": "yellow food item",
+      "conf": 0.3,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Yellow food pieces visible next to knife on FRG_02 shelf mat (not in v2.6 GT)"
+    },
+    {
+      "index": 8,
+      "fid": "FRG_02",
+      "name": "bottled sauce or condiment",
+      "conf": 0.6,
+      "frame_count": 3,
+      "frames": [
+        "m08",
+        "p04",
+        "p08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_02 already matched \"jarred sauce\" (Lee Kum Kee bottle); generic \"bottled sauce or condiment\" refers to the same bottle"
+    },
+    {
+      "index": 9,
+      "fid": "FRG_02",
+      "name": "chili oil with fermented black beans",
+      "conf": 0.6,
+      "frame_count": 2,
+      "frames": [
+        "m08",
+        "p00"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Yellow-checkered-lid chili oil jar clearly visible in FRG_02 (in v2.7 overlay)"
+    },
+    {
+      "index": 10,
+      "fid": "FRG_02",
+      "name": "jarred honey/spread (yellow honeycomb lid)",
+      "conf": 0.5,
+      "frame_count": 1,
+      "frames": [
+        "p04"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_02 already matched \"flower honey\" (Miel de Fleurs); honeycomb-lid jar is the same jar"
+    },
+    {
+      "index": 11,
+      "fid": "FRG_03",
+      "name": "dried vegetable chips",
+      "conf": 0.6,
+      "frame_count": 2,
+      "frames": [
+        "p00",
+        "p04"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_03 already matched \"SunQueen dried fruit snack\"; \"dried vegetable chips\" refers to the same pouch"
+    },
+    {
+      "index": 12,
+      "fid": "FRG_03",
+      "name": "burnt cheesecake slice",
+      "conf": 0.72,
+      "frame_count": 5,
+      "frames": [
+        "m08",
+        "m04",
+        "p00",
+        "p04",
+        "p08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_03 already matched \"burnt cake\" (Basque burnt cheesecake); semantic merge missed cake/cheesecake"
+    },
+    {
+      "index": 13,
+      "fid": "FRG_04",
+      "name": "burnt bread roll",
+      "conf": 0.55,
+      "frame_count": 1,
+      "frames": [
+        "p08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_04 bottom-right dark-topped burnt cheesecake; mislabeled as \"burnt bread roll\" (already matched as cake)"
+    },
+    {
+      "index": 14,
+      "fid": "FRG_04",
+      "name": "canned beverage (purple can)",
+      "conf": 0.6,
+      "frame_count": 1,
+      "frames": [
+        "p00"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Second soda can (Orangina blue/purple can) clearly visible beside Coca-Cola in FRG_04 (in v2.7 overlay)"
+    },
+    {
+      "index": 15,
+      "fid": "FRG_05",
+      "name": "bottled sauce or condiment",
+      "conf": 0.45,
+      "frame_count": 5,
+      "frames": [
+        "m08",
+        "m04",
+        "p00",
+        "p04",
+        "p08"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Tall glass sauce bottle clearly visible in FRG_05 lower shelf (in v2.7 overlay; absent from FRG_05 cleaned GT)"
+    },
+    {
+      "index": 16,
+      "fid": "FRG_05",
+      "name": "burnt cheesecake",
+      "conf": 0.85,
+      "frame_count": 2,
+      "frames": [
+        "m04",
+        "p00"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_05 already matched \"cake\" (Basque burnt cheesecake); semantic merge missed cake/cheesecake"
+    },
+    {
+      "index": 17,
+      "fid": "FRG_05",
+      "name": "food in lidded container",
+      "conf": 0.35,
+      "frame_count": 1,
+      "frames": [
+        "p00"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Yellow-lidded food container clearly visible on FRG_05 shelf (v2.6 EXCL \"Prepared food container (yellow lid)\")"
+    },
+    {
+      "index": 18,
+      "fid": "FRG_07",
+      "name": "vegetable chips",
+      "conf": 0.55,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_07 m08 shows Delhaize bell pepper strips bag already matched as \"yellow bell pepper strips\""
+    },
+    {
+      "index": 19,
+      "fid": "FRG_07",
+      "name": "lettuce",
+      "conf": 0.55,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "hallucinated",
+      "note": "No lettuce visible in FRG_07 m08 freezer drawer (only bell pepper strips, frozen fish, and dark green veg)"
+    },
+    {
+      "index": 20,
+      "fid": "FRG_08",
+      "name": "mixed vegetables (minestrone)",
+      "conf": 0.85,
+      "frame_count": 2,
+      "frames": [
+        "p00",
+        "p08"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Minestrone surgelato 1 kg bag clearly visible in FRG_08 (v2.6 EXCL + v2.7 overlay)"
+    },
+    {
+      "index": 21,
+      "fid": "FRG_09",
+      "name": "chopped celery",
+      "conf": 0.72,
+      "frame_count": 1,
+      "frames": [
+        "p08"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Chopped green celery/veg bag visible in FRG_09 (in v2.7 overlay)"
+    },
+    {
+      "index": 22,
+      "fid": "FRG_09",
+      "name": "brown bread or pastry",
+      "conf": 0.4,
+      "frame_count": 1,
+      "frames": [
+        "p04"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_09 p04 bottom-left dark frozen meat slab misnamed \"brown bread or pastry\" (meat already matched)"
+    },
+    {
+      "index": 23,
+      "fid": "FRG_10",
+      "name": "banana slices",
+      "conf": 0.6,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "hallucinated",
+      "note": "FRG_10 m08 shows sliced white button mushrooms; model hallucinated \"banana slices\""
+    },
+    {
+      "index": 24,
+      "fid": "FRG_12",
+      "name": "jarred sauce",
+      "conf": 0.55,
+      "frame_count": 2,
+      "frames": [
+        "p04",
+        "p08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "FRG_12 already matched \"dark sauce jar\" (Par Amour du Goût) and \"bottled sauce or condiment\" (Sauce soja)"
+    },
+    {
+      "index": 25,
+      "fid": "FRG_12",
+      "name": "miso paste",
+      "conf": 0.75,
+      "frame_count": 1,
+      "frames": [
+        "p08"
+      ],
+      "category": "hallucinated",
+      "note": "No miso paste in FRG_12 p08 (dark red-lid jar is jam/confiture/chili spread, not miso)"
+    },
+    {
+      "index": 26,
+      "fid": "FRG_12",
+      "name": "yellow cheese pieces",
+      "conf": 0.6,
+      "frame_count": 4,
+      "frames": [
+        "m08",
+        "m04",
+        "p04",
+        "p08"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "Loose yellow pieces next to knife visible in FRG_12 (v2.6 EXCL \"Unidentified yellow wrapped food\")"
+    },
+    {
+      "index": 27,
+      "fid": "FRG_12",
+      "name": "peanut butter",
+      "conf": 0.85,
+      "frame_count": 1,
+      "frames": [
+        "m08"
+      ],
+      "category": "hallucinated",
+      "note": "Blue-labeled peanut butter jar from FRG_02 is cropped out of FRG_12 m08 frame"
+    },
+    {
+      "index": 28,
+      "fid": "FRG_12",
+      "name": "sliced yellow fruit",
+      "conf": 0.6,
+      "frame_count": 2,
+      "frames": [
+        "p00",
+        "p08"
+      ],
+      "category": "duplicate_after_merge",
+      "note": "Same yellow food pieces on FRG_12 mat as item #26, rephrased as \"sliced yellow fruit\""
+    },
+    {
+      "index": 29,
+      "fid": "FRG_12",
+      "name": "green olives",
+      "conf": 0.85,
+      "frame_count": 2,
+      "frames": [
+        "m08",
+        "m04"
+      ],
+      "category": "real_missing_from_gt",
+      "note": "MIGROS green olives pouch clearly visible at bottom of FRG_12 m08 neighbor frame"
+    },
+    {
+      "index": 30,
+      "fid": "FRG_12",
+      "name": "cooked food in a bowl",
+      "conf": 0.35,
+      "frame_count": 1,
+      "frames": [
+        "p04"
+      ],
+      "category": "non_food",
+      "note": "No cooked food in a bowl in FRG_12 p04 (grey water filter pitcher and lidded containers dominate right side)"
+    }
+  ]
+}

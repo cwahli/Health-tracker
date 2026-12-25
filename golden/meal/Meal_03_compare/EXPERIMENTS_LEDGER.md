@@ -55,6 +55,8 @@ Locked Benchmark v2.6 manifest SHA-256: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888
 
 ---
 
+| **v0.3.2** | Bug-fix freeze: dropped bare `bread`/`biscuit`/`ice cream` synonyms; 4-video `reg_6_v031` temporal (`56` shelf neighbor frames / `336` Vercel 1214 calls, p50 `1,093 ms`, p95 `6,086 ms`, `0` invalid/loops/errors, `6` trunc, `$0.001057/frame`); 30-item fridge `1_of_5` visual audit | `Shelf 2_of_5: 80/85 (94.1%, p=55.9%; ov 81/94=86.2%)` · `Bread 2_of_5: 18/18 (100%)` · `Biscuit 2_of_5: 35/35 (100%)` · `Frozen 2_of_5: 27/32 (84.4%)` · `live_food 1_of_5: 25/31 (80.7%)`, corrected unique-food prec **75.4%** (`12` real missing, `12` dup, `5` halluc, `1` non-food) | **FROZEN** (`PIPELINE_V0_3_2_FREEZE.md`), 0 prod edits |
+
 ## Locked Decisions
 
 - **Pipeline v0 Frozen Baseline:** See `PIPELINE_V0_FREEZE.md` (no tuning before first v2.7 scored run). `V2_7_CAPTURE_CHECKLIST.md` + `V2_7_GT_TEMPLATE.json` define the capture & GT contract.
