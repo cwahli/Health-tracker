@@ -957,4 +957,20 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.suggestNameIt).toBe(true);
     expect(res.candidates[0].name).toBe('chocolate cupcake');
   });
+
+  it('#998 PR 1/5: parseReg6Json recovers full PR 3 objects on loop-guarded and truncated JSON', () => {
+    const truncated = '{"items":[{"n":"Coca-Cola","c":0.95,"edible":true,"cat":"drink","b":[100,200,700,800]},{"n":"Harrys Rustique","c":0.88,"edible":true,"cat":"bakery","b":[120,20,400,450]},{"n":"cut';
+    const recTrunc = parseReg6Json(truncated, false);
+    expect(recTrunc.status).toBe('truncated_recovered');
+    expect(recTrunc.items).toEqual([
+      { n: 'Coca-Cola', c: 0.95, edible: true, cat: 'drink', b: [100, 200, 700, 800] },
+      { n: 'Harrys Rustique', c: 0.88, edible: true, cat: 'bakery', b: [120, 20, 400, 450] },
+    ]);
+
+    const looped = '{"items":[{"n":"milk","c":0.9,"edible":true,"cat":"drink","b":[10,10,50,50]},{"n":"milk","c":0.9,"edible":true,"cat":"drink","b":[10,10,50,50]}';
+    const recLoop = parseReg6Json(looped, true);
+    expect(recLoop.status).toBe('loop_recovered');
+    expect(recLoop.items).toHaveLength(2);
+    expect(recLoop.items[0].cat).toBe('drink');
+  });
 });

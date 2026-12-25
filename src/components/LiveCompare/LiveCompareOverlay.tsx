@@ -960,6 +960,7 @@ export default function LiveCompareOverlay({
     reducedMotion: false,
   });
   const v10DefaultTargetLoggedRef = useRef(false);
+  const reg6RankingPendingRef = useRef(false);
   const v10ConflictLoggedRef = useRef<Set<string>>(new Set());
   const v10LabelAbortRef = useRef<AbortController | null>(null);
   const v10ReducedMotion = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -1885,6 +1886,7 @@ export default function LiveCompareOverlay({
             });
             const hasItems = lastReg6Items.length > 0;
             reg6RankingPending = hasItems;
+            reg6RankingPendingRef.current = hasItems;
             pass1Seen = true;
             pass2Seen = true;
             setScanPhase('complete');
@@ -1915,6 +1917,7 @@ export default function LiveCompareOverlay({
               commitReg6Manifest('ranked', rankedManifest);
             }
             reg6RankingPending = false;
+            reg6RankingPendingRef.current = false;
             syncInventoryState();
             setV10Revision((v) => v + 1);
             setRefining(false);
@@ -2059,6 +2062,7 @@ export default function LiveCompareOverlay({
         if (reg6RankingPending) {
           // Ranking skipped/degraded after reg6_complete: keep vision rows.
           reg6RankingPending = false;
+          reg6RankingPendingRef.current = false;
           setRefining(false);
           setScanPhase('complete');
         }
@@ -2307,6 +2311,7 @@ export default function LiveCompareOverlay({
         watchdog.dispose();
         scanWatchdogsRef.current.delete(watchdog);
       }
+      reg6RankingPendingRef.current = false;
       if (heldSlot) {
         releaseInFlightScanSlot(inFlightScansRef);
         scanningRef.current = inFlightScansRef.current > 0;
@@ -3121,7 +3126,7 @@ export default function LiveCompareOverlay({
           online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
           enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
           needsNewScan: needsNewScanRef.current || gyroTrigger,
-          displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
+          displacementFromKeyframe: Number.isFinite(displacement) ? displacement : 0,
           minDisplacement: computeReg6MinDisplacement({
             reg6Enabled: reg6EnabledRef.current,
             trackedKeyframeId: trackedKeyframeIdRef.current,

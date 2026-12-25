@@ -49,7 +49,7 @@ export const REG6_WHOLE_FAST_DIM = 640;
 export const REG6_WHOLE_FAST_QUALITY = 75;
 export const REG6_TILES_HEADSTART_MS = 350;
 export const REG6_DEFAULT_JPEG_QUALITY = 85;
-export const REG6_DEFAULT_MAX_TOKENS = 1536;
+export const REG6_DEFAULT_MAX_TOKENS = 2560;
 export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
 export const REG6_DEFAULT_TIMEOUT_MS = 25000;
 export const REG6_CLINICAL_TIMEOUT_MS = 18000;
@@ -542,15 +542,63 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
       unreadable,
     };
   }
-  if (loopGuarded) {
-    const recovered: Array<{ n: string; c: number }> = [];
-    const re = /\{\s*"n"\s*:\s*"([^"\\]+)"(?:\s*,\s*"c"\s*:\s*([0-9.]+))?\s*\}/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(trimmed)) !== null) {
-      const n = m[1].replace(/\s+/g, ' ').trim();
-      if (n) recovered.push({ n, c: clampConfidence(m[2], 0.6) });
+  const normalizeItem = (raw: any): { n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory } | null => {
+    const n = String(
+      typeof raw === 'string' ? raw : (raw?.n ?? raw?.name ?? raw?.label ?? ''),
+    ).replace(/\s+/g, ' ').trim();
+    if (!n) return null;
+    const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
+    const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
+    const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+    return {
+      n,
+      c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
+      ...(b ? { b } : {}),
+      ...(edible !== undefined ? { edible } : {}),
+      ...(cat ? { cat } : {}),
+    };
+  };
+  const itemsKeyIdx = trimmed.indexOf('"items"');
+  if (itemsKeyIdx >= 0) {
+    const arrayStart = trimmed.indexOf('[', itemsKeyIdx);
+    const recovered: Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }> = [];
+    if (arrayStart >= 0) {
+      let depth = 0;
+      let inStr = false;
+      let escape = false;
+      let objStart = -1;
+      for (let i = arrayStart + 1; i < trimmed.length; i += 1) {
+        const ch = trimmed[i];
+        if (escape) { escape = false; continue; }
+        if (inStr) {
+          if (ch === '\\') escape = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === '{') {
+          if (depth === 0) objStart = i;
+          depth += 1;
+        } else if (ch === '}') {
+          if (depth > 0) {
+            depth -= 1;
+            if (depth === 0 && objStart >= 0) {
+              const parsedObj = tryParse(trimmed.slice(objStart, i + 1));
+              const norm = parsedObj ? normalizeItem(parsedObj) : null;
+              if (norm) recovered.push(norm);
+              objStart = -1;
+            }
+          }
+        } else if (ch === ']' && depth === 0) {
+          break;
+        }
+      }
     }
-    return { status: 'loop_recovered', items: recovered, unreadable: [] };
+    if (recovered.length > 0 || loopGuarded) {
+      return { status: loopGuarded ? 'loop_recovered' : 'truncated_recovered', items: recovered, unreadable: [] };
+    }
+  } else if (loopGuarded) {
+    return { status: 'loop_recovered', items: [], unreadable: [] };
   }
   throw new Error('Invalid JSON response from reg_6 provider');
 }
@@ -1572,7 +1620,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   const seenIds = new Set<string>();
   const ranked: LiveCompareRanked[] = [];
   const extrasById = new Map<string, {
-    per100?: { calories: number; saturatedFat: number; sodium: number; salt: number };
+    per100?: { calories: number; saturatedFat: number; sodium: number; salt: number; addedSugar?: number; transFat?: number };
     portionG?: number;
     form?: FoodForm;
   }>();

@@ -329,6 +329,22 @@ export function derivePer100FromApprox(args: {
     return { per100: null, weightG, sanityFail: false };
   }
 
+  // #998 PR 1/5: preserve/derive optional targeted nutrient keys (addedSugar, transFat, etc.)
+  const scale = 100 / weightG;
+  const rawP = args.per100 && typeof args.per100 === 'object' ? (args.per100 as Record<string, any>) : null;
+  const rawA = args.approxNutrients && typeof args.approxNutrients === 'object' ? args.approxNutrients : null;
+  for (const key of OPTIONAL_EXTRA_KEYS) {
+    const pv = rawP?.[key];
+    if (pv !== undefined && pv !== null && Number.isFinite(Number(pv)) && Number(pv) >= 0) {
+      candidate[key] = Math.round(Number(pv) * 10) / 10;
+    } else {
+      const av = rawA?.[key];
+      if (av !== undefined && av !== null && Number.isFinite(Number(av)) && Number(av) >= 0) {
+        candidate[key] = Math.round(Number(av) * scale * 10) / 10;
+      }
+    }
+  }
+
   const check = sanityCheckPer100(candidate);
   if (!check.ok) {
     return { per100: null, weightG, sanityFail: true, sanityReason: check.reason };
