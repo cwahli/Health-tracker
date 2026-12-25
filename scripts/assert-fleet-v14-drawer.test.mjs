@@ -38,6 +38,14 @@ check('the drawer restores focus to the trigger on close',
   html.includes('drTrigger.focus()'));
 check('the drawer keeps a back stack',
   html.includes('drStack') && html.includes('function drBack'));
+check('drItem preserves ticket numbers when title is present',
+  html.includes('class="dr-num"') && html.includes('dupRe.test(rawTitle)'));
+check('Start here drawer uses consistent warn tone styling',
+  /el\('heroTip'\)[\s\S]{0,700}tone:\s*'warn'/.test(html) &&
+  html.includes('.drawer[data-tone="warn"] .dr-head h2') &&
+  html.includes('.drawer[data-tone="warn"] .icon-btn:focus-visible') &&
+  html.includes("setAttribute('data-tone'") &&
+  html.includes("removeAttribute('data-tone')"));
 
 const FIXTURE = {
   schema: 'fleet-snapshot/v1',
@@ -154,10 +162,65 @@ if (chromium) {
         opened.items === 1 && opened.count.startsWith('1 ') && opened.chip === '1',
         JSON.stringify(opened));
 
+      // --- Start here banner opens amber drawer with ticket numbers ---
+      await page.evaluate(() => window.__fleetV14.closeDrawer());
+      await page.click('#heroTip');
+      const startView = await page.evaluate(() => {
+        const dr = document.getElementById('dr');
+        const firstTitle = document.querySelector('#dr-body .dr-item .t')?.textContent || '';
+        const num = document.querySelector('#dr-body .dr-item .dr-num');
+        const titleEl = document.getElementById('dr-title');
+        const closeEl = document.getElementById('dclose');
+        const tipB = document.querySelector('#heroTip b');
+        const readWarn = () => ({
+          theme: document.documentElement.dataset.theme || '',
+          tipColor: tipB ? getComputedStyle(tipB).color : '',
+          titleColor: getComputedStyle(titleEl).color,
+          numColor: num ? getComputedStyle(num).color : '',
+          closeColor: getComputedStyle(closeEl).color,
+          closeOutlineColor: getComputedStyle(closeEl).outlineColor,
+        });
+        const prevTheme = document.documentElement.dataset.theme;
+        const light = readWarn();
+        document.documentElement.dataset.theme = 'dark';
+        const dark = readWarn();
+        if (prevTheme) document.documentElement.dataset.theme = prevTheme;
+        else delete document.documentElement.dataset.theme;
+        return {
+          tone: dr.getAttribute('data-tone'),
+          title: titleEl.textContent,
+          firstTitle,
+          lead: document.querySelector('#dr-body .why.warn')?.textContent || '',
+          light,
+          dark,
+        };
+      });
+      check('Start here drawer sets data-tone="warn" and shows #1641 with its title',
+        startView.tone === 'warn' &&
+        startView.title === 'Start here · 3' &&
+        startView.firstTitle.includes('#1641') &&
+        startView.firstTitle.includes('G7 require pass'),
+        JSON.stringify(startView));
+      const sameAsTip = (s) =>
+        Boolean(s.tipColor) &&
+        s.titleColor === s.tipColor &&
+        s.numColor === s.tipColor &&
+        s.closeColor === s.tipColor &&
+        s.closeOutlineColor === s.tipColor;
+      check('Start here drawer matches active theme --warn in light and dark modes',
+        sameAsTip(startView.light) &&
+        startView.light.tipColor === 'rgb(161, 92, 0)' &&
+        sameAsTip(startView.dark) &&
+        startView.dark.tipColor === 'rgb(255, 181, 71)' &&
+        startView.lead.includes('#1641'),
+        JSON.stringify(startView));
+
       // --- back stack: open a second view, #dback pops, then closes ---
       await page.evaluate(() => window.__fleetV14.closeDrawer());
       // Open stage "ready" (2 items) then push agents (3 items).
       await page.click('#pipeStages [data-dr="ready"]');
+      const stageTone = await page.evaluate(() => document.getElementById('dr').getAttribute('data-tone'));
+      check('closing Start here clears data-tone on subsequent drawer views', stageTone === null, String(stageTone));
       const stage = await page.evaluate(() => ({
         title: document.getElementById('dr-title').textContent,
         items: document.querySelectorAll('#dr-body .dr-item').length,
