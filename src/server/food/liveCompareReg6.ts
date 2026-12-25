@@ -877,6 +877,10 @@ function pickBetterName(existing: string, incoming: string): string {
   const iGeneric = GENERIC_SINGLE_WORDS.has(iNorm);
   if (eGeneric && !iGeneric) return incoming;
   if (!eGeneric && iGeneric) return existing;
+  const eSecond = /\(second|\(partial|\(duplicate/i.test(existing);
+  const iSecond = /\(second|\(partial|\(duplicate/i.test(incoming);
+  if (eSecond && !iSecond) return incoming;
+  if (!eSecond && iSecond) return existing;
   return incoming.length > existing.length ? incoming : existing;
 }
 
@@ -901,8 +905,8 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
       matchIdx = kept.findIndex((k) =>
         Boolean(k.fromWhole)
         && Boolean(k.box_2d)
-        && box2dArea(k.box_2d!) >= 0.22
-        && box2dContainment(itBox, k.box_2d!) >= 0.60,
+        && box2dArea(k.box_2d!) >= 0.12
+        && box2dContainment(itBox, k.box_2d!) >= 0.55,
       );
     }
     // 2) Semantic match.
