@@ -1,0 +1,5452 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "provider": "vercel",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "window_count": 15,
+  "windows": {
+    "BRD_01": {
+      "frameId": "BRD_01",
+      "source_video": "Bread.mp4",
+      "center_t": 2,
+      "frames": {
+        "p00": {
+          "ts": 2,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "Harry's American Sandwich Rustique bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American Sandwich Rustique Seigle et Graines bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced sandwich bread (green-labeled loaf)",
+              "c": 0.6
+            },
+            {
+              "n": "sliced sandwich bread (dark brown loaf)",
+              "c": 0.55
+            },
+            {
+              "n": "Pain Rustique seigle et graines",
+              "c": 0.85
+            },
+            {
+              "n": "Pain de campagne multigrains (sliced bread, green packaging)",
+              "c": 0.7
+            },
+            {
+              "n": "La Boulangère Pain de mie complet",
+              "c": 0.75
+            },
+            {
+              "n": "La Boulangère Pain de mie tournesol",
+              "c": 0.75
+            },
+            {
+              "n": "La Boulangère Pain de mie céréales",
+              "c": 0.7
+            },
+            {
+              "n": "Sliced wholemeal bread (clear bag with green label)",
+              "c": 0.6
+            },
+            {
+              "n": "Sliced white bread (yellow packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Sliced bread (dark packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Boulangerie Sliced Bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Toastiligne Bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Avoine Oat Bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Tartines Bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Bio Bread",
+              "c": 0.75
+            },
+            {
+              "n": "Boulangerie Complet Graines Bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Pain de Mie",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 2403,
+          "cost_usd": 0.0008696
+        },
+        "m08": {
+          "ts": 1.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Hovis Rustique bread",
+              "c": 0.55
+            },
+            {
+              "n": "Hovis seeded bread",
+              "c": 0.45
+            },
+            {
+              "n": "Hovis white bread",
+              "c": 0.5
+            },
+            {
+              "n": "Hovis wholemeal bread",
+              "c": 0.5
+            },
+            {
+              "n": "Hovis granary bread",
+              "c": 0.4
+            },
+            {
+              "n": "Hovis soft white bread",
+              "c": 0.45
+            },
+            {
+              "n": "Hovis medium sliced bread",
+              "c": 0.4
+            },
+            {
+              "n": "Hovis thick sliced bread",
+              "c": 0.4
+            },
+            {
+              "n": "Hovis seeded loaf",
+              "c": 0.4
+            },
+            {
+              "n": "Hovis wholemeal loaf",
+              "c": 0.4
+            },
+            {
+              "n": "Hovis white loaf",
+              "c": 0.4
+            },
+            {
+              "n": "Hovis bread",
+              "c": 0.5
+            },
+            {
+              "n": "packaged bread loaf",
+              "c": 0.55
+            },
+            {
+              "n": "sliced sandwich bread",
+              "c": 0.5
+            },
+            {
+              "n": "bagged bread rolls",
+              "c": 0.4
+            },
+            {
+              "n": "packaged buns",
+              "c": 0.4
+            },
+            {
+              "n": "bagged baked goods",
+              "c": 0.35
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.45
+            },
+            {
+              "n": "bagged bread",
+              "c": 0.4
+            },
+            {
+              "n": "boxed baked goods",
+              "c": 0.35
+            },
+            {
+              "n": "blue-packaged baked goods",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 3014,
+          "cost_usd": 0.0007368,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 1.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's Protein+ bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's sliced bread (white label)",
+              "c": 0.6
+            },
+            {
+              "n": "packaged bread (bottom shelf, green bag)",
+              "c": 0.4
+            },
+            {
+              "n": "packaged bread (bottom shelf, red bag)",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie complet (wholemeal sliced bread)",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de mie (sliced white bread)",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de mie aux céréales (multigrain sliced bread)",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de mie protéiné (protein sliced bread)",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de mie brioché (brioche-style sliced bread)",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie au son (bran sliced bread)",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie aux graines (seeded sliced bread)",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie doré (golden sliced bread)",
+              "c": 0.35
+            },
+            {
+              "n": "Bimbo Bread",
+              "c": 0.85
+            },
+            {
+              "n": "Bimbo Bread whole wheat",
+              "c": 0.75
+            },
+            {
+              "n": "Bimbo Bread white",
+              "c": 0.7
+            },
+            {
+              "n": "Bimbo Bread multigrain",
+              "c": 0.65
+            },
+            {
+              "n": "Bimbo Bread 100% Whole Wheat",
+              "c": 0.7
+            },
+            {
+              "n": "Bimbo Bread sliced loaf",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo Bread whole grain",
+              "c": 0.65
+            },
+            {
+              "n": "Bimbo Bread white sliced",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo Bread wheat sliced",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo Bread multigrain sliced",
+              "c": 0.55
+            },
+            {
+              "n": "Bimbo Bread 100% Whole Wheat sliced",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo Bread loaf",
+              "c": 0.55
+            },
+            {
+              "n": "Bimbo Bread whole wheat loaf",
+              "c": 0.55
+            },
+            {
+              "n": "Bimbo Bread white loaf",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Bread multigrain loaf",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Bread 100% Whole Wheat loaf",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Bread sliced",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Bread whole wheat sliced",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Bread white sliced loaf",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Bread multigrain sliced loaf",
+              "c": 0.45
+            },
+            {
+              "n": "Bimbo Bread 100% Whole Wheat sliced loaf",
+              "c": 0.45
+            },
+            {
+              "n": "Bimbo Bread whole grain sliced",
+              "c": 0.45
+            },
+            {
+              "n": "Bimbo Bread whole grain loaf",
+              "c": 0.45
+            },
+            {
+              "n": "Bimbo Bread whole grain sliced loaf",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Bread whole wheat sliced loaf",
+              "c": 0.45
+            }
+          ],
+          "wall_ms": 14648,
+          "cost_usd": 0.0022358,
+          "any_invalid": true,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 2.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's Rustique seeded bread",
+              "c": 0.7
+            },
+            {
+              "n": "sliced white bread",
+              "c": 0.65
+            },
+            {
+              "n": "sliced whole grain bread",
+              "c": 0.7
+            },
+            {
+              "n": "Rustique multigrain bread",
+              "c": 0.85
+            },
+            {
+              "n": "Pain tranché multigrain bread",
+              "c": 0.8
+            },
+            {
+              "n": "La Boulangère Tartines céréales bread",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "sliced seeded bread",
+              "c": 0.65
+            },
+            {
+              "n": "La Boulangère Pain de Mie Complet",
+              "c": 0.7
+            },
+            {
+              "n": "La Boulangère Pain de Mie Bio",
+              "c": 0.68
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Céréales",
+              "c": 0.6
+            },
+            {
+              "n": "La Boulangère Pain de Mie Nature",
+              "c": 0.62
+            },
+            {
+              "n": "La Boulangère Pain de Mie Brioché",
+              "c": 0.55
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Raisins",
+              "c": 0.5
+            },
+            {
+              "n": "La Boulangère Pain de Mie Céréales et Graines",
+              "c": 0.55
+            },
+            {
+              "n": "La Boulangère Pain de Mie au Levain",
+              "c": 0.5
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Olives",
+              "c": 0.45
+            },
+            {
+              "n": "La Boulangère Pain de Mie au Froment",
+              "c": 0.5
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Noix",
+              "c": 0.45
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Fruits",
+              "c": 0.45
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Légumes",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Tournesol",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Lin",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Sésame",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Courge",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Chia",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Pavot",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Quinoa",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Millet",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Sarrasin",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines d'Épeautre",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines d'Orge",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Seigle",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines d'Avoine",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Riz",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Maïs",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Blé",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Kamut",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Petit Épeautre",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Grand Épeautre",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Triticale",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Sorgho",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Teff",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines d'Amarante",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Buckwheat",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Fonio",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Freekeh",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Farro",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Spelt",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Rye",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Barley",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Oats",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Wheat",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Corn",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Rice",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines de Sorghum",
+              "c": 0.4
+            },
+            {
+              "n": "La Boulangère Pain de Mie aux Graines d'Amaranth",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 16314,
+          "cost_usd": 0.0020388,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 2.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's Rustique multigrain bread",
+              "c": 0.75
+            },
+            {
+              "n": "sliced white bread",
+              "c": 0.6
+            },
+            {
+              "n": "sliced whole wheat bread",
+              "c": 0.6
+            },
+            {
+              "n": "dark rye bread",
+              "c": 0.55
+            },
+            {
+              "n": "Les Rustiques pain de campagne",
+              "c": 0.85
+            },
+            {
+              "n": "Rustique pain de campagne",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de campagne",
+              "c": 0.75
+            },
+            {
+              "n": "Pain aux céréales",
+              "c": 0.7
+            },
+            {
+              "n": "Pain complet",
+              "c": 0.65
+            },
+            {
+              "n": "Pain de mie",
+              "c": 0.6
+            },
+            {
+              "n": "Pain tranché",
+              "c": 0.55
+            },
+            {
+              "n": "Pain aux graines",
+              "c": 0.6
+            },
+            {
+              "n": "Pain de seigle",
+              "c": 0.55
+            },
+            {
+              "n": "Pain brioché",
+              "c": 0.5
+            },
+            {
+              "n": "Pain aux noix",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de campagne tranché",
+              "c": 0.65
+            },
+            {
+              "n": "Pain complet tranché",
+              "c": 0.6
+            },
+            {
+              "n": "Pain aux céréales tranché",
+              "c": 0.6
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de mie blanc",
+              "c": 0.5
+            },
+            {
+              "n": "Pain aux graines de tournesol",
+              "c": 0.55
+            },
+            {
+              "n": "Pain aux graines de courge",
+              "c": 0.5
+            },
+            {
+              "n": "Pain aux raisins",
+              "c": 0.45
+            },
+            {
+              "n": "Pain au levain",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de campagne aux graines",
+              "c": 0.6
+            },
+            {
+              "n": "Pain complet aux graines",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de mie aux céréales",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de mie brioché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain aux céréales et graines",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de campagne complet",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de campagne aux céréales",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de campagne aux noix",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de campagne aux raisins",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne au levain",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de campagne tranché aux céréales",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de campagne tranché complet",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de campagne tranché aux graines",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de mie tranché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de mie complet tranché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de mie aux graines",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de mie aux céréales tranché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de mie brioché tranché",
+              "c": 0.4
+            },
+            {
+              "n": "Pain complet tranché aux graines",
+              "c": 0.5
+            },
+            {
+              "n": "Pain de seigle tranché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain aux noix tranché",
+              "c": 0.4
+            },
+            {
+              "n": "Pain aux raisins tranché",
+              "c": 0.35
+            },
+            {
+              "n": "Pain au levain tranché",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne aux graines de tournesol",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de campagne aux graines de courge",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne aux céréales et graines",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de campagne complet aux graines",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de campagne tranché aux graines de tournesol",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne tranché aux graines de courge",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne tranché aux céréales et graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne tranché complet aux graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie aux graines de tournesol",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie aux graines de courge",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de mie aux céréales et graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie complet aux graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de mie tranché aux graines de tournesol",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de mie tranché aux graines de courge",
+              "c": 0.3
+            },
+            {
+              "n": "Pain de mie tranché aux céréales et graines",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de mie tranché complet aux graines",
+              "c": 0.35
+            },
+            {
+              "n": "Pain aux céréales et graines tranché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain complet aux graines tranché",
+              "c": 0.45
+            },
+            {
+              "n": "Pain de seigle aux graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de seigle aux céréales",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de seigle complet",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de seigle tranché aux graines",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de seigle tranché aux céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de seigle tranché complet",
+              "c": 0.35
+            },
+            {
+              "n": "Pain aux noix et raisins",
+              "c": 0.35
+            },
+            {
+              "n": "Pain aux noix et céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain aux raisins et céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain au levain aux graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain au levain aux céréales",
+              "c": 0.4
+            },
+            {
+              "n": "Pain au levain complet",
+              "c": 0.4
+            },
+            {
+              "n": "Pain au levain tranché aux graines",
+              "c": 0.35
+            },
+            {
+              "n": "Pain au levain tranché aux céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain au levain tranché complet",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne aux noix et raisins",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne aux noix et céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne aux raisins et céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne au levain aux graines",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne au levain aux céréales",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne au levain complet",
+              "c": 0.4
+            },
+            {
+              "n": "Pain de campagne tranché aux noix et raisins",
+              "c": 0.3
+            },
+            {
+              "n": "Pain de campagne tranché aux noix et céréales",
+              "c": 0.3
+            },
+            {
+              "n": "Pain de campagne tranché aux raisins et céréales",
+              "c": 0.3
+            },
+            {
+              "n": "Pain de campagne tranché au levain aux graines",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne tranché au levain aux céréales",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de campagne tranché au levain complet",
+              "c": 0.35
+            },
+            {
+              "n": "Pain de mie aux noix et raisins",
+              "c": 0.3
+            },
+            {
+              "n": "Pain de mie aux noix et céréales",
+              "c": 0.3
+            },
+            {
+              "n": "Pain de mie aux raisins et céréales",
+              "c": 0.3
+            },
+            {
+              "n": "Boulangerie sliced white bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie whole wheat bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie multigrain bread",
+              "c": 0.75
+            },
+            {
+              "n": "Boulangerie rye bread",
+              "c": 0.7
+            },
+            {
+              "n": "Boulangerie seeded bread",
+              "c": 0.65
+            },
+            {
+              "n": "Boulangerie dark bread",
+              "c": 0.6
+            },
+            {
+              "n": "Boulangerie bread with red label",
+              "c": 0.6
+            },
+            {
+              "n": "Boulangerie bread with green label",
+              "c": 0.55
+            },
+            {
+              "n": "Boulangerie bread with yellow label",
+              "c": 0.55
+            },
+            {
+              "n": "Boulangerie bread with black label",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 18989,
+          "cost_usd": 0.0022218,
+          "any_invalid": true,
+          "any_loop": false
+        }
+      }
+    },
+    "BRD_02": {
+      "frameId": "BRD_02",
+      "source_video": "Bread.mp4",
+      "center_t": 6,
+      "frames": {
+        "p00": {
+          "ts": 6,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "Jacquet Pain de Mie Complet",
+              "c": 0.85
+            },
+            {
+              "n": "Jacquet Pain de Mie Nature",
+              "c": 0.8
+            },
+            {
+              "n": "Jacquet Pain de Mie Sandwich",
+              "c": 0.75
+            },
+            {
+              "n": "Bio Pain de Mie Nature",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de Mie Sandwich",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de Mie Complet",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de Mie Nature",
+              "c": 0.65
+            },
+            {
+              "n": "Jacquet pain de mie",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie aux céréales et graines",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie blanc",
+              "c": 0.7
+            },
+            {
+              "n": "La Boulangère pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère pain de mie sans sucres ajoutés",
+              "c": 0.8
+            },
+            {
+              "n": "La Boulangère pain de mie seigle et graines",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys pain de mie américain",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie tranché",
+              "c": 0.7
+            },
+            {
+              "n": "Boulangerie Ségale Graines bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Boulangerie Bio Complete bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Toastilège bread",
+              "c": 0.75
+            },
+            {
+              "n": "Boulangerie bread loaf",
+              "c": 0.6
+            },
+            {
+              "n": "Harrys sandwich bread",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 2071,
+          "cost_usd": 0.000905
+        },
+        "m04": {
+          "ts": 5.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "packaged sliced white bread",
+              "c": 0.72
+            },
+            {
+              "n": "packaged sliced whole-grain bread",
+              "c": 0.68
+            },
+            {
+              "n": "packaged sliced bread with green packaging",
+              "c": 0.62
+            },
+            {
+              "n": "packaged sliced bread with yellow packaging",
+              "c": 0.6
+            },
+            {
+              "n": "packaged sliced bread with white packaging",
+              "c": 0.58
+            },
+            {
+              "n": "packaged sliced bread with brown packaging",
+              "c": 0.55
+            },
+            {
+              "n": "sliced white bread in clear plastic bag",
+              "c": 0.85
+            },
+            {
+              "n": "sliced white bread in green plastic bag",
+              "c": 0.8
+            },
+            {
+              "n": "sliced white bread in green-and-white bag labeled 'Bread & Co.'",
+              "c": 0.75
+            },
+            {
+              "n": "sliced bread in yellow-and-white bag",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread in clear bag with yellow label",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread in clear bag with red-and-white label",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread in green-and-white bag with red logo",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread in green-and-white bag labeled 'Boulangerie'",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread in clear bag with green label",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread in clear bag with white diamond label",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread in green-and-white bag with red logo (lower shelf)",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread in clear bag with green label (lower shelf)",
+              "c": 0.6
+            },
+            {
+              "n": "Perry's 12 Grain Bread",
+              "c": 0.78
+            },
+            {
+              "n": "Perry's Multigrain Bread",
+              "c": 0.72
+            },
+            {
+              "n": "Perry's Whole Wheat Bread",
+              "c": 0.7
+            },
+            {
+              "n": "Perry's White Bread",
+              "c": 0.68
+            },
+            {
+              "n": "Perry's Rye Bread",
+              "c": 0.62
+            },
+            {
+              "n": "Perry's Sourdough Bread",
+              "c": 0.6
+            },
+            {
+              "n": "Perry's 100% Whole Wheat Bread",
+              "c": 0.65
+            },
+            {
+              "n": "Perry's Honey Wheat Bread",
+              "c": 0.6
+            },
+            {
+              "n": "Perry's Oatmeal Bread",
+              "c": 0.58
+            },
+            {
+              "n": "Perry's Italian Bread",
+              "c": 0.55
+            },
+            {
+              "n": "Perry's Pumpernickel Bread",
+              "c": 0.55
+            },
+            {
+              "n": "Perry's Seeded Bread",
+              "c": 0.55
+            },
+            {
+              "n": "Perry's Light Bread",
+              "c": 0.5
+            },
+            {
+              "n": "Perry's Bread",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 3644,
+          "cost_usd": 0.0010188,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 5.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "white sliced bread loaf",
+              "c": 0.85
+            },
+            {
+              "n": "white bread loaf in green packaging",
+              "c": 0.8
+            },
+            {
+              "n": "Hami White & Brown sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "wholegrain sliced bread loaf",
+              "c": 0.8
+            },
+            {
+              "n": "dark rye sliced bread loaf",
+              "c": 0.75
+            },
+            {
+              "n": "white bread loaf in clear packaging",
+              "c": 0.8
+            },
+            {
+              "n": "Rustic sliced bread loaf",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread loaf in clear packaging",
+              "c": 0.75
+            },
+            {
+              "n": "sliced white bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced whole wheat bread",
+              "c": 0.8
+            },
+            {
+              "n": "sliced seeded bread",
+              "c": 0.75
+            },
+            {
+              "n": "sliced multigrain bread",
+              "c": 0.75
+            },
+            {
+              "n": "sliced rye bread",
+              "c": 0.7
+            },
+            {
+              "n": "sliced sourdough bread",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with grains",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread with seeds",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread with nuts",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with dried fruit",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with raisins",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with cranberries",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with sunflower seeds",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with pumpkin seeds",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with sesame seeds",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with flax seeds",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with oats",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with bran",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with spelt",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with barley",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with millet",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with corn",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with soy",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with chia seeds",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with quinoa",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with buckwheat",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with rice",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with potato",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with carrot",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with tomato",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with olive",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with onion",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with garlic",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with herbs",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with cheese",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with milk",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with butter",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with egg",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with honey",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with molasses",
+              "c": 0.4
+            },
+            {
+              "n": "sliced bread with malt",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with yeast",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with sourdough starter",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with whole grain",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread with white flour",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with wheat flour",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with rye flour",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with spelt flour",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with barley flour",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with corn flour",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with rice flour",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with potato flour",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with soy flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with buckwheat flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with millet flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with quinoa flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with chia flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with flax flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with sesame flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with sunflower flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with pumpkin flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with oat flour",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with bran flour",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with germ",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with fiber",
+              "c": 0.5
+            },
+            {
+              "n": "sliced bread with protein",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with calcium",
+              "c": 0.4
+            },
+            {
+              "n": "sliced bread with iron",
+              "c": 0.4
+            },
+            {
+              "n": "sliced bread with vitamins",
+              "c": 0.4
+            },
+            {
+              "n": "sliced bread with minerals",
+              "c": 0.4
+            },
+            {
+              "n": "sliced bread with omega-3",
+              "c": 0.4
+            },
+            {
+              "n": "sliced bread with probiotics",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with prebiotics",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with enzymes",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with antioxidants",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with polyphenols",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with flavonoids",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with carotenoids",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with lycopene",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with lutein",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with zeaxanthin",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with beta-glucan",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with inulin",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with resistant starch",
+              "c": 0.35
+            },
+            {
+              "n": "sliced bread with dietary fiber",
+              "c": 0.45
+            },
+            {
+              "n": "sliced bread with whole grains",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with seeds and grains",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread with nuts and seeds",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with dried fruits and nuts",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with raisins and nuts",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with cranberries and nuts",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with sunflower and pumpkin seeds",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread with sesame and flax seeds",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with oats and barley",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with spelt and rye",
+              "c": 0.55
+            },
+            {
+              "n": "sliced bread with wheat and rye",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo American Sandwich bread",
+              "c": 0.85
+            },
+            {
+              "n": "Bimbo Pan Tostado bread",
+              "c": 0.8
+            },
+            {
+              "n": "Bimbo Pan Integral bread",
+              "c": 0.75
+            },
+            {
+              "n": "Bimbo Pan Multigrano bread",
+              "c": 0.7
+            },
+            {
+              "n": "Bimbo Pan Blanco bread",
+              "c": 0.7
+            },
+            {
+              "n": "Bimbo Pan de Molde bread",
+              "c": 0.65
+            },
+            {
+              "n": "Bimbo Pan de Caja bread",
+              "c": 0.65
+            },
+            {
+              "n": "Bimbo Pan Artesano bread",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo Pan de Trigo bread",
+              "c": 0.6
+            },
+            {
+              "n": "Bimbo Pan de Centeno bread",
+              "c": 0.55
+            },
+            {
+              "n": "Bimbo Pan de Avena bread",
+              "c": 0.55
+            },
+            {
+              "n": "Bimbo Pan de Salvado bread",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Pan de Maíz bread",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Pan de Leche bread",
+              "c": 0.5
+            },
+            {
+              "n": "Bimbo Pan de Mantequilla bread",
+              "c": 0.45
+            },
+            {
+              "n": "Bimbo Pan de Queso bread",
+              "c": 0.45
+            },
+            {
+              "n": "Bimbo Pan de Jamón bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Hot Dog bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Hamburguesa bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Sándwich bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Tostada bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde Integral bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde Blanco bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde Multigrano bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde Artesano bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Trigo bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Centeno bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Avena bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Salvado bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Maíz bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Leche bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Mantequilla bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Queso bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Jamón bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Hot Dog bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Hamburguesa bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Sándwich bread",
+              "c": 0.4
+            },
+            {
+              "n": "Bimbo Pan de Molde de Tostada bread",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 18963,
+          "cost_usd": 0.0028378,
+          "any_invalid": true,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 6.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Jacquet Toastiligne bread",
+              "c": 0.85
+            },
+            {
+              "n": "Bio Nature sliced bread",
+              "c": 0.8
+            },
+            {
+              "n": "Jacquet sliced sandwich bread",
+              "c": 0.75
+            },
+            {
+              "n": "sliced white sandwich bread",
+              "c": 0.7
+            },
+            {
+              "n": "sliced whole wheat bread",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread with seeds",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread in green packaging",
+              "c": 0.55
+            },
+            {
+              "n": "Jacquet pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère pain de mie complet sans sucres ajoutés",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère pain de mie seigle & céréales",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "sliced wholemeal bread",
+              "c": 0.7
+            },
+            {
+              "n": "sliced seeded bread",
+              "c": 0.65
+            },
+            {
+              "n": "sliced rye bread",
+              "c": 0.65
+            },
+            {
+              "n": "La Boulangère Toastiligne pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère Seigle Campagne bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "La Boulangère Bio pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "La Boulangère pain de mie",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1981,
+          "cost_usd": 0.0007788,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 6.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Jacquet Pain de Mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Jacquet Pain de Mie",
+              "c": 0.8
+            },
+            {
+              "n": "Jacquet Pain de Mie nature",
+              "c": 0.75
+            },
+            {
+              "n": "Bio Pain de Mie Nature",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de Mie complet",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de Mie nature",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de Mie sandwich",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de Mie aux céréales",
+              "c": 0.65
+            },
+            {
+              "n": "Pain de mie aux céréales et graines",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie blanc",
+              "c": 0.7
+            },
+            {
+              "n": "La Boulangère pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère pain de mie seigle et céréales",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys pain de mie américain",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie tranché",
+              "c": 0.7
+            },
+            {
+              "n": "Boulangerie Seigle et Graines bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Boulangerie Bio bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Toastilège bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Bio Complet bread",
+              "c": 0.75
+            },
+            {
+              "n": "Boulangerie bread",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 4503,
+          "cost_usd": 0.0008068,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BRD_03": {
+      "frameId": "BRD_03",
+      "source_video": "Bread.mp4",
+      "center_t": 10,
+      "frames": {
+        "p00": {
+          "ts": 10,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.95
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Pain de mie complet sandwich céréales",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie blanc",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de mie complet sans sucres ajoutés",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich complet",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich blanc",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys Moelleux pain de mie",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harrys Extra Moelleux bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harrys Moelleux bread",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet Pain de Mie Familial bread",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet sandwich bread",
+              "c": 0.8
+            },
+            {
+              "n": "Sliced sandwich bread (top shelf, 24 slices)",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 2039,
+          "cost_usd": 0.0007242
+        },
+        "m08": {
+          "ts": 9.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Pain de mie complet",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "Pain de mie complet sans croûte",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie tranché",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie complet sans sucres ajoutés",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie blanc",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's Pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's Extra Moelleux pain de mie",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet pain de mie",
+              "c": 0.8
+            },
+            {
+              "n": "Jacquet Maxi Toast",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie moelleux",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie toast",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys Extra Moelleux Pain de Mie",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys Pain de Mie",
+              "c": 0.75
+            },
+            {
+              "n": "Jacquet Pain de Mie aux Céréales",
+              "c": 0.7
+            },
+            {
+              "n": "Boulangerie Toastiligne Pain de Mie",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Toastiligne Pain de Mie aux Céréales",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 2595,
+          "cost_usd": 0.0007598,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 9.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie complet spécial sandwich (sliced sandwich bread)",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie complet (sliced wholemeal bread)",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de mie complet sans sucres ajoutés",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie spécial sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harrys Moolicious bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys Extra Moelleux bread",
+              "c": 0.95
+            },
+            {
+              "n": "Jacquet Format Familial brioches",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet Maxi Pains briochés",
+              "c": 0.85
+            },
+            {
+              "n": "sliced sandwich bread (top shelf, partially visible)",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1463,
+          "cost_usd": 0.0006788,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 10.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Bimbo Pan de Molde Completo Especial Sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "sliced white sandwich bread (clear bag)",
+              "c": 0.7
+            },
+            {
+              "n": "sliced whole wheat bread (brown bag)",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread loaf (clear bag, top shelf)",
+              "c": 0.6
+            },
+            {
+              "n": "Double One Crumpet Special Sandwich bread",
+              "c": 0.72
+            },
+            {
+              "n": "Harty's Sourdough Sandwich bread",
+              "c": 0.78
+            },
+            {
+              "n": "Harty's sliced bread",
+              "c": 0.7
+            },
+            {
+              "n": "packaged sliced sandwich bread",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys Extra Moelleux bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys wholemeal sandwich bread",
+              "c": 0.6
+            },
+            {
+              "n": "Harrys white sandwich bread",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread loaf (unbranded/partially visible)",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1655,
+          "cost_usd": 0.0006828,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 10.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie blanc",
+              "c": 0.65
+            },
+            {
+              "n": "Harry's Pain de mie complet spécial sandwich",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's Pain de mie",
+              "c": 0.7
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harry's American Sandwich bread (MAXI pack)",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's American Sandwich bread (wholemeal/brown)",
+              "c": 0.7
+            },
+            {
+              "n": "Harry's white sandwich bread",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1810,
+          "cost_usd": 0.0006358,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BRD_04": {
+      "frameId": "BRD_04",
+      "source_video": "Bread.mp4",
+      "center_t": 14,
+      "frames": {
+        "p00": {
+          "ts": 14,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "Harrys Toastine",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie complet sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Carré de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys 100% mie pain de mie",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich pain de mie",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet Classic pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "Jacquet pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys pain de mie",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie sandwich",
+              "c": 0.7
+            },
+            {
+              "n": "Harry's 100% mie complet - céréales",
+              "c": 0.95
+            },
+            {
+              "n": "Harry's American Sandwich complet",
+              "c": 0.93
+            },
+            {
+              "n": "Harry's American Sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's MAXI Format American Sandwich",
+              "c": 0.88
+            },
+            {
+              "n": "Harry's 100% mie MAXI Format",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's Classic American Sandwich",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's 100% mie blanc",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1853,
+          "cost_usd": 0.0008236
+        },
+        "m08": {
+          "ts": 13.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.95
+            },
+            {
+              "n": "Pan de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harry's American Sandwich bread Maxi Format",
+              "c": 0.85
+            },
+            {
+              "n": "100% mie sandwich bread",
+              "c": 0.7
+            },
+            {
+              "n": "Harry's 100% Mie bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American Sandwich MAXI FORMAT bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American Sandwich bread (sliced, red/white packaging)",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 2091,
+          "cost_usd": 0.0006058,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 13.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Paw Dee Me Sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "Pan de mie complet spécial sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harry's pain de mie complet",
+              "c": 0.75
+            },
+            {
+              "n": "Harry's pain de mie",
+              "c": 0.7
+            },
+            {
+              "n": "Harry's 100% Mie bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American Sandwich bread (Maxi Format)",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's 100% Mie bread (Maxi Format)",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1653,
+          "cost_usd": 0.0006018,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 14.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Harrys Pain de mie complet",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie complet sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Carré de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys Pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys 100% mie pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys pain de mie",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie spécial sandwich",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys pain de mie toasté",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de mie toasté",
+              "c": 0.65
+            },
+            {
+              "n": "Pain de mie complet tranché",
+              "c": 0.65
+            },
+            {
+              "n": "Pain de mie blanc tranché",
+              "c": 0.6
+            },
+            {
+              "n": "Pain de mie aux céréales",
+              "c": 0.55
+            },
+            {
+              "n": "Pain de mie brioché",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys 100% mie American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys 100% mie Coeur de Mie bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys Maxi 100% mie bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys 100% mie bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich whole wheat bread",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys American Sandwich white bread",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 13884,
+          "cost_usd": 0.0022578,
+          "any_invalid": true,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 14.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys pain de mie",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys Pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys Pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harrys 100% mie bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harrys Pain de mie complet 100% mie",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys American Sandwich bread (whole wheat)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys Pain de mie (white bread)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys Pain de mie complet (sliced bread)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys 100% mie complet céréales bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich MAXI FORMAT bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich MAXI FORMAT bread (sliced, red banner)",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys 100% mie MAXI FORMAT bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/white packaging)",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/white packaging)",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys American Sandwich bread (blue/white packaging)",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys 100% mie bread (blue/white packaging)",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys American Sandwich bread (white packaging, red/yellow logo)",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys 100% mie bread (white packaging, red/yellow logo)",
+              "c": 0.75
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown packaging, white label)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys 100% mie bread (brown packaging, white label)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys American Sandwich bread (dark brown packaging)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys 100% mie bread (dark brown packaging)",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys American Sandwich bread (light brown packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys 100% mie bread (light brown packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/blue packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys 100% mie bread (white/blue packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/red packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys 100% mie bread (white/red packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/red packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/red packaging)",
+              "c": 0.65
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/blue packaging)",
+              "c": 0.6
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/blue packaging)",
+              "c": 0.6
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/brown packaging)",
+              "c": 0.6
+            },
+            {
+              "n": "Harrys 100% mie bread (white/brown packaging)",
+              "c": 0.6
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/green packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Harrys 100% mie bread (white/green packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/yellow packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Harrys 100% mie bread (white/yellow packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/yellow packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/yellow packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/green packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/green packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/orange packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys 100% mie bread (white/orange packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/orange packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/orange packaging)",
+              "c": 0.5
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/purple packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys 100% mie bread (white/purple packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/purple packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/purple packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/pink packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys 100% mie bread (white/pink packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/pink packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/pink packaging)",
+              "c": 0.45
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/black packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys 100% mie bread (white/black packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/black packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/black packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/grey packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys 100% mie bread (white/grey packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/grey packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/grey packaging)",
+              "c": 0.4
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/teal packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys 100% mie bread (white/teal packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/teal packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/teal packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/navy packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys 100% mie bread (white/navy packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/navy packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/navy packaging)",
+              "c": 0.35
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/maroon packaging)",
+              "c": 0.3
+            },
+            {
+              "n": "Harrys 100% mie bread (white/maroon packaging)",
+              "c": 0.3
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/maroon packaging)",
+              "c": 0.3
+            },
+            {
+              "n": "Harrys 100% mie bread (brown/maroon packaging)",
+              "c": 0.3
+            },
+            {
+              "n": "Harrys American Sandwich bread (white/olive packaging)",
+              "c": 0.3
+            },
+            {
+              "n": "Harrys 100% mie bread (white/olive packaging)",
+              "c": 0.3
+            },
+            {
+              "n": "Harrys American Sandwich bread (brown/olive packaging)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 14541,
+          "cost_usd": 0.0021818,
+          "any_invalid": true,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_01": {
+      "frameId": "FRG_01",
+      "source_video": "live_food.mp4",
+      "center_t": 2.5,
+      "frames": {
+        "p00": {
+          "ts": 2.5,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "green olives",
+              "c": 0.85
+            },
+            {
+              "n": "black olives",
+              "c": 0.85
+            },
+            {
+              "n": "pitted black olives",
+              "c": 0.8
+            },
+            {
+              "n": "MIGROS green olives (Oliven - Olivene Manzanilla)",
+              "c": 0.85
+            },
+            {
+              "n": "MIGROS black olives (Oliven - Olivene)",
+              "c": 0.85
+            },
+            {
+              "n": "MIGROS pitted black olives (Oliven - Olivene Nocellara)",
+              "c": 0.8
+            },
+            {
+              "n": "MIGROS Olives",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1290,
+          "cost_usd": 0.0005818
+        },
+        "m04": {
+          "ts": 2.1,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jar of honey",
+              "c": 0.55
+            },
+            {
+              "n": "sliced yellow cheese",
+              "c": 0.5
+            },
+            {
+              "n": "wrapped chocolate-coated ice cream bar",
+              "c": 0.45
+            },
+            {
+              "n": "canned food",
+              "c": 0.35
+            },
+            {
+              "n": "green olives in plastic pouch",
+              "c": 0.55
+            },
+            {
+              "n": "black olives in plastic pouch",
+              "c": 0.6
+            },
+            {
+              "n": "cheese wedge in plastic wrap",
+              "c": 0.45
+            },
+            {
+              "n": "packaged snack (yellow/cream package with cartoon eye graphic)",
+              "c": 0.35
+            },
+            {
+              "n": "packaged snack (white/red package with yellow oval graphics)",
+              "c": 0.35
+            },
+            {
+              "n": "packaged snack (white package with dark/black pieces and orange label)",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 1333,
+          "cost_usd": 0.0006228,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 2.9,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "yellow food in plastic bag",
+              "c": 0.35
+            },
+            {
+              "n": "white and brown packaged food",
+              "c": 0.3
+            },
+            {
+              "n": "orange bottled beverage",
+              "c": 0.35
+            },
+            {
+              "n": "green olives in brine",
+              "c": 0.6
+            },
+            {
+              "n": "black olives",
+              "c": 0.65
+            },
+            {
+              "n": "Migros Manzanilla green olives",
+              "c": 0.9
+            },
+            {
+              "n": "Holiblanca black olives",
+              "c": 0.85
+            },
+            {
+              "n": "Wrapped cheese",
+              "c": 0.45
+            },
+            {
+              "n": "Migros olives",
+              "c": 0.72
+            },
+            {
+              "n": "green olives (packaged, Migros)",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1475,
+          "cost_usd": 0.0005938,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 1.7,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "wrapped ice cream bar",
+              "c": 0.55
+            },
+            {
+              "n": "jarred food product with yellow lid",
+              "c": 0.35
+            },
+            {
+              "n": "canned food product with nutrition label",
+              "c": 0.4
+            },
+            {
+              "n": "yellow food pieces in plastic bag",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 3868,
+          "cost_usd": 0.0005188,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 3.3,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "green olives",
+              "c": 0.85
+            },
+            {
+              "n": "black olives",
+              "c": 0.85
+            },
+            {
+              "n": "Kalamata olives",
+              "c": 0.8
+            },
+            {
+              "n": "MIGROS green olives (Manzanilla)",
+              "c": 0.85
+            },
+            {
+              "n": "MIGROS black olives",
+              "c": 0.85
+            },
+            {
+              "n": "MIGROS pitted black olives",
+              "c": 0.8
+            },
+            {
+              "n": "MIGROS Olives (packaged olives)",
+              "c": 0.85
+            },
+            {
+              "n": "dried bay leaves",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 916,
+          "cost_usd": 0.0005738,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_02": {
+      "frameId": "FRG_02",
+      "source_video": "live_food.mp4",
+      "center_t": 6.8,
+      "frames": {
+        "p00": {
+          "ts": 6.8,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "Pâte à tartiner aux champignons",
+              "c": 0.85
+            },
+            {
+              "n": "Chili oil with crispy chili and peanuts",
+              "c": 0.6
+            },
+            {
+              "n": "Dark savory sauce in jar with red lid",
+              "c": 0.45
+            },
+            {
+              "n": "Soy sauce",
+              "c": 0.7
+            },
+            {
+              "n": "Small jar with yellow checkered lid",
+              "c": 0.35
+            },
+            {
+              "n": "Salted preserved mustard greens (suan cai) in jar",
+              "c": 0.72
+            },
+            {
+              "n": "Chili oil / chili crisp in jar",
+              "c": 0.6
+            },
+            {
+              "n": "Fermented bean curd (furu) in jar",
+              "c": 0.78
+            },
+            {
+              "n": "Dark sauce / paste in jar with red lid",
+              "c": 0.45
+            },
+            {
+              "n": "Soy sauce bottle",
+              "c": 0.55
+            },
+            {
+              "n": "Pickled ginger slices",
+              "c": 0.6
+            },
+            {
+              "n": "Wrapped white rice cake / rice roll",
+              "c": 0.5
+            },
+            {
+              "n": "durian flesh",
+              "c": 0.72
+            },
+            {
+              "n": "chocolate spread (jar)",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 2080,
+          "cost_usd": 0.0006848
+        },
+        "m04": {
+          "ts": 6.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Entrepise Famille Mary Miel du Salé (salted honey)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark red chili/pepper condiment with yellow-red checkered lid",
+              "c": 0.35
+            },
+            {
+              "n": "jarred dark brown paste/sauce with red lid",
+              "c": 0.3
+            },
+            {
+              "n": "jarred condiment with yellow checkered lid",
+              "c": 0.3
+            },
+            {
+              "n": "bottled liquid condiment (oil/vinegar) with red-and-gold neck label",
+              "c": 0.3
+            },
+            {
+              "n": "whole grain mustard (Moutarde de Meaux, 525 g jar)",
+              "c": 0.85
+            },
+            {
+              "n": "dark chili/pepper paste in jar with red-and-yellow checkered lid",
+              "c": 0.55
+            },
+            {
+              "n": "yellow-lidded jar of preserved/fermented food (chili oil or pickled condiment)",
+              "c": 0.5
+            },
+            {
+              "n": "dark brown sauce/paste in jar with red lid",
+              "c": 0.5
+            },
+            {
+              "n": "bottled sauce/condiment (tall bottle, right)",
+              "c": 0.4
+            },
+            {
+              "n": "sliced yellow cheese",
+              "c": 0.6
+            },
+            {
+              "n": "wrapped cured sausage/salami",
+              "c": 0.55
+            },
+            {
+              "n": "durian flesh",
+              "c": 0.9
+            },
+            {
+              "n": "Supalo Durian White Coffee",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 2636,
+          "cost_usd": 0.0007508,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Entreprise Populaire Pâte à Tartiner aux Châtaignes",
+              "c": 0.85
+            },
+            {
+              "n": "Jar of dark chili/bean paste (Chinese-style, yellow checkered lid)",
+              "c": 0.55
+            },
+            {
+              "n": "Jar of dark sauce/paste with red lid (Chinese-style)",
+              "c": 0.5
+            },
+            {
+              "n": "Small jar with yellow checkered lid (dark paste)",
+              "c": 0.45
+            },
+            {
+              "n": "Bottle of greenish sauce/condiment with red cap and red label",
+              "c": 0.5
+            },
+            {
+              "n": "Bottle of pale yellow sauce/condiment (partially visible, right edge)",
+              "c": 0.4
+            },
+            {
+              "n": "Pâte à tartiner aux échalotes (Entrepise Fromagère, 525 g)",
+              "c": 0.9
+            },
+            {
+              "n": "Chili oil / chili crisp in glass jar with red-and-yellow checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "Miel de fleurs (flower honey) in small glass jar with yellow checkered lid",
+              "c": 0.85
+            },
+            {
+              "n": "Dark sauce/paste in glass jar with red lid (Chinese label)",
+              "c": 0.55
+            },
+            {
+              "n": "Bottled sauce/dressing with yellow label (LKK)",
+              "c": 0.5
+            },
+            {
+              "n": "Bottled sauce with red label (partially visible)",
+              "c": 0.45
+            },
+            {
+              "n": "Sliced yellow cheese",
+              "c": 0.85
+            },
+            {
+              "n": "Wrapped cured sausage/salami",
+              "c": 0.7
+            },
+            {
+              "n": "White packaged food item (partially visible)",
+              "c": 0.4
+            },
+            {
+              "n": "pineapple chunks",
+              "c": 0.85
+            },
+            {
+              "n": "Sainsbury's Taste the Difference chocolate and vanilla ice cream",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 3541,
+          "cost_usd": 0.0008298,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 7.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jarred yellow paste (blue lid)",
+              "c": 0.35
+            },
+            {
+              "n": "jarred dark sauce/paste (yellow-red checkered lid)",
+              "c": 0.35
+            },
+            {
+              "n": "jarred dark paste (red lid)",
+              "c": 0.35
+            },
+            {
+              "n": "jarred yellow condiment (yellow lid)",
+              "c": 0.3
+            },
+            {
+              "n": "bottled sauce (tall bottle, red cap)",
+              "c": 0.35
+            },
+            {
+              "n": "jarred pickled vegetables (red lid)",
+              "c": 0.4
+            },
+            {
+              "n": "jarred mustard or spread (blue-lidded jar)",
+              "c": 0.45
+            },
+            {
+              "n": "dark jam or preserve (red-and-yellow checkered lid jar)",
+              "c": 0.5
+            },
+            {
+              "n": "honey (yellow-lidded jar)",
+              "c": 0.6
+            },
+            {
+              "n": "instant coffee (red-lidded jar)",
+              "c": 0.55
+            },
+            {
+              "n": "bottled condiment or sauce (tall bottle with yellow label)",
+              "c": 0.4
+            },
+            {
+              "n": "jarred pickled vegetables (red-labeled jar)",
+              "c": 0.5
+            },
+            {
+              "n": "sliced cheese",
+              "c": 0.55
+            },
+            {
+              "n": "wrapped sausage or cured meat",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food in white wrapper",
+              "c": 0.35
+            },
+            {
+              "n": "canned or tub food (orange-labeled container)",
+              "c": 0.4
+            },
+            {
+              "n": "shredded yellow cheese",
+              "c": 0.72
+            },
+            {
+              "n": "shredded mozzarella cheese (Galbani)",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 2974,
+          "cost_usd": 0.0007908,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 7.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jarred condiment/sauce (yellow-and-red checkered lid, label illegible)",
+              "c": 0.45
+            },
+            {
+              "n": "jarred dark sauce/paste (red lid, label illegible)",
+              "c": 0.5
+            },
+            {
+              "n": "bottled sauce/condiment (tall glass bottle, red cap and neck label, label illegible)",
+              "c": 0.5
+            },
+            {
+              "n": "jarred pickles (red lid marked 'PAR AMOUR DU GOÛT')",
+              "c": 0.6
+            },
+            {
+              "n": "jarred preserved food (yellow lid, checkered pattern)",
+              "c": 0.5
+            },
+            {
+              "n": "jarred preserved food (red/yellow checkered lid)",
+              "c": 0.45
+            },
+            {
+              "n": "jarred dark paste/sauce (red lid)",
+              "c": 0.5
+            },
+            {
+              "n": "bottled preserved vegetables in oil (tall glass bottle)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred artichoke hearts (red lid, 'PAR AMOUR DU GOÛT')",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread in plastic bag",
+              "c": 0.6
+            },
+            {
+              "n": "small white sachet/packet",
+              "c": 0.4
+            },
+            {
+              "n": "tub of spread/dip (nutrition label visible)",
+              "c": 0.5
+            },
+            {
+              "n": "grated cheese",
+              "c": 0.45
+            },
+            {
+              "n": "Sainsbury's Taste the Difference chocolate and vanilla ice cream roll",
+              "c": 0.55
+            },
+            {
+              "n": "grated yellow cheese",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food in plastic bag",
+              "c": 0.35
+            },
+            {
+              "n": "food in plastic tub",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 2807,
+          "cost_usd": 0.0008048,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_03": {
+      "frameId": "FRG_03",
+      "source_video": "live_food.mp4",
+      "center_t": 9.5,
+      "frames": {
+        "p00": {
+          "ts": 9.5,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "SUNQUEEN packaged food (green pouch)",
+              "c": 0.55
+            },
+            {
+              "n": "SUNQUEEN dried fruit snack (green pouch)",
+              "c": 0.72
+            },
+            {
+              "n": "green snack pouch with vegetable illustration",
+              "c": 0.55
+            },
+            {
+              "n": "yellow snack pouch",
+              "c": 0.5
+            },
+            {
+              "n": "black-and-yellow layered cake slice",
+              "c": 0.78
+            },
+            {
+              "n": "yellowish food in lidded container",
+              "c": 0.45
+            },
+            {
+              "n": "burnt-top sponge cake (partially eaten)",
+              "c": 0.72
+            },
+            {
+              "n": "packaged snack in clear plastic container",
+              "c": 0.45
+            },
+            {
+              "n": "jarred condiment with red lid",
+              "c": 0.4
+            },
+            {
+              "n": "jarred food with green-and-white lid",
+              "c": 0.35
+            },
+            {
+              "n": "bottled sauce or condiment",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 1348,
+          "cost_usd": 0.0006722
+        },
+        "m08": {
+          "ts": 8.7,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Pâte miso blanc (white miso paste)",
+              "c": 0.95
+            },
+            {
+              "n": "Black-and-yellow baked bun/pastry",
+              "c": 0.6
+            },
+            {
+              "n": "Pale yellow spread/cream in lidded container",
+              "c": 0.35
+            },
+            {
+              "n": "Pâte Miso Blanc (Shiro Miso)",
+              "c": 0.95
+            },
+            {
+              "n": "Burnt Basque cheesecake",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1646,
+          "cost_usd": 0.0005508,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 9.1,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "burnt sponge cake",
+              "c": 0.85
+            },
+            {
+              "n": "pale yellow food in lidded container",
+              "c": 0.35
+            },
+            {
+              "n": "jarred pickled vegetables",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark spread",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1475,
+          "cost_usd": 0.0005288,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 10.3,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "SINQUEEN packaged food pouch",
+              "c": 0.55
+            },
+            {
+              "n": "packaged food in green and black wrapper",
+              "c": 0.4
+            },
+            {
+              "n": "food in clear container with yellow lid",
+              "c": 0.35
+            },
+            {
+              "n": "food in black-rimmed container",
+              "c": 0.3
+            },
+            {
+              "n": "black sesame roll cake",
+              "c": 0.72
+            },
+            {
+              "n": "packaged snack food (green and yellow bag)",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 2517,
+          "cost_usd": 0.0005708,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 9.9,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "SUNQUEEN packaged food (green pouch)",
+              "c": 0.55
+            },
+            {
+              "n": "SUNQUEEN dried fruit snack (green pouch)",
+              "c": 0.72
+            },
+            {
+              "n": "black-and-yellow layered cake slice",
+              "c": 0.8
+            },
+            {
+              "n": "green snack pouch with vegetable illustration",
+              "c": 0.55
+            },
+            {
+              "n": "yellow snack pouch",
+              "c": 0.5
+            },
+            {
+              "n": "pale yellow food in lidded container",
+              "c": 0.45
+            },
+            {
+              "n": "burnt cheesecake",
+              "c": 0.85
+            },
+            {
+              "n": "packaged snack food in clear container",
+              "c": 0.4
+            },
+            {
+              "n": "jarred condiment with red lid",
+              "c": 0.35
+            },
+            {
+              "n": "jarred food with green lid",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 2682,
+          "cost_usd": 0.0006188,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_04": {
+      "frameId": "FRG_04",
+      "source_video": "live_food.mp4",
+      "center_t": 11.2,
+      "frames": {
+        "p00": {
+          "ts": 11.2,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "Coca-Cola Goût Original",
+              "c": 0.95
+            },
+            {
+              "n": "Fanta (blue can, flavor not legible)",
+              "c": 0.55
+            },
+            {
+              "n": "Orangina Original sparkling orange drink",
+              "c": 0.85
+            },
+            {
+              "n": "blue and yellow canned beverage",
+              "c": 0.4
+            },
+            {
+              "n": "avocado",
+              "c": 0.85
+            },
+            {
+              "n": "stored food in clear container (unidentified)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1040,
+          "cost_usd": 0.0005528
+        },
+        "m08": {
+          "ts": 10.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "leafy green vegetable",
+              "c": 0.45
+            },
+            {
+              "n": "SnoQueen frozen food bag (green packaging)",
+              "c": 0.55
+            },
+            {
+              "n": "food in clear container with yellow lid",
+              "c": 0.35
+            },
+            {
+              "n": "black sesame and yellow sponge cake roll",
+              "c": 0.55
+            },
+            {
+              "n": "packaged snack mix with dried vegetables",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 885,
+          "cost_usd": 0.0005378,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 10.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Coca-Cola Original canned soda",
+              "c": 0.75
+            },
+            {
+              "n": "Fanta canned soda",
+              "c": 0.7
+            },
+            {
+              "n": "beverage in orange-and-white carton",
+              "c": 0.35
+            },
+            {
+              "n": "beverage in blue-and-yellow can",
+              "c": 0.35
+            },
+            {
+              "n": "yellow food in clear container with yellow lid",
+              "c": 0.4
+            },
+            {
+              "n": "green packaged food (partially visible, label 'SUN...')",
+              "c": 0.3
+            },
+            {
+              "n": "burnt yellow cake",
+              "c": 0.72
+            },
+            {
+              "n": "yellow spread or butter in container",
+              "c": 0.35
+            },
+            {
+              "n": "packaged food in green bag",
+              "c": 0.25
+            }
+          ],
+          "wall_ms": 1310,
+          "cost_usd": 0.0006048,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 11.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Coca-Cola Goût Original",
+              "c": 0.95
+            },
+            {
+              "n": "Red Bull Energy Drink",
+              "c": 0.85
+            },
+            {
+              "n": "Orangina original sparkling orange drink can",
+              "c": 0.72
+            },
+            {
+              "n": "blue canned beverage (partially visible, yellow lettering)",
+              "c": 0.35
+            },
+            {
+              "n": "yellow food in lidded container",
+              "c": 0.35
+            },
+            {
+              "n": "black-skinned fruit with yellow flesh",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1730,
+          "cost_usd": 0.0005558,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 12,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Coca-Cola Original can",
+              "c": 0.95
+            },
+            {
+              "n": "Vimto can",
+              "c": 0.85
+            },
+            {
+              "n": "beverage carton (orange/red, French label)",
+              "c": 0.35
+            },
+            {
+              "n": "blue beverage can",
+              "c": 0.3
+            },
+            {
+              "n": "food in clear container with yellow lid",
+              "c": 0.3
+            },
+            {
+              "n": "Pâte Miso Blanc (white miso paste)",
+              "c": 0.85
+            },
+            {
+              "n": "black-rinded cheese (cut wheel)",
+              "c": 0.55
+            },
+            {
+              "n": "yellow spread in lidded container",
+              "c": 0.35
+            },
+            {
+              "n": "pale spread in lidded container",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1848,
+          "cost_usd": 0.0006048,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_05": {
+      "frameId": "FRG_05",
+      "source_video": "live_food.mp4",
+      "center_t": 14,
+      "frames": {
+        "p00": {
+          "ts": 14,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "sponge cake with dark chocolate topping",
+              "c": 0.72
+            },
+            {
+              "n": "honey",
+              "c": 0.55
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.35
+            },
+            {
+              "n": "jarred condiment with red-and-yellow checkered lid",
+              "c": 0.35
+            },
+            {
+              "n": "jarred condiment with yellow checkered lid",
+              "c": 0.35
+            },
+            {
+              "n": "jarred dark sauce with red lid",
+              "c": 0.4
+            },
+            {
+              "n": "bottled sauce with red neck label",
+              "c": 0.45
+            },
+            {
+              "n": "jarred pickled vegetables with red lid",
+              "c": 0.55
+            },
+            {
+              "n": "jarred food with white lid",
+              "c": 0.3
+            },
+            {
+              "n": "jar of dark spread (chocolate/hazelnut spread)",
+              "c": 0.55
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.6
+            },
+            {
+              "n": "bottle of cooking oil",
+              "c": 0.45
+            },
+            {
+              "n": "jar of pickled vegetables (cornichons/gherkins)",
+              "c": 0.55
+            },
+            {
+              "n": "tub of spread/dip",
+              "c": 0.4
+            },
+            {
+              "n": "Snickers Squeeze Stone wrapped snack bar",
+              "c": 0.6
+            },
+            {
+              "n": "yellow spread/butter on surface",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 1514,
+          "cost_usd": 0.0007418
+        },
+        "m08": {
+          "ts": 13.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "black-and-yellow layered cake slice",
+              "c": 0.55
+            },
+            {
+              "n": "jarred food in clear container",
+              "c": 0.3
+            },
+            {
+              "n": "food in yellow-lidded plastic container",
+              "c": 0.35
+            },
+            {
+              "n": "packaged food in clear plastic bag",
+              "c": 0.3
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "jarred pickled vegetables",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark sauce or spread",
+              "c": 0.4
+            },
+            {
+              "n": "bottled sauce or condiment",
+              "c": 0.45
+            },
+            {
+              "n": "jarred food with red lid",
+              "c": 0.35
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.55
+            },
+            {
+              "n": "jar of dark spread (jam or chocolate spread)",
+              "c": 0.45
+            },
+            {
+              "n": "jar of pickled vegetables",
+              "c": 0.5
+            },
+            {
+              "n": "bottle of oil or vinegar",
+              "c": 0.45
+            },
+            {
+              "n": "jar of pickled vegetables (red lid)",
+              "c": 0.5
+            },
+            {
+              "n": "canned food (tin)",
+              "c": 0.5
+            },
+            {
+              "n": "packaged bread or baked goods",
+              "c": 0.5
+            },
+            {
+              "n": "small white sachet/packet",
+              "c": 0.35
+            },
+            {
+              "n": "grated cheese",
+              "c": 0.5
+            },
+            {
+              "n": "beverage in thermal carafe",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 2175,
+          "cost_usd": 0.0007468,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 13.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "burnt basque cheesecake",
+              "c": 0.72
+            },
+            {
+              "n": "honey",
+              "c": 0.55
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.35
+            },
+            {
+              "n": "jar of dark spread or preserve with red-and-yellow checkered lid",
+              "c": 0.45
+            },
+            {
+              "n": "jar of dark spread or preserve with red lid",
+              "c": 0.45
+            },
+            {
+              "n": "bottle of dark sauce or condiment with red neck label",
+              "c": 0.5
+            },
+            {
+              "n": "jar of pickled vegetables with red lid",
+              "c": 0.55
+            },
+            {
+              "n": "jar with yellow lid",
+              "c": 0.35
+            },
+            {
+              "n": "jar of food with white lid",
+              "c": 0.35
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.55
+            },
+            {
+              "n": "jar of dark spread (chocolate/hazelnut)",
+              "c": 0.5
+            },
+            {
+              "n": "jar of pickled vegetables",
+              "c": 0.45
+            },
+            {
+              "n": "bottle of oil",
+              "c": 0.5
+            },
+            {
+              "n": "jar of mustard",
+              "c": 0.6
+            },
+            {
+              "n": "tub of spread/dip",
+              "c": 0.45
+            },
+            {
+              "n": "Snickers ice cream bar",
+              "c": 0.75
+            },
+            {
+              "n": "yellow spread/butter on surface",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1954,
+          "cost_usd": 0.0007208,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 14.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jar of dark spread (chocolate/hazelnut spread) with yellow-red checkered lid",
+              "c": 0.55
+            },
+            {
+              "n": "jar of honey with yellow checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "jar of brown granular condiment (mustard/seasoning) with red lid",
+              "c": 0.45
+            },
+            {
+              "n": "bottle of olive oil with red neck label",
+              "c": 0.6
+            },
+            {
+              "n": "jar of mustard with red lid",
+              "c": 0.65
+            },
+            {
+              "n": "plastic tub of food (yogurt/dessert) with printed label",
+              "c": 0.4
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.55
+            },
+            {
+              "n": "jar of dark spread",
+              "c": 0.4
+            },
+            {
+              "n": "jar of brown granules",
+              "c": 0.4
+            },
+            {
+              "n": "packaged bread roll",
+              "c": 0.45
+            },
+            {
+              "n": "packaged sliced meat",
+              "c": 0.35
+            },
+            {
+              "n": "canned fruit in syrup",
+              "c": 0.5
+            },
+            {
+              "n": "yellow cheese slices",
+              "c": 0.45
+            }
+          ],
+          "wall_ms": 1997,
+          "cost_usd": 0.0006748,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 14.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jarred food product with red lid",
+              "c": 0.35
+            },
+            {
+              "n": "jarred food product with yellow lid",
+              "c": 0.35
+            },
+            {
+              "n": "bottled liquid condiment",
+              "c": 0.3
+            },
+            {
+              "n": "jarred pickled food product",
+              "c": 0.35
+            },
+            {
+              "n": "packaged baked food item",
+              "c": 0.4
+            },
+            {
+              "n": "canned food product",
+              "c": 0.35
+            },
+            {
+              "n": "yellow food item in packaging",
+              "c": 0.3
+            },
+            {
+              "n": "raw red meat (packaged, in refrigerator drawer)",
+              "c": 0.55
+            },
+            {
+              "n": "packaged food in plastic bag (on shelf)",
+              "c": 0.35
+            },
+            {
+              "n": "yellow food item in plastic bag (on shelf)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 2441,
+          "cost_usd": 0.0006188,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_06": {
+      "frameId": "FRG_06",
+      "source_video": "live_food.mp4",
+      "center_t": 23.5,
+      "frames": {
+        "p00": {
+          "ts": 23.5,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "baked bread or pastry in plastic bag",
+              "c": 0.45
+            },
+            {
+              "n": "white food item in plastic bag",
+              "c": 0.3
+            },
+            {
+              "n": "frozen whole chicken in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "frozen chicken pieces in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "durian flesh",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 998,
+          "cost_usd": 0.0005652
+        },
+        "m08": {
+          "ts": 22.7,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen bread or pastry (brown, bagged)",
+              "c": 0.45
+            },
+            {
+              "n": "frozen white food item in plastic bag (possibly rice cakes or dumplings)",
+              "c": 0.3
+            },
+            {
+              "n": "frozen white fish fillets",
+              "c": 0.55
+            },
+            {
+              "n": "frozen yellow fish fillets",
+              "c": 0.5
+            },
+            {
+              "n": "cooked chicken (yellow-skinned, plastic-wrapped)",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1505,
+          "cost_usd": 0.0005548,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 23.1,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "baked bread or pastry",
+              "c": 0.35
+            },
+            {
+              "n": "frozen chicken pieces in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "frozen white fish fillets in plastic bag",
+              "c": 0.45
+            },
+            {
+              "n": "whole cooked chicken (plastic-wrapped)",
+              "c": 0.72
+            }
+          ],
+          "wall_ms": 909,
+          "cost_usd": 0.0005228,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 23.9,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "packaged baked goods (bread/pastry)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen whole chicken (raw poultry in plastic bag)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen white steamed buns (mantou)",
+              "c": 0.5
+            },
+            {
+              "n": "frozen whole chicken (plastic-wrapped)",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 895,
+          "cost_usd": 0.0005338,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 24.3,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "baked bread rolls",
+              "c": 0.55
+            },
+            {
+              "n": "yellow food item (possibly cheese or pastry)",
+              "c": 0.3
+            },
+            {
+              "n": "frozen chicken pieces",
+              "c": 0.55
+            },
+            {
+              "n": "frozen white fish fillets",
+              "c": 0.45
+            },
+            {
+              "n": "frozen whole chicken (yellow-skinned, plastic-wrapped)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen white fish fillets (plastic-wrapped)",
+              "c": 0.45
+            }
+          ],
+          "wall_ms": 1052,
+          "cost_usd": 0.0005588,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_07": {
+      "frameId": "FRG_07",
+      "source_video": "live_food.mp4",
+      "center_t": 30.5,
+      "frames": {
+        "p00": {
+          "ts": 30.5,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "frozen sliced mixed bell peppers",
+              "c": 0.85
+            },
+            {
+              "n": "frozen mixed bell pepper strips",
+              "c": 0.85
+            },
+            {
+              "n": "frozen white food pieces (frost-covered, in plastic bag)",
+              "c": 0.35
+            },
+            {
+              "n": "frozen white food in plastic bag (possibly frozen buns or dumplings)",
+              "c": 0.35
+            },
+            {
+              "n": "frozen green vegetables in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "red packaged food product (partially visible, text 'PO')",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 2728,
+          "cost_usd": 0.0005728
+        },
+        "m08": {
+          "ts": 29.7,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen mixed vegetable strips (peppers and green beans)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen food in plastic bag (frosted, contents unclear)",
+              "c": 0.35
+            },
+            {
+              "n": "frozen mixed vegetables (carrots, green beans, corn)",
+              "c": 0.72
+            }
+          ],
+          "wall_ms": 1034,
+          "cost_usd": 0.0005448,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 30.1,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen sliced bell peppers (red, yellow, green)",
+              "c": 0.85
+            },
+            {
+              "n": "frozen mixed vegetables (carrot, zucchini, yellow squash strips)",
+              "c": 0.72
+            },
+            {
+              "n": "frozen food in frosted plastic bag (unidentified)",
+              "c": 0.35
+            },
+            {
+              "n": "frozen food in red-and-white bag (partially visible, likely frozen snack/vegetable mix)",
+              "c": 0.35
+            },
+            {
+              "n": "frozen green vegetables in clear plastic bag",
+              "c": 0.4
+            },
+            {
+              "n": "frozen white food item in plastic bag (possibly frozen dumplings or buns)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1440,
+          "cost_usd": 0.0005958,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 30.9,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen mixed vegetables (peppers and green beans)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen mixed vegetables (carrot, green bean, corn, pepper strips)",
+              "c": 0.72
+            },
+            {
+              "n": "frozen vegetables in frosted bag",
+              "c": 0.55
+            },
+            {
+              "n": "frozen mixed vegetables (carrots, green beans, corn)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen white fish fillets",
+              "c": 0.35
+            },
+            {
+              "n": "frozen leafy greens",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1062,
+          "cost_usd": 0.0005688,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 31.3,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "packaged snack food (red bag, pictured mixed vegetable/pepper strips)",
+              "c": 0.35
+            },
+            {
+              "n": "packaged food in light green/white bag",
+              "c": 0.25
+            },
+            {
+              "n": "mixed bell pepper strips (red, yellow, green)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen mixed vegetables (carrots, green beans, corn)",
+              "c": 0.62
+            },
+            {
+              "n": "frozen breaded or battered food pieces",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 876,
+          "cost_usd": 0.0005598,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_08": {
+      "frameId": "FRG_08",
+      "source_video": "live_food.mp4",
+      "center_t": 37.5,
+      "frames": {
+        "p00": {
+          "ts": 37.5,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "minestrone soup (frozen, with pasta, peas, carrots, basilico, pomodoro)",
+              "c": 0.78
+            },
+            {
+              "n": "minestrone surgelato (frozen mixed vegetable soup)",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 796,
+          "cost_usd": 0.0005108
+        },
+        "m08": {
+          "ts": 36.7,
+          "reused_from_lean_conf": false,
+          "items": [],
+          "wall_ms": 558,
+          "cost_usd": 0.0004578,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 37.1,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "packaged food in green and white plastic bag",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 735,
+          "cost_usd": 0.0004758,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 37.9,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen food package (green and white, contents not legible)",
+              "c": 0.35
+            },
+            {
+              "n": "Albert Heijn AH Biologisch volkoren speltbrood",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 938,
+          "cost_usd": 0.0005028,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 38.3,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "minestrone soup mix (dried, with pasta and vegetables)",
+              "c": 0.55
+            },
+            {
+              "n": "minestrone surgelato (frozen mixed vegetable soup)",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 866,
+          "cost_usd": 0.0005028,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_09": {
+      "frameId": "FRG_09",
+      "source_video": "live_food.mp4",
+      "center_t": 41,
+      "frames": {
+        "p00": {
+          "ts": 41,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "frozen chopped celery",
+              "c": 0.72
+            },
+            {
+              "n": "frozen sliced mushrooms",
+              "c": 0.85
+            },
+            {
+              "n": "frozen mixed vegetables (1kg bag)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen chopped green vegetables (celery/leek)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen raw meat (poultry/red meat pieces)",
+              "c": 0.6
+            },
+            {
+              "n": "frozen chopped spinach",
+              "c": 0.7
+            },
+            {
+              "n": "bagged food product (1 kg, label partially visible)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1589,
+          "cost_usd": 0.0005908
+        },
+        "m08": {
+          "ts": 40.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Cham Emmental cheese",
+              "c": 0.72
+            },
+            {
+              "n": "frozen chopped celery",
+              "c": 0.72
+            },
+            {
+              "n": "frozen mixed vegetables (green bag, 'CHAM...')",
+              "c": 0.55
+            },
+            {
+              "n": "frozen sliced mushrooms",
+              "c": 0.6
+            },
+            {
+              "n": "frozen vegetables in 1kg bag",
+              "c": 0.45
+            },
+            {
+              "n": "frozen red berries/vegetables (partially visible)",
+              "c": 0.3
+            },
+            {
+              "n": "frozen chopped green vegetables (celery/leek mix)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen raw meat cuts (pork/beef)",
+              "c": 0.6
+            },
+            {
+              "n": "frozen whole morel mushrooms (Morchella)",
+              "c": 0.85
+            },
+            {
+              "n": "bagged food product (1 kg, green/white packaging)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1467,
+          "cost_usd": 0.0006558,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 40.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "raw meat pieces",
+              "c": 0.55
+            },
+            {
+              "n": "sliced mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "chopped green onions",
+              "c": 0.75
+            },
+            {
+              "n": "frozen chopped green vegetables (broccoli/cauliflower florets)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen sliced white mushrooms",
+              "c": 0.85
+            },
+            {
+              "n": "frozen whole mushrooms (brown/cremini)",
+              "c": 0.7
+            },
+            {
+              "n": "frozen morel mushrooms",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1561,
+          "cost_usd": 0.0005678,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 41.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen dumplings",
+              "c": 0.72
+            },
+            {
+              "n": "sliced white button mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "frozen green peas",
+              "c": 0.8
+            },
+            {
+              "n": "dried morel mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "frozen broccoli florets",
+              "c": 0.85
+            },
+            {
+              "n": "frozen meat pieces",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1067,
+          "cost_usd": 0.0005668,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 41.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "sliced white mushrooms",
+              "c": 0.95
+            },
+            {
+              "n": "green vegetables in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "chopped celery",
+              "c": 0.8
+            },
+            {
+              "n": "chopped green vegetables",
+              "c": 0.55
+            },
+            {
+              "n": "dried morel mushrooms",
+              "c": 0.85
+            },
+            {
+              "n": "raw meat",
+              "c": 0.6
+            },
+            {
+              "n": "frozen green vegetables (broccoli/cauliflower florets)",
+              "c": 0.72
+            },
+            {
+              "n": "frozen morel mushrooms (champignons entiers)",
+              "c": 0.9
+            },
+            {
+              "n": "raw marbled beef steak",
+              "c": 0.78
+            }
+          ],
+          "wall_ms": 1723,
+          "cost_usd": 0.0006088,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_10": {
+      "frameId": "FRG_10",
+      "source_video": "live_food.mp4",
+      "center_t": 48,
+      "frames": {
+        "p00": {
+          "ts": 48,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "sliced cooked meat (deli-style)",
+              "c": 0.55
+            },
+            {
+              "n": "sliced white mushrooms (frozen)",
+              "c": 0.9
+            },
+            {
+              "n": "chopped green vegetables (frozen, likely leek/celery)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen food in green-and-white bag (partially visible)",
+              "c": 0.35
+            },
+            {
+              "n": "frozen chopped spinach",
+              "c": 0.72
+            },
+            {
+              "n": "frozen green beans",
+              "c": 0.6
+            },
+            {
+              "n": "frozen sliced mushrooms",
+              "c": 0.78
+            },
+            {
+              "n": "frozen mixed vegetables",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1268,
+          "cost_usd": 0.0005928
+        },
+        "m08": {
+          "ts": 47.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "frozen pizza (in box, pizza icon visible)",
+              "c": 0.55
+            },
+            {
+              "n": "green-packaged frozen food",
+              "c": 0.35
+            },
+            {
+              "n": "sliced banana",
+              "c": 0.85
+            },
+            {
+              "n": "packaged food in clear plastic wrap",
+              "c": 0.35
+            },
+            {
+              "n": "green packaged food",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1329,
+          "cost_usd": 0.0005328,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 48.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "cooked chicken pieces",
+              "c": 0.55
+            },
+            {
+              "n": "frozen sliced mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "frozen chopped green vegetables (celery/leek)",
+              "c": 0.6
+            },
+            {
+              "n": "sliced mushrooms",
+              "c": 0.55
+            },
+            {
+              "n": "chopped green vegetables (bagged)",
+              "c": 0.45
+            }
+          ],
+          "wall_ms": 1035,
+          "cost_usd": 0.0005348,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 47.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "sliced white mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "sliced white button mushrooms",
+              "c": 0.95
+            },
+            {
+              "n": "frozen chopped green vegetables (broccoli/cauliflower florets)",
+              "c": 0.6
+            },
+            {
+              "n": "dried morel mushrooms",
+              "c": 0.85
+            },
+            {
+              "n": "frozen green vegetables (peas and green beans)",
+              "c": 0.72
+            },
+            {
+              "n": "frozen morel mushrooms (morilles entières)",
+              "c": 0.88
+            }
+          ],
+          "wall_ms": 1134,
+          "cost_usd": 0.0005648,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 48.8,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "Green bag of frozen mixed vegetables (\"MINESTRONE\")",
+              "c": 0.72
+            },
+            {
+              "n": "frozen mixed vegetables (green bag, \"MINES\" brand)",
+              "c": 0.55
+            },
+            {
+              "n": "frozen meat pieces in clear plastic bag",
+              "c": 0.45
+            }
+          ],
+          "wall_ms": 1116,
+          "cost_usd": 0.0005208,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_12": {
+      "frameId": "FRG_12",
+      "source_video": "live_food.mp4",
+      "center_t": 64.8,
+      "frames": {
+        "p00": {
+          "ts": 64.8,
+          "reused_from_lean_conf": true,
+          "items": [
+            {
+              "n": "banana",
+              "c": 0.95
+            },
+            {
+              "n": "bottled pickled vegetables in oil",
+              "c": 0.6
+            },
+            {
+              "n": "jarred condiment (Par Amour du Goût)",
+              "c": 0.55
+            },
+            {
+              "n": "Chinese chili oil jar (red/yellow checkered lid)",
+              "c": 0.55
+            },
+            {
+              "n": "Honey jar (yellow checkered lid, 'Miel de Fleurs')",
+              "c": 0.6
+            },
+            {
+              "n": "Chinese fermented bean paste jar (red lid, brown label)",
+              "c": 0.5
+            },
+            {
+              "n": "Soy sauce bottle (tall glass, red neck label)",
+              "c": 0.6
+            },
+            {
+              "n": "Pesto sauce jar (red lid, 'Par amour du goût')",
+              "c": 0.55
+            },
+            {
+              "n": "Sliced bread in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "Small white sachet/packet",
+              "c": 0.35
+            },
+            {
+              "n": "Cream cheese tub (round, nutrition label)",
+              "c": 0.45
+            },
+            {
+              "n": "honey (jar, La Miel de Abeja)",
+              "c": 0.85
+            },
+            {
+              "n": "yellow fruit pieces (pineapple/mango)",
+              "c": 0.55
+            },
+            {
+              "n": "chocolate-coated ice cream bar (Magnum-style, wrapped)",
+              "c": 0.6
+            },
+            {
+              "n": "yogurt/dessert cup with cereal topping",
+              "c": 0.55
+            },
+            {
+              "n": "bottled beverage (partially visible, label with Chinese characters)",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 2322,
+          "cost_usd": 0.0007748
+        },
+        "m08": {
+          "ts": 64,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jar of dark spread (chocolate/hazelnut spread)",
+              "c": 0.55
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.6
+            },
+            {
+              "n": "jar of pickled vegetables",
+              "c": 0.5
+            },
+            {
+              "n": "bottle of olive oil",
+              "c": 0.55
+            },
+            {
+              "n": "jar of green olives",
+              "c": 0.5
+            },
+            {
+              "n": "plastic tub of prepared food",
+              "c": 0.45
+            },
+            {
+              "n": "bagged food item",
+              "c": 0.35
+            },
+            {
+              "n": "wrapped chocolate bar",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food in plastic bag",
+              "c": 0.35
+            },
+            {
+              "n": "tub of food with label",
+              "c": 0.4
+            },
+            {
+              "n": "bottled beverage",
+              "c": 0.3
+            },
+            {
+              "n": "packaged food in dark wrapper",
+              "c": 0.3
+            },
+            {
+              "n": "Migros Manzanilla green olives",
+              "c": 0.9
+            },
+            {
+              "n": "Olitalia black olives",
+              "c": 0.85
+            },
+            {
+              "n": "Olitalia pitted black olives",
+              "c": 0.8
+            },
+            {
+              "n": "packaged food item (partially visible, left)",
+              "c": 0.3
+            }
+          ],
+          "wall_ms": 1619,
+          "cost_usd": 0.0007068,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 64.4,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "jar of dark sauce/paste with red-and-yellow checkered lid",
+              "c": 0.35
+            },
+            {
+              "n": "jar of dark brown paste with red lid",
+              "c": 0.4
+            },
+            {
+              "n": "bottle of dark sauce with red cap and red neck label",
+              "c": 0.45
+            },
+            {
+              "n": "jar of yellow-green paste with red lid",
+              "c": 0.4
+            },
+            {
+              "n": "jar of dark spread (chocolate/hazelnut spread) with yellow-checkered lid",
+              "c": 0.55
+            },
+            {
+              "n": "jar of honey with yellow-checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "jar of instant coffee with red lid",
+              "c": 0.6
+            },
+            {
+              "n": "bottle of cooking oil",
+              "c": 0.55
+            },
+            {
+              "n": "jar of mustard with red lid",
+              "c": 0.65
+            },
+            {
+              "n": "sliced bread in plastic bag",
+              "c": 0.75
+            },
+            {
+              "n": "small tub of mixed nuts/seeds",
+              "c": 0.5
+            },
+            {
+              "n": "yellow cheese slices",
+              "c": 0.6
+            },
+            {
+              "n": "ice cream bar (chocolate-coated, partially eaten)",
+              "c": 0.72
+            },
+            {
+              "n": "black olives (packaged)",
+              "c": 0.8
+            },
+            {
+              "n": "yellow food (cooked egg or cheese)",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 1975,
+          "cost_usd": 0.0007218,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 65.2,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "sliced bread in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "burnt cheesecake or baked cake",
+              "c": 0.45
+            },
+            {
+              "n": "bottled sauce or condiment",
+              "c": 0.4
+            },
+            {
+              "n": "jarred condiment with blue lid (far left)",
+              "c": 0.45
+            },
+            {
+              "n": "jarred dark sauce with red-and-yellow checkered lid",
+              "c": 0.5
+            },
+            {
+              "n": "jarred yellow condiment with yellow checkered lid",
+              "c": 0.5
+            },
+            {
+              "n": "jarred brown paste with red lid",
+              "c": 0.55
+            },
+            {
+              "n": "bottled sauce with red cap and red neck label",
+              "c": 0.6
+            },
+            {
+              "n": "jarred pickled vegetables with red lid",
+              "c": 0.6
+            },
+            {
+              "n": "small round tub of food with printed lid",
+              "c": 0.45
+            },
+            {
+              "n": "white wrapped food item",
+              "c": 0.35
+            },
+            {
+              "n": "instant coffee granules (jar)",
+              "c": 0.6
+            },
+            {
+              "n": "honey (jar)",
+              "c": 0.55
+            },
+            {
+              "n": "canned fruit/vegetable (jar)",
+              "c": 0.35
+            },
+            {
+              "n": "instant noodle/seasoning packet",
+              "c": 0.4
+            },
+            {
+              "n": "yogurt cup",
+              "c": 0.5
+            },
+            {
+              "n": "wrapped snack bar",
+              "c": 0.45
+            },
+            {
+              "n": "sliced yellow fruit/vegetable",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 2383,
+          "cost_usd": 0.0007558,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 65.6,
+          "reused_from_lean_conf": false,
+          "items": [
+            {
+              "n": "black-and-white layered cake (black sesame/charcoal sponge with cream)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred spread (label partially reads '...ANC', 500 g)",
+              "c": 0.4
+            },
+            {
+              "n": "packaged salad greens in plastic container",
+              "c": 0.45
+            },
+            {
+              "n": "cheese (large wheel with dark rind, cut)",
+              "c": 0.85
+            },
+            {
+              "n": "jarred food product (500 g, label partially visible 'ANC')",
+              "c": 0.5
+            },
+            {
+              "n": "jarred condiment/sauce (red-and-yellow checkered lid, Chinese label)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark sauce/paste (red lid)",
+              "c": 0.55
+            },
+            {
+              "n": "bottled sauce/condiment (glass bottle, red neck label)",
+              "c": 0.6
+            },
+            {
+              "n": "jarred pickles/vegetables (red lid, 'PAR AMOUR DU GOÛT')",
+              "c": 0.65
+            },
+            {
+              "n": "food in clear container with white lid",
+              "c": 0.4
+            },
+            {
+              "n": "jarred preserved vegetables (blue-label jar, far left)",
+              "c": 0.45
+            },
+            {
+              "n": "Lee Kum Kee black bean sauce jar",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark sauce/paste (red lid, Chinese label)",
+              "c": 0.5
+            },
+            {
+              "n": "jarred yellow-brown paste (yellow checkered lid)",
+              "c": 0.5
+            },
+            {
+              "n": "bottled sauce (tall bottle, yellow label)",
+              "c": 0.45
+            },
+            {
+              "n": "jarred artichoke hearts in oil (red lid)",
+              "c": 0.6
+            },
+            {
+              "n": "tub of spread/dip (round tub, nutrition label)",
+              "c": 0.45
+            },
+            {
+              "n": "sliced white bread roll in plastic bag",
+              "c": 0.6
+            },
+            {
+              "n": "small white sachet (condiment packet)",
+              "c": 0.35
+            },
+            {
+              "n": "yellow diced fruit/vegetable pieces in tray",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 3140,
+          "cost_usd": 0.0008788,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    }
+  }
+}
