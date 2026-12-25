@@ -11,6 +11,8 @@ import {
   runLiveCompareReg6Scan,
   runLiveCompareTapIdentify,
   runLiveCompareReg6ClinicalRank,
+  projectTileBoxToFrame,
+  box2dContainment,
   type Reg6FetchFn,
   type Reg6ProviderEndpoint,
 } from './liveCompareReg6.js';
@@ -525,6 +527,91 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.ranked).toHaveLength(10);
     expect(res.recommendedId).toBe('i1');
     expect(res.summary.length).toBeGreaterThan(10);
+  });
+
+  it('projects tile-relative box_2d into full-frame 0..1000 coordinates', () => {
+    // Bottom-right tile covering [500, 500, 1000, 1000]
+    expect(projectTileBoxToFrame([200, 400, 600, 800], [500, 500, 1000, 1000])).toEqual([600, 700, 800, 900]);
+  });
+
+  it('suppresses close-up partial tile crops contained inside a large whole-frame single product', () => {
+    const wholeBox: [number, number, number, number] = [80, 60, 950, 920];
+    expect(box2dContainment([200, 120, 500, 480], wholeBox)).toBe(1);
+    const out = dedupeReg6Items([
+      {
+        name: "Pom'Lisse Chips Paysannes Nature",
+        confidence: 0.94,
+        region: 'whole',
+        frame_id: 'f_chips',
+        box_2d: wholeBox,
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: 'ridged potato chips',
+        confidence: 0.85,
+        region: 'r0c0',
+        frame_id: 'f_chips',
+        box_2d: [120, 100, 420, 500],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: 'potato chips',
+        confidence: 0.80,
+        region: 'r1c1',
+        frame_id: 'f_chips',
+        box_2d: [450, 420, 780, 860],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: 'green snack bag',
+        confidence: 0.72,
+        region: 'r2c0',
+        frame_id: 'f_chips',
+        box_2d: [600, 120, 920, 520],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: 'Marque Repere logo',
+        confidence: 0.65,
+        region: 'r0c1',
+        frame_id: 'f_chips',
+        box_2d: [180, 320, 380, 680],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toBe("Pom'Lisse Chips Paysannes Nature");
+    expect(out[0].box_2d).toEqual(wholeBox);
+  });
+
+  it('runLiveCompareReg6Scan emits onProgress for whole, returns box_2d and meta.model', async () => {
+    const img = await makeSyntheticJpeg(900, 1200);
+    const stages: string[] = [];
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const isWhole = String(body.messages?.[1]?.content?.[0]?.text || '').includes('FULL frame');
+      if (isWhole) {
+        return sseResponse(['{"items":[{"n":"Pom Lisse Chips Paysannes","c":0.95,"b":[80,60,940,920]}],"unreadable":[]}']);
+      }
+      return sseResponse(['{"items":[{"n":"potato chips","c":0.8,"b":[100,100,800,800]}],"unreadable":[]}']);
+    };
+    const res = await runLiveCompareReg6Scan({
+      imagePayload: img,
+      frameId: 'FRG_PROG_01',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+      onProgress: (ev) => stages.push(ev.stage),
+    });
+    expect(stages).toContain('whole');
+    expect(stages.filter((x) => x === 'region')).toHaveLength(6);
+    expect(res.meta.model).toBe(VERCEL_EP.model);
+    expect(res.items).toHaveLength(1);
+    expect(res.items[0].box_2d).toEqual([80, 60, 940, 920]);
   });
 
 });

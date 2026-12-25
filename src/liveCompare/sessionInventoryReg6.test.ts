@@ -150,4 +150,35 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
       ranked: [{ label: 'Not in inventory', rank: 1, level: 'good' }],
     })).toBe(0);
   });
+  it('merges overlapping reg_6 observations at the same pose spatially and keeps the specific brand name', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      pose: { camX: 0, camY: 0 },
+      items: [{
+        name: "Pom'Lisse Chips Paysannes Nature",
+        confidence: 0.94,
+        region: 'whole',
+        frame_id: 'kf_1',
+        box_2d: [80, 60, 950, 920],
+      }],
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      pose: { camX: 0.02, camY: 0.01 },
+      items: [{
+        name: 'ridged potato chips',
+        confidence: 0.85,
+        region: 'whole',
+        frame_id: 'kf_2',
+        box_2d: [90, 70, 940, 910],
+      }],
+    });
+    const list = inv.list();
+    expect(list).toHaveLength(1);
+    expect(list[0].label).toBe("Pom'Lisse Chips Paysannes Nature");
+    expect(list[0].temporalStatus).toBe('confirmed');
+    expect(list[0].box_2d).toEqual([80, 60, 950, 920]);
+  });
+
 });

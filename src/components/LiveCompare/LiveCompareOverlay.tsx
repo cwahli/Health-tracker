@@ -56,10 +56,12 @@ import {
 import {
   SessionInventory,
   buildCumulativeCompareManifest,
+  isFullFrameFallbackBox,
   isGenericConfidenceLabel,
   normalisedFrameSharpness,
   resolveInventoryHighlightTargets,
   type KeyframeInventoryRecord,
+  type Reg6Observation,
   type SessionInventoryItem,
   type NeedsUserPrompt,
 } from '../../liveCompare/sessionInventory';
@@ -254,6 +256,7 @@ function formatScanErrorMessage(t: any, err: any): string {
 }
 
 export const DEFAULT_LIVE_COMPARE_SCAN_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_REG6_SCAN_MODEL = 'deepseek-v4.1-flash-1214';
 
 /** Short scan model label for the on-screen last-scan badge (`glm-5.3-flash`). */
 export function scanModelLabel(model: string | null | undefined): string {
@@ -430,6 +433,43 @@ export function isReg6RankedPayload(payload: any): boolean {
   );
 }
 
+/** Build a drawable LiveCompareManifestData from reg_6 observations with real box_2d coords. */
+export function buildReg6LiveManifest(args: {
+  items: Reg6Observation[];
+  ranked?: any[];
+  summary?: string;
+  recommendedId?: string;
+}): LiveCompareManifestData {
+  const obs = Array.isArray(args.items) ? args.items : [];
+  const validObs = obs.filter((it) => it && typeof it.name === 'string' && it.name.trim().length > 0);
+  const manifestItems = validObs.map((it, idx) => ({
+    id: `i${idx + 1}`,
+    label: it.name.trim(),
+    box_2d: (Array.isArray(it.box_2d) && it.box_2d.length === 4 ? it.box_2d : [0, 0, 1000, 1000]) as [number, number, number, number],
+    sourceImageIndex: 0,
+  }));
+  const byId = new Set(manifestItems.map((it) => it.id));
+  const rawRanked = Array.isArray(args.ranked) ? args.ranked : [];
+  const ranked = rawRanked
+    .filter((r: any) => r && byId.has(String(r.id || '')))
+    .map((r: any) => ({
+      id: String(r.id),
+      rank: Math.max(1, Math.min(99, Math.trunc(Number(r.rank) || 1))),
+      level: (r.level === 'good' || r.level === 'warning' || r.level === 'alert' ? r.level : 'neutral') as any,
+      approxNutrients: (r.approxNutrients && typeof r.approxNutrients === 'object') ? r.approxNutrients : {},
+      short_reason: String(r.short_reason || '').trim(),
+    }));
+  const recommendedId = args.recommendedId && byId.has(args.recommendedId)
+    ? args.recommendedId
+    : (ranked[0]?.id || manifestItems[0]?.id || '');
+  return normalizeLiveCompareManifest({
+    items: manifestItems,
+    ranked,
+    summary: typeof args.summary === 'string' ? args.summary : '',
+    recommendedId,
+  });
+}
+
 export default function LiveCompareOverlay({
   isOpen,
   onClose,
@@ -464,7 +504,7 @@ export default function LiveCompareOverlay({
   const [voiceModel, setVoiceModel] = useState('');
   const [voiceStatus, setVoiceStatus] = useState('');
   const [voiceError, setVoiceError] = useState('');
-  const [scanModel, setScanModel] = useState(DEFAULT_LIVE_COMPARE_SCAN_MODEL);
+  const [scanModel, setScanModel] = useState(() => (reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL));
   const [lastScanMeta, setLastScanMeta] = useState<{
     scanId: string;
     model: string;
@@ -600,7 +640,7 @@ export default function LiveCompareOverlay({
   const pauseScanAllowedRef = useRef(true);
   const trackDebugRef = useRef(trackDebug);
   trackDebugRef.current = trackDebug;
-  const scanModelRef = useRef(DEFAULT_LIVE_COMPARE_SCAN_MODEL);
+  const scanModelRef = useRef(reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL);
   scanModelRef.current = scanModel;
   const inventoryTraceSigRef = useRef('');
   const lastRelockRef = useRef<RelockFrameResult | null>(null);
@@ -895,7 +935,8 @@ export default function LiveCompareOverlay({
     if (frozenRef.current) return;
     // Allow at most 2 concurrent background scans (initial/manual/retry also
     // count) so moving-video mapping never stalls the camera loop.
-    if (inFlightScansRef.current >= 2) return;
+    const maxInFlight = reg6Enabled ? 1 : 2;
+    if (inFlightScansRef.current >= maxInFlight) return;
     if (reason === 'initial' && inFlightScansRef.current >= 1) return;
     const video = videoRef.current;
     if (!video || video.readyState < 2 || !video.videoWidth) return;
@@ -917,7 +958,7 @@ export default function LiveCompareOverlay({
     let watchdog: ScanWatchdog | null = null;
     recordLiveDebug('scan', 'trigger', {
       reason,
-      requestedModel: DEFAULT_LIVE_COMPARE_SCAN_MODEL,
+      requestedModel: reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL,
       inFlight: inFlightScansRef.current,
     });
     try {
@@ -1037,7 +1078,7 @@ export default function LiveCompareOverlay({
         keyframeId: kfId,
         payloadKb: approxDataUrlKb(dataUrl),
         sharpness: Math.round(scanFrameQuality * 1000) / 1000,
-        requestedModel: DEFAULT_LIVE_COMPARE_SCAN_MODEL,
+        requestedModel: reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL,
       });
 
       const finishCommon = () => {
@@ -1158,6 +1199,8 @@ export default function LiveCompareOverlay({
         let pass1Manifest: LiveCompareManifestData | null = null;
         let pass2Seen = false;
         let reg6RankingPending = false;
+        let reg6CompleteSeen = false;
+        let lastReg6Items: Reg6Observation[] = [];
         let streamError = '';
         let firstStreamItemSeen = false;
         const handleStreamEvent = (ev: LiveCompareStreamEvent) => {
@@ -1179,17 +1222,62 @@ export default function LiveCompareOverlay({
                 setScanPhase('coarse');
               }
             }
+          } else if (reg6Enabled && (ev as any)?.type === 'reg6_progress') {
+            const progEv = ev as any;
+            const progModel = scanModelLabel(progEv.model || DEFAULT_REG6_SCAN_MODEL);
+            setScanModel(progModel);
+            if (!reg6CompleteSeen && progEv.stage === 'whole' && Array.isArray(progEv.items) && progEv.items.length > 0) {
+              const coarseReg6 = buildReg6LiveManifest({ items: progEv.items });
+              manifestRef.current = coarseReg6;
+              setManifest(coarseReg6);
+              activeKeyframeIdRef.current = kfId;
+              setActiveKeyframeId(kfId);
+              setScanPhase('coarse');
+              setRefining(true);
+            }
           } else if (reg6Enabled && isReg6CompletePayload(ev)) {
             const reg6Ev = ev as any;
+            reg6CompleteSeen = true;
+            lastReg6Items = Array.isArray(reg6Ev.items) ? reg6Ev.items : [];
+            const answeredModel = scanModelLabel(reg6Ev.meta?.model || DEFAULT_REG6_SCAN_MODEL);
+            const latencyMs = typeof reg6Ev.meta?.latencyMs === 'number' ? reg6Ev.meta.latencyMs : 0;
+            setScanModel(answeredModel);
+            setLastScanMeta({
+              scanId,
+              model: answeredModel,
+              failoverFrom: null,
+              ttfiMs: null,
+              pass1Ms: latencyMs,
+              pass2Ms: null,
+              totalMs: latencyMs,
+              itemCount: lastReg6Items.length,
+              error: null,
+              updatedAt: Date.now(),
+            });
             inv?.removeScanningPlaceholder(kfId);
             inv?.addReg6Frame({
               frameId: String(reg6Ev.frame_id || kfId),
-              items: reg6Ev.items,
+              items: lastReg6Items,
               unreadable: Array.isArray(reg6Ev.unreadable) ? reg6Ev.unreadable : [],
               pose: capturePose,
               createdAtMs: Date.now(),
             });
-            const hasItems = Array.isArray(reg6Ev.items) && reg6Ev.items.length > 0;
+            const reg6Manifest = buildReg6LiveManifest({ items: lastReg6Items });
+            inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
+            manifestRef.current = reg6Manifest;
+            setManifest(reg6Manifest);
+            activeKeyframeIdRef.current = kfId;
+            setActiveKeyframeId(kfId);
+            if (lastReg6Items.length > 0) {
+              registerTrackerKeyframe(reg6Manifest);
+            }
+            recordLiveDebug('scan', 'reg6_complete', {
+              scanId,
+              model: answeredModel,
+              itemCount: lastReg6Items.length,
+              latencyMs,
+            });
+            const hasItems = lastReg6Items.length > 0;
             reg6RankingPending = hasItems;
             pass1Seen = true;
             pass2Seen = true;
@@ -1211,6 +1299,17 @@ export default function LiveCompareOverlay({
               summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
               recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
             });
+            if (lastReg6Items.length > 0) {
+              const rankedManifest = buildReg6LiveManifest({
+                items: lastReg6Items,
+                ranked: Array.isArray(rankedEv.ranked) ? rankedEv.ranked : [],
+                summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
+                recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
+              });
+              inv?.setKeyframeManifest(kfId, rankedManifest, capturePose, 'reg_6');
+              manifestRef.current = rankedManifest;
+              setManifest(rankedManifest);
+            }
             reg6RankingPending = false;
             syncInventoryState();
             setRefining(false);
@@ -1365,10 +1464,26 @@ export default function LiveCompareOverlay({
       const json = await raceWithAbort(res.json(), watchdog.signal);
       if (reg6Enabled && isReg6CompletePayload(json)) {
         const reg6Json = json as any;
+        const reg6Items: Reg6Observation[] = Array.isArray(reg6Json.items) ? reg6Json.items : [];
+        const answeredModel = scanModelLabel(reg6Json.meta?.model || DEFAULT_REG6_SCAN_MODEL);
+        const latencyMs = typeof reg6Json.meta?.latencyMs === 'number' ? reg6Json.meta.latencyMs : 0;
+        setScanModel(answeredModel);
+        setLastScanMeta({
+          scanId,
+          model: answeredModel,
+          failoverFrom: null,
+          ttfiMs: null,
+          pass1Ms: latencyMs,
+          pass2Ms: null,
+          totalMs: latencyMs,
+          itemCount: reg6Items.length,
+          error: null,
+          updatedAt: Date.now(),
+        });
         inv?.removeScanningPlaceholder(kfId);
         inv?.addReg6Frame({
           frameId: String(reg6Json.frame_id || kfId),
-          items: reg6Json.items,
+          items: reg6Items,
           unreadable: Array.isArray(reg6Json.unreadable) ? reg6Json.unreadable : [],
           pose: capturePose,
           createdAtMs: Date.now(),
@@ -1383,6 +1498,17 @@ export default function LiveCompareOverlay({
             recommendedId: typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
           });
         }
+        const reg6Manifest = buildReg6LiveManifest({
+          items: reg6Items,
+          ranked: hasClinical && Array.isArray(clinical.ranked) ? clinical.ranked : undefined,
+          summary: hasClinical && typeof clinical.summary === 'string' ? clinical.summary : undefined,
+          recommendedId: hasClinical && typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
+        });
+        inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
+        manifestRef.current = reg6Manifest;
+        setManifest(reg6Manifest);
+        activeKeyframeIdRef.current = kfId;
+        setActiveKeyframeId(kfId);
         syncInventoryState();
         finishCommon();
         setScanState('ready');
@@ -2538,6 +2664,7 @@ export default function LiveCompareOverlay({
     const explicit = targetItemId ? inv.getItem(targetItemId) : null;
     const target = explicit || inv.getGlobalTopItem();
     if (!target) return null;
+    if (reg6Enabled && isFullFrameFallbackBox(target.box_2d)) return null;
     const targetBox = displayBoxes.find((b) => (
       b.id === target.localId
       && target.keyframeId === activeKeyframeId
