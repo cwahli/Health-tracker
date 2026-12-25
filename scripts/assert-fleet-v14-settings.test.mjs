@@ -43,6 +43,18 @@ check('the refresh slider is bounded 15-300',
   html.includes('min="15" max="300"'));
 check('the refresh control is named for Watched agents',
   html.includes('Watched agents refresh rate'));
+check('Fleet state fetch uses no-store and credentials',
+  html.includes("cache: 'no-store'") && html.includes("credentials: 'same-origin'"));
+check('Fleet state fetch handles HTTP 401 explicitly',
+  html.includes('res.status === 401') && html.includes('state.authExpired = true'));
+check('Fleet header prioritizes auth expiry and offline states',
+  html.includes('Session expired · tap to reload') && html.includes('Offline · retrying'));
+check('Fleet auth renews through /web/token before TTL',
+  html.includes("'/web/token'") && html.includes('600000') && html.includes('setTimeout(renewFleetAuth, 30000)'));
+check('Fleet refresh reconnects on visibility and online',
+  html.includes("document.addEventListener('visibilitychange'") && html.includes("window.addEventListener('online'")
+    && html.includes('fetchState(true)') && html.includes('connectSse();'));
+
 check('the Cron panel posts the existing settings action door',
   html.includes("kind: 'cron_change'") && html.includes("kind: 'cron_check'")
     && html.includes("kind: 'cron_pause'") && html.includes("kind: 'cron_refresh'"));
@@ -50,6 +62,11 @@ check('Cron actions carry the discovered systemd scope',
   html.includes('data-scope=')
     && html.includes("var scope = btn.getAttribute('data-scope') || 'system'")
     && fs.readFileSync(path.join(process.cwd(), 'scripts', 'tui-gateway.mjs'), 'utf8').includes("scope: parsed.scope"));
+check('the Cron panel offers Delete for user jobs with a confirm step',
+  html.includes("kind: 'cron_delete'") && html.includes('data-cron-delete=')
+    && html.includes("window.confirm('Delete '")
+    && html.includes("scope === 'user' ? '<button")
+    && fs.readFileSync(path.join(process.cwd(), 'scripts', 'fleet-snapshot-push.mjs'), 'utf8').includes("'--action', 'delete'"));
 
 // ---- queue validation ---------------------------------------------------
 {
@@ -90,6 +107,14 @@ check('Cron actions carry the discovered systemd scope',
     type: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
   }, { queue: q });
   check('cron_check deduplicates an already queued run-now', duplicateCronCheck.ok === false);
+  const okCronDelete = queueMacAction({
+    type: 'cron_delete', machine: 'vps4', job: 'orphan-old.timer', scope: 'user', actor: 'test'
+  }, { queue: q });
+  check('cron_delete accepts one user-scope timer', okCronDelete.ok === true);
+  const badCronDelete = queueMacAction({
+    type: 'cron_delete', machine: 'vps4', job: 'fstrim.timer', scope: 'system', actor: 'test'
+  }, { queue: q });
+  check('cron_delete refuses a system-scope job', badCronDelete.ok === false);
   const okMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'OWNER-APPROVED' }, { queue: q });
   check('owner_marker accepts OWNER-APPROVED on #1555', okMarker.ok === true);
   const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
@@ -162,6 +187,18 @@ const cronCheck = await post({
 check('an authenticated cron_check POST queues one run-now action',
   cronCheck.statusCode === 200
     && JSON.parse(cronCheck.body).action?.type === 'cron_check');
+const cronDelete = await post({
+  kind: 'cron_delete', machine: 'vps4', job: 'orphan-old.timer', scope: 'user', actor: 'test'
+});
+check('an authenticated cron_delete POST queues the delete action',
+  cronDelete.statusCode === 200
+    && JSON.parse(cronDelete.body).action?.type === 'cron_delete'
+    && JSON.parse(cronDelete.body).action?.scope === 'user');
+const badCronDeletePost = await post({
+  kind: 'cron_delete', machine: 'vps4', job: 'fstrim.timer', scope: 'system', actor: 'test'
+});
+check('a system-scope cron_delete POST is refused 400', badCronDeletePost.statusCode === 400,
+  String(badCronDeletePost.statusCode));
 
 const bad = await post({ kind: 'refresh', interval_s: 5 });
 check('an out-of-range refresh is refused 400 and not queued', bad.statusCode === 400, String(bad.statusCode));
@@ -200,6 +237,15 @@ if (chromium) {
     const FIXTURE = {
       schema: 'fleet-snapshot/v1', generated_at: '2026-12-21T19:00:00Z', ageSec: 5, stale: false,
       refreshIntervalSec: 45,
+      cron: {
+        jobs: [
+          { id: 'orphan-old.timer', name: 'orphan-old.timer', machine: 'vps4', scope: 'user',
+            kind: 'systemd.timer', paused: true, enabled: false, changeable: false, description: 'one-off' },
+          { id: 'fstrim.timer', name: 'fstrim.timer', machine: 'vps4', scope: 'system',
+            kind: 'systemd.timer', paused: false, enabled: true, changeable: false, description: 'OS timer' },
+        ],
+        history: [],
+      },
       watches: [
         { id: 'watch-453', target: { host: 'vps2', tool: 'opencode', sessionId: 'ses_a', ticket: '453' }, state: 'busy', remindersUsed: 1, reminderLimit: 3 }],
       pipeline: { stages: [], counts: {}, moves: { merged_today: 0, done_24h: 0 },
@@ -217,6 +263,10 @@ if (chromium) {
         return res.end(html);
       }
       if (u.pathname === '/fleet/api/state') {
+        if (u.searchParams.get('expired') === '1') {
+          res.writeHead(401, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'session expired' }));
+        }
         res.writeHead(200, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ ok: true, unified: FIXTURE, generatedAt: '2026-12-21T19:00:00Z' }));
       }
@@ -310,6 +360,69 @@ if (chromium) {
       check('accepting the confirm step posts kind=owner_marker OWNER-APPROVED #1555',
         posted.some((p) => p.kind === 'owner_marker' && p.number === 1555 && p.marker === 'OWNER-APPROVED'),
         JSON.stringify(posted));
+
+      // Cron delete: user jobs only, with a confirm step.
+      await page.keyboard.press('Escape');
+      await page.click('[data-cron]');
+      await page.waitForFunction(() => !!document.querySelector('#dr-body [data-cron-delete="orphan-old.timer"]'));
+      const deleteBtns = await page.evaluate(() => ({
+        user: document.querySelectorAll('#dr-body [data-cron-delete="orphan-old.timer"]').length,
+        system: document.querySelectorAll('#dr-body [data-cron-delete="fstrim.timer"]').length,
+      }));
+      check('the Cron drawer shows Delete only for the user-scope timer',
+        deleteBtns.user === 1 && deleteBtns.system === 0, JSON.stringify(deleteBtns));
+      await page.evaluate(() => {
+        const row = document.querySelector('#dr-body [data-cron-row="orphan-old.timer"]');
+        if (row) row.open = true;
+      });
+      before = posted.length;
+      page.once('dialog', (d) => d.dismiss());
+      await page.click('#dr-body [data-cron-delete="orphan-old.timer"]');
+      await page.waitForTimeout(200);
+      check('dismissing the delete confirm posts nothing', posted.length === before);
+      page.once('dialog', (d) => d.accept());
+      await page.click('#dr-body [data-cron-delete="orphan-old.timer"]');
+      await page.waitForFunction(() => document.getElementById('cron-refresh-msg')?.textContent.includes('Delete queued'));
+      check('accepting the delete confirm posts kind=cron_delete for the user timer',
+        posted.some((p) => p.kind === 'cron_delete' && p.machine === 'vps4'
+          && p.job === 'orphan-old.timer' && p.scope === 'user'),
+        JSON.stringify(posted));
+
+      const expiredPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await expiredPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await expiredPage.goto(`${base}/fleet/v14?expired=1`);
+      await expiredPage.waitForFunction(() => {
+        const fresh = document.getElementById('freshness');
+        return fresh && fresh.textContent.includes('Session expired');
+      });
+      const expiredHeader = await expiredPage.evaluate(() => ({
+        text: document.getElementById('freshness')?.textContent,
+        dotClass: document.getElementById('live-dot')?.className,
+      }));
+      check('401 state leaves an older unified snapshot but shows session expired',
+        expiredHeader.text === 'Session expired · tap to reload'
+          && !String(expiredHeader.dotClass).includes('live'),
+        JSON.stringify(expiredHeader));
+      await expiredPage.close();
+
+      const offlinePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await offlinePage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await offlinePage.goto(`${base}/fleet/v14`);
+      await offlinePage.waitForFunction(() => document.getElementById('heroCount')?.textContent === '0');
+      await offlinePage.evaluate(() => window.dispatchEvent(new Event('offline')));
+      await offlinePage.waitForFunction(() => {
+        const fresh = document.getElementById('freshness');
+        return fresh && fresh.textContent.includes('Offline');
+      });
+      const offlineHeader = await offlinePage.evaluate(() => ({
+        text: document.getElementById('freshness')?.textContent,
+        dotClass: document.getElementById('live-dot')?.className,
+      }));
+      check('offline state shows retrying and a non-live dot with snapshot present',
+        offlineHeader.text === 'Offline · retrying'
+          && !String(offlineHeader.dotClass).includes('live'),
+        JSON.stringify(offlineHeader));
+      await offlinePage.close();
 
       await page.screenshot({ path: path.join(shotDir, 'settings-390.png') });
       check('no console errors', errors.length === 0, errors.join(' | '));

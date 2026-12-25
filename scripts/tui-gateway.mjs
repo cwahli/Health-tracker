@@ -3021,6 +3021,14 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             paused: parsed.paused,
             actor: parsed.actor || 'fleet-v14',
           };
+        } else if (kind === 'cron_delete') {
+          action = {
+            type: 'cron_delete',
+            machine: parsed.machine,
+            job: parsed.job,
+            scope: parsed.scope,
+            actor: parsed.actor || 'fleet-v14',
+          };
         } else if (kind === 'cron_refresh') {
           action = {
             type: 'cron_refresh',

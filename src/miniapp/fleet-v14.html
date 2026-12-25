@@ -699,7 +699,7 @@
   var REFRESH_S = readRefreshSetting();
   var countdown = REFRESH_S;
   var headerCheckState = { checking: false, justCheckedUntil: 0 };
-  var state = { unified: null, cachedAt: null, offline: false };
+  var state = { unified: null, cachedAt: null, offline: false, authExpired: false };
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -835,9 +835,23 @@
     var fresh = el('freshness');
     if (!dot || !fresh) return;
     dot.className = 'dot';
+    if (state.authExpired) {
+      dot.classList.add('off');
+      fresh.textContent = 'Session expired · tap to reload';
+      fresh.style.cursor = 'pointer';
+      fresh.onclick = function () { location.reload(); };
+      return;
+    }
+    fresh.onclick = null;
+    fresh.style.cursor = '';
+    if (state.offline) {
+      dot.classList.add('off');
+      fresh.textContent = 'Offline · retrying';
+      return;
+    }
     if (!u) {
       dot.classList.add('off');
-      fresh.textContent = state.offline ? 'offline' : 'no snapshot';
+      fresh.textContent = 'no snapshot';
       return;
     }
     if (u.stale) dot.classList.add('stale');
@@ -1985,7 +1999,10 @@
           (job.changeable ? '<button type="button" class="cron-btn" data-cron-pause="' +
             esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '" data-paused="' +
             (job.paused ? 'false' : 'true') + '">' + (job.paused ? 'Resume' : 'Pause') + '</button>' : '') +
-          (!job.changeable ? '<span class="muted">Read-only</span>' : '') +
+          (scope === 'user' ? '<button type="button" class="cron-btn" data-cron-delete="' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(scope) +
+            '" data-name="' + esc(job.name || job.id) + '">Delete</button>' : '') +
+          (!job.changeable && scope !== 'user' ? '<span class="muted">Read-only</span>' : '') +
           '</div></div></details>';
       });
       html += '</section>';
@@ -2060,6 +2077,21 @@
             postSetting({ kind: 'cron_pause', machine: machine, job: id, scope: scope, paused: paused, actor: 'fleet-v14' })
               .then(function (r) {
                 if (refreshMsg) refreshMsg.textContent = r.ok ? (paused ? 'Paused' : 'Resumed') : 'Refused: ' + r.error;
+              });
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-cron-delete]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cron-delete');
+            var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'user';
+            var name = btn.getAttribute('data-name') || id;
+            if (!window.confirm('Delete ' + name + ' on ' + machine + '? This removes the timer and cannot be undone.')) return;
+            btn.disabled = true;
+            postSetting({ kind: 'cron_delete', machine: machine, job: id, scope: scope, actor: 'fleet-v14' })
+              .then(function (r) {
+                if (refreshMsg) refreshMsg.textContent = r.ok ? 'Delete queued' : 'Refused: ' + r.error;
+                if (!r.ok) btn.disabled = false;
               });
           });
         });
@@ -2422,21 +2454,35 @@
     renderAll();
   }
 
-  function fetchState() {
-    if (headerCheckState.checking) return;
+  function fetchState(force) {
+    if (headerCheckState.checking && !force) return;
     headerCheckState.checking = true;
     renderHeader(state.unified);
-    fetch('/fleet/api/state' + location.search, { headers: { 'Accept': 'application/json' } })
+    fetch('/fleet/api/state' + location.search, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' },
+    })
       .then(function (res) {
+        if (res.status === 401) {
+          headerCheckState.checking = false;
+          headerCheckState.justCheckedUntil = 0;
+          state.offline = false;
+          state.authExpired = true;
+          renderHeader(state.unified);
+          return null;
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (data) {
+        if (!data) return;
         headerCheckState.checking = false;
         headerCheckState.justCheckedUntil = Date.now() + 3000;
         countdown = REFRESH_S;
         if (data && data.ok) {
           state.offline = false;
+          state.authExpired = false;
           applyState(data);
         } else {
           renderHeader(state.unified);
@@ -2445,7 +2491,7 @@
       .catch(function () {
         headerCheckState.checking = false;
         headerCheckState.justCheckedUntil = 0;
-        state.offline = true;
+        if (!state.authExpired) state.offline = true;
         renderHeader(state.unified);
       });
   }
@@ -2472,9 +2518,60 @@
     } catch (e) { sse = null; }
   }
 
+  function renewFleetAuth() {
+    fetch('/web/token' + location.search, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+    })
+      .then(function (res) {
+        if (res.status === 401) {
+          state.offline = false;
+          state.authExpired = true;
+          renderHeader(state.unified);
+          return null;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.token) return;
+        try {
+          sessionStorage.setItem('tui_token', data.token);
+          document.cookie = '__Host-tui_session=' + encodeURIComponent(data.token)
+            + '; Secure; Path=/; SameSite=Strict; Max-Age=900';
+        } catch (e) {}
+        state.authExpired = false;
+        state.offline = false;
+        renderHeader(state.unified);
+      })
+      .catch(function () {});
+  }
+
   wireDrawer();
   fetchState();
   connectSse();
+  setTimeout(renewFleetAuth, 30000);
+  setInterval(renewFleetAuth, 600000);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    headerCheckState.justCheckedUntil = 0;
+    countdown = REFRESH_S;
+    fetchState(true);
+    connectSse();
+  });
+  window.addEventListener('online', function () {
+    state.offline = false;
+    headerCheckState.justCheckedUntil = 0;
+    countdown = REFRESH_S;
+    fetchState(true);
+    connectSse();
+  });
+  window.addEventListener('offline', function () {
+    state.offline = true;
+    renderHeader(state.unified);
+  });
   setInterval(function () {
     if (document.visibilityState !== 'visible') return;
     if (headerCheckState.checking) {
