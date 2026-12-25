@@ -1,0 +1,2152 @@
+{
+  "slot_6region_v031": {
+    "MENU_S3_P1": {
+      "wall_ms": 7967,
+      "calls": 3,
+      "cost_usd": 0.0026152,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 95,
+      "deduped_count": 57,
+      "items": [
+        {
+          "n": "KERUPUK MIE + BUMBU KACANG",
+          "c": 0.95
+        },
+        {
+          "n": "ASINAN BUAH BOGOR",
+          "c": 0.95
+        },
+        {
+          "n": "ASINAN SAYUR RUJAK PENGANTIN",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET BURUNG PUYUH",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK BURUNG PUYUH",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET EMPAL",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK EMPAL",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET BEBEK",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK BEBEK",
+          "c": 0.95
+        },
+        {
+          "n": "SATE USUS",
+          "c": 0.95
+        },
+        {
+          "n": "SATE ATI-AMPLA",
+          "c": 0.95
+        },
+        {
+          "n": "SATE KULIT",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET HEMAT",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET HEMAT IKAN",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET LELE",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK LELE",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET KEMBUNG",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK KEMBUNG",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET MUJAIR",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK MUJAIR",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET NILA",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK NILA",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KACANG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KACANG+KETIMUN",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG CABE KERING",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK TAHU/TEMPE /PORSI (ISI 3)",
+          "c": 0.9
+        },
+        {
+          "n": "AYAM GEPREK SELERA PEDAS",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KEPALA /PORSI (ISI 3)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI + AYAM GORENG/BAKAR+SAYUR ASEM+TAHU +TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK+ AYAM GORENG/BAKAR + SAYUR ASEM TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI + DAGING EMPAL + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK + DAGING EMPAL+SAYUR ASEM+TAHU",
+          "c": 0.95
+        },
+        {
+          "n": "NASI +BEBEK GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK + BEBEK GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI + LELE GORENG 2 PCS + SAYUR ASEM+TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK + LELE GORENG 2 PCS + SAYUR ASEM+ TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI + IKAN KEMBUNG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK + IKAN KEMBUNG + SAYUR ASEM+TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI + IKAN MUJAIR GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK + IKAN MUJAIR GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI + IKAN NILA GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK + IKAN NILA GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KULIT/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK AMPLA/USUS/ATI",
+          "c": 0.95
+        },
+        {
+          "n": "KAREDOK ALA PENCOK 89",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK AYAM GORENG/BAKAR",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK DAGING EMPAL",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK IKAN NILA GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK IKAN MUJAIR GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK LELE GORENG( 2 PCS)",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK IKAN KEMBUNG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK SEBEK GORENG PRESTO",
+          "c": 0.9
+        },
+        {
+          "n": "PENCOK IKAN GURUNG PUYUH",
+          "c": 0.85
+        }
+      ],
+      "hits": 38,
+      "gt": 40,
+      "recall": 0.95,
+      "prec": 0.6667,
+      "frag": 0
+    },
+    "MENU_S3_P2": {
+      "wall_ms": 6380,
+      "calls": 3,
+      "cost_usd": 0.0023085,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 89,
+      "deduped_count": 60,
+      "items": [
+        {
+          "n": "JENGKOL PENCOK/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "JENGKOL BALADO/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "JENGKOL SEMUR/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "JENGKOL GORENG/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "SATE TAICHAN JUARA (SELERA PEDAS)/PORSI",
+          "c": 0.9
+        },
+        {
+          "n": "TUMIS KANGKUNG/CAH TERASI",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CAISIM",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS GENJER ALA PENCOK '89",
+          "c": 0.9
+        },
+        {
+          "n": "TUMIS SAWI PUTIH",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS SAWI PUTIH + TELOR",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS TOGE",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS TOGE + IKAN ASIN",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS ONCOM",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS UDANG BALADO",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS UDANG + PETE BUMBU BALADO",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CUMI BALADO",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CUMI + PETE BUMBU BALADO",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS PEDA",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS PEDA + PETE",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CUE",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CUE + PETE",
+          "c": 0.95
+        },
+        {
+          "n": "SOP AYAM KAMPUNG / DAGING SAPI",
+          "c": 0.95
+        },
+        {
+          "n": "SOTO BETAWI DAGING SAPI / AYAM KAMPUNG",
+          "c": 0.95
+        },
+        {
+          "n": "SAYUR SOP CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "SAYUR ASEM",
+          "c": 0.95
+        },
+        {
+          "n": "TERONG BALADO",
+          "c": 0.95
+        },
+        {
+          "n": "KOL GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "TAHU ACAK (SELERA PEDAS BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "PEPES TAHU",
+          "c": 0.95
+        },
+        {
+          "n": "RUJAK KANGKUNG/PLECING KANGKUNG",
+          "c": 0.9
+        },
+        {
+          "n": "KANGKUNG REBUS",
+          "c": 0.9
+        },
+        {
+          "n": "LALAPAN REBUS (LABU+KANGKUNG+KCG PJG)",
+          "c": 0.9
+        },
+        {
+          "n": "PEPES PEDA MIX PETE",
+          "c": 0.9
+        },
+        {
+          "n": "PETE GORENG/BAKAR/MENTAH",
+          "c": 0.9
+        },
+        {
+          "n": "TELUR DADAR",
+          "c": 0.9
+        },
+        {
+          "n": "CUMI ASIN GORENG",
+          "c": 0.9
+        },
+        {
+          "n": "IKAN ASIN PEDA CABE PENCOK",
+          "c": 0.9
+        },
+        {
+          "n": "IKAN TERI JENGKI SAMBAL PENCOK",
+          "c": 0.95
+        },
+        {
+          "n": "NASI PUTIH",
+          "c": 0.98
+        },
+        {
+          "n": "NASI UDUK",
+          "c": 0.98
+        },
+        {
+          "n": "NASI BAKAR CAKALANG",
+          "c": 0.95
+        },
+        {
+          "n": "NASI BAKAR AYAM + TERI MEDAN",
+          "c": 0.95
+        },
+        {
+          "n": "NASI BAKAR AYAM CUMI CABE IJO",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG AYAM (PEDAS BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG IKAN ASIN (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN ASIN SEPAT",
+          "c": 0.9
+        },
+        {
+          "n": "IKAN ASIN JAMBAL",
+          "c": 0.9
+        },
+        {
+          "n": "IKAN ASIN GABUS",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG PETE (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG ATI/AMPLA (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG ALA PENCOK 89 (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK COMPLETE",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK SEA FOOD",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK JET VIRAL",
+          "c": 0.95
+        },
+        {
+          "n": "BUBUR AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "MIE AYAM ORIGINAL",
+          "c": 0.95
+        },
+        {
+          "n": "MIE AYAM/CEKER/BAKSO/PANGSIT",
+          "c": 0.95
+        },
+        {
+          "n": "BUBUR SUM SUM/KETAN HITAM/KACANG",
+          "c": 0.95
+        },
+        {
+          "n": "NASI KONG THAI/KOLANG KALING",
+          "c": 0.95
+        }
+      ],
+      "hits": 56,
+      "gt": 57,
+      "recall": 0.9825,
+      "prec": 0.9333,
+      "frag": 1
+    },
+    "MENU_S4_BEV": {
+      "wall_ms": 4382,
+      "calls": 3,
+      "cost_usd": 0.0014009,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 48,
+      "deduped_count": 28,
+      "items": [
+        {
+          "n": "ES LECI JELLY",
+          "c": 0.95
+        },
+        {
+          "n": "ES BANGO AGER ITEM",
+          "c": 0.9
+        },
+        {
+          "n": "ES MOCTAIL RENBOW",
+          "c": 0.85
+        },
+        {
+          "n": "ES TEH MANIS",
+          "c": 0.95
+        },
+        {
+          "n": "WEDANG JAHE",
+          "c": 0.95
+        },
+        {
+          "n": "KOPI",
+          "c": 0.95
+        },
+        {
+          "n": "JUS ALPUKAT",
+          "c": 0.95
+        },
+        {
+          "n": "JUS MELON",
+          "c": 0.95
+        },
+        {
+          "n": "ES LECI YAKULT",
+          "c": 0.95
+        },
+        {
+          "n": "ES LECI KELAPA",
+          "c": 0.95
+        },
+        {
+          "n": "ES NIFIS JELY SELASIH",
+          "c": 0.85
+        },
+        {
+          "n": "ES LEMON JELY SELASIH",
+          "c": 0.9
+        },
+        {
+          "n": "ES KUWUT BALI",
+          "c": 0.95
+        },
+        {
+          "n": "ES KUWUT NANAS",
+          "c": 0.95
+        },
+        {
+          "n": "ES VIRGIN MOJITO",
+          "c": 0.95
+        },
+        {
+          "n": "ES TELER DURIAN",
+          "c": 0.95
+        },
+        {
+          "n": "SOP BUAH",
+          "c": 0.95
+        },
+        {
+          "n": "ES JERUK",
+          "c": 0.95
+        },
+        {
+          "n": "ES KELAPA MUDA",
+          "c": 0.95
+        },
+        {
+          "n": "ES JERUK KELAPA",
+          "c": 0.95
+        },
+        {
+          "n": "ES CAMPUR",
+          "c": 0.95
+        },
+        {
+          "n": "ES ALPUKAT KOCOK",
+          "c": 0.95
+        },
+        {
+          "n": "ES TELER ALPUKAT",
+          "c": 0.95
+        },
+        {
+          "n": "JUS MANGGa",
+          "c": 0.85
+        },
+        {
+          "n": "JUS DURIAN",
+          "c": 0.95
+        },
+        {
+          "n": "JUS KEDONDONG",
+          "c": 0.95
+        },
+        {
+          "n": "JUS SIRSAK",
+          "c": 0.95
+        },
+        {
+          "n": "JUS PISANG",
+          "c": 0.95
+        }
+      ],
+      "hits": 28,
+      "gt": 30,
+      "recall": 0.9333,
+      "prec": 1,
+      "frag": 0
+    },
+    "MENU_S5_BANNER": {
+      "wall_ms": 9662,
+      "calls": 3,
+      "cost_usd": 0.0025212,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 102,
+      "deduped_count": 59,
+      "items": [
+        {
+          "n": "NILA BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "BAWAL BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "BANDENG BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "CUE BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME BAKAR / GORENG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME ASAM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME VILET ASAM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN QUE BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG SEAFOOD",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG SPESIAL",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG PETE",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG JENGKOL",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG SOSIS",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG BAKSO",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG KORNET",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG TELOR DADAR",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "BARONANG BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN BAWAL ASEM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN NILA GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM MERCON + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL SUIR PETE + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL SUIR JENGKOL + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK COBEK VIRAL",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK SEAFOOD",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "CEKER MERCON",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK KUAH",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK SOSIS",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK BAKSO",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK KORNET",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK SEAFOOD",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU GORENG BAKSO SOSIS",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU GORENG SEAFOOD",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU KUAH SOSIS BAKSO",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU SPECIAL",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK SPECIAL",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM BAKAR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM BAKAR SAMBEL",
+          "c": 0.95
+        },
+        {
+          "n": "LAMPUNG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG SAMBEL",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM ASAM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG GEPREK",
+          "c": 0.95
+        },
+        {
+          "n": "TEPUNG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM BAKAR SAMBEL IJO + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG SAMBEL IJO + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG SAMBEL JUDES",
+          "c": 0.95
+        },
+        {
+          "n": "SEAFOOD TUMPAH",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI GORENG TEPUNG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI GORENG TEPUNG",
+          "c": 0.95
+        },
+        {
+          "n": "ASAM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI SAOS ASAM MANIS",
+          "c": 0.95
+        },
+        {
+          "n": "MANGGAMUDA",
+          "c": 0.6
+        }
+      ],
+      "hits": 55,
+      "gt": 56,
+      "recall": 0.9821,
+      "prec": 0.9322,
+      "frag": 0
+    },
+    "poster_01": {
+      "wall_ms": 20193,
+      "calls": 4,
+      "cost_usd": 0.0042899,
+      "any_invalid": true,
+      "any_loop": false,
+      "raw_count": 114,
+      "deduped_count": 46,
+      "items": [
+        {
+          "n": "高麗菜",
+          "c": 0.95
+        },
+        {
+          "n": "凍豆腐",
+          "c": 0.95
+        },
+        {
+          "n": "豆皮",
+          "c": 0.95
+        },
+        {
+          "n": "湯底(羊骨+羊皮)",
+          "c": 0.9
+        },
+        {
+          "n": "肉片",
+          "c": 0.95
+        },
+        {
+          "n": "羊肝",
+          "c": 0.95
+        },
+        {
+          "n": "羊肉涮涮鍋",
+          "c": 0.95
+        },
+        {
+          "n": "清蒸三層肉",
+          "c": 0.95
+        },
+        {
+          "n": "清蒸羊腸",
+          "c": 0.95
+        },
+        {
+          "n": "清蒸羊腿",
+          "c": 0.95
+        },
+        {
+          "n": "季節時蔬",
+          "c": 0.95
+        },
+        {
+          "n": "麻辣羊筋",
+          "c": 0.95
+        },
+        {
+          "n": "麻辣羊皮",
+          "c": 0.95
+        },
+        {
+          "n": "蒜頭燜羊肉",
+          "c": 0.95
+        },
+        {
+          "n": "蔥爆羊肉",
+          "c": 0.95
+        },
+        {
+          "n": "韭菜羊肉",
+          "c": 0.95
+        },
+        {
+          "n": "沙茶羊肉",
+          "c": 0.95
+        },
+        {
+          "n": "羊皮肉",
+          "c": 0.95
+        },
+        {
+          "n": "羊肉肉絲",
+          "c": 0.95
+        },
+        {
+          "n": "羊雜",
+          "c": 0.95
+        },
+        {
+          "n": "羊骨",
+          "c": 0.95
+        },
+        {
+          "n": "羊肉",
+          "c": 0.95
+        },
+        {
+          "n": "羊油麵線",
+          "c": 0.95
+        },
+        {
+          "n": "白飯",
+          "c": 0.95
+        },
+        {
+          "n": "羊皮",
+          "c": 0.9
+        },
+        {
+          "n": "羊肉麵",
+          "c": 0.9
+        },
+        {
+          "n": "羊油燙麵線",
+          "c": 0.9
+        },
+        {
+          "n": "羊油拌麵線",
+          "c": 0.9
+        },
+        {
+          "n": "綜合麻油心肝腰",
+          "c": 0.85
+        },
+        {
+          "n": "麻油羊腰子",
+          "c": 0.85
+        },
+        {
+          "n": "麻油羊心",
+          "c": 0.85
+        },
+        {
+          "n": "麻油羊肝",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊三層肉",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊頭肉",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊肚",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊腱",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊肝",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊舌",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊皮",
+          "c": 0.85
+        },
+        {
+          "n": "麻辣系列",
+          "c": 0.85
+        },
+        {
+          "n": "麻油心肝腰",
+          "c": 0.85
+        },
+        {
+          "n": "麻油腰子",
+          "c": 0.85
+        },
+        {
+          "n": "麻油心肝",
+          "c": 0.85
+        },
+        {
+          "n": "麻油羊肉",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊肉",
+          "c": 0.85
+        },
+        {
+          "n": "涼拌羊雜",
+          "c": 0.85
+        }
+      ]
+    }
+  },
+  "reg_6_v031": {
+    "MENU_S3_P1": {
+      "wall_ms": 3336,
+      "calls": 6,
+      "cost_usd": 0.0023596,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 60,
+      "deduped_count": 52,
+      "items": [
+        {
+          "n": "KERUPUK MIE + BUMBU KACANG",
+          "c": 0.95
+        },
+        {
+          "n": "ASINAN BUAH BOGOR",
+          "c": 0.95
+        },
+        {
+          "n": "ASINAN SAYUR RUJAK PENGANTIN",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET BURUNG PUYUH",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK BURUNG PUYUH",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "SATE USUS",
+          "c": 0.98
+        },
+        {
+          "n": "SATE ATI-AMPLA",
+          "c": 0.98
+        },
+        {
+          "n": "SATE KULIT",
+          "c": 0.98
+        },
+        {
+          "n": "PUYUH + SAYUR ASEM + TEMPE + TAHU",
+          "c": 0.85
+        },
+        {
+          "n": "BAKAR+SAYUR ASEM+TAHU +TEMPE",
+          "c": 0.85
+        },
+        {
+          "n": "PAKET UDUK AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET EMPAL",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK EMPAL",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET BEBEK",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK BEBEK",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET LELE",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK LELE",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET KEMBUNG",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK KEMBUNG",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET MUJAIR",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK MUJAIR",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET NILA",
+          "c": 0.95
+        },
+        {
+          "n": "PAKET UDUK NILA",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KACANG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KACANG+KETIMUN",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG CABE KERING",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "GORENG/BAKAR + SAYUR ASEM TAHU + TEMPE",
+          "c": 0.85
+        },
+        {
+          "n": "SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.8
+        },
+        {
+          "n": "EMPAL+SAYUR ASEM+TAHU",
+          "c": 0.8
+        },
+        {
+          "n": "GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.8
+        },
+        {
+          "n": "2 PCS + SAYUR ASEM+TAHU + TEMPE",
+          "c": 0.8
+        },
+        {
+          "n": "GORENG 2 PCS + SAYUR ASEM+ TAHU + TEMPE",
+          "c": 0.8
+        },
+        {
+          "n": "EMBUNG + SAYUR ASEM+TAHU + TEMPE",
+          "c": 0.8
+        },
+        {
+          "n": "UJAIR GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.75
+        },
+        {
+          "n": "RENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.75
+        },
+        {
+          "n": "LA GORENG + SAYUR ASEM + TAHU + TEMPE",
+          "c": 0.75
+        },
+        {
+          "n": "PENCOK TAHU/TEMPE /PORSI (ISI 3)",
+          "c": 0.9
+        },
+        {
+          "n": "AYAM GEPREK SELERA PEDAS",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK KEPALA/PORSI (ISI 3)",
+          "c": 0.9
+        },
+        {
+          "n": "PENCOK KULIT/PORSI",
+          "c": 0.9
+        },
+        {
+          "n": "PENCOK AMPLA/USUS/ATI",
+          "c": 0.9
+        },
+        {
+          "n": "KAREDOK ALA PENCOK 89",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK AYAM GORENG/BAKAR",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK DAGING EMPAL",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK IKAN NILA GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK IKAN MUJAIR GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK LELE GORENG( 2 PCS)",
+          "c": 0.9
+        },
+        {
+          "n": "PENCOK IKAN KEMBUNG",
+          "c": 0.95
+        },
+        {
+          "n": "PENCOK BEBEK GORENG PRESTO",
+          "c": 0.85
+        },
+        {
+          "n": "PENCOK BURUNG PUYUH",
+          "c": 0.8
+        }
+      ],
+      "hits": 40,
+      "gt": 40,
+      "recall": 1,
+      "prec": 0.7692,
+      "frag": 1
+    },
+    "MENU_S3_P2": {
+      "wall_ms": 3302,
+      "calls": 6,
+      "cost_usd": 0.0023146,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 66,
+      "deduped_count": 60,
+      "items": [
+        {
+          "n": "JENGKOL PENCOK/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "JENGKOL BALADO/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "JENGKOL SEMUR/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "JENGKOL GORENG/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "SATE TAICHAN JUARA (SELERA PEDAS)/PORSI",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS KANGKUNG/CAH TERASI",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CAISIM",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS GENJER ALA PENCOK '89",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS SAWI PUTIH",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS SAWI PUTIH + TELOR",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS TOGE",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS TOGE + IKAN ASIN",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS UDANG BALADO",
+          "c": 0.98
+        },
+        {
+          "n": "TUMIS UDANG + PETE BUMBU BALADO",
+          "c": 0.97
+        },
+        {
+          "n": "TUMIS CUMI BALADO",
+          "c": 0.98
+        },
+        {
+          "n": "TUMIS CUMI + PETE BUMBU BALADO",
+          "c": 0.97
+        },
+        {
+          "n": "TUMIS PEDA",
+          "c": 0.98
+        },
+        {
+          "n": "TUMIS PEDA + PETE",
+          "c": 0.97
+        },
+        {
+          "n": "TUMIS CUE",
+          "c": 0.98
+        },
+        {
+          "n": "TUMIS ONCOM",
+          "c": 0.95
+        },
+        {
+          "n": "SOP AYAM KAMPUNG / DAGING SAPI",
+          "c": 0.95
+        },
+        {
+          "n": "SOTO BETAWI DAGING SAPI / AYAM KAMPUNG",
+          "c": 0.95
+        },
+        {
+          "n": "SAYUR SOP CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "SAYUR ASEM",
+          "c": 0.95
+        },
+        {
+          "n": "RUJAK KANGKUNG/PLECING KANGKUNG",
+          "c": 0.95
+        },
+        {
+          "n": "KANGKUNG REBUS",
+          "c": 0.95
+        },
+        {
+          "n": "LALAPAN REBUS (LABU+KANGKUNG+KCG PJG)",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI ASIN GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN ASIN PEDA CABE PENCOK",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN TERI JENGKI SAMBAL PENCOK",
+          "c": 0.95
+        },
+        {
+          "n": "NASI PUTIH",
+          "c": 0.95
+        },
+        {
+          "n": "NASI UDUK",
+          "c": 0.95
+        },
+        {
+          "n": "NASI BAKAR CAKALANG",
+          "c": 0.95
+        },
+        {
+          "n": "NASI BAKAR AYAM + TERI MEDAN",
+          "c": 0.95
+        },
+        {
+          "n": "NASI BAKAR AYAM CUMI CABE IJO",
+          "c": 0.95
+        },
+        {
+          "n": "TUMIS CUE + PETE",
+          "c": 0.95
+        },
+        {
+          "n": "TERONG BALADO",
+          "c": 0.95
+        },
+        {
+          "n": "KOL GORENG",
+          "c": 0.95
+        },
+        {
+          "n": "TAHU ACAK (SELERA PEDAS BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "PEPES TAHU",
+          "c": 0.95
+        },
+        {
+          "n": "PEPES PEDA MIX PETE",
+          "c": 0.95
+        },
+        {
+          "n": "PETE GORENG/BAKAR/MENTAH",
+          "c": 0.95
+        },
+        {
+          "n": "TELUR DADAR",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN ASIN SEPAT",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN ASIN JAMBAL",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN ASIN GABUS",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG AYAM (PEDAS BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG IKAN ASIN (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG PETE (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG ATI/AMPLA (BY REQUEST)",
+          "c": 0.95
+        },
+        {
+          "n": "NASI GORENG ALA PENCOK 89 (BY REQUEST)",
+          "c": 0.9
+        },
+        {
+          "n": "SEBLAK COMPLETE",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK CEKER",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK SEA FOOD",
+          "c": 0.95
+        },
+        {
+          "n": "SEBLAK CET VIRAL",
+          "c": 0.85
+        },
+        {
+          "n": "BUBUR AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "MIE AYAM ORIGINAL",
+          "c": 0.95
+        },
+        {
+          "n": "MIE AYAM/CEKER/BAKSO/PANGSIT",
+          "c": 0.9
+        },
+        {
+          "n": "BUBUR SUM SUM/KETAN HITAM/KACANG",
+          "c": 0.85
+        },
+        {
+          "n": "KONG THAI/KOLANG KALING",
+          "c": 0.6
+        }
+      ],
+      "hits": 57,
+      "gt": 57,
+      "recall": 1,
+      "prec": 0.95,
+      "frag": 0
+    },
+    "MENU_S4_BEV": {
+      "wall_ms": 1640,
+      "calls": 6,
+      "cost_usd": 0.0014998,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 33,
+      "deduped_count": 31,
+      "items": [
+        {
+          "n": "ES LECI JELLY",
+          "c": 0.95
+        },
+        {
+          "n": "ES BANGO AGER ITEM",
+          "c": 0.9
+        },
+        {
+          "n": "ES MOCTAIL RENBOW",
+          "c": 0.9
+        },
+        {
+          "n": "ES TEH MANIS",
+          "c": 0.95
+        },
+        {
+          "n": "MANIS",
+          "c": 0.6
+        },
+        {
+          "n": "WEDANG JAHE",
+          "c": 0.95
+        },
+        {
+          "n": "KOPI",
+          "c": 0.95
+        },
+        {
+          "n": "JUS ALPUKAT",
+          "c": 0.95
+        },
+        {
+          "n": "JUS MELON",
+          "c": 0.95
+        },
+        {
+          "n": "ES LECI YAKULT",
+          "c": 0.95
+        },
+        {
+          "n": "ES LECI KELAPA",
+          "c": 0.95
+        },
+        {
+          "n": "ES NIPIS JELY SELASIH",
+          "c": 0.95
+        },
+        {
+          "n": "ES LEA",
+          "c": 0.6
+        },
+        {
+          "n": "ES LEMON JELY SELASIH",
+          "c": 0.95
+        },
+        {
+          "n": "ES KUWUT BALI",
+          "c": 0.95
+        },
+        {
+          "n": "ES KUWUT NANAS",
+          "c": 0.95
+        },
+        {
+          "n": "ES VIRGIN MOJITO",
+          "c": 0.95
+        },
+        {
+          "n": "ES JERUK",
+          "c": 0.98
+        },
+        {
+          "n": "ES KELAPA MUDA",
+          "c": 0.98
+        },
+        {
+          "n": "ES JERUK KELAPA",
+          "c": 0.97
+        },
+        {
+          "n": "ES CAMPUR",
+          "c": 0.95
+        },
+        {
+          "n": "JUS MANGGA",
+          "c": 0.9
+        },
+        {
+          "n": "JUS D",
+          "c": 0.6
+        },
+        {
+          "n": "ES ALPUKAT KOCOK",
+          "c": 0.95
+        },
+        {
+          "n": "ES TELER ALPUKAT",
+          "c": 0.95
+        },
+        {
+          "n": "ES TELER DURIAN",
+          "c": 0.95
+        },
+        {
+          "n": "SOP BUAH",
+          "c": 0.95
+        },
+        {
+          "n": "JUS DURIAN",
+          "c": 0.95
+        },
+        {
+          "n": "JUS KEDONDONG",
+          "c": 0.95
+        },
+        {
+          "n": "JUS SIRSAK",
+          "c": 0.95
+        },
+        {
+          "n": "JUS PISANG",
+          "c": 0.95
+        }
+      ],
+      "hits": 28,
+      "gt": 30,
+      "recall": 0.9333,
+      "prec": 0.9032,
+      "frag": 2
+    },
+    "MENU_S5_BANNER": {
+      "wall_ms": 3702,
+      "calls": 6,
+      "cost_usd": 0.0022416,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 64,
+      "deduped_count": 58,
+      "items": [
+        {
+          "n": "NILA BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "BAWAL BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "BANDENG BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "CUE BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "Nasi Goreng Seafood",
+          "c": 0.98
+        },
+        {
+          "n": "Nasi Goreng Spesial",
+          "c": 0.98
+        },
+        {
+          "n": "Nasi Goreng Pete",
+          "c": 0.98
+        },
+        {
+          "n": "Nasi Goreng Jengkol",
+          "c": 0.98
+        },
+        {
+          "n": "Nasi Goreng Sosis",
+          "c": 0.98
+        },
+        {
+          "n": "Nasi Goreng Bakso",
+          "c": 0.98
+        },
+        {
+          "n": "GURAME BAKAR / GORENG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME ASAM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME VILET ASAM MANIS + NASI",
+          "c": 0.93
+        },
+        {
+          "n": "IKAN QUE BAKAR / GR + NASI",
+          "c": 0.93
+        },
+        {
+          "n": "BARONANG BAKAR / GR + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN BAWAL ASEM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "IKAN NILA GARANG ASEM + NASI",
+          "c": 0.93
+        },
+        {
+          "n": "AYAM GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "GURAME GARANG ASEM + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM MERCON + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "TONGKOL SUIR PETE + NASI",
+          "c": 0.93
+        },
+        {
+          "n": "TONGKOL SUIR JENGKOL + NASI",
+          "c": 0.93
+        },
+        {
+          "n": "NASI GORENG KORNET",
+          "c": 0.98
+        },
+        {
+          "n": "NASI GORENG TELOR DADAR",
+          "c": 0.98
+        },
+        {
+          "n": "NASI GORENG AYAM",
+          "c": 0.98
+        },
+        {
+          "n": "SEBLAK COBEK VIRAL",
+          "c": 0.97
+        },
+        {
+          "n": "SEBLAK SEAFOOD",
+          "c": 0.97
+        },
+        {
+          "n": "SEBLAK CEKER",
+          "c": 0.97
+        },
+        {
+          "n": "CEKER MERCON",
+          "c": 0.97
+        },
+        {
+          "n": "MIE TEK - TEK KUAH",
+          "c": 0.97
+        },
+        {
+          "n": "MIE TEK - TEK SOSIS",
+          "c": 0.97
+        },
+        {
+          "n": "MIE TEK - TEK BAKSO",
+          "c": 0.97
+        },
+        {
+          "n": "MIE TEK - TEK KORNET",
+          "c": 0.97
+        },
+        {
+          "n": "MIE TEK - TEK SEAFOOD",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM BAKAR + NASI",
+          "c": 0.98
+        },
+        {
+          "n": "AYAM BAKAR SAMBEL",
+          "c": 0.97
+        },
+        {
+          "n": "LAMPUNG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "AYAM GORENG SAMBEL",
+          "c": 0.97
+        },
+        {
+          "n": "AYAM ASAM MANIS + NASI",
+          "c": 0.97
+        },
+        {
+          "n": "AYAM GORENG GEPREK",
+          "c": 0.96
+        },
+        {
+          "n": "TEPUNG + NASI",
+          "c": 0.94
+        },
+        {
+          "n": "AYAM BAKAR SAMBEL IJO + NASI",
+          "c": 0.96
+        },
+        {
+          "n": "AYAM GORENG SAMBEL IJO + NASI",
+          "c": 0.96
+        },
+        {
+          "n": "AYAM GORENG SAMBEL JUDES",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU GORENG BAKSO SOSIS",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU GORENG SEAFOOD",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU KUAH SOSIS BAKSO",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU SPECIAL",
+          "c": 0.95
+        },
+        {
+          "n": "KWETIAU AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK SPECIAL",
+          "c": 0.95
+        },
+        {
+          "n": "MIE TEK - TEK AYAM",
+          "c": 0.95
+        },
+        {
+          "n": "SEAFOOD TUMPAH",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI GORENG TEPUNG + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI GORENG TEPUNG",
+          "c": 0.95
+        },
+        {
+          "n": "ASAM MANIS + NASI",
+          "c": 0.95
+        },
+        {
+          "n": "CUMI SAOS ASAM MANIS",
+          "c": 0.95
+        }
+      ],
+      "hits": 55,
+      "gt": 56,
+      "recall": 0.9821,
+      "prec": 0.9483,
+      "frag": 0
+    },
+    "poster_01": {
+      "wall_ms": 5926,
+      "calls": 6,
+      "cost_usd": 0.0018206,
+      "any_invalid": false,
+      "any_loop": false,
+      "raw_count": 52,
+      "deduped_count": 48,
+      "items": [
+        {
+          "n": "清蒸羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "清蒸羊腳",
+          "c": 0.9
+        },
+        {
+          "n": "清蒸羊眼睛",
+          "c": 0.9
+        },
+        {
+          "n": "清蒸三層肉",
+          "c": 0.95
+        },
+        {
+          "n": "羊肉涮涮鍋",
+          "c": 0.95
+        },
+        {
+          "n": "羊肝",
+          "c": 0.9
+        },
+        {
+          "n": "肉片",
+          "c": 0.9
+        },
+        {
+          "n": "湯底",
+          "c": 0.9
+        },
+        {
+          "n": "豆皮",
+          "c": 0.9
+        },
+        {
+          "n": "凍豆腐",
+          "c": 0.9
+        },
+        {
+          "n": "高麗菜",
+          "c": 0.9
+        },
+        {
+          "n": "清蒸羊腦",
+          "c": 0.9
+        },
+        {
+          "n": "季節時蔬",
+          "c": 0.9
+        },
+        {
+          "n": "麻辣羊腳",
+          "c": 0.9
+        },
+        {
+          "n": "麻辣羊皮",
+          "c": 0.9
+        },
+        {
+          "n": "蒜頭胡椒羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "蔥爆羊雜",
+          "c": 0.9
+        },
+        {
+          "n": "蔥爆羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "韭黃羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "沙茶羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "芥蘭羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "帶皮羊肉爐",
+          "c": 0.9
+        },
+        {
+          "n": "羊肉爐",
+          "c": 0.9
+        },
+        {
+          "n": "羊雜爐",
+          "c": 0.9
+        },
+        {
+          "n": "羊骨爐",
+          "c": 0.9
+        },
+        {
+          "n": "羊肝爐",
+          "c": 0.9
+        },
+        {
+          "n": "羊皮爐",
+          "c": 0.9
+        },
+        {
+          "n": "清湯蔬菜湯",
+          "c": 0.85
+        },
+        {
+          "n": "綜合麻油心肝腰",
+          "c": 0.85
+        },
+        {
+          "n": "麻油羊腰子",
+          "c": 0.9
+        },
+        {
+          "n": "麻油羊肝",
+          "c": 0.9
+        },
+        {
+          "n": "麻油羊心",
+          "c": 0.9
+        },
+        {
+          "n": "麻油羊肉",
+          "c": 0.9
+        },
+        {
+          "n": "羊肉燴飯",
+          "c": 0.9
+        },
+        {
+          "n": "羊肉燴麵",
+          "c": 0.9
+        },
+        {
+          "n": "羊油麵線",
+          "c": 0.9
+        },
+        {
+          "n": "羊油拌飯",
+          "c": 0.9
+        },
+        {
+          "n": "白飯",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊頭肉",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊三層肉",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊肚",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊雜",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊肝",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊舌",
+          "c": 0.9
+        },
+        {
+          "n": "涼拌羊皮",
+          "c": 0.9
+        },
+        {
+          "n": "麻辣系列",
+          "c": 0.9
+        },
+        {
+          "n": "羊肉店",
+          "c": 0.85
+        },
+        {
+          "n": "招牌黃金腿",
+          "c": 0.95
+        }
+      ]
+    }
+  }
+}

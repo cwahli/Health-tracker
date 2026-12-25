@@ -1,0 +1,938 @@
+{
+  "temporal_before_exact": {
+    "1_of_1 (single)": {
+      "fridge": {
+        "hits": 19,
+        "gt": 31,
+        "recall": 0.6129,
+        "prec": 0.2568
+      },
+      "shelf": {
+        "hits": 77,
+        "gt": 85,
+        "recall": 0.9059,
+        "prec": 0.3775
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 18,
+          "gt": 18,
+          "recall": 1
+        },
+        "live_food.mp4": {
+          "hits": 19,
+          "gt": 31,
+          "recall": 0.6129
+        },
+        "Biscuit.mp4": {
+          "hits": 33,
+          "gt": 35,
+          "recall": 0.9429
+        },
+        "Frozen.mp4": {
+          "hits": 26,
+          "gt": 32,
+          "recall": 0.8125
+        }
+      }
+    },
+    "1_of_3 (union)": {
+      "fridge": {
+        "hits": 26,
+        "gt": 31,
+        "recall": 0.8387,
+        "prec": 0.1327
+      },
+      "shelf": {
+        "hits": 80,
+        "gt": 85,
+        "recall": 0.9412,
+        "prec": 0.1822
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 18,
+          "gt": 18,
+          "recall": 1
+        },
+        "live_food.mp4": {
+          "hits": 26,
+          "gt": 31,
+          "recall": 0.8387
+        },
+        "Biscuit.mp4": {
+          "hits": 35,
+          "gt": 35,
+          "recall": 1
+        },
+        "Frozen.mp4": {
+          "hits": 27,
+          "gt": 32,
+          "recall": 0.8438
+        }
+      }
+    },
+    "2_of_3": {
+      "fridge": {
+        "hits": 17,
+        "gt": 31,
+        "recall": 0.5484,
+        "prec": 0.425
+      },
+      "shelf": {
+        "hits": 52,
+        "gt": 85,
+        "recall": 0.6118,
+        "prec": 0.6842
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 15,
+          "gt": 18,
+          "recall": 0.8333
+        },
+        "live_food.mp4": {
+          "hits": 17,
+          "gt": 31,
+          "recall": 0.5484
+        },
+        "Biscuit.mp4": {
+          "hits": 23,
+          "gt": 35,
+          "recall": 0.6571
+        },
+        "Frozen.mp4": {
+          "hits": 14,
+          "gt": 32,
+          "recall": 0.4375
+        }
+      }
+    },
+    "3_of_3": {
+      "fridge": {
+        "hits": 4,
+        "gt": 31,
+        "recall": 0.129,
+        "prec": 0.5
+      },
+      "shelf": {
+        "hits": 10,
+        "gt": 85,
+        "recall": 0.1176,
+        "prec": 1
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 5,
+          "gt": 18,
+          "recall": 0.2778
+        },
+        "live_food.mp4": {
+          "hits": 4,
+          "gt": 31,
+          "recall": 0.129
+        },
+        "Biscuit.mp4": {
+          "hits": 2,
+          "gt": 35,
+          "recall": 0.0571
+        },
+        "Frozen.mp4": {
+          "hits": 3,
+          "gt": 32,
+          "recall": 0.0938
+        }
+      }
+    },
+    "1_of_5 (union)": {
+      "fridge": {
+        "hits": 27,
+        "gt": 31,
+        "recall": 0.871,
+        "prec": 0.0879
+      },
+      "shelf": {
+        "hits": 81,
+        "gt": 85,
+        "recall": 0.9529,
+        "prec": 0.1218
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 18,
+          "gt": 18,
+          "recall": 1
+        },
+        "live_food.mp4": {
+          "hits": 27,
+          "gt": 31,
+          "recall": 0.871
+        },
+        "Biscuit.mp4": {
+          "hits": 35,
+          "gt": 35,
+          "recall": 1
+        },
+        "Frozen.mp4": {
+          "hits": 28,
+          "gt": 32,
+          "recall": 0.875
+        }
+      }
+    },
+    "2_of_5": {
+      "fridge": {
+        "hits": 21,
+        "gt": 31,
+        "recall": 0.6774,
+        "prec": 0.2838
+      },
+      "shelf": {
+        "hits": 71,
+        "gt": 85,
+        "recall": 0.8353,
+        "prec": 0.5338
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 18,
+          "gt": 18,
+          "recall": 1
+        },
+        "live_food.mp4": {
+          "hits": 21,
+          "gt": 31,
+          "recall": 0.6774
+        },
+        "Biscuit.mp4": {
+          "hits": 30,
+          "gt": 35,
+          "recall": 0.8571
+        },
+        "Frozen.mp4": {
+          "hits": 23,
+          "gt": 32,
+          "recall": 0.7188
+        }
+      }
+    },
+    "3_of_5": {
+      "fridge": {
+        "hits": 8,
+        "gt": 31,
+        "recall": 0.2581,
+        "prec": 0.4211
+      },
+      "shelf": {
+        "hits": 29,
+        "gt": 85,
+        "recall": 0.3412,
+        "prec": 0.9355
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 11,
+          "gt": 18,
+          "recall": 0.6111
+        },
+        "live_food.mp4": {
+          "hits": 8,
+          "gt": 31,
+          "recall": 0.2581
+        },
+        "Biscuit.mp4": {
+          "hits": 10,
+          "gt": 35,
+          "recall": 0.2857
+        },
+        "Frozen.mp4": {
+          "hits": 8,
+          "gt": 32,
+          "recall": 0.25
+        }
+      }
+    },
+    "4_of_5": {
+      "fridge": {
+        "hits": 4,
+        "gt": 31,
+        "recall": 0.129,
+        "prec": 0.6667
+      },
+      "shelf": {
+        "hits": 11,
+        "gt": 85,
+        "recall": 0.1294,
+        "prec": 1
+      },
+      "by_video": {
+        "Bread.mp4": {
+          "hits": 5,
+          "gt": 18,
+          "recall": 0.2778
+        },
+        "live_food.mp4": {
+          "hits": 4,
+          "gt": 31,
+          "recall": 0.129
+        },
+        "Biscuit.mp4": {
+          "hits": 3,
+          "gt": 35,
+          "recall": 0.0857
+        },
+        "Frozen.mp4": {
+          "hits": 3,
+          "gt": 32,
+          "recall": 0.0938
+        }
+      }
+    }
+  },
+  "temporal_after_semantic": {
+    "raw_v26_clean": {
+      "1_of_1 (single)": {
+        "fridge": {
+          "hits": 19,
+          "gt": 31,
+          "preds": 68,
+          "recall": 0.6129,
+          "prec": 0.2794
+        },
+        "shelf": {
+          "hits": 75,
+          "gt": 85,
+          "preds": 168,
+          "recall": 0.8824,
+          "prec": 0.4464
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 18,
+            "gt": 18,
+            "recall": 1,
+            "prec": 0.4737
+          },
+          "live_food.mp4": {
+            "hits": 19,
+            "gt": 31,
+            "recall": 0.6129,
+            "prec": 0.2794
+          },
+          "Biscuit.mp4": {
+            "hits": 33,
+            "gt": 35,
+            "recall": 0.9429,
+            "prec": 0.3548
+          },
+          "Frozen.mp4": {
+            "hits": 24,
+            "gt": 32,
+            "recall": 0.75,
+            "prec": 0.6486
+          }
+        }
+      },
+      "1_of_3 (union)": {
+        "fridge": {
+          "hits": 23,
+          "gt": 31,
+          "preds": 140,
+          "recall": 0.7419,
+          "prec": 0.1643
+        },
+        "shelf": {
+          "hits": 79,
+          "gt": 85,
+          "preds": 296,
+          "recall": 0.9294,
+          "prec": 0.2669
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 18,
+            "gt": 18,
+            "recall": 1,
+            "prec": 0.3529
+          },
+          "live_food.mp4": {
+            "hits": 23,
+            "gt": 31,
+            "recall": 0.7419,
+            "prec": 0.1643
+          },
+          "Biscuit.mp4": {
+            "hits": 35,
+            "gt": 35,
+            "recall": 1,
+            "prec": 0.2174
+          },
+          "Frozen.mp4": {
+            "hits": 26,
+            "gt": 32,
+            "recall": 0.8125,
+            "prec": 0.3095
+          }
+        }
+      },
+      "2_of_3": {
+        "fridge": {
+          "hits": 19,
+          "gt": 31,
+          "preds": 54,
+          "recall": 0.6129,
+          "prec": 0.3519
+        },
+        "shelf": {
+          "hits": 64,
+          "gt": 85,
+          "preds": 99,
+          "recall": 0.7529,
+          "prec": 0.6465
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 15,
+            "gt": 18,
+            "recall": 0.8333,
+            "prec": 0.6522
+          },
+          "live_food.mp4": {
+            "hits": 19,
+            "gt": 31,
+            "recall": 0.6129,
+            "prec": 0.3519
+          },
+          "Biscuit.mp4": {
+            "hits": 31,
+            "gt": 35,
+            "recall": 0.8857,
+            "prec": 0.6458
+          },
+          "Frozen.mp4": {
+            "hits": 18,
+            "gt": 32,
+            "recall": 0.5625,
+            "prec": 0.6429
+          }
+        }
+      },
+      "1_of_5 (union)": {
+        "fridge": {
+          "hits": 25,
+          "gt": 31,
+          "preds": 216,
+          "recall": 0.8065,
+          "prec": 0.1157
+        },
+        "shelf": {
+          "hits": 80,
+          "gt": 85,
+          "preds": 426,
+          "recall": 0.9412,
+          "prec": 0.1878
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 18,
+            "gt": 18,
+            "recall": 1,
+            "prec": 0.2609
+          },
+          "live_food.mp4": {
+            "hits": 25,
+            "gt": 31,
+            "recall": 0.8065,
+            "prec": 0.1157
+          },
+          "Biscuit.mp4": {
+            "hits": 35,
+            "gt": 35,
+            "recall": 1,
+            "prec": 0.1496
+          },
+          "Frozen.mp4": {
+            "hits": 27,
+            "gt": 32,
+            "recall": 0.8438,
+            "prec": 0.2195
+          }
+        }
+      },
+      "2_of_5": {
+        "fridge": {
+          "hits": 20,
+          "gt": 31,
+          "preds": 83,
+          "recall": 0.6452,
+          "prec": 0.241
+        },
+        "shelf": {
+          "hits": 73,
+          "gt": 85,
+          "preds": 147,
+          "recall": 0.8588,
+          "prec": 0.4966
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 17,
+            "gt": 18,
+            "recall": 0.9444,
+            "prec": 0.6071
+          },
+          "live_food.mp4": {
+            "hits": 20,
+            "gt": 31,
+            "recall": 0.6452,
+            "prec": 0.241
+          },
+          "Biscuit.mp4": {
+            "hits": 35,
+            "gt": 35,
+            "recall": 1,
+            "prec": 0.493
+          },
+          "Frozen.mp4": {
+            "hits": 21,
+            "gt": 32,
+            "recall": 0.6563,
+            "prec": 0.4375
+          }
+        }
+      },
+      "3_of_5": {
+        "fridge": {
+          "hits": 17,
+          "gt": 31,
+          "preds": 41,
+          "recall": 0.5484,
+          "prec": 0.4146
+        },
+        "shelf": {
+          "hits": 50,
+          "gt": 85,
+          "preds": 61,
+          "recall": 0.5882,
+          "prec": 0.8197
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 15,
+            "gt": 18,
+            "recall": 0.8333,
+            "prec": 0.9375
+          },
+          "live_food.mp4": {
+            "hits": 17,
+            "gt": 31,
+            "recall": 0.5484,
+            "prec": 0.4146
+          },
+          "Biscuit.mp4": {
+            "hits": 20,
+            "gt": 35,
+            "recall": 0.5714,
+            "prec": 0.8696
+          },
+          "Frozen.mp4": {
+            "hits": 15,
+            "gt": 32,
+            "recall": 0.4688,
+            "prec": 0.6818
+          }
+        }
+      }
+    },
+    "with_v27_overlay": {
+      "1_of_1 (single)": {
+        "fridge": {
+          "hits": 23,
+          "gt": 43,
+          "preds": 68,
+          "recall": 0.5349,
+          "prec": 0.3382
+        },
+        "shelf": {
+          "hits": 77,
+          "gt": 94,
+          "preds": 168,
+          "recall": 0.8191,
+          "prec": 0.4583
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 20,
+            "gt": 22,
+            "recall": 0.9091,
+            "prec": 0.5263
+          },
+          "live_food.mp4": {
+            "hits": 23,
+            "gt": 43,
+            "recall": 0.5349,
+            "prec": 0.3382
+          },
+          "Biscuit.mp4": {
+            "hits": 33,
+            "gt": 38,
+            "recall": 0.8684,
+            "prec": 0.3548
+          },
+          "Frozen.mp4": {
+            "hits": 24,
+            "gt": 34,
+            "recall": 0.7059,
+            "prec": 0.6486
+          }
+        }
+      },
+      "1_of_3 (union)": {
+        "fridge": {
+          "hits": 28,
+          "gt": 43,
+          "preds": 140,
+          "recall": 0.6512,
+          "prec": 0.2
+        },
+        "shelf": {
+          "hits": 82,
+          "gt": 94,
+          "preds": 296,
+          "recall": 0.8723,
+          "prec": 0.277
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 21,
+            "gt": 22,
+            "recall": 0.9545,
+            "prec": 0.4118
+          },
+          "live_food.mp4": {
+            "hits": 28,
+            "gt": 43,
+            "recall": 0.6512,
+            "prec": 0.2
+          },
+          "Biscuit.mp4": {
+            "hits": 35,
+            "gt": 38,
+            "recall": 0.9211,
+            "prec": 0.2174
+          },
+          "Frozen.mp4": {
+            "hits": 26,
+            "gt": 34,
+            "recall": 0.7647,
+            "prec": 0.3095
+          }
+        }
+      },
+      "2_of_3": {
+        "fridge": {
+          "hits": 19,
+          "gt": 43,
+          "preds": 54,
+          "recall": 0.4419,
+          "prec": 0.3519
+        },
+        "shelf": {
+          "hits": 65,
+          "gt": 94,
+          "preds": 99,
+          "recall": 0.6915,
+          "prec": 0.6566
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 16,
+            "gt": 22,
+            "recall": 0.7273,
+            "prec": 0.6957
+          },
+          "live_food.mp4": {
+            "hits": 19,
+            "gt": 43,
+            "recall": 0.4419,
+            "prec": 0.3519
+          },
+          "Biscuit.mp4": {
+            "hits": 31,
+            "gt": 38,
+            "recall": 0.8158,
+            "prec": 0.6458
+          },
+          "Frozen.mp4": {
+            "hits": 18,
+            "gt": 34,
+            "recall": 0.5294,
+            "prec": 0.6429
+          }
+        }
+      },
+      "1_of_5 (union)": {
+        "fridge": {
+          "hits": 31,
+          "gt": 43,
+          "preds": 216,
+          "recall": 0.7209,
+          "prec": 0.1435
+        },
+        "shelf": {
+          "hits": 84,
+          "gt": 94,
+          "preds": 426,
+          "recall": 0.8936,
+          "prec": 0.1972
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 21,
+            "gt": 22,
+            "recall": 0.9545,
+            "prec": 0.3043
+          },
+          "live_food.mp4": {
+            "hits": 31,
+            "gt": 43,
+            "recall": 0.7209,
+            "prec": 0.1435
+          },
+          "Biscuit.mp4": {
+            "hits": 36,
+            "gt": 38,
+            "recall": 0.9474,
+            "prec": 0.1538
+          },
+          "Frozen.mp4": {
+            "hits": 27,
+            "gt": 34,
+            "recall": 0.7941,
+            "prec": 0.2195
+          }
+        }
+      },
+      "2_of_5": {
+        "fridge": {
+          "hits": 21,
+          "gt": 43,
+          "preds": 83,
+          "recall": 0.4884,
+          "prec": 0.253
+        },
+        "shelf": {
+          "hits": 73,
+          "gt": 94,
+          "preds": 147,
+          "recall": 0.7766,
+          "prec": 0.4966
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 17,
+            "gt": 22,
+            "recall": 0.7727,
+            "prec": 0.6071
+          },
+          "live_food.mp4": {
+            "hits": 21,
+            "gt": 43,
+            "recall": 0.4884,
+            "prec": 0.253
+          },
+          "Biscuit.mp4": {
+            "hits": 35,
+            "gt": 38,
+            "recall": 0.9211,
+            "prec": 0.493
+          },
+          "Frozen.mp4": {
+            "hits": 21,
+            "gt": 34,
+            "recall": 0.6176,
+            "prec": 0.4375
+          }
+        }
+      },
+      "3_of_5": {
+        "fridge": {
+          "hits": 17,
+          "gt": 43,
+          "preds": 41,
+          "recall": 0.3953,
+          "prec": 0.4146
+        },
+        "shelf": {
+          "hits": 50,
+          "gt": 94,
+          "preds": 61,
+          "recall": 0.5319,
+          "prec": 0.8197
+        },
+        "by_video": {
+          "Bread.mp4": {
+            "hits": 15,
+            "gt": 22,
+            "recall": 0.6818,
+            "prec": 0.9375
+          },
+          "live_food.mp4": {
+            "hits": 17,
+            "gt": 43,
+            "recall": 0.3953,
+            "prec": 0.4146
+          },
+          "Biscuit.mp4": {
+            "hits": 20,
+            "gt": 38,
+            "recall": 0.5263,
+            "prec": 0.8696
+          },
+          "Frozen.mp4": {
+            "hits": 15,
+            "gt": 34,
+            "recall": 0.4412,
+            "prec": 0.6818
+          }
+        }
+      }
+    }
+  },
+  "region_dedupe_audit": {
+    "slot_6region": {
+      "shelf": {
+        "frames": 14,
+        "raw_total": 465,
+        "v02_deduped": 204,
+        "v031_deduped": 169,
+        "total_dup_pct": 0.6366,
+        "extra_semantic_dups_removed": 35,
+        "raw_clean": {
+          "hits": 75,
+          "gt": 85,
+          "recall": 0.8824,
+          "prec": 0.4438
+        },
+        "with_overlay": {
+          "hits": 77,
+          "gt": 94,
+          "recall": 0.8191,
+          "prec": 0.4556
+        }
+      },
+      "fridge": {
+        "frames": 11,
+        "raw_total": 176,
+        "v02_deduped": 74,
+        "v031_deduped": 68,
+        "total_dup_pct": 0.6136,
+        "extra_semantic_dups_removed": 6,
+        "raw_clean": {
+          "hits": 19,
+          "gt": 31,
+          "recall": 0.6129,
+          "prec": 0.2794
+        },
+        "with_overlay": {
+          "hits": 23,
+          "gt": 43,
+          "recall": 0.5349,
+          "prec": 0.3382
+        }
+      },
+      "menu": {
+        "frames": 4,
+        "raw_total": 320,
+        "v02_deduped": 233,
+        "v031_deduped": 233,
+        "total_dup_pct": 0.2719,
+        "extra_semantic_dups_removed": 0,
+        "raw_clean": {
+          "hits": 174,
+          "gt": 183,
+          "recall": 0.9508,
+          "prec": 0.7468
+        },
+        "with_overlay": null
+      },
+      "v27_online": {
+        "frames": 10,
+        "raw_total": 311,
+        "v02_deduped": 167,
+        "v031_deduped": 141,
+        "total_dup_pct": 0.5466,
+        "extra_semantic_dups_removed": 26,
+        "raw_clean": null,
+        "with_overlay": null
+      }
+    },
+    "reg_6": {
+      "shelf": {
+        "frames": 14,
+        "raw_total": 268,
+        "v02_deduped": 221,
+        "v031_deduped": 184,
+        "total_dup_pct": 0.3134,
+        "extra_semantic_dups_removed": 37,
+        "raw_clean": {
+          "hits": 83,
+          "gt": 85,
+          "recall": 0.9765,
+          "prec": 0.4511
+        },
+        "with_overlay": {
+          "hits": 85,
+          "gt": 94,
+          "recall": 0.9043,
+          "prec": 0.462
+        }
+      },
+      "fridge": {
+        "frames": 11,
+        "raw_total": 61,
+        "v02_deduped": 58,
+        "v031_deduped": 51,
+        "total_dup_pct": 0.1639,
+        "extra_semantic_dups_removed": 7,
+        "raw_clean": {
+          "hits": 17,
+          "gt": 31,
+          "recall": 0.5484,
+          "prec": 0.3333
+        },
+        "with_overlay": {
+          "hits": 19,
+          "gt": 43,
+          "recall": 0.4419,
+          "prec": 0.3725
+        }
+      },
+      "menu": {
+        "frames": 4,
+        "raw_total": 214,
+        "v02_deduped": 202,
+        "v031_deduped": 202,
+        "total_dup_pct": 0.0561,
+        "extra_semantic_dups_removed": 0,
+        "raw_clean": {
+          "hits": 161,
+          "gt": 183,
+          "recall": 0.8798,
+          "prec": 0.797
+        },
+        "with_overlay": null
+      },
+      "v27_online": {
+        "frames": 10,
+        "raw_total": 343,
+        "v02_deduped": 208,
+        "v031_deduped": 163,
+        "total_dup_pct": 0.5248,
+        "extra_semantic_dups_removed": 45,
+        "raw_clean": null,
+        "with_overlay": null
+      }
+    }
+  }
+}

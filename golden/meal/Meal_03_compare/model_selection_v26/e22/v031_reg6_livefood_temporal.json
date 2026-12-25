@@ -1,0 +1,1118 @@
+{
+  "windows": 11,
+  "scored": {
+    "1_of_1 (single)": {
+      "raw": {
+        "hits": 17,
+        "gt": 31,
+        "preds": 51,
+        "recall": 0.5484,
+        "prec": 0.3333
+      },
+      "ov": {
+        "hits": 19,
+        "gt": 43,
+        "preds": 51,
+        "recall": 0.4419,
+        "prec": 0.3725
+      }
+    },
+    "1_of_3 (union)": {
+      "raw": {
+        "hits": 23,
+        "gt": 31,
+        "preds": 100,
+        "recall": 0.7419,
+        "prec": 0.23
+      },
+      "ov": {
+        "hits": 25,
+        "gt": 43,
+        "preds": 100,
+        "recall": 0.5814,
+        "prec": 0.25
+      }
+    },
+    "2_of_3": {
+      "raw": {
+        "hits": 15,
+        "gt": 31,
+        "preds": 30,
+        "recall": 0.4839,
+        "prec": 0.5
+      },
+      "ov": {
+        "hits": 15,
+        "gt": 43,
+        "preds": 30,
+        "recall": 0.3488,
+        "prec": 0.5
+      }
+    },
+    "1_of_5 (union)": {
+      "raw": {
+        "hits": 25,
+        "gt": 31,
+        "preds": 143,
+        "recall": 0.8065,
+        "prec": 0.1748
+      },
+      "ov": {
+        "hits": 27,
+        "gt": 43,
+        "preds": 143,
+        "recall": 0.6279,
+        "prec": 0.1888
+      }
+    },
+    "2_of_5": {
+      "raw": {
+        "hits": 16,
+        "gt": 31,
+        "preds": 47,
+        "recall": 0.5161,
+        "prec": 0.3404
+      },
+      "ov": {
+        "hits": 17,
+        "gt": 43,
+        "preds": 47,
+        "recall": 0.3953,
+        "prec": 0.3617
+      }
+    }
+  },
+  "by_win": {
+    "FRG_01": {
+      "p00": [
+        {
+          "n": "green olives stuffed with pimento",
+          "c": 0.85
+        },
+        {
+          "n": "black olives",
+          "c": 0.9
+        },
+        {
+          "n": "bay leaves",
+          "c": 0.72
+        }
+      ],
+      "m04": [
+        {
+          "n": "yellow food pieces (possibly fruit or snack)",
+          "c": 0.3
+        },
+        {
+          "n": "jarred food product",
+          "c": 0.3
+        },
+        {
+          "n": "packaged food product",
+          "c": 0.25
+        },
+        {
+          "n": "black olives",
+          "c": 0.72
+        },
+        {
+          "n": "green olives",
+          "c": 0.55
+        }
+      ],
+      "m08": [
+        {
+          "n": "honey",
+          "c": 0.55
+        },
+        {
+          "n": "yellow food pieces in plastic bag",
+          "c": 0.3
+        },
+        {
+          "n": "white and brown food in wrapper",
+          "c": 0.3
+        }
+      ],
+      "p04": [
+        {
+          "n": "green olives",
+          "c": 0.9
+        },
+        {
+          "n": "black olives",
+          "c": 0.95
+        },
+        {
+          "n": "dried bay leaves",
+          "c": 0.55
+        }
+      ],
+      "p08": [
+        {
+          "n": "green olives",
+          "c": 0.95
+        },
+        {
+          "n": "black olives",
+          "c": 0.95
+        },
+        {
+          "n": "bay leaves",
+          "c": 0.55
+        }
+      ]
+    },
+    "FRG_02": {
+      "p00": [
+        {
+          "n": "peanut butter",
+          "c": 0.95
+        },
+        {
+          "n": "chili oil",
+          "c": 0.6
+        },
+        {
+          "n": "pickled vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "flower honey",
+          "c": 0.85
+        },
+        {
+          "n": "soy sauce",
+          "c": 0.6
+        },
+        {
+          "n": "shredded cheese",
+          "c": 0.55
+        },
+        {
+          "n": "wrapped food roll",
+          "c": 0.4
+        }
+      ],
+      "m04": [
+        {
+          "n": "pork rillettes",
+          "c": 0.85
+        },
+        {
+          "n": "pickled vegetables",
+          "c": 0.6
+        },
+        {
+          "n": "shredded cheese",
+          "c": 0.85
+        },
+        {
+          "n": "shredded coconut",
+          "c": 0.8
+        },
+        {
+          "n": "honey",
+          "c": 0.75
+        },
+        {
+          "n": "jarred sauce",
+          "c": 0.5
+        }
+      ],
+      "m08": [
+        {
+          "n": "artichoke and porcini mushroom spread",
+          "c": 0.85
+        },
+        {
+          "n": "chili oil with fermented black beans",
+          "c": 0.6
+        },
+        {
+          "n": "cheese spread",
+          "c": 0.55
+        },
+        {
+          "n": "artichoke hearts in oil",
+          "c": 0.7
+        },
+        {
+          "n": "jarred sauce",
+          "c": 0.55
+        },
+        {
+          "n": "jarred condiment",
+          "c": 0.5
+        },
+        {
+          "n": "bottled sauce",
+          "c": 0.6
+        },
+        {
+          "n": "packaged snack",
+          "c": 0.45
+        },
+        {
+          "n": "packaged food",
+          "c": 0.4
+        },
+        {
+          "n": "yellow food (possibly cheese or butter)",
+          "c": 0.3
+        },
+        {
+          "n": "wrapped ice cream bar",
+          "c": 0.55
+        },
+        {
+          "n": "yellow food item",
+          "c": 0.3
+        }
+      ],
+      "p04": [
+        {
+          "n": "bottled sauce",
+          "c": 0.55
+        },
+        {
+          "n": "jarred condiment",
+          "c": 0.5
+        },
+        {
+          "n": "jarred dark spread (red lid, cream label)",
+          "c": 0.4
+        },
+        {
+          "n": "jarred spread (yellowish, blue label)",
+          "c": 0.4
+        },
+        {
+          "n": "jarred dark sauce/paste (red-yellow checkered lid)",
+          "c": 0.45
+        },
+        {
+          "n": "jarred honey/spread (yellow honeycomb lid)",
+          "c": 0.5
+        },
+        {
+          "n": "shredded yellow cheese",
+          "c": 0.55
+        },
+        {
+          "n": "seasoning powder",
+          "c": 0.5
+        },
+        {
+          "n": "spice jar",
+          "c": 0.45
+        },
+        {
+          "n": "pickled vegetables in jar",
+          "c": 0.5
+        },
+        {
+          "n": "bagged grain or flour",
+          "c": 0.4
+        },
+        {
+          "n": "canned food",
+          "c": 0.45
+        }
+      ],
+      "p08": [
+        {
+          "n": "jarred preserved food (dark, red-lidded jar)",
+          "c": 0.45
+        },
+        {
+          "n": "bottled sauce or condiment",
+          "c": 0.55
+        },
+        {
+          "n": "packaged white food item (wrapped)",
+          "c": 0.35
+        },
+        {
+          "n": "mustard",
+          "c": 0.85
+        },
+        {
+          "n": "prepared meal in plastic tub",
+          "c": 0.6
+        },
+        {
+          "n": "yellow pickled radish",
+          "c": 0.55
+        },
+        {
+          "n": "wrapped rice cake snack",
+          "c": 0.4
+        }
+      ]
+    },
+    "FRG_03": {
+      "p00": [
+        {
+          "n": "burnt cheesecake slice",
+          "c": 0.55
+        },
+        {
+          "n": "SunQueen dried fruit snack",
+          "c": 0.55
+        },
+        {
+          "n": "dried vegetable chips",
+          "c": 0.5
+        },
+        {
+          "n": "cake",
+          "c": 0.85
+        }
+      ],
+      "m08": [
+        {
+          "n": "white miso paste",
+          "c": 0.95
+        },
+        {
+          "n": "burnt cake",
+          "c": 0.55
+        },
+        {
+          "n": "burnt cheesecake",
+          "c": 0.72
+        }
+      ],
+      "m04": [
+        {
+          "n": "burnt cheesecake",
+          "c": 0.55
+        },
+        {
+          "n": "baked cake or bread with dark topping",
+          "c": 0.55
+        }
+      ],
+      "p04": [
+        {
+          "n": "burnt cheesecake slice",
+          "c": 0.55
+        },
+        {
+          "n": "SunQueen dried fruit snack",
+          "c": 0.72
+        },
+        {
+          "n": "dried vegetable chips",
+          "c": 0.6
+        },
+        {
+          "n": "cake",
+          "c": 0.85
+        }
+      ],
+      "p08": [
+        {
+          "n": "burnt cheesecake",
+          "c": 0.55
+        },
+        {
+          "n": "leafy greens",
+          "c": 0.6
+        },
+        {
+          "n": "carrots",
+          "c": 0.55
+        },
+        {
+          "n": "yellow bell pepper",
+          "c": 0.45
+        }
+      ]
+    },
+    "FRG_04": {
+      "p00": [
+        {
+          "n": "Coca-Cola Original soda",
+          "c": 0.95
+        },
+        {
+          "n": "blue energy drink can",
+          "c": 0.6
+        },
+        {
+          "n": "bottled beverage (orange/red label, 'Goût Original', produced in France)",
+          "c": 0.55
+        },
+        {
+          "n": "canned beverage (orange can)",
+          "c": 0.6
+        },
+        {
+          "n": "canned beverage (purple can)",
+          "c": 0.6
+        }
+      ],
+      "m08": [
+        {
+          "n": "yellow cake with dark chocolate frosting",
+          "c": 0.55
+        }
+      ],
+      "m04": [
+        {
+          "n": "canned energy drink (orange can)",
+          "c": 0.6
+        },
+        {
+          "n": "black sesame cake",
+          "c": 0.85
+        }
+      ],
+      "p08": [
+        {
+          "n": "Coca-Cola Original soda",
+          "c": 0.95
+        },
+        {
+          "n": "canned beverage",
+          "c": 0.6
+        },
+        {
+          "n": "white miso paste",
+          "c": 0.95
+        },
+        {
+          "n": "burnt bread roll",
+          "c": 0.55
+        }
+      ],
+      "p04": [
+        {
+          "n": "Coca-Cola Original soda can",
+          "c": 0.95
+        },
+        {
+          "n": "blue and yellow soda can",
+          "c": 0.6
+        },
+        {
+          "n": "canned beverage (orange can)",
+          "c": 0.55
+        },
+        {
+          "n": "canned beverage (blue can)",
+          "c": 0.55
+        }
+      ]
+    },
+    "FRG_05": {
+      "p00": [
+        {
+          "n": "honey",
+          "c": 0.6
+        },
+        {
+          "n": "cake",
+          "c": 0.55
+        },
+        {
+          "n": "burnt cheesecake",
+          "c": 0.72
+        },
+        {
+          "n": "bottled sauce or oil",
+          "c": 0.45
+        },
+        {
+          "n": "jarred pickled vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "food in lidded container",
+          "c": 0.35
+        },
+        {
+          "n": "sliced cheese",
+          "c": 0.85
+        }
+      ],
+      "m08": [
+        {
+          "n": "jarred food product",
+          "c": 0.35
+        },
+        {
+          "n": "bottled sauce or condiment",
+          "c": 0.35
+        },
+        {
+          "n": "packaged bread or baked good",
+          "c": 0.4
+        },
+        {
+          "n": "shredded cheese",
+          "c": 0.55
+        }
+      ],
+      "p04": [
+        {
+          "n": "bottled sauce or condiment",
+          "c": 0.45
+        },
+        {
+          "n": "mustard",
+          "c": 0.6
+        },
+        {
+          "n": "honey",
+          "c": 0.75
+        },
+        {
+          "n": "sliced cheese",
+          "c": 0.55
+        },
+        {
+          "n": "packaged bread",
+          "c": 0.5
+        }
+      ],
+      "m04": [
+        {
+          "n": "honey",
+          "c": 0.55
+        },
+        {
+          "n": "cake",
+          "c": 0.6
+        },
+        {
+          "n": "burnt cheesecake",
+          "c": 0.85
+        },
+        {
+          "n": "pickles",
+          "c": 0.6
+        },
+        {
+          "n": "bottled sauce",
+          "c": 0.4
+        },
+        {
+          "n": "shredded cheese",
+          "c": 0.85
+        },
+        {
+          "n": "jarred food (unlabelled)",
+          "c": 0.3
+        }
+      ],
+      "p08": [
+        {
+          "n": "instant coffee",
+          "c": 0.55
+        },
+        {
+          "n": "honey",
+          "c": 0.5
+        },
+        {
+          "n": "bread",
+          "c": 0.6
+        },
+        {
+          "n": "cooking oil",
+          "c": 0.45
+        },
+        {
+          "n": "sauce",
+          "c": 0.35
+        }
+      ]
+    },
+    "FRG_06": {
+      "p00": [
+        {
+          "n": "durian flesh",
+          "c": 0.72
+        },
+        {
+          "n": "bread roll",
+          "c": 0.55
+        }
+      ],
+      "m08": [],
+      "m04": [
+        {
+          "n": "durian flesh",
+          "c": 0.78
+        }
+      ],
+      "p04": [],
+      "p08": [
+        {
+          "n": "raw chicken",
+          "c": 0.55
+        }
+      ]
+    },
+    "FRG_07": {
+      "p00": [
+        {
+          "n": "sliced bell peppers",
+          "c": 0.85
+        },
+        {
+          "n": "frozen mixed vegetables (peppers and green beans)",
+          "c": 0.72
+        }
+      ],
+      "m08": [
+        {
+          "n": "sliced bell peppers",
+          "c": 0.72
+        },
+        {
+          "n": "lettuce",
+          "c": 0.55
+        },
+        {
+          "n": "vegetable chips",
+          "c": 0.55
+        }
+      ],
+      "m04": [
+        {
+          "n": "zucchini strips",
+          "c": 0.85
+        },
+        {
+          "n": "yellow bell pepper strips",
+          "c": 0.8
+        },
+        {
+          "n": "mixed vegetable strips (bell pepper and zucchini)",
+          "c": 0.72
+        }
+      ],
+      "p04": [
+        {
+          "n": "mixed vegetable strips (bell pepper and zucchini)",
+          "c": 0.55
+        },
+        {
+          "n": "dried vegetable strips",
+          "c": 0.55
+        }
+      ],
+      "p08": [
+        {
+          "n": "green beans",
+          "c": 0.55
+        },
+        {
+          "n": "frozen mixed vegetables (peppers and carrots)",
+          "c": 0.55
+        }
+      ]
+    },
+    "FRG_08": {
+      "p00": [
+        {
+          "n": "mixed vegetables (minestrone)",
+          "c": 0.85
+        },
+        {
+          "n": "dried fruit (dark, likely prunes or dates)",
+          "c": 0.55
+        }
+      ],
+      "m08": [],
+      "m04": [],
+      "p04": [],
+      "p08": [
+        {
+          "n": "mixed vegetables (minestrone)",
+          "c": 0.85
+        },
+        {
+          "n": "dried seaweed (nori)",
+          "c": 0.72
+        }
+      ]
+    },
+    "FRG_09": {
+      "p00": [
+        {
+          "n": "frozen chopped green vegetables (broccoli/cauliflower florets)",
+          "c": 0.55
+        },
+        {
+          "n": "dried banana chips",
+          "c": 0.55
+        },
+        {
+          "n": "frozen meat",
+          "c": 0.6
+        },
+        {
+          "n": "frozen green peas",
+          "c": 0.72
+        },
+        {
+          "n": "dried mushrooms",
+          "c": 0.55
+        },
+        {
+          "n": "dried fruit",
+          "c": 0.4
+        }
+      ],
+      "m08": [
+        {
+          "n": "chopped green vegetables (frozen)",
+          "c": 0.55
+        },
+        {
+          "n": "sliced mushrooms",
+          "c": 0.9
+        },
+        {
+          "n": "frozen meat",
+          "c": 0.6
+        },
+        {
+          "n": "frozen green vegetables (peas and broccoli)",
+          "c": 0.6
+        }
+      ],
+      "m04": [
+        {
+          "n": "chopped green vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "white button mushrooms",
+          "c": 0.85
+        },
+        {
+          "n": "frozen green peas",
+          "c": 0.85
+        },
+        {
+          "n": "frozen meat",
+          "c": 0.6
+        }
+      ],
+      "p08": [
+        {
+          "n": "sliced white mushrooms",
+          "c": 0.95
+        },
+        {
+          "n": "chopped celery",
+          "c": 0.72
+        },
+        {
+          "n": "cooked meat",
+          "c": 0.6
+        },
+        {
+          "n": "green vegetables (bagged)",
+          "c": 0.55
+        },
+        {
+          "n": "morel mushrooms",
+          "c": 0.85
+        }
+      ],
+      "p04": [
+        {
+          "n": "frozen dumplings",
+          "c": 0.72
+        },
+        {
+          "n": "sliced mushrooms",
+          "c": 0.9
+        },
+        {
+          "n": "chopped green vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "green vegetable dish (creamed spinach or pesto-like greens)",
+          "c": 0.45
+        },
+        {
+          "n": "brown bread or pastry",
+          "c": 0.4
+        }
+      ]
+    },
+    "FRG_10": {
+      "p00": [
+        {
+          "n": "chopped green onions",
+          "c": 0.85
+        },
+        {
+          "n": "sliced white mushrooms",
+          "c": 0.95
+        },
+        {
+          "n": "green peas",
+          "c": 0.7
+        },
+        {
+          "n": "dark chocolate",
+          "c": 0.55
+        }
+      ],
+      "m08": [
+        {
+          "n": "banana slices",
+          "c": 0.6
+        }
+      ],
+      "m04": [
+        {
+          "n": "sliced white mushrooms",
+          "c": 0.95
+        },
+        {
+          "n": "chopped green vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "morel mushrooms",
+          "c": 0.85
+        }
+      ],
+      "p08": [
+        {
+          "n": "instant noodles",
+          "c": 0.6
+        }
+      ],
+      "p04": [
+        {
+          "n": "chopped green onions",
+          "c": 0.72
+        },
+        {
+          "n": "sliced mushrooms",
+          "c": 0.95
+        },
+        {
+          "n": "chopped green vegetables",
+          "c": 0.6
+        }
+      ]
+    },
+    "FRG_12": {
+      "p00": [
+        {
+          "n": "baked cake or bread",
+          "c": 0.6
+        },
+        {
+          "n": "bottled sauce or condiment",
+          "c": 0.6
+        },
+        {
+          "n": "flower honey",
+          "c": 0.85
+        },
+        {
+          "n": "dark sauce jar",
+          "c": 0.5
+        },
+        {
+          "n": "packaged food in plastic wrap",
+          "c": 0.35
+        },
+        {
+          "n": "jarred green sauce/pesto",
+          "c": 0.55
+        },
+        {
+          "n": "bottled liquid (oil or sauce)",
+          "c": 0.4
+        },
+        {
+          "n": "sliced yellow fruit",
+          "c": 0.55
+        },
+        {
+          "n": "wrapped ice cream bar",
+          "c": 0.6
+        }
+      ],
+      "m08": [
+        {
+          "n": "jarred pickled vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "bottled liquid condiment",
+          "c": 0.4
+        },
+        {
+          "n": "peanut butter",
+          "c": 0.85
+        },
+        {
+          "n": "sliced cheese",
+          "c": 0.6
+        },
+        {
+          "n": "wrapped bread",
+          "c": 0.55
+        },
+        {
+          "n": "green olives",
+          "c": 0.85
+        },
+        {
+          "n": "black olives",
+          "c": 0.95
+        }
+      ],
+      "m04": [
+        {
+          "n": "jarred dark spread",
+          "c": 0.45
+        },
+        {
+          "n": "instant coffee",
+          "c": 0.55
+        },
+        {
+          "n": "bottled beverage",
+          "c": 0.35
+        },
+        {
+          "n": "packaged bread",
+          "c": 0.5
+        },
+        {
+          "n": "sliced cheese",
+          "c": 0.4
+        },
+        {
+          "n": "jarred pickled vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "canned mixed beans",
+          "c": 0.5
+        },
+        {
+          "n": "packaged snack bar",
+          "c": 0.55
+        },
+        {
+          "n": "yellow snack food",
+          "c": 0.4
+        },
+        {
+          "n": "olives",
+          "c": 0.85
+        }
+      ],
+      "p04": [
+        {
+          "n": "jarred condiment",
+          "c": 0.4
+        },
+        {
+          "n": "jarred sauce",
+          "c": 0.4
+        },
+        {
+          "n": "jarred paste",
+          "c": 0.4
+        },
+        {
+          "n": "bottled sauce or condiment",
+          "c": 0.45
+        },
+        {
+          "n": "jarred pickled vegetables",
+          "c": 0.55
+        },
+        {
+          "n": "cooked food in a bowl",
+          "c": 0.35
+        },
+        {
+          "n": "yellow cheese pieces",
+          "c": 0.55
+        },
+        {
+          "n": "wrapped bread roll",
+          "c": 0.5
+        },
+        {
+          "n": "jarred food product",
+          "c": 0.35
+        }
+      ],
+      "p08": [
+        {
+          "n": "cake",
+          "c": 0.55
+        },
+        {
+          "n": "miso paste",
+          "c": 0.75
+        },
+        {
+          "n": "cheese",
+          "c": 0.6
+        },
+        {
+          "n": "jarred condiment",
+          "c": 0.5
+        },
+        {
+          "n": "bottled sauce",
+          "c": 0.45
+        },
+        {
+          "n": "mustard",
+          "c": 0.75
+        },
+        {
+          "n": "bottled condiment",
+          "c": 0.4
+        },
+        {
+          "n": "jarred sauce",
+          "c": 0.55
+        },
+        {
+          "n": "jarred preserved food",
+          "c": 0.5
+        },
+        {
+          "n": "diced yellow fruit",
+          "c": 0.6
+        },
+        {
+          "n": "wrapped bread roll",
+          "c": 0.55
+        },
+        {
+          "n": "jarred food product",
+          "c": 0.5
+        },
+        {
+          "n": "packaged food tub",
+          "c": 0.5
+        }
+      ]
+    }
+  }
+}

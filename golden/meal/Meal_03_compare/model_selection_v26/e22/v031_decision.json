@@ -1,0 +1,161 @@
+{
+  "rule": "Highest worst-scene recall within latency limits (<=3.0s p50 live shelf/fridge, <=6.0s p50 still menu/poster, 0 empty FP), then precision, then simplicity.",
+  "candidates": {
+    "slot_6region_v031": {
+      "shelf": {
+        "recall_raw": 0.8824,
+        "prec_raw": 0.4438,
+        "p50_s": 1.7,
+        "p95_s": 2.9,
+        "dup_pct": 0.6366
+      },
+      "fridge": {
+        "recall_raw": 0.6129,
+        "prec_raw": 0.2794,
+        "p50_s": 1.1,
+        "p95_s": 2,
+        "dup_pct": 0.6136
+      },
+      "menu": {
+        "hits": 177,
+        "gt": 183,
+        "recall": 0.9672,
+        "prec": 0.8676,
+        "p50_s": 7.17,
+        "p95_s": 9.66,
+        "frag": 1,
+        "loops": 0
+      },
+      "poster_01": {
+        "items": 46,
+        "raw": 114,
+        "ms": 20193,
+        "loop": false
+      },
+      "empty_fp": 0,
+      "eligible": false
+    },
+    "reg_6_v031": {
+      "shelf": {
+        "recall_raw": 0.9765,
+        "prec_raw": 0.4511,
+        "p50_s": 1.1,
+        "p95_s": 1.6,
+        "dup_pct": 0.3134
+      },
+      "fridge": {
+        "recall_raw": 0.5484,
+        "recall_v02": 0.6129,
+        "prec_raw": 0.3333,
+        "p50_s": 0.8,
+        "p95_s": 1.9,
+        "dup_pct": 0.1639
+      },
+      "menu": {
+        "hits": 180,
+        "gt": 183,
+        "recall": 0.9836,
+        "prec": 0.8955,
+        "p50_s": 3.32,
+        "p95_s": 3.7,
+        "frag": 3,
+        "loops": 0
+      },
+      "poster_01": {
+        "items": 48,
+        "raw": 52,
+        "ms": 5926,
+        "loop": false
+      },
+      "empty_fp": 0,
+      "eligible": true
+    },
+    "hybrid_reg6_plus_slot_text": {
+      "note": "Unnecessary: reg_6_v031 beats slot_6region_v031 on menu (180 vs 177), poster_01 (48 @ 5.9s vs 46 @ 20.2s), shelf (83 vs 75), precision, and duplicate % without adding a text/visual switch.",
+      "eligible": false
+    }
+  },
+  "winner": "reg_6_v031",
+  "reg6_livefood_temporal": {
+    "1_of_1 (single)": {
+      "raw": {
+        "hits": 17,
+        "gt": 31,
+        "preds": 51,
+        "recall": 0.5484,
+        "prec": 0.3333
+      },
+      "ov": {
+        "hits": 19,
+        "gt": 43,
+        "preds": 51,
+        "recall": 0.4419,
+        "prec": 0.3725
+      }
+    },
+    "1_of_3 (union)": {
+      "raw": {
+        "hits": 23,
+        "gt": 31,
+        "preds": 100,
+        "recall": 0.7419,
+        "prec": 0.23
+      },
+      "ov": {
+        "hits": 25,
+        "gt": 43,
+        "preds": 100,
+        "recall": 0.5814,
+        "prec": 0.25
+      }
+    },
+    "2_of_3": {
+      "raw": {
+        "hits": 15,
+        "gt": 31,
+        "preds": 30,
+        "recall": 0.4839,
+        "prec": 0.5
+      },
+      "ov": {
+        "hits": 15,
+        "gt": 43,
+        "preds": 30,
+        "recall": 0.3488,
+        "prec": 0.5
+      }
+    },
+    "1_of_5 (union)": {
+      "raw": {
+        "hits": 25,
+        "gt": 31,
+        "preds": 143,
+        "recall": 0.8065,
+        "prec": 0.1748
+      },
+      "ov": {
+        "hits": 27,
+        "gt": 43,
+        "preds": 143,
+        "recall": 0.6279,
+        "prec": 0.1888
+      }
+    },
+    "2_of_5": {
+      "raw": {
+        "hits": 16,
+        "gt": 31,
+        "preds": 47,
+        "recall": 0.5161,
+        "prec": 0.3404
+      },
+      "ov": {
+        "hits": 17,
+        "gt": 43,
+        "preds": 47,
+        "recall": 0.3953,
+        "prec": 0.3617
+      }
+    }
+  }
+}
