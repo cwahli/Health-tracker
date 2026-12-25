@@ -1,0 +1,12 @@
+{
+  "provider": "vercel",
+  "base_url": "https://ai-gateway.vercel.sh/v1",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "resolved_provider": "token-pass",
+  "tested_at_utc": "2026-12-25T02:06:37Z",
+  "request_params": { "logprobs": true, "top_logprobs": 5, "max_tokens": 64, "temperature": 0.1 },
+  "stream_false": { "http_status": 200, "has_logprobs_key": true, "logprobs_value": null, "usable": false },
+  "stream_true": { "http_status": 200, "has_logprobs_key": true, "logprobs_value": null, "usable": false },
+  "models_endpoint_lists_logprobs": false,
+  "conclusion": "Vercel AI Gateway (token-pass) returns logprobs: null for deepseek/deepseek-v4.1-flash-1214 in both streaming and non-streaming modes. Per-item token logprob/entropy metrics are unavailable on this route and therefore skipped."
+}
