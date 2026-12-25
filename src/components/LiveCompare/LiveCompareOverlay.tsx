@@ -27,6 +27,11 @@ import {
   levelLabelKey,
   normalizeLiveCompareManifest,
   videoBoxesToCanvasBoxes,
+  computeCoverRect,
+  canvasPointToVideoPointCover,
+  videoBoxesToCanvasBoxesCover,
+  drawV10Brackets,
+  type V10BracketItem,
   type LiveCompareManifestData,
   type OffscreenEdgeArrow,
   type OverlayDisplayBox,
@@ -54,6 +59,23 @@ import {
   shouldActivateScanResult,
   type RollingFrameEntry,
 } from '../../liveCompare/movingScan';
+import {
+  computeItemColor,
+  createEmptyNutrition,
+  defaultBasisForItems,
+  detectColourVsLevelConflict,
+  resolveDailyTargets,
+  type NutrientKey,
+  type Per100Values,
+  type NutritionBasis,
+} from '../../liveCompare/nutritionModel';
+import { matchNutritionLabel } from '../../liveCompare/labelMatch';
+import {
+  LiveCompareV10View,
+  type V10GuidanceChevron,
+  type V10ViewItem,
+} from './LiveCompareV10View';
+import type { DockMessageState } from './LiveCompareDock';
 import {
   SessionInventory,
   buildCumulativeCompareManifest,
@@ -903,6 +925,54 @@ export default function LiveCompareOverlay({
   const [tapIndicator, setTapIndicator] = useState<{ xPct: number; yPct: number; status: 'loading' | 'error' | 'empty' } | null>(null);
   const tapIndicatorTimerRef = useRef<number | null>(null);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  // #998 v10 mobile-web presentation state (active when reg6Enabled is true)
+  const [v10Revision, setV10Revision] = useState(0);
+  const [v10CompareOpen, setV10CompareOpen] = useState(false);
+  const [v10CardItemId, setV10CardItemId] = useState<string | null>(null);
+  const [v10ExpandedItemId, setV10ExpandedItemId] = useState<string | null>(null);
+  const [v10SelectedItemId, setV10SelectedItemId] = useState<string | null>(null);
+  const [v10SettingsOpen, setV10SettingsOpen] = useState(false);
+  const [v10BasisOverride, setV10BasisOverride] = useState<NutritionBasis | null>(null);
+  const [v10FoodModel, setV10FoodModel] = useState<string>('');
+  const [v10LabelScanMode, setV10LabelScanMode] = useState<'off' | 'targeted' | 'free'>('off');
+  const [v10LabelBoxNorm, setV10LabelBoxNorm] = useState<[number, number, number, number] | null>(null);
+  const [v10LookCloserRect, setV10LookCloserRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const [v10MessageOverride, setV10MessageOverride] = useState<DockMessageState | null>(null);
+  const [v10VoiceTranscript, setV10VoiceTranscript] = useState<{ speaker: 'you' | 'agent'; text: string } | null>(null);
+  const [v10PreviousValues, setV10PreviousValues] = useState<Record<string, Partial<Record<NutrientKey, number>>>>({});
+  const v10LockedAtRef = useRef<Map<string, number>>(new Map());
+  const v10FlashUntilRef = useRef<Map<string, number>>(new Map());
+  const v10CanvasStateRef = useRef<{
+    selectedItemId: string | null;
+    cardItemId: string | null;
+    expandedItemId: string | null;
+    basis: NutritionBasis;
+    targets: Per100Values;
+    reducedMotion: boolean;
+  }>({
+    selectedItemId: null,
+    cardItemId: null,
+    expandedItemId: null,
+    basis: 'per100',
+    targets: { calories: 2000, saturatedFat: 20, salt: 6 },
+    reducedMotion: false,
+  });
+  const v10DefaultTargetLoggedRef = useRef(false);
+  const v10ConflictLoggedRef = useRef<Set<string>>(new Set());
+  const v10LabelAbortRef = useRef<AbortController | null>(null);
+  const v10ReducedMotion = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const v10TargetsInfo = useMemo(
+    () => resolveDailyTargets(profile?.dailyNutrientTargets),
+    [profile?.dailyNutrientTargets],
+  );
+  useEffect(() => {
+    if (reg6Enabled && v10TargetsInfo.usedDefaults.length > 0 && !v10DefaultTargetLoggedRef.current) {
+      v10DefaultTargetLoggedRef.current = true;
+      recordLiveDebug('scan', 'default_target_used', { keys: v10TargetsInfo.usedDefaults });
+    }
+  }, [reg6Enabled, v10TargetsInfo.usedDefaults]);
+  const v10Targets = v10TargetsInfo.targets;
+
   const [activeKeyframeId, setActiveKeyframeId] = useState<string | null>(null);
   const [targetItemId, setTargetItemId] = useState<string | null>(null);
   const [poseSnapshot, setPoseSnapshot] = useState<{ camX: number; camY: number }>({ camX: 0, camY: 0 });
@@ -967,6 +1037,20 @@ export default function LiveCompareOverlay({
   const languageRef = useRef(language);
   const inventoryRef = useRef<SessionInventory | null>(null);
   if (!inventoryRef.current) inventoryRef.current = new SessionInventory();
+  const v10Basis = useMemo<NutritionBasis>(() => {
+    if (v10BasisOverride) return v10BasisOverride;
+    const rows = inventoryRef.current?.list() || [];
+    return defaultBasisForItems(rows.map((r) => ({ form: r.nutrition?.form || 'packaged' })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v10BasisOverride, v10Revision]);
+  v10CanvasStateRef.current = {
+    selectedItemId: v10SelectedItemId,
+    cardItemId: v10CardItemId,
+    expandedItemId: v10ExpandedItemId,
+    basis: v10Basis,
+    targets: v10Targets,
+    reducedMotion: v10ReducedMotion,
+  };
   const rollingRef = useRef<RollingSharpFrameBuffer<MovingFrameEntry> | null>(null);
   if (!rollingRef.current) rollingRef.current = new RollingSharpFrameBuffer<MovingFrameEntry>(4, 400);
   const activeKeyframeIdRef = useRef<string | null>(null);
@@ -1181,6 +1265,59 @@ export default function LiveCompareOverlay({
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    if (reg6EnabledRef.current) {
+      const v10Cs = v10CanvasStateRef.current;
+      const inv = inventoryRef.current;
+      const video = videoRef.current;
+      const vw = video?.videoWidth || 16;
+      const vh = video?.videoHeight || 9;
+      const activeKf = activeKeyframeIdRef.current;
+      const allRows = inv?.list() || [];
+      const inViewRows = allRows.filter((r) => !overlayBlurredRef.current && (!activeKf || r.keyframeId === activeKf || r.lastFrameId === activeKf));
+      const coverBoxes = videoBoxesToCanvasBoxesCover(
+        inViewRows.map((r) => ({
+          id: r.itemId,
+          x: r.box_2d[1] / 1000,
+          y: r.box_2d[0] / 1000,
+          w: (r.box_2d[3] - r.box_2d[1]) / 1000,
+          h: (r.box_2d[2] - r.box_2d[0]) / 1000,
+        })),
+        cssW,
+        cssH,
+        vw,
+        vh,
+      );
+      const anySel = v10Cs.selectedItemId !== null && (v10Cs.cardItemId !== null || v10Cs.expandedItemId !== null || voiceStateRef.current === 'listening');
+      const v10Items: V10BracketItem[] = inViewRows.map((r, idx) => {
+        const b = coverBoxes[idx];
+        const nut = r.nutrition || createEmptyNutrition(r.label === 'Unclear item' ? 'unclear' : 'identified');
+        const col = computeItemColor(nut, v10Cs.basis, v10Cs.targets);
+        const unclear = nut.status === 'unclear';
+        return {
+          id: r.itemId,
+          x: b.x,
+          y: b.y,
+          w: b.w,
+          h: b.h,
+          color: col,
+          unclear,
+          selected: r.itemId === v10Cs.selectedItemId,
+          dimmed: anySel && r.itemId !== v10Cs.selectedItemId,
+          lockedAtMs: v10LockedAtRef.current.get(r.itemId) ?? null,
+          flashUntilMs: v10FlashUntilRef.current.get(r.itemId) ?? null,
+        };
+      });
+      drawV10Brackets(ctx, {
+        width: pw,
+        height: ph,
+        items: v10Items,
+        nowMs,
+        reducedMotion: v10Cs.reducedMotion,
+        dpr,
+      });
+      displayBoxesRef.current = overlayBlurredRef.current ? [] : buildDisplayBoxes(cssW, cssH);
+      return;
+    }
     const boxes = overlayBlurredRef.current ? [] : buildDisplayBoxes(cssW, cssH);
     displayBoxesRef.current = boxes;
     // Off-screen directional arrow for rank #1 when the tracked box leaves
@@ -1702,13 +1839,23 @@ export default function LiveCompareOverlay({
               updatedAt: Date.now(),
             });
             inv?.removeScanningPlaceholder(kfId);
+            const reg6NormalizedItems = lastReg6Items.map((it) => ({
+              ...it,
+              frame_id: kfId,
+            }));
             inv?.addReg6Frame({
-              frameId: String(reg6Ev.frame_id || kfId),
-              items: lastReg6Items,
+              frameId: kfId,
+              items: reg6NormalizedItems,
               unreadable: Array.isArray(reg6Ev.unreadable) ? reg6Ev.unreadable : [],
               pose: capturePose,
               createdAtMs: Date.now(),
             });
+            setV10FoodModel(answeredModel);
+            const nowTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            for (const row of inv?.list() || []) {
+              if (!v10LockedAtRef.current.has(row.itemId)) v10LockedAtRef.current.set(row.itemId, nowTs);
+            }
+            setV10Revision((v) => v + 1);
             const reg6Manifest = buildReg6LiveManifest({ items: lastReg6Items });
             const commitAction = commitReg6Manifest('complete', reg6Manifest);
             const preserveExisting = commitAction === 'ignore';
@@ -1737,7 +1884,7 @@ export default function LiveCompareOverlay({
           } else if (reg6Enabled && isReg6RankedPayload(ev)) {
             const rankedEv = ev as any;
             inv?.applyReg6ClinicalRanking({
-              frameId: String(rankedEv.frame_id || kfId),
+              frameId: kfId,
               ranked: Array.isArray(rankedEv.ranked) ? rankedEv.ranked : [],
               summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
               recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
@@ -1753,6 +1900,7 @@ export default function LiveCompareOverlay({
             }
             reg6RankingPending = false;
             syncInventoryState();
+            setV10Revision((v) => v + 1);
             setRefining(false);
             setScanPhase('complete');
             sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
@@ -2288,6 +2436,7 @@ export default function LiveCompareOverlay({
         setSelectedId(null);
       } else if (resolved.activeLocalIds.length > 0) {
         const target = inv.findItem(activeKf, resolved.activeLocalIds[0]);
+        if (target && reg6Enabled) setV10SelectedItemId(target.itemId);
         if (target) {
           targetItemIdRef.current = target.itemId;
           setTargetItemId(target.itemId);
@@ -2779,7 +2928,15 @@ export default function LiveCompareOverlay({
             setVoiceStatus(message.slice(0, 120));
           }
         },
-        onOutputTranscription: (text) => { if (!cancelled) setVoiceCaption(text.slice(-180)); },
+        onInputTranscription: (text) => {
+          if (!cancelled && text) setV10VoiceTranscript({ speaker: 'you', text: text.slice(-140) });
+        },
+        onOutputTranscription: (text) => {
+          if (!cancelled) {
+            setVoiceCaption(text.slice(-180));
+            if (text) setV10VoiceTranscript({ speaker: 'agent', text: text.slice(-140) });
+          }
+        },
         onToolCall: (calls) => { if (!cancelled) handleToolCallsRef.current(calls); },
       };
       const initialInventory = inventoryRef.current;
@@ -3032,6 +3189,17 @@ export default function LiveCompareOverlay({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+      try { void video.play().catch(() => {}); } catch { /* ignore */ }
+    }
+  }, [isOpen, reg6Enabled, cameraState]);
 
   const handleClose = useCallback(() => {
     onClose();
@@ -3451,6 +3619,336 @@ export default function LiveCompareOverlay({
     [t.liveCompareDebugInventory || 'Inventory (total / scanning / coarse / confirmed)', `${inventoryCounts.total} / ${inventoryCounts.scanning} / ${inventoryCounts.coarse} / ${inventoryCounts.confirmed}`],
   ];
 
+  const shortLabelOf = (raw: string): string => {
+    const clean = String(raw || '').trim();
+    if (!clean) return 'Item';
+    return clean.split(/\s+/).slice(0, 2).join(' ').slice(0, 24);
+  };
+
+  const triggerV10Flash = (itemId: string) => {
+    const nowTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    v10FlashUntilRef.current.set(itemId, nowTs + 1800);
+  };
+
+  const estimateItemsForV10 = async (names: Array<{ id: string; label: string }>) => {
+    try {
+      const res = await fetch('/api/gemini/food-compare-live/estimate-item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: names,
+          profile: compactProfileForLiveCompare(profileRef.current),
+          dailyNutrientTargets: profileRef.current?.dailyNutrientTargets || null,
+        }),
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  };
+
+  const handleV10LookCloser = async (targetItemId: string | null, tapXNorm?: number, tapYNorm?: number) => {
+    const inv = inventoryRef.current;
+    const container = containerRef.current;
+    const video = videoRef.current;
+    if (!inv || !container) return;
+    const cw = container.clientWidth || 390;
+    const ch = container.clientHeight || 844;
+    const vw = video?.videoWidth || cw;
+    const vh = video?.videoHeight || ch;
+    const targetItem = targetItemId ? inv.getItem(targetItemId) : null;
+    const isUnclear = targetItem ? (targetItem.nutrition?.status === 'unclear' || targetItem.label === 'Unclear item') : false;
+
+    let rectPx: { left: number; top: number; width: number; height: number };
+    let reqTapX = 0.5;
+    let reqTapY = 0.5;
+    let tapBox2d: [number, number, number, number] = [250, 250, 750, 750];
+
+    if (targetItem && !isFullFrameFallbackBox(targetItem.box_2d)) {
+      const [cov] = videoBoxesToCanvasBoxesCover(
+        [{ x: targetItem.box_2d[1] / 1000, y: targetItem.box_2d[0] / 1000, w: (targetItem.box_2d[3] - targetItem.box_2d[1]) / 1000, h: (targetItem.box_2d[2] - targetItem.box_2d[0]) / 1000 }],
+        cw, ch, vw, vh,
+      );
+      rectPx = {
+        left: Math.max(4, cov.x * cw - 8),
+        top: Math.max(4, cov.y * ch - 8),
+        width: Math.min(cw - 8, cov.w * cw + 16),
+        height: Math.min(ch - 8, cov.h * ch + 16),
+      };
+      reqTapX = (targetItem.box_2d[1] + targetItem.box_2d[3]) / 2000;
+      reqTapY = (targetItem.box_2d[0] + targetItem.box_2d[2]) / 2000;
+      tapBox2d = targetItem.box_2d;
+    } else {
+      const cx = (tapXNorm ?? 0.5) * cw;
+      const cy = (tapYNorm ?? 0.45) * ch;
+      rectPx = { left: Math.max(4, cx - 75), top: Math.max(4, cy - 75), width: 150, height: 150 };
+      const pt = canvasPointToVideoPointCover(tapXNorm ?? 0.5, tapYNorm ?? 0.45, cw, ch, vw, vh);
+      reqTapX = pt.x;
+      reqTapY = pt.y;
+      tapBox2d = [
+        Math.max(0, Math.round((pt.y - 0.14) * 1000)),
+        Math.max(0, Math.round((pt.x - 0.14) * 1000)),
+        Math.min(1000, Math.round((pt.y + 0.14) * 1000)),
+        Math.min(1000, Math.round((pt.x + 0.14) * 1000)),
+      ];
+    }
+
+    setV10ExpandedItemId(null);
+    setV10CardItemId(null);
+    setV10LookCloserRect(rectPx);
+    setV10MessageOverride({
+      kind: 'scanning',
+      accentLabel: 'DeepSeek',
+      text: targetItem
+        ? (isUnclear ? 'is working out what this is…' : `is looking closer at ${shortLabelOf(targetItem.label).toLowerCase()}…`)
+        : 'is re-analysing the area you tapped…',
+    });
+
+    const dataUrl = captureCurrentFrame() || '';
+    if (!dataUrl) {
+      setV10LookCloserRect(null);
+      setV10MessageOverride({ kind: 'info', text: t.lcV10NothingNew || 'Area re-checked · nothing new' });
+      return;
+    }
+
+    try {
+      const res = await fetch(tapIdentifyEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: dataUrl, tapX: reqTapX, tapY: reqTapY, frameId: `tap_${Date.now()}` }),
+      });
+      const json = res.ok ? await res.json() : null;
+      const cand = json?.item || null;
+      let est: any = undefined;
+      if (cand?.name) {
+        const estRes = await estimateItemsForV10([{ id: 'e1', label: cand.name }]);
+        const first = estRes?.ranked?.[0];
+        if (first) est = { per100: first.per100, approxNutrients: first.approxNutrients, portionG: first.portionG, form: first.form };
+      }
+      const merged = inv.mergeLookCloserResult({
+        frameId: activeKeyframeIdRef.current || `tap_${Date.now()}`,
+        pose: poseTrackerRef.current?.getPose() || { camX: 0, camY: 0 },
+        tapBox2d: json?.meta?.cropBox2d || tapBox2d,
+        candidate: cand,
+        targetItemId,
+        estimate: est,
+      });
+      setV10LookCloserRect(null);
+      if (merged.outcome === 'nothing_new') {
+        setV10MessageOverride({ kind: 'info', text: t.lcV10NothingNew || 'Area re-checked · nothing new' });
+      } else if (merged.outcome === 'resolved_unclear' && merged.item) {
+        triggerV10Flash(merged.item.itemId);
+        setV10SelectedItemId(merged.item.itemId);
+        setV10MessageOverride({ kind: 'ok', accentLabel: merged.item.label, text: 'identified · was unclear' });
+      } else if (merged.outcome === 'added_new' && merged.item) {
+        triggerV10Flash(merged.item.itemId);
+        setV10SelectedItemId(merged.item.itemId);
+        setV10MessageOverride({ kind: 'ok', accentLabel: merged.item.label, text: 'found · it was missed before' });
+      } else if (merged.item) {
+        const kept = merged.item.nutrition && (merged.item.nutrition.source.calories === 'user' || merged.item.nutrition.source.weightG === 'user');
+        setV10MessageOverride({
+          kind: 'ok',
+          accentLabel: shortLabelOf(merged.item.label),
+          text: `checked · values unchanged${kept ? ' · your edits kept' : ''}`,
+        });
+      }
+      syncInventoryState();
+      setV10Revision((v) => v + 1);
+    } catch {
+      setV10LookCloserRect(null);
+      setV10MessageOverride({ kind: 'reconnecting', text: t.liveCompareReconnecting || 'Reconnecting…' });
+    }
+  };
+
+  const handleV10NameUnclear = async (itemId: string, name: string) => {
+    const inv = inventoryRef.current;
+    if (!inv) return;
+    inv.resolveUnclearItem(itemId, name);
+    triggerV10Flash(itemId);
+    setV10SelectedItemId(itemId);
+    setV10MessageOverride({ kind: 'ok', accentLabel: name, text: '· values are estimates' });
+    syncInventoryState();
+    setV10Revision((v) => v + 1);
+    const estRes = await estimateItemsForV10([{ id: 'e1', label: name }]);
+    const first = estRes?.ranked?.[0];
+    if (first) {
+      inv.resolveUnclearItem(itemId, name, {
+        per100: first.per100,
+        approxNutrients: first.approxNutrients,
+        portionG: first.portionG,
+        form: first.form,
+      });
+      setV10Revision((v) => v + 1);
+    }
+  };
+
+  const handleV10ScanLabel = async (explicitItemId: string | null) => {
+    const inv = inventoryRef.current;
+    if (!inv) return;
+    v10LabelAbortRef.current?.abort();
+    const ac = new AbortController();
+    v10LabelAbortRef.current = ac;
+    const explicitItem = explicitItemId ? inv.getItem(explicitItemId) : null;
+    setV10CompareOpen(false);
+    setV10CardItemId(null);
+    setV10LabelBoxNorm(null);
+    setV10LabelScanMode(explicitItem ? 'targeted' : 'free');
+    setV10MessageOverride({
+      kind: 'label_reading',
+      targetChip: explicitItem ? {
+        label: shortLabelOf(explicitItem.label),
+        color: computeItemColor(explicitItem.nutrition || createEmptyNutrition('identified'), v10Basis, v10Targets),
+      } : null,
+      text: t.lcV10ReadingLabel || 'reading label…',
+      canCancel: true,
+      onCancel: () => {
+        ac.abort();
+        setV10LabelScanMode('off');
+        setV10MessageOverride(null);
+        if (explicitItem) setV10CompareOpen(true);
+      },
+    });
+    const dataUrl = captureCurrentFrame() || '';
+    if (!dataUrl) {
+      setV10LabelScanMode('off');
+      setV10MessageOverride({ kind: 'info', text: t.lcV10NoMatchingItem || 'No matching item in view' });
+      return;
+    }
+    try {
+      const res = await fetch('/api/gemini/food-compare-live/read-label', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ac.signal,
+        body: JSON.stringify({ image: dataUrl, frameId: `lbl_${Date.now()}` }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const lbl = await res.json();
+      if (!lbl?.hasLabel || !lbl?.per100) {
+        setV10LabelScanMode('off');
+        setV10MessageOverride({ kind: 'info', text: t.lcV10NoMatchingItem || 'No matching item in view' });
+        return;
+      }
+      if (lbl.labelBox2d) setV10LabelBoxNorm(lbl.labelBox2d);
+      const activeKf = activeKeyframeIdRef.current;
+      const candidates = inv.list().map((it) => {
+        const nut = it.nutrition || createEmptyNutrition(it.label === 'Unclear item' ? 'unclear' : 'identified');
+        return {
+          itemId: it.itemId,
+          label: it.label,
+          form: nut.form,
+          status: nut.status,
+          box_2d: it.box_2d,
+          inView: it.keyframeId === activeKf || it.lastFrameId === activeKf,
+          estimateKcalPer100: nut.estimatePer100?.calories ?? nut.per100?.calories ?? null,
+          weightG: nut.weightG || null,
+        };
+      });
+      const decision = matchNutritionLabel({
+        label: {
+          productName: lbl.productName,
+          per100: lbl.per100,
+          netWeightG: lbl.netWeightG,
+          labelBox2d: lbl.labelBox2d,
+        },
+        candidates,
+        explicitTargetItemId: explicitItemId,
+      });
+
+      const applyToIds = (targetIds: string[], howText: string) => {
+        const prevMap: Record<string, Partial<Record<NutrientKey, number>>> = {};
+        for (const tid of targetIds) {
+          const applied = inv.applyLabelToItem(tid, { ...lbl.per100, netWeightG: lbl.netWeightG }, v10Basis);
+          if (applied) {
+            prevMap[tid] = applied.result.previousDisplayed;
+            triggerV10Flash(tid);
+          }
+        }
+        setV10PreviousValues(prevMap);
+        setV10LabelScanMode('off');
+        if (explicitItemId) {
+          setV10CompareOpen(true);
+          setV10ExpandedItemId(explicitItemId);
+        }
+        const firstItem = inv.getItem(targetIds[0]);
+        setV10MessageOverride({
+          kind: 'label_applied',
+          accentLabel: targetIds.length > 1
+            ? `applied to ${targetIds.length} identical packs`
+            : `Applied to ${shortLabelOf(firstItem?.label || 'item')}`,
+          text: `· ${howText}`,
+          canUndo: true,
+          onUndo: () => {
+            for (const tid of targetIds) inv.undoItemNutrition(tid);
+            setV10PreviousValues({});
+            setV10MessageOverride({ kind: 'info', text: 'Undone' });
+            setV10Revision((v) => v + 1);
+          },
+        });
+        setV10Revision((v) => v + 1);
+      };
+
+      if (decision.action === 'auto_apply' && decision.targetItemIds.length > 0) {
+        applyToIds(
+          decision.targetItemIds,
+          decision.reason === 'explicit_target' ? 'you chose this item' : (lbl.productName || 'name on the label'),
+        );
+      } else if (decision.action === 'ask' && decision.candidates.length > 0) {
+        setV10MessageOverride({
+          kind: 'label_ask',
+          text: t.lcV10LabelWhichItem || 'Label found · which item is it for?',
+          pickCandidates: decision.candidates.slice(0, 3).map((sc, idx) => {
+            const full = inv.getItem(sc.candidate.itemId);
+            const nut = full?.nutrition || createEmptyNutrition('identified');
+            return {
+              itemId: sc.candidate.itemId,
+              label: shortLabelOf(sc.candidate.label),
+              color: computeItemColor(nut, v10Basis, v10Targets),
+              closest: idx === 0,
+            };
+          }),
+          onPickCandidate: (pickedId) => applyToIds([pickedId], 'you picked it'),
+        });
+      } else {
+        setV10LabelScanMode('off');
+        setV10MessageOverride({ kind: 'info', text: t.lcV10NoMatchingItem || 'No matching item in view' });
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      setV10LabelScanMode('off');
+      setV10MessageOverride({ kind: 'reconnecting', text: t.liveCompareReconnecting || 'Reconnecting…' });
+    }
+  };
+
+  const handleV10ToggleMic = () => {
+    const client = voiceClientRef.current;
+    if (!client) return;
+    if (voiceState === 'listening' || voiceState === 'connecting' || voiceState === 'reconnecting') {
+      try { void client.disconnect('v10-mic-off'); } catch { /* ignore */ }
+      setVoiceState('off');
+      setV10VoiceTranscript(null);
+      return;
+    }
+    const inv = inventoryRef.current;
+    const compareManifest = manifestRef.current && inv
+      ? buildCumulativeCompareManifest({
+          activeManifest: manifestRef.current,
+          activeKeyframeId: activeKeyframeIdRef.current,
+          inventory: inv,
+        })
+      : undefined;
+    setVoiceState('connecting');
+    client.connect({
+      profile: compactProfileForLiveCompare(profileRef.current),
+      language: languageRef.current || profileRef.current?.language || 'en',
+      voice: 'Aoede',
+      page: 'food',
+      authState: profileRef.current ? 'logged-in' : 'logged-out',
+      mode: 'compare_live',
+      compareManifest,
+    }).catch(() => setVoiceState('off'));
+  };
+
   const handleFullAnalysis = () => {
     if (!selectedItem) return;
     const captured = resolveHandoffFrame();
@@ -3461,16 +3959,288 @@ export default function LiveCompareOverlay({
     }
   };
 
+  let v10ViewElement: React.ReactNode = null;
+  let v10TapHandler: React.PointerEventHandler<HTMLCanvasElement> = handleCanvasTap;
+  let v10InventoryCount = inventoryItems.length;
+  let v10ScanModelAttr = scanModel;
+
+  if (reg6Enabled) {
+    const inv = inventoryRef.current;
+    const allRows = inv?.list() || [];
+    const activeKf = activeKeyframeIdRef.current;
+    const containerW = containerRef.current?.clientWidth || 390;
+    const containerH = containerRef.current?.clientHeight || 844;
+    const vw = videoRef.current?.videoWidth || containerW;
+    const vh = videoRef.current?.videoHeight || containerH;
+    const curPose = poseSnapshot;
+
+    const v10ViewItems: V10ViewItem[] = allRows.map((row) => {
+      const nut = row.nutrition || createEmptyNutrition(
+        (row.rawConfidence !== undefined && row.rawConfidence < 0.65) || row.label === 'Unclear item' ? 'unclear' : 'identified',
+        'packaged',
+      );
+      const color = computeItemColor(nut, v10Basis, v10Targets);
+      if (detectColourVsLevelConflict(color, row.level) && !v10ConflictLoggedRef.current.has(row.itemId)) {
+        v10ConflictLoggedRef.current.add(row.itemId);
+        recordLiveDebug('scan', 'colour_vs_level_conflict', { itemId: row.itemId, color, rankedLevel: row.level });
+      }
+      const inView = !activeKf || row.keyframeId === activeKf || row.lastFrameId === activeKf;
+      let boxNorm: { x: number; y: number; w: number; h: number } | null = null;
+      if (inView && !isFullFrameFallbackBox(row.box_2d)) {
+        const [cov] = videoBoxesToCanvasBoxesCover(
+          [{ x: row.box_2d[1] / 1000, y: row.box_2d[0] / 1000, w: (row.box_2d[3] - row.box_2d[1]) / 1000, h: (row.box_2d[2] - row.box_2d[0]) / 1000 }],
+          containerW, containerH, vw, vh,
+        );
+        boxNorm = cov;
+      }
+      let distanceLabel: string | null = null;
+      let distanceDirection: 'left' | 'right' | 'top' | 'bottom' | null = null;
+      if (!inView) {
+        const dx = (Number(row.pose?.camX) || 0) - (Number(curPose?.camX) || 0);
+        const dy = (Number(row.pose?.camY) || 0) - (Number(curPose?.camY) || 0);
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.05) {
+          const screens = Math.max(0.5, Math.round(dist * 2) / 2);
+          distanceLabel = `${screens} ${screens === 1 ? 'screen' : 'screens'}`;
+          distanceDirection = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'bottom' : 'top');
+        } else {
+          distanceLabel = 'seen earlier';
+          distanceDirection = 'right';
+        }
+      }
+      return {
+        itemId: row.itemId,
+        label: row.label,
+        shortLabel: shortLabelOf(row.label),
+        nutrition: nut,
+        color,
+        unclear: nut.status === 'unclear',
+        inView,
+        boxNorm,
+        distanceLabel,
+        distanceDirection,
+        previousValues: v10PreviousValues[row.itemId] || null,
+      };
+    });
+
+    const expandedOffView = v10ExpandedItemId
+      ? v10ViewItems.find((i) => i.itemId === v10ExpandedItemId && !i.inView) || null
+      : null;
+    const v10GuidanceChevron: V10GuidanceChevron | null = expandedOffView && expandedOffView.distanceDirection && expandedOffView.distanceLabel
+      ? { direction: expandedOffView.distanceDirection, distanceLabel: expandedOffView.distanceLabel }
+      : null;
+
+    const unclearCount = v10ViewItems.filter((i) => i.unclear).length;
+    let activeMessage: DockMessageState | null = v10MessageOverride;
+    if (!activeMessage) {
+      if (retryState?.active || voiceState === 'reconnecting') {
+        activeMessage = { kind: 'reconnecting', text: t.liveCompareReconnecting || 'Reconnecting…' };
+      } else if (v10GuidanceChevron && expandedOffView) {
+        activeMessage = {
+          kind: 'guidance',
+          direction: v10GuidanceChevron.direction,
+          accentLabel: `Move ${v10GuidanceChevron.direction} about ${v10GuidanceChevron.distanceLabel}`,
+          text: `to find ${expandedOffView.shortLabel.toLowerCase()}`,
+        };
+      } else if (v10VoiceTranscript) {
+        activeMessage = {
+          kind: 'voice',
+          speaker: v10VoiceTranscript.speaker,
+          accentLabel: v10VoiceTranscript.speaker === 'you' ? 'You:' : 'Agent:',
+          text: v10VoiceTranscript.text,
+        };
+      } else if (!v10CompareOpen && v10CardItemId === null) {
+        if (scanState === 'scanning' && v10ViewItems.length === 0) {
+          activeMessage = { kind: 'scanning', accentLabel: 'DeepSeek', text: t.lcV10LookingForFood || 'is looking for food…' };
+        } else if (unclearCount > 0) {
+          activeMessage = { kind: 'info', text: (t.lcV10UnclearPrompt || '{n} unclear · tap it to look closer').replace('{n}', String(unclearCount)) };
+        } else if (v10ViewItems.length > 0) {
+          activeMessage = { kind: 'info', text: t.lcV10KeepScanningHint || 'Move right to keep scanning · tap anywhere to look closer' };
+        } else {
+          activeMessage = { kind: 'info', text: t.lcV10PointAtFood || 'Point at food' };
+        }
+      }
+    }
+
+    const handleV10CameraTap = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+      if (v10LabelScanMode !== 'off') return;
+      if (v10CardItemId !== null) {
+        setV10CardItemId(null);
+        setV10SelectedItemId(null);
+        return;
+      }
+      const rect = ev.currentTarget.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const xNorm = (ev.clientX - rect.left) / rect.width;
+      const yNorm = (ev.clientY - rect.top) / rect.height;
+      const hitItem = v10ViewItems.find((i) => {
+        if (!i.inView || !i.boxNorm) return false;
+        const b = i.boxNorm;
+        return xNorm >= b.x && xNorm <= b.x + b.w && yNorm >= b.y && yNorm <= b.y + b.h;
+      }) || null;
+      void handleV10LookCloser(hitItem?.itemId || null, xNorm, yNorm);
+    };
+
+    const v10Labels = {
+      scanning: t.lcV10Scanning || 'Scanning…',
+      foundCount: t.lcV10FoundCount || '{n} found',
+      outOfViewCount: t.lcV10OutOfViewCount || '{m} out of view',
+      per100: t.lcV10Per100 || '100 g',
+      total: t.lcV10Total || 'Total',
+      wholeDish: t.lcV10WholeDish || 'whole dish',
+      wholePack: t.lcV10WholePack || 'whole pack',
+      details: t.lcV10Details || 'Details',
+      fromLabel: t.lcV10FromLabel || 'From label',
+      highTick: t.lcV10HighTick || 'high',
+      switchBasis: t.lcV10SwitchBasis || 'Switch between per 100 g and total',
+      calories: t.calories || 'Calories',
+      saturatedFat: t.saturatedFat || 'Sat fat',
+      salt: 'Salt',
+      weight: t.lcV10Weight || 'Weight',
+      unclearItem: t.lcV10UnclearItem || 'Unclear item',
+      notRecognisedYet: t.lcV10NotRecognisedYet || 'Not recognised yet',
+      notInView: t.lcV10NotInView || 'Not in view',
+      scanLabel: t.lcV10ScanLabel || 'Scan label',
+      lookCloser: t.lcV10LookCloser || 'Look closer',
+      nameIt: t.lcV10NameIt || 'Name it',
+      whatIsIt: t.lcV10WhatIsIt || 'What is it?',
+      reset: t.lcV10Reset || 'Reset',
+      lessWeight: t.lcV10LessWeight || 'Decrease weight',
+      moreWeight: t.lcV10MoreWeight || 'Increase weight',
+      toggleNutrientNames: t.lcV10ToggleNames || 'Toggle nutrient names',
+      talkToAgent: t.lcV10TalkToAgent || 'Talk to the agent',
+      settings: t.lcV10Settings || 'Settings',
+      close: t.lcV10Close || 'Close',
+      foldCompare: t.lcV10FoldCompare || 'Collapse compare',
+      undo: t.lcV10Undo || 'Undo',
+      cancel: t.lcV10Cancel || 'Cancel',
+      closestValues: t.lcV10ClosestValues || 'closest values',
+      fitLabelTip: t.lcV10FitLabelTip || 'Fit the nutrition table in the frame',
+      nutritionLabelBadge: t.lcV10NutritionLabelBadge || 'Nutrition label',
+      settingsSheet: {
+        title: t.lcV10Settings || 'Settings',
+        close: t.lcV10Close || 'Close',
+        rescan: t.liveCompareRescan || 'Rescan',
+        freezeAndCompare: t.liveCompareFreeze || 'Freeze & compare',
+        photoCompare: t.liveComparePhotoFallback || 'Photo compare',
+        modelsInUse: t.lcV10ModelsInUse || 'Models in use',
+        foodDetection: t.lcV10FoodDetection || 'Food detection',
+        voiceAgent: t.lcV10VoiceAgent || 'Voice agent',
+      },
+    };
+
+    v10InventoryCount = v10ViewItems.length;
+    v10ScanModelAttr = v10FoodModel || scanModel;
+    v10TapHandler = handleV10CameraTap;
+    v10ViewElement = (
+          <LiveCompareV10View
+            viewportW={containerW}
+            viewportH={containerH}
+            items={v10ViewItems}
+            basis={v10Basis}
+            targets={v10Targets}
+            compareOpen={v10CompareOpen}
+            selectedItemId={v10SelectedItemId}
+            expandedItemId={v10ExpandedItemId}
+            cardItemId={v10CardItemId}
+            settingsOpen={v10SettingsOpen}
+            labelScanMode={v10LabelScanMode}
+            labelScanBoxNorm={v10LabelBoxNorm}
+            lookCloserRectPx={v10LookCloserRect}
+            guidanceChevron={v10GuidanceChevron}
+            voiceLive={voiceState === 'listening'}
+            foodModel={v10FoodModel || scanModel || DEFAULT_REG6_SCAN_MODEL}
+            voiceModel={voiceModelLabel || '—'}
+            message={activeMessage}
+            onLabelTap={(it) => {
+              if (it.unclear) {
+                void handleV10LookCloser(it.itemId);
+              } else {
+                setV10SelectedItemId(it.itemId);
+                setV10CardItemId(it.itemId);
+                setV10CompareOpen(false);
+                setV10ExpandedItemId(null);
+              }
+            }}
+            onToggleBasis={() => setV10BasisOverride(v10Basis === 'per100' ? 'total' : 'per100')}
+            onOpenCompareForItem={(itemId) => {
+              setV10CardItemId(null);
+              setV10CompareOpen(true);
+              setV10ExpandedItemId(itemId);
+              setV10SelectedItemId(itemId);
+            }}
+            onToggleCompare={() => {
+              if (v10CompareOpen) {
+                setV10CompareOpen(false);
+                setV10ExpandedItemId(null);
+                setV10SelectedItemId(null);
+              } else if (v10ViewItems.length > 0) {
+                setV10CardItemId(null);
+                setV10CompareOpen(true);
+              }
+            }}
+            onSelectOrToggleExpand={(col) => {
+              setV10MessageOverride(null);
+              if (v10ExpandedItemId === col.itemId) {
+                setV10ExpandedItemId(null);
+                setV10SelectedItemId(null);
+              } else {
+                setV10ExpandedItemId(col.itemId);
+                setV10SelectedItemId(col.itemId);
+              }
+            }}
+            onStepWeight={(itemId, dir) => {
+              inv?.stepItemWeight(itemId, dir);
+              setV10PreviousValues({});
+              setV10Revision((v) => v + 1);
+            }}
+            onEditNutrient={(itemId, key, val) => {
+              inv?.editItemNutrient(itemId, key, val, v10Basis);
+              setV10PreviousValues({});
+              setV10Revision((v) => v + 1);
+            }}
+            onResetItem={(itemId) => {
+              inv?.resetItemNutrition(itemId);
+              setV10PreviousValues({});
+              setV10Revision((v) => v + 1);
+            }}
+            onScanLabel={(itemId) => void handleV10ScanLabel(itemId)}
+            onLookCloser={(itemId) => void handleV10LookCloser(itemId)}
+            onNameUnclear={(itemId, name) => void handleV10NameUnclear(itemId, name)}
+            onToggleMic={handleV10ToggleMic}
+            onOpenSettings={() => setV10SettingsOpen(true)}
+            onCloseSettings={() => setV10SettingsOpen(false)}
+            onCloseOrFold={() => {
+              if (v10CompareOpen) {
+                setV10CompareOpen(false);
+                setV10ExpandedItemId(null);
+                setV10SelectedItemId(null);
+              } else {
+                handleClose();
+              }
+            }}
+            onRescan={() => {
+              setV10MessageOverride(null);
+              void triggerScan('manual');
+            }}
+            onFreeze={toggleFreeze}
+            onPhotoCompare={() => openPhotoCompare()}
+            labels={v10Labels}
+          />
+    );
+  }
+
   return (
     <div
       ref={overlayRef}
       data-testid="live-compare-overlay"
+      data-ui-version={reg6Enabled ? 'v10' : undefined}
       data-camera-state={cameraState}
       data-scan-state={scanState}
       data-voice-state={voiceState}
       data-voice-model={voiceModel}
       data-voice-error={voiceError}
-      data-scan-model={scanModel}
+      data-scan-model={v10ScanModelAttr}
       data-last-scan-ttfi={lastScanMeta?.ttfiMs ?? ''}
       data-last-scan-total={lastScanMeta?.totalMs ?? ''}
       data-frozen={frozen ? 'true' : 'false'}
@@ -3494,7 +4264,7 @@ export default function LiveCompareOverlay({
       data-scan-long-edge={scanLongEdge}
       data-refining={refining ? 'true' : 'false'}
       data-scan-phase={scanPhase}
-      data-inventory-count={inventoryItems.length}
+      data-inventory-count={v10InventoryCount}
       data-active-keyframe={activeKeyframeId || ''}
       data-camera-pose={`${poseSnapshot.camX.toFixed(3)},${poseSnapshot.camY.toFixed(3)}`}
       data-direction-guidance={directionGuidance ? 'true' : 'false'}
@@ -3506,9 +4276,10 @@ export default function LiveCompareOverlay({
       data-debug-session-id={debugSessionId}
       data-debug-sync-state={debugSyncStatus.state}
       data-debug-sync-at={debugSyncStatus.at ?? ''}
-      className="fixed inset-0 z-[100] flex flex-col bg-slate-950 text-white"
+      className={`fixed inset-0 z-[100] flex flex-col text-white ${reg6Enabled ? 'bg-black overflow-hidden select-none' : 'bg-slate-950'}`}
     >
-      <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0 min-w-0 overflow-hidden">
+      {!reg6Enabled && (
+      <header key="lc-header" className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-white/10 shrink-0 min-w-0 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1.5 text-sm font-bold whitespace-nowrap min-w-0">
             <Camera className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -3567,30 +4338,33 @@ export default function LiveCompareOverlay({
           </button>
         </div>
       </header>
+      )}
 
-      <div ref={containerRef} className="relative flex-1 min-h-0 bg-black overflow-hidden">
+      <div key="lc-stage" ref={containerRef} className="relative flex-1 min-h-0 bg-black overflow-hidden">
         <video
           ref={videoRef}
           data-testid="live-compare-video"
           autoPlay
           playsInline
           muted
-          className={`absolute inset-0 w-full h-full object-contain ${frozen ? 'opacity-95' : ''}`}
+          className={`absolute inset-0 w-full h-full ${reg6Enabled ? 'object-cover' : `object-contain ${frozen ? 'opacity-95' : ''}`}`}
         />
         {frozen && frozenFrameUrl && (
           <img
             data-testid="live-compare-frozen-frame"
             src={frozenFrameUrl}
             alt={t.liveCompareFrozen || 'Frozen'}
-            className="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-0"
+            className={reg6Enabled ? 'absolute inset-0 w-full h-full object-cover pointer-events-none' : 'absolute inset-0 w-full h-full object-contain pointer-events-none opacity-0'}
           />
         )}
         <canvas
           ref={canvasRef}
           data-testid="live-compare-canvas"
-          onPointerDown={handleCanvasTap}
+          onPointerDown={v10TapHandler}
           className="absolute inset-0 w-full h-full touch-none"
         />
+        {reg6Enabled ? v10ViewElement : (
+          <>
 
         {(scanState === 'scanning' || refining || tapStatus === 'loading') && (
           <div
@@ -4110,9 +4884,12 @@ export default function LiveCompareOverlay({
             </div>
           </div>
         )}
+          </>
+        )}
       </div>
 
-      <footer className="shrink-0 bg-slate-900/95 border-t border-white/10 px-3 py-2.5 space-y-1.5">
+      {!reg6Enabled && (
+      <footer key="lc-footer" className="shrink-0 bg-slate-900/95 border-t border-white/10 px-3 py-2.5 space-y-1.5">
         {voiceCaption && (
           <div className="text-[11px] text-indigo-200 truncate" data-testid="live-compare-caption">
             {voiceCaption}
@@ -4225,6 +5002,7 @@ export default function LiveCompareOverlay({
           </div>
         )}
       </footer>
+      )}
     </div>
   );
 }

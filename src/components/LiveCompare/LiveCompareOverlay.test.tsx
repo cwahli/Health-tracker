@@ -36,6 +36,10 @@ import {
   buildOverlayDisplayBoxes,
   canvasPointToVideoPoint,
   videoBoxesToCanvasBoxes,
+  computeCoverRect,
+  canvasPointToVideoPointCover,
+  videoBoxesToCanvasBoxesCover,
+  resolveV10VisibleLabels,
   resolveHighlightIds,
   levelColor,
   formatCompactNutrition,
@@ -1112,5 +1116,45 @@ describe('LiveCompareOverlay sub-2s cadence & active-#1 arrow guards (#974)', ()
       dailyNutrientTargets: { sodium: 2000 },
     });
     expect((compacted as any).hugeHistoryBlob).toBeUndefined();
+  });
+});
+
+describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
+  it('computes object-cover rect and inverts taps cleanly without black bars', () => {
+    const rect = computeCoverRect(390, 844, 1080, 1920);
+    expect(rect.h).toBeCloseTo(844, 1);
+    expect(rect.w).toBeGreaterThanOrEqual(390);
+    expect(rect.x).toBeLessThanOrEqual(0);
+    const centerPt = canvasPointToVideoPointCover(0.5, 0.5, 390, 844, 1080, 1920);
+    expect(centerPt.inside).toBe(true);
+    expect(centerPt.x).toBeCloseTo(0.5, 3);
+    expect(centerPt.y).toBeCloseTo(0.5, 3);
+    const [mapped] = videoBoxesToCanvasBoxesCover([{ x: 0.25, y: 0.25, w: 0.5, h: 0.5 }], 390, 844, 1080, 1920);
+    expect(mapped.x).toBeGreaterThanOrEqual(0);
+    expect(mapped.x + mapped.w).toBeLessThanOrEqual(1);
+    expect(mapped.y).toBeCloseTo(0.25, 3);
+  });
+
+  it('caps rendered labels to <= 6 on 20+ item dense scenes and drops colliding outer labels', () => {
+    const dense = Array.from({ length: 24 }, (_, i) => ({
+      id: `item_${i}`,
+      label: `Snack Product ${i}`,
+      x: (i % 4) * 0.22 + 0.05,
+      y: Math.floor(i / 4) * 0.14 + 0.05,
+      w: 0.18,
+      h: 0.12,
+    }));
+    const placed = resolveV10VisibleLabels(dense, 390, 844);
+    expect(placed.length).toBeGreaterThan(0);
+    expect(placed.length).toBeLessThanOrEqual(6);
+
+    // Two overlapping boxes: only the nearer-to-centre item keeps its label
+    const overlapping = [
+      { id: 'center', label: 'Center Chips', x: 0.35, y: 0.35, w: 0.3, h: 0.3 },
+      { id: 'outer', label: 'Outer Chips', x: 0.36, y: 0.35, w: 0.3, h: 0.3 },
+    ];
+    const resolved = resolveV10VisibleLabels(overlapping, 390, 844);
+    expect(resolved.length).toBe(1);
+    expect(resolved[0].id).toBe('center');
   });
 });
