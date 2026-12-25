@@ -70,6 +70,8 @@ export interface KeyframeInput {
   width: number;
   height: number;
   boxes?: TrackedBox[];
+  /** Replace any existing keyframe with the same id or section in place (no reset). */
+  replaceSameSection?: boolean;
 }
 
 export interface OrbOptions {
@@ -966,6 +968,18 @@ export class MultiKeyframeSceneTracker {
 
   addKeyframe(input: KeyframeInput): KeyframeReference {
     const ref = buildKeyframeReference(input, this.orb);
+    if (input.replaceSameSection) {
+      const targetSection = input.section || input.id;
+      const removedIds = new Set<string>();
+      this.refs = this.refs.filter((existing) => {
+        const same = existing.id === input.id || (existing.section || existing.id) === targetSection;
+        if (same) removedIds.add(existing.id);
+        return !same;
+      });
+      if (this.activeId && removedIds.has(this.activeId)) {
+        this.activeId = ref.id;
+      }
+    }
     this.refs.push(ref);
     return ref;
   }

@@ -537,6 +537,7 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
           if (res.writableEnded) return;
           try { res.write(`${JSON.stringify(payload)}\n`); } catch { /* client went away */ }
         };
+        writeReg6({ type: 'reg6_ack', scanId, frame_id: frameId, serverStartMs: Date.now() });
         try {
           const reg6Result = await runLiveCompareReg6Scan({
             imagePayload: imagePayloads[0],

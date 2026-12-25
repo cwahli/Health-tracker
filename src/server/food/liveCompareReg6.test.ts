@@ -775,4 +775,48 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.meta.regionCount).toBe(6);
   });
 
+  it('filters water/generic liquid from onProgress and honors tilesDelayMs head-start', async () => {
+    const img = await sharp({
+      create: { width: 400, height: 600, channels: 3, background: { r: 220, g: 220, b: 220 } },
+    }).jpeg().toBuffer();
+    const dataUrl = `data:image/jpeg;base64,${img.toString('base64')}`;
+    const progressEvents: Array<{ stage: string; names: string[] }> = [];
+    const callOrder: Array<{ isWhole: boolean; at: number }> = [];
+    const t0 = Date.now();
+    const fakeFetch = async (_url: string, init?: RequestInit) => {
+      const bodyStr = String(init?.body || '');
+      const isWhole = bodyStr.includes('FULL frame');
+      callOrder.push({ isWhole, at: Date.now() - t0 });
+      if (isWhole) await new Promise((r) => setTimeout(r, 120));
+      const payload = isWhole
+        ? {
+            items: [
+              { n: 'water', c: 0.9, b: [100, 100, 400, 400] },
+              { n: 'brown liquid', c: 0.85, b: [450, 100, 700, 400] },
+              { n: 'nuts', c: 0.92, b: [200, 500, 600, 850] },
+            ],
+            unreadable: [],
+          }
+        : { items: [], unreadable: [] };
+      const sse = `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(payload) } }] })}\n\ndata: [DONE]\n\n`;
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    };
+    await runLiveCompareReg6Scan({
+      imagePayload: dataUrl,
+      frameId: 'progress_filter_headstart',
+      tilesDelayMs: 60,
+      providers: {
+        primary: { name: 'vercel', baseUrl: 'https://example.test/v1', apiKey: 'test-key', model: 'deepseek/deepseek-v4.1-flash-1214' },
+        fallback: null,
+      },
+      fetchFn: fakeFetch as any,
+      onProgress: (ev) => progressEvents.push({ stage: ev.stage, names: ev.items.map((it) => it.name) }),
+    });
+    const wholeProgress = progressEvents.find((e) => e.stage === 'whole');
+    expect(wholeProgress?.names).toEqual(['nuts']);
+    const wholeCall = callOrder.find((c) => c.isWhole)!;
+    const firstTileCall = callOrder.find((c) => !c.isWhole)!;
+    expect(firstTileCall.at - wholeCall.at).toBeGreaterThanOrEqual(45);
+  });
+
 });

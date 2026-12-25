@@ -210,6 +210,15 @@ function createTrackerBridge(onResult: (result: RelockFrameResult) => void): Tra
   return {
     addKeyframe(kf: KeyframeInput) {
       if (disposed) return;
+      if (kf.replaceSameSection) {
+        const targetSection = kf.section || kf.id;
+        for (let i = refs.length - 1; i >= 0; i--) {
+          const existing = refs[i];
+          if (existing.id === kf.id || (existing.section || existing.id) === targetSection) {
+            refs.splice(i, 1);
+          }
+        }
+      }
       refs.push(kf);
       try {
         if (worker) worker.postMessage({ type: 'addKeyframe', keyframe: kf } satisfies RelockWorkerRequest);
@@ -344,6 +353,92 @@ function shelfSectionKey(manifest: LiveCompareManifestData): string {
   return (labels.join('|') || 'empty').slice(0, 180);
 }
 
+function sectionLabelTokens(manifest: LiveCompareManifestData): Set<string> {
+  const tokens = new Set<string>();
+  for (const it of manifest.items || []) {
+    const raw = String(it?.label || '').trim().toLowerCase();
+    if (!raw) continue;
+    tokens.add(raw);
+    for (const word of raw.split(/[^\p{L}\p{N}]+/u)) {
+      if (word.length >= 4) tokens.add(word);
+    }
+  }
+  return tokens;
+}
+
+/**
+ * Reuse an existing tracker section key when a new scan captures the same
+ * scene/pose (or nearby pose with overlapping food labels), preventing
+ * competing copies of the same shelf from triggering ambiguous_scene_relock_rejected.
+ */
+export function resolveShelfSectionKey(args: {
+  manifest: LiveCompareManifestData;
+  capturePose: { camX: number; camY: number };
+  existingRecords: Array<{
+    section: string;
+    pose: { camX: number; camY: number };
+    manifest: LiveCompareManifestData;
+  }>;
+}): string {
+  const base = shelfSectionKey(args.manifest);
+  const incomingTokens = sectionLabelTokens(args.manifest);
+  let bestSection: string | null = null;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const rec of args.existingRecords || []) {
+    const recSection = String(rec?.section || '').trim();
+    if (!recSection) continue;
+    const dx = (Number(rec.pose?.camX) || 0) - (Number(args.capturePose?.camX) || 0);
+    const dy = (Number(rec.pose?.camY) || 0) - (Number(args.capturePose?.camY) || 0);
+    const dist = Math.hypot(dx, dy);
+    const samePose = dist <= 0.35;
+    let labelOverlap = false;
+    if (!samePose && dist <= 0.60 && incomingTokens.size > 0) {
+      const recTokens = sectionLabelTokens(rec.manifest);
+      for (const tok of incomingTokens) {
+        if (recTokens.has(tok)) {
+          labelOverlap = true;
+          break;
+        }
+      }
+    }
+    if ((samePose || labelOverlap) && dist < bestDist) {
+      bestDist = dist;
+      bestSection = recSection;
+    }
+  }
+  return bestSection || base;
+}
+
+/**
+ * Keep freshly activated reg_6 boxes visible during tracker ambiguity or a
+ * short post-commit grace window while the camera stays near the scan pose.
+ */
+export function shouldHoldActiveBoxesOnUntracked(args: {
+  reg6Enabled: boolean;
+  activeKeyframeId: string | null;
+  status: string;
+  activatedAtMs: number | null;
+  nowMs: number;
+  activationPose: { camX: number; camY: number } | null;
+  currentPose: { camX: number; camY: number } | null;
+  graceMs?: number;
+}): boolean {
+  if (!args.reg6Enabled || !args.activeKeyframeId) return false;
+  if (args.activationPose && args.currentPose) {
+    const drift = Math.hypot(
+      (Number(args.currentPose.camX) || 0) - (Number(args.activationPose.camX) || 0),
+      (Number(args.currentPose.camY) || 0) - (Number(args.activationPose.camY) || 0),
+    );
+    if (drift >= 0.25) return false;
+  }
+  if (args.status === 'ambiguous_rejected') return true;
+  if (args.activatedAtMs !== null) {
+    const graceMs = typeof args.graceMs === 'number' ? args.graceMs : 2500;
+    if (args.nowMs - args.activatedAtMs < graceMs) return true;
+  }
+  return false;
+}
+
 function nutrientLabels(t: any): Array<[string, string]> {
   return [
     ['calories', t.calories || 'Calories'],
@@ -468,12 +563,22 @@ export function compactFoodLogsForLiveCompare(logs: any[] | null | undefined, ma
   return out;
 }
 
-/** Keep only lightweight personalization fields needed by liveCompare clinical prompts. */
+/** Keep only lightweight personalization fields needed by liveCompare clinical prompts and voice WS setup. */
 export function compactProfileForLiveCompare(profile: any): Record<string, any> | null {
   if (!profile || typeof profile !== 'object') return null;
   const out: Record<string, any> = {};
   if (typeof profile.language === 'string') out.language = profile.language;
   if (typeof profile.timezone === 'string') out.timezone = profile.timezone;
+  if (typeof profile.age === 'number' && Number.isFinite(profile.age)) out.age = profile.age;
+  if (typeof profile.gender === 'string') out.gender = profile.gender;
+  if (typeof profile.heightCm === 'number' && Number.isFinite(profile.heightCm)) out.heightCm = profile.heightCm;
+  if (typeof profile.weightKg === 'number' && Number.isFinite(profile.weightKg)) out.weightKg = profile.weightKg;
+  if (typeof profile.healthGoal === 'string') out.healthGoal = profile.healthGoal.slice(0, 240);
+  if (Array.isArray(profile.dietaryRestrictions)) {
+    out.dietaryRestrictions = profile.dietaryRestrictions.slice(0, 20);
+  } else if (typeof profile.dietaryRestrictions === 'string') {
+    out.dietaryRestrictions = profile.dietaryRestrictions.slice(0, 240);
+  }
   if (Array.isArray(profile.topNutrientsToMonitor)) {
     out.topNutrientsToMonitor = profile.topNutrientsToMonitor.slice(0, 12);
   }
@@ -865,6 +970,8 @@ export default function LiveCompareOverlay({
   const rollingRef = useRef<RollingSharpFrameBuffer<MovingFrameEntry> | null>(null);
   if (!rollingRef.current) rollingRef.current = new RollingSharpFrameBuffer<MovingFrameEntry>(4, 400);
   const activeKeyframeIdRef = useRef<string | null>(null);
+  const activeManifestActivatedAtRef = useRef<number | null>(null);
+  const activeManifestActivationPoseRef = useRef<{ camX: number; camY: number } | null>(null);
   const trackedKeyframeIdRef = useRef<string | null>(null);
   const targetItemIdRef = useRef<string | null>(null);
   const poseTrackerRef = useRef<SpatialPoseTracker | null>(null);
@@ -1019,6 +1126,8 @@ export default function LiveCompareOverlay({
     const record = inv.getRecord(kfId);
     if (!record) return null;
     activeKeyframeIdRef.current = kfId;
+    activeManifestActivatedAtRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    activeManifestActivationPoseRef.current = { camX: record.pose.camX, camY: record.pose.camY };
     setActiveKeyframeId(kfId);
     manifestRef.current = record.manifest;
     setManifest(record.manifest);
@@ -1430,12 +1539,30 @@ export default function LiveCompareOverlay({
           }
           sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
         };
-        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData) => {
-          if (trackerRegistered) return;
+        let reg6ResolvedSection: string | null = null;
+        const getReg6Section = (nextManifest: LiveCompareManifestData): string => {
+          if (reg6ResolvedSection) return reg6ResolvedSection;
+          const existingRecords = inv
+            ? inv.getKeyframeIds()
+                .filter((id) => id !== kfId)
+                .map((id) => inv.getRecord(id))
+                .filter((r): r is KeyframeInventoryRecord => !!r)
+            : [];
+          reg6ResolvedSection = resolveShelfSectionKey({
+            manifest: nextManifest,
+            capturePose,
+            existingRecords,
+          });
+          return reg6ResolvedSection;
+        };
+        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData, opts: { allowUpdate?: boolean } = {}) => {
+          if (trackerRegistered && !opts.allowUpdate) return;
+          const firstForScan = !trackerRegistered;
           trackerRegistered = true;
+          const section = opts.allowUpdate ? getReg6Section(nextManifest) : shelfSectionKey(nextManifest);
           trackerRef.current?.addKeyframe({
             id: kfId,
-            section: shelfSectionKey(nextManifest),
+            section,
             label: nextManifest.summary
               ? nextManifest.summary.slice(0, 60)
               : `live-scan-${scanCountRef.current}`,
@@ -1443,9 +1570,12 @@ export default function LiveCompareOverlay({
             width: pw,
             height: ph,
             boxes: nextManifest.items.map(box2dToTrackedBox),
+            ...(opts.allowUpdate ? { replaceSameSection: true } : {}),
           });
-          trackerKeyframeCountRef.current += 1;
-          setKeyframeCount(trackerKeyframeCountRef.current);
+          if (firstForScan) {
+            trackerKeyframeCountRef.current += 1;
+            setKeyframeCount(trackerKeyframeCountRef.current);
+          }
           needsNewScanRef.current = false;
           needsNewScanSinceRef.current = null;
         };
@@ -1456,6 +1586,8 @@ export default function LiveCompareOverlay({
         let reg6RankingPending = false;
         let reg6CompleteSeen = false;
         let lastReg6Items: Reg6Observation[] = [];
+        const reg6ProgressItems: Reg6Observation[] = [];
+        const reg6ProgressKeys = new Set<string>();
         const commitReg6Manifest = (stage: 'progress' | 'complete' | 'ranked', nextManifest: LiveCompareManifestData) => {
           const existingCount = manifestRef.current?.items?.length ?? 0;
           const action = decideReg6ManifestCommit({
@@ -1470,15 +1602,16 @@ export default function LiveCompareOverlay({
             currentPose: poseTrackerRef.current?.getPose() || capturePose,
           });
           if (action === 'ignore') return action;
-          inv?.setKeyframeManifest(kfId, nextManifest, capturePose, 'reg_6');
+          const section = getReg6Section(nextManifest);
+          inv?.setKeyframeManifest(kfId, nextManifest, capturePose, section);
           if (action === 'update_active') {
             manifestRef.current = nextManifest;
             setManifest(nextManifest);
           } else if (action === 'activate_new') {
             activateKeyframeManifest(kfId);
           }
-          if (stage === 'complete' && nextManifest.items.length > 0) {
-            registerTrackerKeyframe(nextManifest);
+          if ((stage === 'progress' || stage === 'complete') && nextManifest.items.length > 0) {
+            registerTrackerKeyframe(nextManifest, { allowUpdate: true });
           }
           return action;
         };
@@ -1503,23 +1636,50 @@ export default function LiveCompareOverlay({
                 setScanPhase('coarse');
               }
             }
+          } else if (reg6Enabled && (ev as any)?.type === 'reg6_ack') {
+            const ackEv = ev as any;
+            recordLiveDebug('scan', 'reg6_ack', {
+              scanId,
+              serverStartMs: typeof ackEv.serverStartMs === 'number' ? ackEv.serverStartMs : null,
+              elapsedMs: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startMs),
+            });
           } else if (reg6Enabled && (ev as any)?.type === 'reg6_progress') {
             const progEv = ev as any;
             const progModel = scanModelLabel(progEv.model || DEFAULT_REG6_SCAN_MODEL);
             setScanModel(progModel);
-            if (!reg6CompleteSeen && progEv.stage === 'whole' && Array.isArray(progEv.items) && progEv.items.length > 0) {
-              const coarseReg6 = buildReg6LiveManifest({ items: progEv.items });
-              const action = commitReg6Manifest('progress', coarseReg6);
-              recordLiveDebug('scan', 'reg6_progress', {
-                scanId,
-                stage: progEv.stage,
-                itemCount: progEv.items.length,
-                commitAction: action,
-                elapsedMs: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startMs),
-              });
-              if (action !== 'ignore') {
-                setScanPhase('coarse');
-                setRefining(true);
+            if (!reg6CompleteSeen && (progEv.stage === 'whole' || progEv.stage === 'region') && Array.isArray(progEv.items) && progEv.items.length > 0) {
+              let addedCount = 0;
+              for (const rawItem of progEv.items as Reg6Observation[]) {
+                const key = String(rawItem?.name || '').trim().toLowerCase();
+                if (!key) continue;
+                const existingIdx = reg6ProgressItems.findIndex((x) => String(x?.name || '').trim().toLowerCase() === key);
+                if (existingIdx >= 0) {
+                  if (progEv.stage === 'whole') {
+                    reg6ProgressItems[existingIdx] = rawItem;
+                  }
+                  continue;
+                }
+                if (!reg6ProgressKeys.has(key)) {
+                  reg6ProgressKeys.add(key);
+                  reg6ProgressItems.push(rawItem);
+                  addedCount += 1;
+                }
+              }
+              if (addedCount > 0) {
+                const coarseReg6 = buildReg6LiveManifest({ items: reg6ProgressItems });
+                const action = commitReg6Manifest('progress', coarseReg6);
+                recordLiveDebug('scan', 'reg6_progress', {
+                  scanId,
+                  stage: progEv.stage,
+                  region: progEv.region || null,
+                  itemCount: reg6ProgressItems.length,
+                  commitAction: action,
+                  elapsedMs: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startMs),
+                });
+                if (action !== 'ignore') {
+                  setScanPhase('coarse');
+                  setRefining(true);
+                }
               }
             }
           } else if (reg6Enabled && isReg6CompletePayload(ev)) {
@@ -2377,11 +2537,27 @@ export default function LiveCompareOverlay({
           needsNewScanSinceRef.current = performance.now();
         }
       }
-      const nextProjectedKf = result.tracked && result.keyframeId ? result.keyframeId : null;
-      setProjected(next);
-      projectedRef.current = next;
-      setProjectedKeyframeId(nextProjectedKf);
-      projectedKeyframeIdRef.current = nextProjectedKf;
+      const holdActiveBoxes = !result.tracked && shouldHoldActiveBoxesOnUntracked({
+        reg6Enabled,
+        activeKeyframeId: activeKeyframeIdRef.current,
+        status: result.status,
+        activatedAtMs: activeManifestActivatedAtRef.current,
+        nowMs: typeof performance !== 'undefined' ? performance.now() : Date.now(),
+        activationPose: activeManifestActivationPoseRef.current,
+        currentPose: poseTrackerRef.current?.getPose() || null,
+      });
+      if (holdActiveBoxes) {
+        projectedRef.current = null;
+        setProjected(null);
+        projectedKeyframeIdRef.current = null;
+        setProjectedKeyframeId(null);
+      } else {
+        const nextProjectedKf = result.tracked && result.keyframeId ? result.keyframeId : null;
+        setProjected(next);
+        projectedRef.current = next;
+        setProjectedKeyframeId(nextProjectedKf);
+        projectedKeyframeIdRef.current = nextProjectedKf;
+      }
       const prevRelock = lastRelockRef.current;
       const relockChanged = !prevRelock
         || prevRelock.status !== result.status
@@ -2617,7 +2793,7 @@ export default function LiveCompareOverlay({
       const client = new GeminiLiveAudioClient(events);
       voiceClientRef.current = client;
       client.connect({
-        profile: profileRef.current || null,
+        profile: compactProfileForLiveCompare(profileRef.current),
         language: languageRef.current || profileRef.current?.language || 'en',
         voice: 'Aoede',
         page: 'food',

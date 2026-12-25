@@ -37,8 +37,9 @@ export const REG6_DEFAULT_VERCEL_BASE_URL = 'https://ai-gateway.vercel.sh/v1';
 export const REG6_DEFAULT_OPENKODO_BASE_URL = 'https://api.openkodo.dev/v1';
 export const REG6_DEFAULT_OVERLAP_FRAC = 0.10;
 export const REG6_DEFAULT_MAX_DIM = 1024;
-export const REG6_WHOLE_FAST_DIM = 768;
-export const REG6_WHOLE_FAST_QUALITY = 80;
+export const REG6_WHOLE_FAST_DIM = 640;
+export const REG6_WHOLE_FAST_QUALITY = 75;
+export const REG6_TILES_HEADSTART_MS = 350;
 export const REG6_DEFAULT_JPEG_QUALITY = 85;
 export const REG6_DEFAULT_MAX_TOKENS = 1536;
 export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
@@ -1011,6 +1012,7 @@ export async function runLiveCompareReg6Scan(args: {
   providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
   hedgeTtftMs?: number;
   timeoutMs?: number;
+  tilesDelayMs?: number;
   fetchFn?: Reg6FetchFn;
   onProgress?: (ev: Reg6ScanProgressEvent) => void;
 }): Promise<Reg6ScanResult> {
@@ -1094,18 +1096,21 @@ export async function runLiveCompareReg6Scan(args: {
         itemCount: res.parsed.items.length,
       });
       try {
-        args.onProgress?.({
-          stage: job.stage,
-          region: job.region,
-          model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
-          provider: res.provider,
-          items: jobItems.map((it) => ({
+        const filteredProgressItems = jobItems
+          .filter((it) => !isExcludedNonFoodOrWater(it.name))
+          .map((it) => ({
             name: it.name,
             confidence: it.confidence,
             region: it.region,
             frame_id: it.frame_id,
             box_2d: it.box_2d,
-          })),
+          }));
+        args.onProgress?.({
+          stage: job.stage,
+          region: job.region,
+          model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
+          provider: res.provider,
+          items: filteredProgressItems,
         });
       } catch { /* non-fatal progress hook */ }
     } catch (err: any) {
@@ -1136,10 +1141,22 @@ export async function runLiveCompareReg6Scan(args: {
       }),
     );
 
+  const tilesDelayMs = typeof args.tilesDelayMs === 'number'
+    ? Math.max(0, args.tilesDelayMs)
+    : (args.fetchFn ? 0 : REG6_TILES_HEADSTART_MS);
   let regionCount = 0;
   const tilesTask = sliceImageToReg6(args.imagePayload, { preRotatedBuffer: rotatedBuf })
-    .then((slices) => {
+    .then(async (slices) => {
       regionCount = slices.length;
+      if (tilesDelayMs > 0) {
+        await Promise.race([
+          wholeTask,
+          new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, tilesDelayMs);
+            timer.unref?.();
+          }),
+        ]);
+      }
       return Promise.all(
         slices.map((sl) =>
           runJob({

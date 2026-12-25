@@ -624,6 +624,8 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
   let session: Session | null = null;
   let liveModel = PRIMARY_LIVE_MODEL;
   let setupReceived = false;
+  let clientFrameCount = 0;
+  let lastClientEv: string | null = null;
   let relayMode: LiveRelayMode = 'receptionist';
   const compareManifestRelay = new CompareManifestRelay();
   let liveCtx: { profile?: any; recentMeals?: any[] } = {};
@@ -696,6 +698,7 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
 
   const setupTimer = setTimeout(() => {
     if (!setupReceived && !closed) {
+      trace('setup-timeout-detail', { clientFrameCount, lastClientEv });
       safeSend(client, buildLiveTerminalError('Live voice setup timed out. Reopen the receptionist to retry.', {
         reason: 'setup-timeout',
         model: liveModel,
@@ -1017,6 +1020,7 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
       bufLen = Buffer.isBuffer(raw) ? raw.length : Buffer.byteLength(String(raw));
     } catch { bufLen = 0; }
     if (bufLen > MAX_CLIENT_MESSAGE_BYTES) {
+      trace('oversized-frame', { bufLen, maxBytes: MAX_CLIENT_MESSAGE_BYTES });
       safeSend(client, { type: 'error', message: 'Audio frame too large — dropped.' });
       return;
     }
@@ -1027,10 +1031,13 @@ async function handleLiveConnection(clientRaw: unknown): Promise<void> {
       return; // binary garbage — ignore
     }
     if (!frame || typeof frame.type !== 'string') return;
+    clientFrameCount += 1;
+    lastClientEv = String(frame.type).slice(0, 40);
 
     if (frame.type === 'setup') {
       setupReceived = true;
       trace('setup', {
+        setupBytes: bufLen,
         voice: frame.voice, language: frame.language,
         page: (frame as any).page, authMode: (frame as any).authMode,
         mode: normalizeLiveRelayMode((frame as any).mode),
