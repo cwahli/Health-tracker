@@ -6,6 +6,8 @@ import {
   computeDisplayedValue,
   computeNutrientLevel,
   computeNutrientPct,
+  getPer100Unit,
+  type ExtraDriverIcon,
   type FoodForm,
   type NutritionBasis,
   type NutritionColorLevel,
@@ -24,6 +26,7 @@ export function LiveCompareDetailCard({
   label,
   nutrition,
   color,
+  driverIcon,
   basis,
   targets,
   boxPx,
@@ -38,6 +41,7 @@ export function LiveCompareDetailCard({
   label: string;
   nutrition: SessionItemNutrition;
   color: NutritionColorLevel;
+  driverIcon?: ExtraDriverIcon | null;
   basis: NutritionBasis;
   targets: Per100Values;
   boxPx: { x: number; y: number; w: number; h: number };
@@ -67,9 +71,10 @@ export function LiveCompareDetailCard({
     || nutrition.source.saturatedFat === 'label'
     || nutrition.source.salt === 'label';
   const isDish = (f: FoodForm) => f === 'plated' || f === 'menu_line';
+  const per100Label = nutrition.form === 'drink' ? getPer100Unit('drink') : labels.per100;
   const footerBasis = basis === 'total'
     ? (isDish(nutrition.form) ? labels.wholeDish : labels.wholePack)
-    : labels.per100;
+    : per100Label;
 
   return (
     <div
@@ -108,7 +113,7 @@ export function LiveCompareDetailCard({
           className="shrink-0 min-h-[44px] min-w-[44px] -mt-2 -mr-2 px-1 flex items-center justify-center rounded-xl text-white"
         >
           <span className="inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/10 px-2.5 py-1 text-[12px] font-bold whitespace-nowrap">
-            {basis === 'per100' ? labels.per100 : labels.total}
+            {basis === 'per100' ? per100Label : labels.total}
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 4v16M8 4L4.5 7.5M8 4l3.5 3.5M16 20V4M16 20l-3.5-3.5M16 20l3.5-3.5" />
             </svg>
@@ -142,6 +147,31 @@ export function LiveCompareDetailCard({
             </div>
           );
         })}
+        {driverIcon && (
+          <div
+            data-testid={`live-compare-card-driver-${driverIcon.key}`}
+            className="grid grid-cols-[20px_1fr_86px] items-center gap-2 pt-0.5"
+          >
+            <LiveCompareFillIcon
+              nutrient={driverIcon.key}
+              pct={driverIcon.pct ?? (driverIcon.level === 'red' ? 40 : 20)}
+              size={19}
+            />
+            <div className="relative h-2 rounded bg-white/15">
+              <span
+                className="absolute left-0 top-0 bottom-0 rounded"
+                style={{
+                  width: `${Math.max(12, Math.min(100, ((driverIcon.pct ?? (driverIcon.level === 'red' ? 40 : 20)) / (35 * 1.35)) * 100))}%`,
+                  background: BAR_HEX[driverIcon.level],
+                }}
+              />
+            </div>
+            <div className={`text-right text-[12px] font-bold ${driverIcon.level === 'red' ? 'text-rose-300' : 'text-amber-300'}`}>
+              {driverIcon.key === 'addedSugar' ? 'Sugar' : driverIcon.key === 'transFat' ? 'Trans' : driverIcon.key}
+              {typeof driverIcon.pct === 'number' ? ` ${Math.round(driverIcon.pct)}%` : ''}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between text-[12px] text-slate-300">

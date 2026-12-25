@@ -108,3 +108,18 @@ export function pickExplicitTargets(daily: any): Record<string, number> {
   }
   return out;
 }
+
+/**
+ * #998 PR 2 — Explicit targets across ALL targeted nutrition keys (including
+ * addedSugar, transFat, carbohydrates, protein, fibre, potassium).
+ */
+export function pickAllExplicitNutritionTargets(daily: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const { key } of STATUS_KEYS) {
+    const v = Number(daily?.[key]);
+    if (Number.isFinite(v) && v > 0) out[key] = v;
+  }
+  const saltV = Number(daily?.salt);
+  if (Number.isFinite(saltV) && saltV > 0) out.salt = saltV;
+  return out;
+}

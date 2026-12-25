@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ExtraDriverIcon } from '../../liveCompare/nutritionModel';
 import { LiveCompareFillIcon } from './LiveCompareFillIcon';
 import { V10_COLOR_HEX, type V10LabelPlacement } from './liveCompareCanvas';
 import {
@@ -11,6 +12,7 @@ import {
 } from '../../liveCompare/nutritionModel';
 
 export interface EdgeLabelItem {
+  driverIcon?: ExtraDriverIcon | null;
   itemId: string;
   shortLabel: string;
   color: NutritionColorLevel;
@@ -82,6 +84,14 @@ export function LiveCompareEdgeLabels({
                   size={15}
                 />
               ))}
+              {!it.unclear && it.driverIcon && (
+                <LiveCompareFillIcon
+                  key={it.driverIcon.key}
+                  nutrient={it.driverIcon.key}
+                  pct={it.driverIcon.pct ?? (it.driverIcon.level === 'red' ? 40 : 20)}
+                  size={15}
+                />
+              )}
             </span>
             <span className={`text-[13.5px] font-semibold leading-tight truncate ${it.unclear ? 'text-slate-200' : 'text-white'}`}>
               {displayName}

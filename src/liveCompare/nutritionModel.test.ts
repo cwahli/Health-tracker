@@ -7,6 +7,10 @@ import {
   computeDisplayedValue,
   computeIconFillRatio,
   computeItemColor,
+  evaluateItemColor,
+  getPer100Unit,
+  getPortionUnit,
+  normalizeFoodForm,
   computeNutrientLevel,
   computeNutrientPct,
   createEmptyNutrition,
@@ -161,5 +165,51 @@ describe('#998 UX-0 nutritionModel', () => {
     expect(n.per100?.calories).toBe(600);
     expect(n.weightG).toBe(300);
     expect(n.source.calories).toBe('estimate');
+  });
+
+  it('#998 PR 2: Coca-Cola (drink, high addedSugar) is red with 100 ml unit and addedSugar 4th driver icon', () => {
+    expect(normalizeFoodForm('drink')).toBe('drink');
+    expect(normalizeFoodForm('beverage')).toBe('drink');
+    expect(getPer100Unit('drink')).toBe('100 ml');
+    expect(getPortionUnit('drink')).toBe('ml');
+
+    const coke = createNutritionFromEstimate({
+      per100: { calories: 42, saturatedFat: 0, salt: 0, addedSugar: 10.6 },
+      weightG: 330,
+      form: 'drink',
+    });
+    const { targets } = resolveDailyTargets(null);
+    const ev = evaluateItemColor(coke, 'per100', targets, 'alert');
+    expect(ev.color).toBe('bad');
+    expect(ev.driverIcon?.key).toBe('addedSugar');
+    expect(computeItemColor(coke, 'per100', targets, 'alert')).toBe('bad');
+  });
+
+  it('#998 PR 2: ranker alert floor raises low-kcal/satFat/salt item to red with clinical driver icon', () => {
+    const mystery = createNutritionFromEstimate({
+      per100: { calories: 40, saturatedFat: 0, salt: 0 },
+      weightG: 200,
+      form: 'packaged',
+    });
+    const { targets } = resolveDailyTargets(null);
+    const ev = evaluateItemColor(mystery, 'per100', targets, 'alert');
+    expect(ev.color).toBe('bad');
+    expect(ev.driverIcon?.key).toBe('clinical');
+
+    const warn = evaluateItemColor(mystery, 'per100', targets, 'warning');
+    expect(warn.color).toBe('neutral');
+    expect(warn.driverIcon?.key).toBe('clinical');
+  });
+
+  it('#998 PR 2: when base 3 (salt) drives red, NO 4th driver icon is shown', () => {
+    const chips = createNutritionFromEstimate({
+      per100: { calories: 530, saturatedFat: 3.1, salt: 2.5, addedSugar: 1.0 },
+      weightG: 100,
+      form: 'packaged',
+    });
+    const { targets } = resolveDailyTargets(null);
+    const ev = evaluateItemColor(chips, 'per100', targets, 'alert');
+    expect(ev.color).toBe('bad');
+    expect(ev.driverIcon).toBeNull();
   });
 });

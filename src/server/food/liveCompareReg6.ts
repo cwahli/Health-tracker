@@ -123,7 +123,7 @@ export interface Reg6ClinicalRankedItem {
   rank: number;
   level: 'good' | 'neutral' | 'warning' | 'alert';
   approxNutrients: Record<string, number>;
-  per100?: { calories: number; saturatedFat: number; sodium: number; salt: number };
+  per100?: { calories: number; saturatedFat: number; sodium: number; salt: number; addedSugar?: number; transFat?: number };
   portionG?: number;
   form?: FoodForm;
   short_reason: string;
@@ -1409,7 +1409,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   const systemPrompt = withScoutLanguage(foodCompareLivePass2SystemInstruction, args.userProfile?.language)
     + (personalization ? `\n${personalization}` : '')
     + (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '')
-    + '\nAlso include per100:{calories,saturatedFat,sodium} (kcal, g, mg per 100g), portionG (grams for one pack/serving/dish), and form (packaged|plated|menu_line|loose) on each ranked[] entry.'
+    + '\nAlso include per100:{calories,saturatedFat,sodium,addedSugar,transFat} (kcal, g, mg, g, g per 100g — or per 100ml for drinks), portionG (grams or ml for one pack/can/serving/dish), and form (packaged|drink|plated|menu_line|loose) on each ranked[] entry.'
     + '\nOutput compact minified JSON on a single line (no indentation) and keep short_reason concise (<= 14 words).';
 
   const runChunk = async (chunkItems: LiveCompareItem[]) => {
@@ -1417,7 +1417,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
       items: chunkItems.map((it) => ({ id: it.id, label: it.label })),
       userMessage: args.userMessage,
       withVision: false,
-    }) + '\nReturn EVERY item above in ranked[] with approxNutrients, per100:{calories,saturatedFat,sodium}, portionG, form, rank, level, short_reason.';
+    }) + '\nReturn EVERY item above in ranked[] with approxNutrients, per100:{calories,saturatedFat,sodium,addedSugar,transFat}, portionG, form, rank, level, short_reason.';
     const call = await callReg6ProviderWithHedge({
       systemPrompt,
       userPrompt: chunkPrompt,
@@ -1521,6 +1521,12 @@ export async function runLiveCompareReg6ClinicalRank(args: {
           saturatedFat: Number(rawPer100.saturatedFat ?? rawPer100.saturated_fat),
           sodium: Number(rawPer100.sodium),
           ...(rawPer100.salt !== undefined ? { salt: Number(rawPer100.salt) } : {}),
+          ...(rawPer100.addedSugar !== undefined || rawPer100.added_sugar !== undefined || rawPer100.sugars !== undefined
+            ? { addedSugar: Number(rawPer100.addedSugar ?? rawPer100.added_sugar ?? rawPer100.sugars) }
+            : {}),
+          ...(rawPer100.transFat !== undefined || rawPer100.trans_fat !== undefined
+            ? { transFat: Number(rawPer100.transFat ?? rawPer100.trans_fat) }
+            : {}),
         } : null,
         approxNutrients,
         portionG: Number.isFinite(rawPortion) ? rawPortion : null,
@@ -1536,6 +1542,8 @@ export async function runLiveCompareReg6ClinicalRank(args: {
             saturatedFat: derived.per100.saturatedFat,
             sodium: sodiumMg,
             salt: derived.per100.salt,
+            ...(derived.per100.addedSugar !== undefined ? { addedSugar: derived.per100.addedSugar } : {}),
+            ...(derived.per100.transFat !== undefined ? { transFat: derived.per100.transFat } : {}),
           },
         } : {}),
         portionG: derived.weightG,
@@ -1599,13 +1607,14 @@ export async function runLiveCompareReg6ClinicalRank(args: {
 
 const REG6_READ_LABEL_SYSTEM_PROMPT = `You read printed nutrition tables from camera frames.
 Return ONLY compact valid JSON (no markdown, no explanation):
-{"hasLabel":boolean,"productName":string|null,"basis":"per100"|"perServing"|"unknown","servingSizeG":number|null,"netWeightG":number|null,"calories":number|null,"saturatedFatG":number|null,"saltG":number|null,"sodium":number|null,"sodiumUnit":"mg"|"g"|null,"labelBox2d":[ymin,xmin,ymax,xmax]|null}
+{"hasLabel":boolean,"productName":string|null,"basis":"per100"|"perServing"|"unknown","servingSizeG":number|null,"netWeightG":number|null,"calories":number|null,"saturatedFatG":number|null,"saltG":number|null,"sodium":number|null,"sodiumUnit":"mg"|"g"|null,"addedSugarG":number|null,"labelBox2d":[ymin,xmin,ymax,xmax]|null}
 Rules:
 - Set hasLabel=false if no legible nutrition facts table is visible.
 - Copy productName/brand verbatim in the original language if legible on the label/pack; otherwise null.
 - Read Energy in kcal (if only kJ is printed, convert kJ / 4.184).
 - Read Saturated fat in g (saturated / saturates / acides gras saturés / lemak jenuh).
 - Read Salt in g directly when printed; otherwise read sodium with sodiumUnit ("mg" or "g").
+- Read addedSugarG (added sugars / sugars / sucres / gula in g) when printed.
 - Prefer per 100 g / 100 ml column when both per 100 g and per serving appear (set basis="per100").
 - Read netWeightG (total pack net weight in g or ml) when printed, distinct from servingSizeG.
 - Return labelBox2d normalized 0-1000 around the nutrition table.`;
@@ -1746,10 +1755,14 @@ export async function runLiveCompareReadLabel(args: {
       : sodiumMgToSaltG(Math.max(0, sodRaw * scale));
   }
 
+  const sugarRaw = parsed.addedSugarG !== null && parsed.addedSugarG !== undefined && Number.isFinite(Number(parsed.addedSugarG))
+    ? Number(parsed.addedSugarG)
+    : (parsed.sugarsG !== null && parsed.sugarsG !== undefined && Number.isFinite(Number(parsed.sugarsG)) ? Number(parsed.sugarsG) : null);
   const per100: Per100Values = {
     calories: Number.isFinite(calRaw) ? Math.max(0, Math.round(calRaw * scale * 10) / 10) : 0,
     saturatedFat: Number.isFinite(satRaw) ? Math.max(0, Math.round(satRaw * scale * 100) / 100) : 0,
     salt: Math.round(saltVal * 1000) / 1000,
+    ...(sugarRaw !== null ? { addedSugar: Math.max(0, Math.round(sugarRaw * scale * 10) / 10) } : {}),
   };
   const check = sanityCheckPer100(per100);
   const labelBox2d = sanitizeBox2d(parsed.labelBox2d ?? parsed.label_box_2d) || null;

@@ -9,6 +9,7 @@ import {
   computeNutrientPct,
   hasAnyNonEstimateSource,
   type NutrientKey,
+  getPortionUnit,
   type NutritionBasis,
   type NutritionColorLevel,
   type Per100Values,
@@ -170,7 +171,8 @@ export function LiveCompareCompareTable({
     const borderHex = V10_COLOR_HEX[it.color] || V10_COLOR_HEX.unknown;
     const edited = !it.unclear && hasAnyNonEstimateSource(it.nutrition);
     const srcInfo = SRC_LABEL_MAP[it.nutrition.source.weightG] || SRC_LABEL_MAP.estimate;
-    const weightText = `${it.nutrition.source.weightG === 'estimate' ? '~' : ''}${it.nutrition.weightG} g`;
+    const weightUnit = getPortionUnit(it.nutrition.form);
+        const weightText = `${it.nutrition.source.weightG === 'estimate' ? '~' : ''}${it.nutrition.weightG} ${weightUnit}`;
 
     return (
       <div
