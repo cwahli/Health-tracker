@@ -30,6 +30,7 @@ import {
   computeCoverRect,
   canvasPointToVideoPointCover,
   videoBoxesToCanvasBoxesCover,
+  dedupeVisibleVsOutOfViewItems,
   resolveV10TrackedViewBoxes,
   drawV10Brackets,
   type V10BracketItem,
@@ -959,6 +960,31 @@ export default function LiveCompareOverlay({
     targets: { calories: 2000, saturatedFat: 20, salt: 6 },
     reducedMotion: false,
   });
+  const getCurrentProjectedBoxesByItemId = (): Record<string, [number, number, number, number]> => {
+    const invNow = inventoryRef.current;
+    if (!invNow) return {};
+    const trackedMap = resolveV10TrackedViewBoxes({
+      rows: invNow.list(),
+      overlayBlurred: overlayBlurredRef.current,
+      trackedKeyframeId: trackedKeyframeIdRef.current,
+      projectedKeyframeId: projectedKeyframeIdRef.current,
+      projected: projectedRef.current,
+      manifestItems: manifestRef.current?.items || [],
+    });
+    const out: Record<string, [number, number, number, number]> = {};
+    for (const [id, tr] of trackedMap.entries()) {
+      if (tr.inView && tr.videoBox) {
+        const vb = tr.videoBox;
+        out[id] = [
+          Math.max(0, Math.min(1000, Math.round(vb.y * 1000))),
+          Math.max(0, Math.min(1000, Math.round(vb.x * 1000))),
+          Math.max(0, Math.min(1000, Math.round((vb.y + vb.h) * 1000))),
+          Math.max(0, Math.min(1000, Math.round((vb.x + vb.w) * 1000))),
+        ];
+      }
+    }
+    return out;
+  };
   const v10DefaultTargetLoggedRef = useRef(false);
   const reg6RankingPendingRef = useRef(false);
   const v10ConflictLoggedRef = useRef<Set<string>>(new Set());
@@ -1866,6 +1892,7 @@ export default function LiveCompareOverlay({
               unreadable: Array.isArray(reg6Ev.unreadable) ? reg6Ev.unreadable : [],
               pose: capturePose,
               createdAtMs: Date.now(),
+              projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
             });
             setV10FoodModel(answeredModel);
             const nowTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -2096,6 +2123,7 @@ export default function LiveCompareOverlay({
           unreadable: Array.isArray(reg6Json.unreadable) ? reg6Json.unreadable : [],
           pose: capturePose,
           createdAtMs: Date.now(),
+          projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
         });
         const clinical = reg6Json.clinical;
         const hasClinical = isReg6RankedPayload(clinical);
@@ -3782,6 +3810,7 @@ export default function LiveCompareOverlay({
         tapBox2d: json?.meta?.cropBox2d || tapBox2d,
         candidate: cand,
         targetItemId,
+        projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
         estimate: est,
       });
       setV10LookCloserRect(null);
@@ -3796,12 +3825,22 @@ export default function LiveCompareOverlay({
         setV10SelectedItemId(merged.item.itemId);
         setV10MessageOverride({ kind: 'ok', accentLabel: merged.item.label, text: 'found · it was missed before' });
       } else if (merged.item) {
-        const kept = merged.item.nutrition && (merged.item.nutrition.source.calories === 'user' || merged.item.nutrition.source.weightG === 'user');
-        setV10MessageOverride({
-          kind: 'ok',
-          accentLabel: shortLabelOf(merged.item.label),
-          text: `checked · values unchanged${kept ? ' · your edits kept' : ''}`,
-        });
+        if (merged.labelUpgraded) {
+          triggerV10Flash(merged.item.itemId);
+          setV10SelectedItemId(merged.item.itemId);
+          setV10MessageOverride({
+            kind: 'ok',
+            accentLabel: shortLabelOf(merged.item.label),
+            text: 'identified',
+          });
+        } else {
+          const kept = merged.item.nutrition && (merged.item.nutrition.source.calories === 'user' || merged.item.nutrition.source.weightG === 'user');
+          setV10MessageOverride({
+            kind: 'ok',
+            accentLabel: shortLabelOf(merged.item.label),
+            text: `checked · values unchanged${kept ? ' · your edits kept' : ''}`,
+          });
+        }
       }
       syncInventoryState();
       setV10Revision((v) => v + 1);
@@ -4031,7 +4070,7 @@ export default function LiveCompareOverlay({
     const vh = videoRef.current?.videoHeight || containerH;
     const curPose = poseSnapshot;
 
-    const v10ViewItems: V10ViewItem[] = allRows.map((row) => {
+    const v10ViewItemsRaw = allRows.map((row) => {
       const nut = row.nutrition || createEmptyNutrition(
         row.label === 'Unclear item' ? 'unclear' : 'identified',
         'packaged',
@@ -4083,8 +4122,12 @@ export default function LiveCompareOverlay({
         distanceLabel,
         distanceDirection,
         previousValues: v10PreviousValues[row.itemId] || null,
+        box_2d: row.box_2d,
+        keyframeId: row.keyframeId,
+        pose: row.pose,
       };
     });
+    const v10ViewItems: V10ViewItem[] = dedupeVisibleVsOutOfViewItems(v10ViewItemsRaw);
 
     const expandedOffView = v10ExpandedItemId
       ? v10ViewItems.find((i) => i.itemId === v10ExpandedItemId && !i.inView) || null

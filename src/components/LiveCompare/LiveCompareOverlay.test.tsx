@@ -40,6 +40,7 @@ import {
   canvasPointToVideoPointCover,
   videoBoxesToCanvasBoxesCover,
   resolveV10VisibleLabels,
+  dedupeVisibleVsOutOfViewItems,
   resolveV10TrackedViewBoxes,
   resolveHighlightIds,
   levelColor,
@@ -1196,5 +1197,15 @@ describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
     expect(locked.get('kf_1_r6_1')?.videoBox).toEqual({ x: 0.42, y: 0.52, w: 0.25, h: 0.25 });
     expect(locked.get('kf_1_r6_2')?.inView).toBe(false);
     expect(locked.get('kf_1_r6_2')?.videoBox).toBeNull();
+  });
+
+  it('#998 PR 2/5: dedupeVisibleVsOutOfViewItems prevents the same visible object appearing out of view', () => {
+    const out = dedupeVisibleVsOutOfViewItems([
+      { itemId: 'kf_1_r6_1', inView: true, box_2d: [150, 220, 820, 740], keyframeId: 'kf_1', pose: { camX: 0, camY: 0 } },
+      { itemId: 'kf_2_r6_2', inView: false, box_2d: [170, 240, 810, 720], keyframeId: 'kf_1', pose: { camX: 0.1, camY: 0 } },
+      { itemId: 'kf_1_r6_1', inView: false, box_2d: [150, 220, 820, 740], keyframeId: 'kf_1', pose: { camX: 0, camY: 0 } },
+      { itemId: 'kf_0_r6_9', inView: false, box_2d: [150, 220, 820, 740], keyframeId: 'kf_0', pose: { camX: 1.5, camY: 0 } },
+    ]);
+    expect(out.map((x) => x.itemId)).toEqual(['kf_1_r6_1', 'kf_0_r6_9']);
   });
 });

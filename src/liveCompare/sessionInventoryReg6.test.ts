@@ -3,6 +3,12 @@ import {
   SessionInventory,
   MAX_NEEDS_USER_PER_SESSION,
   labelsMatchSemanticUnicode,
+  isGenericFoodLabel,
+  resolveMonotonicItemName,
+  NAME_TIER_GENERIC,
+  NAME_TIER_SCAN,
+  NAME_TIER_LOOK_CLOSER,
+  NAME_TIER_LABEL_READ,
 } from './sessionInventory.js';
 
 describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
@@ -339,6 +345,8 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     inv.addReg6Frame({
       frameId: 'kf_2',
       items: [{ name: 'Cooked shrimp', confidence: 0.92, region: 'r1c1', frame_id: 'kf_2', box_2d: [350, 250, 720, 820] }],
+      // #998 PR 2/5: object identity attaches via projected-box IoU in the current frame, never by name.
+      projectedBoxesByItemId: { [first.itemId]: [340, 240, 710, 810] },
     });
     const updated = inv.list()[0];
     expect(updated.box_2d).toEqual([350, 250, 720, 820]);
@@ -365,5 +373,79 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     const labels = inv.list().map((i) => i.label);
     expect(labels).toEqual(['Whole Item', 'Tile Only Jar']);
     expect(inv.list().find((i) => i.label === 'Tile Only Jar')?.temporalStatus).toBe('confirmed');
+  });
+
+  it('#998 PR 2/5: projected-box IoU attaches "beverage in red can" to "Coca-Cola" without downgrade', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [{ name: 'Coca-Cola Goût Original', confidence: 0.96, region: 'whole', frame_id: 'f1', box_2d: [150, 220, 820, 740], category: 'drink', source: 'whole' }],
+      pose: { camX: 0, camY: 0 },
+    });
+    const firstId = inv.list()[0].itemId;
+    inv.addReg6Frame({
+      frameId: 'f2',
+      items: [{ name: 'beverage in red can', confidence: 0.78, region: 'whole', frame_id: 'f2', box_2d: [170, 240, 810, 720], category: 'drink', source: 'whole' }],
+      pose: { camX: 0.4, camY: 0 },
+      projectedBoxesByItemId: { [firstId]: [160, 230, 815, 730] },
+    });
+    expect(inv.list()).toHaveLength(1);
+    expect(inv.list()[0].label).toBe('Coca-Cola Goût Original');
+    expect(inv.list()[0].temporalStatus).toBe('confirmed');
+  });
+
+  it('#998 PR 2/5: two side-by-side cans with the same name stay 2 distinct items (never merged by name)', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [
+        { name: 'Coca-Cola', confidence: 0.95, region: 'whole', frame_id: 'f1', box_2d: [200, 50, 800, 400], category: 'drink', source: 'whole' },
+        { name: 'Coca-Cola', confidence: 0.95, region: 'whole', frame_id: 'f1', box_2d: [200, 550, 800, 900], category: 'drink', source: 'whole' },
+      ],
+    });
+    expect(inv.list()).toHaveLength(2);
+    // Second frame with same two boxes updates both in place, still 2 items
+    inv.addReg6Frame({
+      frameId: 'f2',
+      items: [
+        { name: 'red can', confidence: 0.80, region: 'whole', frame_id: 'f2', box_2d: [205, 55, 795, 405], category: 'drink', source: 'whole' },
+        { name: 'red can', confidence: 0.80, region: 'whole', frame_id: 'f2', box_2d: [205, 555, 795, 905], category: 'drink', source: 'whole' },
+      ],
+    });
+    expect(inv.list()).toHaveLength(2);
+    expect(inv.list().every((it) => it.label === 'Coca-Cola')).toBe(true);
+  });
+
+  it('#998 PR 2/5: monotonic specificity (generic < scan < look_closer < label_read) and Look closer updates tapped item', () => {
+    expect(isGenericFoodLabel('beverage in red can')).toBe(true);
+    expect(isGenericFoodLabel('Coca-Cola Goût Original')).toBe(false);
+    expect(resolveMonotonicItemName('beverage in red can', NAME_TIER_GENERIC, 'Coca-Cola', NAME_TIER_SCAN)).toEqual({
+      label: 'Coca-Cola', tier: NAME_TIER_SCAN,
+    });
+    expect(resolveMonotonicItemName('Coca-Cola', NAME_TIER_LOOK_CLOSER, 'Coca-Cola Classic', NAME_TIER_SCAN)).toEqual({
+      label: 'Coca-Cola', tier: NAME_TIER_LOOK_CLOSER,
+    });
+    expect(resolveMonotonicItemName('Coca-Cola', NAME_TIER_LOOK_CLOSER, 'Coca-Cola Zero', NAME_TIER_LABEL_READ)).toEqual({
+      label: 'Coca-Cola Zero', tier: NAME_TIER_LABEL_READ,
+    });
+
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [{ name: 'beverage in red can', confidence: 0.8, region: 'whole', frame_id: 'f1', box_2d: [180, 220, 820, 740], category: 'drink', source: 'whole' }],
+    });
+    const tappedId = inv.list()[0].itemId;
+    const merged = inv.mergeLookCloserResult({
+      frameId: 'f1',
+      pose: { camX: 0, camY: 0 },
+      tapBox2d: [180, 220, 820, 740],
+      targetItemId: tappedId,
+      candidate: { name: 'Coca-Cola Goût Original', confidence: 0.94, region: 'tap', frame_id: 'f1', category: 'drink' },
+    });
+    expect(merged.outcome).toBe('updated_existing');
+    expect(merged.labelUpgraded).toBe(true);
+    expect(inv.list()).toHaveLength(1);
+    expect(inv.list()[0].label).toBe('Coca-Cola Goût Original');
+    expect(inv.list()[0].nameSourceTier).toBe(NAME_TIER_LOOK_CLOSER);
   });
 });
