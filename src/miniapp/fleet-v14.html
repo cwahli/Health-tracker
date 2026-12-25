@@ -208,6 +208,26 @@
   .dr-item .t { font-weight: 600; overflow-wrap: anywhere; }
   .dr-item .m { color: var(--muted); overflow-wrap: anywhere; }
   .dr-count { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  /* Consistent amber accent when opened from the Start here banner. */
+  .drawer[data-tone="warn"] { border-left: 3px solid var(--warn); }
+  .drawer[data-tone="warn"] .dr-head {
+    background: #ffb5470f;
+    border-bottom-color: #ffb54733;
+  }
+  .drawer[data-tone="warn"] .dr-head h2 { color: var(--warn); }
+  .drawer[data-tone="warn"] .icon-btn { color: var(--warn); }
+  .drawer[data-tone="warn"] .icon-btn:focus-visible { outline-color: var(--warn); }
+  .drawer[data-tone="warn"] .dr-count { color: var(--warn); }
+  .drawer[data-tone="warn"] .dr-item { border-top-color: #ffb54726; }
+  .drawer[data-tone="warn"] .dr-item .dr-num { color: var(--warn); }
+  .drawer[data-tone="warn"] .why.warn {
+    border-left-color: var(--warn);
+    background: #ffb5470f;
+    border-radius: 0 8px 8px 0;
+    padding: 8px 10px;
+    margin: 0 0 10px;
+  }
+  .drawer[data-tone="warn"] .why.warn b { color: var(--warn); }
   [data-dr] { cursor: pointer; }
   /* #1555 M9: the prototype's group chips — transparent inline buttons with a
      coloured dot, no pill background. */
@@ -422,6 +442,7 @@
   .hero .tip > span:first-child { flex: 1; }
   .hero .tip .go { font-size: 22px; color: var(--warn); line-height: 1; }
   .hero .tip b { color: var(--warn); }
+  .hero .tip:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
   /* #1555 M9: the group chip's coloured dot (prototype). */
   .chip-btn .gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     background: var(--bad); margin-right: 5px; vertical-align: middle; }
@@ -1545,22 +1566,42 @@
     return HOLD_PLAIN[key] || null;
   }
   function drItem(row) {
-    var title = row.title ? String(row.title) : ('#' + row.number);
-    var plain = holdPlain(row.hold);
+    var n = row && row.number != null && row.number !== '' ? Number(row.number) : NaN;
+    var hasNum = Number.isFinite(n) && n > 0;
+    var numLabel = hasNum ? '#' + n : '';
+    var rawTitle = row && row.title ? String(row.title).trim() : '';
+    var titleHtml;
+    if (numLabel && rawTitle) {
+      var dupRe = new RegExp('^#' + n + '(?![0-9])');
+      titleHtml = dupRe.test(rawTitle)
+        ? esc(rawTitle)
+        : '<span class="dr-num">' + esc(numLabel) + '</span> ' + esc(rawTitle);
+    } else if (numLabel) {
+      titleHtml = '<span class="dr-num">' + esc(numLabel) + '</span>';
+    } else if (rawTitle) {
+      titleHtml = esc(rawTitle);
+    } else if (row && row.session) {
+      titleHtml = esc(String(row.session));
+    } else if (row && row.host) {
+      titleHtml = esc(String(row.host));
+    } else {
+      titleHtml = '#0';
+    }
+    var plain = holdPlain(row && row.hold);
     var meta = [];
-    if (row.group) meta.push(row.group);
-    if (row.marker) meta.push(row.marker);
-    if (row.status) meta.push(row.status);
-    if (row.host) meta.push(row.host);
+    if (row && row.group) meta.push(row.group);
+    if (row && row.marker) meta.push(row.marker);
+    if (row && row.status) meta.push(row.status);
+    if (row && row.host) meta.push(row.host);
     var why = '';
     if (plain) {
       why = '<div class="why"><b>' + esc(plain[0]) + '</b><div class="m">' + esc(plain[1]) + '</div></div>';
-    } else if (row.reason) {
+    } else if (row && row.reason) {
       why = '<div class="m">' + esc(row.reason) + '</div>';
     }
-    var wt = watchedWatchForTicket(state.unified || {}, row.number) ||
+    var wt = watchedWatchForTicket(state.unified || {}, row && row.number) ||
       watchedWatchForAgent(state.unified || {}, row);
-    return '<div class="dr-item"><div class="t">' + esc(title) +
+    return '<div class="dr-item"><div class="t">' + titleHtml +
       (wt ? ' ' + watchTag(wt) : '') + '</div>' +
       (meta.length ? '<div class="m">' + esc(meta.join(' · ')) + '</div>' : '') +
       why + '</div>';
@@ -1570,6 +1611,8 @@
   function drView(view) {
     var e = drEls();
     if (!e.dr) return;
+    if (view && view.tone) e.dr.setAttribute('data-tone', String(view.tone));
+    else e.dr.removeAttribute('data-tone');
     e.title.textContent = view.title;
     var rows = Array.isArray(view.rows) ? view.rows : [];
     // The list count is the CARD's count when the producer gave one (a stage
@@ -1579,10 +1622,15 @@
     var countText = (total !== null && total !== rows.length)
       ? total + ' item' + (total === 1 ? '' : 's') + ' · showing ' + rows.length
       : rows.length + ' item' + (rows.length === 1 ? '' : 's');
+    var leadHtml = view.lead && view.lead.title
+      ? '<div class="why' + (view.tone === 'warn' ? ' warn' : '') + '"><b>' + esc(view.lead.title) + '</b>' +
+        (view.lead.body ? '<div class="m">' + esc(view.lead.body) + '</div>' : '') + '</div>'
+      : '';
     if (view.html) {
       e.body.innerHTML = view.html;
     } else {
       e.body.innerHTML =
+        leadHtml +
         '<div class="dr-count">' + countText + '</div>' +
         (rows.length ? rows.map(drItem).join('')
                      : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
@@ -1612,7 +1660,10 @@
   function drClose() {
     var e = drEls();
     drStack = [];
-    if (e.dr) e.dr.hidden = true;
+    if (e.dr) {
+      e.dr.hidden = true;
+      e.dr.removeAttribute('data-tone');
+    }
     if (e.scrim) e.scrim.hidden = true;
     if (drTrigger && typeof drTrigger.focus === 'function') drTrigger.focus();
     drTrigger = null;
@@ -2206,7 +2257,14 @@
       tipBtn.addEventListener('click', function () {
         var u = state.unified || {};
         var rows = Array.isArray(u.needs_you) ? u.needs_you : [];
-        drOpen({ title: 'Start here \u00b7 ' + rows.length, rows: rows, count: rows.length }, tipBtn);
+        var first = rows[0];
+        var action = first ? (GROUP_ACTION[String(first.group || '')] || 'Review it') : '';
+        var firstNum = first && Number(first.number) > 0 ? '#' + Number(first.number) : '';
+        var lead = first ? {
+          title: 'Start here',
+          body: action + (firstNum ? ' \u00b7 ' + firstNum : '')
+        } : null;
+        drOpen({ title: 'Start here \u00b7 ' + rows.length, rows: rows, count: rows.length, tone: 'warn', lead: lead }, tipBtn);
       });
     }
     // Hero group chips open their group list.
