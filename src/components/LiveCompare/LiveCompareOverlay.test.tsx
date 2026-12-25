@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import LiveCompareOverlay, {
   DEFAULT_REG6_SCAN_MODEL,
   buildReg6LiveManifest,
+  compactFoodLogsForLiveCompare,
+  compactProfileForLiveCompare,
   buildTapIdentifyRequestBody,
   collectKnownLabels,
   isReg6CompletePayload,
@@ -529,5 +531,46 @@ describe('LiveCompareOverlay reg_6 UX helpers (#974)', () => {
     expect(manifest.ranked).toHaveLength(1);
     expect(manifest.recommendedId).toBe('i1');
     expect(manifest.summary).toBe('Dark rye is the better pick.');
+  });
+});
+
+describe('LiveCompareOverlay payload compaction (#974 5.8 MB phone fix)', () => {
+  it('strips base64 photos and keeps only recent date + 10 numeric nutrient keys', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const hugePhoto = 'data:image/jpeg;base64,' + 'A'.repeat(2_000_000);
+    const compacted = compactFoodLogsForLiveCompare([
+      {
+        date: today,
+        photoUrl: hugePhoto,
+        description: 'Huge lunch description',
+        nutrients: { calories: 640, sodium: 820, vitaminB12: 3.1, protein: 28 },
+      },
+      {
+        date: '2020-01-01',
+        photoUrl: hugePhoto,
+        nutrients: { calories: 500 },
+      },
+    ]);
+    expect(compacted).toHaveLength(1);
+    expect(compacted[0]).toEqual({
+      date: today,
+      nutrients: { calories: 640, sodium: 820, protein: 28 },
+    });
+    expect(JSON.stringify(compacted).length).toBeLessThan(200);
+  });
+
+  it('keeps only lightweight personalization fields on profile', () => {
+    const out = compactProfileForLiveCompare({
+      language: 'en',
+      timezone: 'Europe/Paris',
+      topNutrientsToMonitor: ['LDL'],
+      avatarDataUrl: 'data:image/png;base64,' + 'B'.repeat(100_000),
+      extraBlob: 'x'.repeat(50_000),
+    });
+    expect(out).toEqual({
+      language: 'en',
+      timezone: 'Europe/Paris',
+      topNutrientsToMonitor: ['LDL'],
+    });
   });
 });

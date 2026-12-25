@@ -434,6 +434,53 @@ export function isReg6RankedPayload(payload: any): boolean {
 }
 
 /** Build a drawable LiveCompareManifestData from reg_6 observations with real box_2d coords. */
+const COMPACT_NUTRIENT_KEYS = [
+  'saturatedFat', 'calories', 'sodium', 'protein', 'carbohydrates',
+  'totalFibre', 'potassium', 'solubleFibre', 'addedSugar', 'transFat',
+] as const;
+
+/**
+ * Strip photos, ingredients, descriptions, and old history from foodLogs before
+ * sending a live camera frame. buildNutritionTargetStatus() only needs the
+ * last 7 days' date + 10 numeric nutrient keys (cuts ~5.8 MB -> <2 KB).
+ */
+export function compactFoodLogsForLiveCompare(logs: any[] | null | undefined, maxLogs = 60): Array<{ date: string; nutrients: Record<string, number> }> {
+  if (!Array.isArray(logs) || logs.length === 0) return [];
+  const cutoffMs = Date.now() - 10 * 24 * 60 * 60 * 1000;
+  const out: Array<{ date: string; nutrients: Record<string, number> }> = [];
+  for (let i = logs.length - 1; i >= 0 && out.length < maxLogs; i -= 1) {
+    const log = logs[i];
+    if (!log || typeof log !== 'object') continue;
+    const ds = typeof log.date === 'string' ? log.date : '';
+    if (!ds) continue;
+    const parsedMs = Date.parse(ds);
+    if (Number.isFinite(parsedMs) && parsedMs < cutoffMs) continue;
+    const srcNuts = log.nutrients && typeof log.nutrients === 'object' ? log.nutrients : {};
+    const nutrients: Record<string, number> = {};
+    for (const k of COMPACT_NUTRIENT_KEYS) {
+      const n = Number(srcNuts[k]);
+      if (Number.isFinite(n) && n !== 0) nutrients[k] = n;
+    }
+    if (Object.keys(nutrients).length > 0) out.push({ date: ds, nutrients });
+  }
+  return out;
+}
+
+/** Keep only lightweight personalization fields needed by liveCompare clinical prompts. */
+export function compactProfileForLiveCompare(profile: any): Record<string, any> | null {
+  if (!profile || typeof profile !== 'object') return null;
+  const out: Record<string, any> = {};
+  if (typeof profile.language === 'string') out.language = profile.language;
+  if (typeof profile.timezone === 'string') out.timezone = profile.timezone;
+  if (Array.isArray(profile.topNutrientsToMonitor)) {
+    out.topNutrientsToMonitor = profile.topNutrientsToMonitor.slice(0, 12);
+  }
+  if (profile.dailyNutrientTargets && typeof profile.dailyNutrientTargets === 'object') {
+    out.dailyNutrientTargets = profile.dailyNutrientTargets;
+  }
+  return out;
+}
+
 export function buildReg6LiveManifest(args: {
   items: Reg6Observation[];
   ranked?: any[];
@@ -1059,8 +1106,8 @@ export default function LiveCompareOverlay({
 
       const payload: Record<string, any> = {
         images: [dataUrl],
-        profile: profileRef.current || null,
-        foodLogs: foodLogsRef.current || null,
+        profile: compactProfileForLiveCompare(profileRef.current),
+        foodLogs: compactFoodLogsForLiveCompare(foodLogsRef.current),
         biomarkersNeedingImprovement: buildBiomarkersNeedingImprovementPayload(
           biomarkersRef.current,
           profileRef.current,
@@ -1077,6 +1124,7 @@ export default function LiveCompareOverlay({
         reason,
         keyframeId: kfId,
         payloadKb: approxDataUrlKb(dataUrl),
+        bodyKb: Math.round((JSON.stringify(payload).length / 1024) * 10) / 10,
         sharpness: Math.round(scanFrameQuality * 1000) / 1000,
         requestedModel: reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL,
       });

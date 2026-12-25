@@ -614,4 +614,48 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.items[0].box_2d).toEqual([80, 60, 940, 920]);
   });
 
+  it('collapses partial tile boxes inside a 0.184-area whole-frame bag (Pom Lisse field repro)', () => {
+    const out = dedupeReg6Items([
+      {
+        name: "Pom'Lisse Chips Paysannes Nature",
+        confidence: 0.95,
+        region: 'whole',
+        frame_id: 'repro',
+        box_2d: [400, 100, 800, 560], // area = 0.184
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: 'Monlisse Chips Paysannes (second bag)',
+        confidence: 0.90,
+        region: 'whole',
+        frame_id: 'repro',
+        box_2d: [400, 100, 800, 560],
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: 'Paysannes Nature potato chips',
+        confidence: 0.90,
+        region: 'r2c0',
+        frame_id: 'repro',
+        box_2d: [650, 94, 811, 524],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: "Pom'Lisse Chips Paysannes",
+        confidence: 0.95,
+        region: 'r1c0',
+        frame_id: 'repro',
+        box_2d: [482, 0, 683, 524],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toBe("Pom'Lisse Chips Paysannes Nature");
+    expect(out[0].box_2d).toEqual([400, 100, 800, 560]);
+  });
+
 });
