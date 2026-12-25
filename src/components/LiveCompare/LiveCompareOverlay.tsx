@@ -66,6 +66,7 @@ import {
   detectColourVsLevelConflict,
   resolveDailyTargets,
   type NutrientKey,
+  type Per100Values,
   type NutritionBasis,
 } from '../../liveCompare/nutritionModel';
 import { matchNutritionLabel } from '../../liveCompare/labelMatch';
@@ -941,6 +942,21 @@ export default function LiveCompareOverlay({
   const [v10PreviousValues, setV10PreviousValues] = useState<Record<string, Partial<Record<NutrientKey, number>>>>({});
   const v10LockedAtRef = useRef<Map<string, number>>(new Map());
   const v10FlashUntilRef = useRef<Map<string, number>>(new Map());
+  const v10CanvasStateRef = useRef<{
+    selectedItemId: string | null;
+    cardItemId: string | null;
+    expandedItemId: string | null;
+    basis: NutritionBasis;
+    targets: Per100Values;
+    reducedMotion: boolean;
+  }>({
+    selectedItemId: null,
+    cardItemId: null,
+    expandedItemId: null,
+    basis: 'per100',
+    targets: { calories: 2000, saturatedFat: 20, salt: 6 },
+    reducedMotion: false,
+  });
   const v10DefaultTargetLoggedRef = useRef(false);
   const v10ConflictLoggedRef = useRef<Set<string>>(new Set());
   const v10LabelAbortRef = useRef<AbortController | null>(null);
@@ -1027,6 +1043,14 @@ export default function LiveCompareOverlay({
     return defaultBasisForItems(rows.map((r) => ({ form: r.nutrition?.form || 'packaged' })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v10BasisOverride, v10Revision]);
+  v10CanvasStateRef.current = {
+    selectedItemId: v10SelectedItemId,
+    cardItemId: v10CardItemId,
+    expandedItemId: v10ExpandedItemId,
+    basis: v10Basis,
+    targets: v10Targets,
+    reducedMotion: v10ReducedMotion,
+  };
   const rollingRef = useRef<RollingSharpFrameBuffer<MovingFrameEntry> | null>(null);
   if (!rollingRef.current) rollingRef.current = new RollingSharpFrameBuffer<MovingFrameEntry>(4, 400);
   const activeKeyframeIdRef = useRef<string | null>(null);
@@ -1241,7 +1265,8 @@ export default function LiveCompareOverlay({
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    if (reg6Enabled) {
+    if (reg6EnabledRef.current) {
+      const v10Cs = v10CanvasStateRef.current;
       const inv = inventoryRef.current;
       const video = videoRef.current;
       const vw = video?.videoWidth || 16;
@@ -1262,11 +1287,11 @@ export default function LiveCompareOverlay({
         vw,
         vh,
       );
-      const anySel = v10SelectedItemId !== null && (v10CardItemId !== null || v10ExpandedItemId !== null || voiceStateRef.current === 'listening');
+      const anySel = v10Cs.selectedItemId !== null && (v10Cs.cardItemId !== null || v10Cs.expandedItemId !== null || voiceStateRef.current === 'listening');
       const v10Items: V10BracketItem[] = inViewRows.map((r, idx) => {
         const b = coverBoxes[idx];
         const nut = r.nutrition || createEmptyNutrition(r.label === 'Unclear item' ? 'unclear' : 'identified');
-        const col = computeItemColor(nut, v10Basis, v10Targets);
+        const col = computeItemColor(nut, v10Cs.basis, v10Cs.targets);
         const unclear = nut.status === 'unclear';
         return {
           id: r.itemId,
@@ -1276,8 +1301,8 @@ export default function LiveCompareOverlay({
           h: b.h,
           color: col,
           unclear,
-          selected: r.itemId === v10SelectedItemId,
-          dimmed: anySel && r.itemId !== v10SelectedItemId,
+          selected: r.itemId === v10Cs.selectedItemId,
+          dimmed: anySel && r.itemId !== v10Cs.selectedItemId,
           lockedAtMs: v10LockedAtRef.current.get(r.itemId) ?? null,
           flashUntilMs: v10FlashUntilRef.current.get(r.itemId) ?? null,
         };
@@ -1287,7 +1312,7 @@ export default function LiveCompareOverlay({
         height: ph,
         items: v10Items,
         nowMs,
-        reducedMotion: v10ReducedMotion,
+        reducedMotion: v10Cs.reducedMotion,
         dpr,
       });
       displayBoxesRef.current = overlayBlurredRef.current ? [] : buildDisplayBoxes(cssW, cssH);

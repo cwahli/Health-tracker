@@ -181,7 +181,7 @@ export function LiveCompareCompareTable({
         data-unclear={it.unclear ? 'true' : 'false'}
         data-in-view={it.inView ? 'true' : 'false'}
         style={{
-          flexBasis: ex ? '220px' : '100px',
+          flexBasis: ex ? 'min(272px, calc(100vw - 74px))' : '104px',
           borderTopColor: borderHex,
         }}
         onClick={() => onSelectOrToggleExpand(it)}
@@ -189,21 +189,23 @@ export function LiveCompareCompareTable({
           isSel ? 'bg-white/10' : 'bg-transparent'
         }`}
       >
-        <div className="relative h-[52px] px-2 pt-1.5 pr-7 overflow-hidden">
-          <button
-            type="button"
-            aria-label={ex ? `Collapse ${it.label}` : `Expand ${it.label}`}
-            aria-expanded={ex}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectOrToggleExpand(it);
-            }}
-            className="absolute right-0.5 top-0.5 w-8 h-8 flex items-center justify-center text-slate-300"
-          >
-            {ex ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-          <div className={`text-[12px] font-semibold text-white leading-[15px] ${ex ? 'line-clamp-3' : 'line-clamp-2'}`}>
-            {it.unclear ? labels.unclearItem : it.label}
+        <div className="h-[54px] px-2 pt-1.5 overflow-hidden">
+          <div className="flex items-start justify-between gap-1">
+            <div className={`flex-1 min-w-0 text-[12px] font-semibold text-white leading-[15px] ${ex ? 'line-clamp-3' : 'line-clamp-2'}`}>
+              {it.unclear ? labels.unclearItem : it.label}
+            </div>
+            <button
+              type="button"
+              aria-label={ex ? `Collapse ${it.label}` : `Expand ${it.label}`}
+              aria-expanded={ex}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectOrToggleExpand(it);
+              }}
+              className="shrink-0 -mt-1 -mr-1 w-7 h-7 flex items-center justify-center text-slate-300"
+            >
+              {ex ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
           </div>
           {!it.inView && it.distanceLabel && (
             <span className="mt-0.5 inline-flex items-center gap-0.5 rounded bg-emerald-950/90 text-emerald-200 px-1.5 py-0.5 text-[12px] font-semibold whitespace-nowrap leading-none">
@@ -370,7 +372,7 @@ export function LiveCompareCompareTable({
                         data-testid={`live-compare-scan-label-${it.itemId}`}
                         onClick={() => onScanLabel(it.itemId)}
                         style={{ background: borderHex }}
-                        className="flex-1 min-h-[44px] rounded-lg text-slate-950 text-[12px] font-bold inline-flex items-center justify-center gap-1 px-1.5 whitespace-nowrap"
+                        className="flex-1 min-h-[44px] rounded-lg text-slate-950 text-[12px] font-bold inline-flex items-center justify-center gap-1 px-2 whitespace-nowrap"
                       >
                         <Camera className="w-3.5 h-3.5 shrink-0" />
                         {labels.scanLabel}

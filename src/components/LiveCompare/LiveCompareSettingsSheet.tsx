@@ -90,14 +90,14 @@ export function LiveCompareSettingsSheet({
         </h3>
         <div className="divide-y divide-slate-800 text-[14px]">
           <div className="flex items-center justify-between py-2.5 gap-2">
-            <span>{labels.foodDetection}</span>
-            <code data-testid="live-compare-settings-food-model" className="text-[12px] bg-slate-800 text-cyan-200 rounded-md px-2 py-1 truncate max-w-[60%]">
+            <span className="shrink-0">{labels.foodDetection}</span>
+            <code data-testid="live-compare-settings-food-model" className="text-[12px] bg-slate-800 text-cyan-200 rounded-md px-2 py-1 whitespace-nowrap max-w-[68%] overflow-hidden text-ellipsis">
               {foodModel || '—'}
             </code>
           </div>
           <div className="flex items-center justify-between py-2.5 gap-2">
-            <span>{labels.voiceAgent}</span>
-            <code data-testid="live-compare-settings-voice-model" className="text-[12px] bg-slate-800 text-cyan-200 rounded-md px-2 py-1 truncate max-w-[60%]">
+            <span className="shrink-0">{labels.voiceAgent}</span>
+            <code data-testid="live-compare-settings-voice-model" className="text-[12px] bg-slate-800 text-cyan-200 rounded-md px-2 py-1 whitespace-nowrap max-w-[68%] overflow-hidden text-ellipsis">
               {voiceModel || '—'}
             </code>
           </div>
