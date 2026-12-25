@@ -25,6 +25,8 @@ export interface V10ViewItem {
   color: NutritionColorLevel;
   unclear: boolean;
   inView: boolean;
+  /** #998 PR 1 — Dock counts include confirmed items only. */
+  confirmed?: boolean;
   /** Container-normalized [0..1] box when inView. */
   boxNorm?: { x: number; y: number; w: number; h: number } | null;
   distanceLabel?: string | null;
@@ -109,7 +111,9 @@ export function LiveCompareV10View({
   onPhotoCompare: () => void;
   labels: any;
 }) {
-  const outOfViewCount = useMemo(() => items.filter((i) => !i.inView).length, [items]);
+  const confirmedItems = useMemo(() => items.filter((i) => i.confirmed !== false), [items]);
+  const foundCount = confirmedItems.length;
+  const outOfViewCount = useMemo(() => confirmedItems.filter((i) => !i.inView).length, [confirmedItems]);
   const dockHeightPx = compareOpen ? (expandedItemId ? 310 : 210) : 104;
 
   const { edgeItems, labelPlacements } = useMemo(() => {
@@ -251,7 +255,7 @@ export function LiveCompareV10View({
       <div className="pointer-events-auto">
         <LiveCompareDock
           compareOpen={compareOpen}
-          foundCount={items.length}
+          foundCount={foundCount}
           outOfViewCount={outOfViewCount}
           voiceLive={voiceLive}
           message={message}

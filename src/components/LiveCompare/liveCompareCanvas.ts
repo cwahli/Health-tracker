@@ -910,3 +910,139 @@ export function drawV10Brackets(
     ctx.restore();
   }
 }
+
+export interface V10TrackedRowInput {
+  itemId: string;
+  localId?: string;
+  label: string;
+  box_2d: [number, number, number, number];
+}
+
+export interface V10TrackedManifestItem {
+  id: string;
+  label: string;
+  box_2d?: [number, number, number, number];
+}
+
+export interface V10ProjectedBoxInput {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  visible?: boolean;
+}
+
+export interface V10TrackedBoxResult {
+  itemId: string;
+  inView: boolean;
+  /** Video-normalized [0..1] box from live homography tracker, or null when not tracked/out of view. */
+  videoBox: { x: number; y: number; w: number; h: number } | null;
+}
+
+function normLabelKey(s: string): string {
+  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim();
+}
+
+function boxIoUNorm(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): number {
+  const x0 = Math.max(a.x, b.x);
+  const y0 = Math.max(a.y, b.y);
+  const x1 = Math.min(a.x + a.w, b.x + b.w);
+  const y1 = Math.min(a.y + a.h, b.y + b.h);
+  const inter = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+  if (inter <= 0) return 0;
+  const union = a.w * a.h + b.w * b.h - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/**
+ * #998 PR 1 — Single source of truth for v10 on-camera boxes:
+ * - Session inventory remembers items; ONLY the live tracker draws them on camera.
+ * - When blurred, untracked, or keyframe mismatch: every item returns inView=false, videoBox=null.
+ * - When tracked: returns the live homography-projected box if visible within [0..1].
+ */
+export function resolveV10TrackedViewBoxes(args: {
+  rows: V10TrackedRowInput[];
+  overlayBlurred: boolean;
+  trackedKeyframeId: string | null;
+  projectedKeyframeId: string | null;
+  projected: V10ProjectedBoxInput[] | null;
+  manifestItems: V10TrackedManifestItem[];
+}): Map<string, V10TrackedBoxResult> {
+  const out = new Map<string, V10TrackedBoxResult>();
+  const canTrack =
+    !args.overlayBlurred
+    && args.trackedKeyframeId !== null
+    && args.projected !== null
+    && args.projected.length > 0
+    && (args.projectedKeyframeId === null || args.projectedKeyframeId === args.trackedKeyframeId);
+
+  if (!canTrack) {
+    for (const r of args.rows) {
+      out.set(r.itemId, { itemId: r.itemId, inView: false, videoBox: null });
+    }
+    return out;
+  }
+
+  const projById = new Map<string, V10ProjectedBoxInput>();
+  for (const p of args.projected!) {
+    projById.set(p.id, p);
+  }
+  const mItems = args.manifestItems || [];
+
+  for (const r of args.rows) {
+    let proj: V10ProjectedBoxInput | undefined = projById.get(r.itemId) || (r.localId ? projById.get(r.localId) : undefined);
+    if (!proj) {
+      const rKey = normLabelKey(r.label);
+      const rNorm = {
+        x: r.box_2d[1] / 1000,
+        y: r.box_2d[0] / 1000,
+        w: Math.max(0, r.box_2d[3] - r.box_2d[1]) / 1000,
+        h: Math.max(0, r.box_2d[2] - r.box_2d[0]) / 1000,
+      };
+      let bestMatch: V10TrackedManifestItem | null = null;
+      let bestScore = 0;
+      for (const mi of mItems) {
+        if (rKey && normLabelKey(mi.label) === rKey) {
+          bestMatch = mi;
+          break;
+        }
+        if (mi.box_2d && mi.box_2d.length === 4) {
+          const mNorm = {
+            x: mi.box_2d[1] / 1000,
+            y: mi.box_2d[0] / 1000,
+            w: Math.max(0, mi.box_2d[3] - mi.box_2d[1]) / 1000,
+            h: Math.max(0, mi.box_2d[2] - mi.box_2d[0]) / 1000,
+          };
+          const iou = boxIoUNorm(rNorm, mNorm);
+          if (iou >= 0.45 && iou > bestScore) {
+            bestScore = iou;
+            bestMatch = mi;
+          }
+        }
+      }
+      if (bestMatch) proj = projById.get(bestMatch.id);
+    }
+
+    const visibleOnScreen =
+      Boolean(proj)
+      && proj!.visible !== false
+      && proj!.w > 0
+      && proj!.h > 0
+      && proj!.x < 1
+      && proj!.y < 1
+      && proj!.x + proj!.w > 0
+      && proj!.y + proj!.h > 0;
+
+    if (visibleOnScreen && proj) {
+      out.set(r.itemId, {
+        itemId: r.itemId,
+        inView: true,
+        videoBox: { x: proj.x, y: proj.y, w: proj.w, h: proj.h },
+      });
+    } else {
+      out.set(r.itemId, { itemId: r.itemId, inView: false, videoBox: null });
+    }
+  }
+  return out;
+}

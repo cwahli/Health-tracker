@@ -1155,7 +1155,7 @@ export class SessionInventory {
         frames.add(frameId);
         // Prefer specific non-vague product names and higher confidence over vague descriptions.
         existing.label = pickBetterReg6Label(existing.label, cleanName, existing.rawConfidence, conf);
-        if (newIsTight && isFullFrameFallbackBox(existing.box_2d)) {
+        if (newIsTight) {
           existing.box_2d = [...box2d] as [number, number, number, number];
           existing.camX = camX;
           existing.camY = camY;
