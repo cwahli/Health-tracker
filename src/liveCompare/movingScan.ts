@@ -155,3 +155,52 @@ export function shouldActivateScanResult(args: {
   const maxDist = Number(args.activationDistance) || 0.35;
   return Math.hypot(args.scanPose.camX - args.currentPose.camX, args.scanPose.camY - args.currentPose.camY) <= maxDist;
 }
+
+export interface Reg6ScanSchedulerInput {
+  enabled: boolean;
+  frozen: boolean;
+  online: boolean;
+  inFlight: number;
+  rankingPending: boolean;
+  hasSharpFrame: boolean;
+  sharpness?: number;
+  minSharpness?: number;
+  trackerLost: boolean;
+  displacementFromKeyframe: number;
+  minDisplacement?: number;
+  gyroShiftDetected: boolean;
+}
+
+export interface Reg6ScanSchedulerDecision {
+  shouldScan: boolean;
+  reason: 'disabled' | 'frozen' | 'offline' | 'in_flight' | 'no_sharp_frame' | 'scene_change' | 'idle';
+}
+
+/**
+ * #998 PR 6 — Event-driven reg_6 scan scheduler (replaces ad-hoc timing constants):
+ * - Hard invariant: strictly 1 scan in flight (including pending clinical ranking).
+ * - Next scan fires ONLY on a real scene change (tracker lost lock, displacement >= 0.25,
+ *   or gyro shift) with a sharp frame. Never re-scans an unchanged locked frame automatically
+ *   (which would waste API calls and promote single-frame hallucinations into confirmed).
+ */
+export function evaluateReg6ScanScheduler(input: Reg6ScanSchedulerInput): Reg6ScanSchedulerDecision {
+  if (!input.enabled) return { shouldScan: false, reason: 'disabled' };
+  if (input.frozen) return { shouldScan: false, reason: 'frozen' };
+  if (!input.online) return { shouldScan: false, reason: 'offline' };
+  if (input.inFlight > 0 || input.rankingPending) {
+    return { shouldScan: false, reason: 'in_flight' };
+  }
+  const minSharp = input.minSharpness ?? 0.55;
+  const sharpOk = input.hasSharpFrame && (input.sharpness === undefined || input.sharpness >= minSharp);
+  if (!sharpOk) return { shouldScan: false, reason: 'no_sharp_frame' };
+
+  const minDisp = input.minDisplacement ?? 0.25;
+  const sceneChanged =
+    input.trackerLost
+    || input.gyroShiftDetected
+    || (Number.isFinite(input.displacementFromKeyframe) && input.displacementFromKeyframe >= minDisp);
+  if (sceneChanged) {
+    return { shouldScan: true, reason: 'scene_change' };
+  }
+  return { shouldScan: false, reason: 'idle' };
+}

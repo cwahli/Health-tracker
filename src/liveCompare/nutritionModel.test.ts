@@ -212,4 +212,29 @@ describe('#998 UX-0 nutritionModel', () => {
     expect(ev.color).toBe('bad');
     expect(ev.driverIcon).toBeNull();
   });
+
+  it('#998 PR 6: derivePer100FromApprox preserves per100.addedSugar and derives it from approxNutrients', () => {
+    const fromPer100 = derivePer100FromApprox({
+      per100: { calories: 42, saturatedFat: 0, sodium: 3, addedSugar: 10.6, transFat: 0.2 },
+      portionG: 330,
+    });
+    expect(fromPer100.per100?.addedSugar).toBe(10.6);
+    expect(fromPer100.per100?.transFat).toBe(0.2);
+
+    const fromApprox = derivePer100FromApprox({
+      per100: { calories: 42, saturatedFat: 0, sodium: 3 },
+      approxNutrients: { calories: 139, addedSugar: 35 },
+      portionG: 330,
+    });
+    expect(fromApprox.per100?.addedSugar).toBe(10.6);
+    const { targets } = resolveDailyTargets(null);
+    const coke = createNutritionFromEstimate({
+      per100: fromApprox.per100!,
+      weightG: 330,
+      form: 'drink',
+    });
+    const ev = evaluateItemColor(coke, 'per100', targets, 'alert');
+    expect(ev.color).toBe('bad');
+    expect(ev.driverIcon?.key).toBe('addedSugar');
+  });
 });

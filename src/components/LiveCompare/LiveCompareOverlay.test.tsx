@@ -55,7 +55,7 @@ import {
   computeCaptureDimensions,
 } from './liveCompareHandoff';
 import { computePercentile, summarizeHighlightLatency } from './liveCompareMetrics';
-import { shouldActivateScanResult } from '../../liveCompare/movingScan';
+import { shouldActivateScanResult, evaluateReg6ScanScheduler } from '../../liveCompare/movingScan';
 
 const esc = (value: string) => value.replace(/&/g, '&amp;');
 
@@ -1196,5 +1196,33 @@ describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
     expect(locked.get('kf_1_r6_1')?.videoBox).toEqual({ x: 0.42, y: 0.52, w: 0.25, h: 0.25 });
     expect(locked.get('kf_1_r6_2')?.inView).toBe(false);
     expect(locked.get('kf_1_r6_2')?.videoBox).toBeNull();
+  });
+
+  it('#998 PR 6: evaluateReg6ScanScheduler enforces 1 in-flight and scene-change-only rescanning', () => {
+    const base = {
+      enabled: true,
+      frozen: false,
+      online: true,
+      inFlight: 0,
+      rankingPending: false,
+      hasSharpFrame: true,
+      sharpness: 0.85,
+      trackerLost: false,
+      displacementFromKeyframe: 0.02,
+      gyroShiftDetected: false,
+    };
+    // Hard invariant: never overlap with in-flight scan or pending clinical ranking
+    expect(evaluateReg6ScanScheduler({ ...base, inFlight: 1, trackerLost: true }).shouldScan).toBe(false);
+    expect(evaluateReg6ScanScheduler({ ...base, rankingPending: true, gyroShiftDetected: true }).shouldScan).toBe(false);
+    // Blurry frame rejected
+    expect(evaluateReg6ScanScheduler({ ...base, sharpness: 0.36, trackerLost: true }).reason).toBe('no_sharp_frame');
+    // Same locked scene -> idle (never re-scans unchanged pixels automatically)
+    expect(evaluateReg6ScanScheduler(base)).toEqual({ shouldScan: false, reason: 'idle' });
+    // Real scene change triggers next scan
+    expect(evaluateReg6ScanScheduler({ ...base, displacementFromKeyframe: 0.30 })).toEqual({
+      shouldScan: true, reason: 'scene_change',
+    });
+    expect(evaluateReg6ScanScheduler({ ...base, trackerLost: true }).reason).toBe('scene_change');
+    expect(evaluateReg6ScanScheduler({ ...base, gyroShiftDetected: true }).reason).toBe('scene_change');
   });
 });

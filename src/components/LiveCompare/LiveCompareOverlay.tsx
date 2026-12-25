@@ -57,6 +57,7 @@ import { buildBiomarkersNeedingImprovementPayload } from '../../liveCompare/biom
 import {
   RollingSharpFrameBuffer,
   evaluateBackgroundScanPolicy,
+  evaluateReg6ScanScheduler,
   shouldActivateScanResult,
   type RollingFrameEntry,
 } from '../../liveCompare/movingScan';
@@ -960,6 +961,7 @@ export default function LiveCompareOverlay({
     reducedMotion: false,
   });
   const v10DefaultTargetLoggedRef = useRef(false);
+  const reg6RankingPendingRef = useRef(false);
   const v10ConflictLoggedRef = useRef<Set<string>>(new Set());
   const v10LabelAbortRef = useRef<AbortController | null>(null);
   const v10ReducedMotion = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -1882,9 +1884,17 @@ export default function LiveCompareOverlay({
               latencyMs,
               preservedExisting: preserveExisting,
               commitAction,
+              items: lastReg6Items.slice(0, 12).map((it: any) => ({
+                n: it.name,
+                cat: it.category || null,
+                c: it.confidence,
+                src: it.source || null,
+                b: it.box_2d || null,
+              })),
             });
             const hasItems = lastReg6Items.length > 0;
             reg6RankingPending = hasItems;
+            reg6RankingPendingRef.current = hasItems;
             pass1Seen = true;
             pass2Seen = true;
             setScanPhase('complete');
@@ -1915,6 +1925,13 @@ export default function LiveCompareOverlay({
               commitReg6Manifest('ranked', rankedManifest);
             }
             reg6RankingPending = false;
+            reg6RankingPendingRef.current = false;
+            recordLiveDebug('scan', 'reg6_ranked', {
+              scanId,
+              rankedCount: Array.isArray(rankedEv.ranked) ? rankedEv.ranked.length : 0,
+              provider: rankedEv.meta?.provider || null,
+              latencyMs: typeof rankedEv.meta?.latencyMs === 'number' ? rankedEv.meta.latencyMs : null,
+            });
             syncInventoryState();
             setV10Revision((v) => v + 1);
             setRefining(false);
@@ -2059,6 +2076,7 @@ export default function LiveCompareOverlay({
         if (reg6RankingPending) {
           // Ranking skipped/degraded after reg6_complete: keep vision rows.
           reg6RankingPending = false;
+          reg6RankingPendingRef.current = false;
           setRefining(false);
           setScanPhase('complete');
         }
@@ -3104,6 +3122,27 @@ export default function LiveCompareOverlay({
         let gyroTrigger = gyroHint.triggerScan;
         // One pause-capture per stationary spell per side of the shelf.
         if (gyroHint.reason === 'pause' && !pauseScanAllowedRef.current) gyroTrigger = false;
+        if (reg6EnabledRef.current) {
+          const sched = evaluateReg6ScanScheduler({
+            enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
+            frozen: frozenRef.current,
+            online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
+            inFlight: inFlightScansRef.current,
+            rankingPending: reg6RankingPendingRef.current,
+            hasSharpFrame: quality.sharp && !!(rollingRef.current && rollingRef.current.length > 0),
+            sharpness: normalisedFrameSharpness(quality.laplacianVar),
+            minSharpness: 0.55,
+            trackerLost: trackedKeyframeIdRef.current === null && needsNewScanRef.current,
+            displacementFromKeyframe: Number.isFinite(displacement) ? displacement : 0,
+            minDisplacement: 0.25,
+            gyroShiftDetected: gyroTrigger && gyroHint.reason === 'gyro_shift',
+          });
+          if (sched.shouldScan) {
+            pauseScanAllowedRef.current = false;
+            void triggerScanRef.current(sched.reason);
+          }
+          return;
+        }
         const bgDecision = evaluateBackgroundScanPolicy({
           nowMs: now,
           lastScanAtMs: lastScanStartedAtRef.current,

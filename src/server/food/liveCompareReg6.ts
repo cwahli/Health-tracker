@@ -49,7 +49,7 @@ export const REG6_WHOLE_FAST_DIM = 640;
 export const REG6_WHOLE_FAST_QUALITY = 75;
 export const REG6_TILES_HEADSTART_MS = 350;
 export const REG6_DEFAULT_JPEG_QUALITY = 85;
-export const REG6_DEFAULT_MAX_TOKENS = 1536;
+export const REG6_DEFAULT_MAX_TOKENS = 2560;
 export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
 export const REG6_DEFAULT_TIMEOUT_MS = 25000;
 export const REG6_CLINICAL_TIMEOUT_MS = 18000;
@@ -123,7 +123,7 @@ export interface Reg6ScanResult {
   };
 }
 
-export const TAP_IDENTIFY_MIN_CONFIDENCE = 0.72;
+export const TAP_IDENTIFY_MIN_CONFIDENCE = 0.80;
 
 export interface Reg6TapIdentifyResult {
   frame_id: string;
@@ -233,14 +233,16 @@ const REG6_ANTI_LOOP = 'CRITICAL: Never repeat the same item name or JSON line. 
 
 export const REG6_IDENTIFY_PROMPT = [
   'You are scanning a food scene (shelf, fridge, menu, brochure, poster, or plated meal).',
-  'POSITIVE FOOD CONTRACT: return ONLY edible human food items, caloric/flavoured beverages, or dishes.',
+  'POSITIVE FOOD CONTRACT: return ONLY items intended to be eaten or drunk by humans for nutrition (ignore anything not meant to be ingested, even if its label contains a food word).',
+  'If an object is cropped at a tile edge or ambiguous whether it is meant to be eaten or drunk, omit it instead of guessing from a partial label.',
+  'List EVERY distinct visible edible food, drink, or dish — including small or distant printed packaging/menu text when legible — with confidence "c" (0.0 to 1.0).',
   'Every entry in "items" MUST include:',
   '- "edible": true',
   '- "cat": one of ["packaged_food","drink","plated_dish","produce","bakery","pantry_ingredient"]',
   '- "n": exact printed name in the original language (or one plain name in the user\'s language for unlabelled food)',
   '- "c": confidence 0.0 to 1.0',
   '- "b": tight bounding box [ymin,xmin,ymax,xmax] normalized 0-1000 relative to THIS image/crop.',
-  'Every entry in "unreadable" MUST be a genuine edible food object whose exact identity cannot be read yet, with "edible": true, "r": short hint, "reason": "small|blurry|occluded|unlabelled|other", and its OWN tight "b" (<=25% of the frame). Omit anything without a tight box.',
+  'ONLY list an entry in "unreadable" when NO characters or food identity are legible at all, and it is a genuine edible food object with "edible": true, "r": short hint, "reason": "small|blurry|occluded|unlabelled|other", and its OWN tight "b" (<=25% of the frame). Omit anything without a tight box.',
   'Collapse identical adjacent retail facings. If one large food item fills the frame, return it ONCE.',
   'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food","b":[100,120,880,860]}],"unreadable":[{"r":"hint","reason":"blurry","edible":true,"b":[200,200,380,380]}]}',
   REG6_ANTI_LOOP,
@@ -251,7 +253,7 @@ export const REG6_TAP_IDENTIFY_PROMPT = [
   'Image 1 (when two images are provided) is the full frame with a target circle marking the tapped object (use it for scale, surrounding table/shelf context, and original language).',
   'The final image is a zoomed crop centered on the exact tap point (use it for fine texture and small printed text).',
   'POSITIVE FOOD CONTRACT: return ONLY edible human foods, caloric/flavoured beverages, or dishes with "edible": true and "cat" from ["packaged_food","drink","plated_dish","produce","bakery","pantry_ingredient"].',
-  'Be honest with confidence "c" (0.0 to 1.0). If unsure, report low confidence (< 0.72) rather than guessing.',
+  'Be honest with confidence "c" (0.0 to 1.0). For unlabelled or slightly blurry loose items without readable printed text, only report c >= 0.80 when visually unmistakable; otherwise report c < 0.75 so the user is asked to Name it.',
   'Keep exact printed packaging/menu language as-is (for unlabelled food use one plain name in the user\'s language; no invented foreign slash translations).',
   'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food"}]}',
   REG6_ANTI_LOOP,
@@ -397,16 +399,16 @@ export async function sliceImageToReg6(
 /** Detect degenerate repetition in streamed model text. */
 export function detectReg6Loop(text: string): boolean {
   if (!text) return false;
-  // 1) Repeating quoted item name >= 4 times consecutively.
+  // 1) Repeating quoted item name >= 6 times consecutively (allows 4-5 adjacent retail facings).
   const names = [...text.matchAll(/"n"\s*:\s*"([^"]{2,80})"/g)].map((m) =>
     m[1].trim().toLowerCase(),
   );
-  if (names.length >= 4) {
+  if (names.length >= 6) {
     let run = 1;
     for (let i = 1; i < names.length; i += 1) {
       if (names[i] === names[i - 1]) {
         run += 1;
-        if (run >= 4) return true;
+        if (run >= 6) return true;
       } else {
         run = 1;
       }
@@ -542,15 +544,63 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
       unreadable,
     };
   }
-  if (loopGuarded) {
-    const recovered: Array<{ n: string; c: number }> = [];
-    const re = /\{\s*"n"\s*:\s*"([^"\\]+)"(?:\s*,\s*"c"\s*:\s*([0-9.]+))?\s*\}/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(trimmed)) !== null) {
-      const n = m[1].replace(/\s+/g, ' ').trim();
-      if (n) recovered.push({ n, c: clampConfidence(m[2], 0.6) });
+  const normalizeItem = (raw: any): { n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory } | null => {
+    const n = String(
+      typeof raw === 'string' ? raw : (raw?.n ?? raw?.name ?? raw?.label ?? ''),
+    ).replace(/\s+/g, ' ').trim();
+    if (!n) return null;
+    const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
+    const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
+    const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+    return {
+      n,
+      c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
+      ...(b ? { b } : {}),
+      ...(edible !== undefined ? { edible } : {}),
+      ...(cat ? { cat } : {}),
+    };
+  };
+  const itemsKeyIdx = trimmed.indexOf('"items"');
+  if (itemsKeyIdx >= 0) {
+    const arrayStart = trimmed.indexOf('[', itemsKeyIdx);
+    const recovered: Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }> = [];
+    if (arrayStart >= 0) {
+      let depth = 0;
+      let inStr = false;
+      let escape = false;
+      let objStart = -1;
+      for (let i = arrayStart + 1; i < trimmed.length; i += 1) {
+        const ch = trimmed[i];
+        if (escape) { escape = false; continue; }
+        if (inStr) {
+          if (ch === '\\') escape = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === '{') {
+          if (depth === 0) objStart = i;
+          depth += 1;
+        } else if (ch === '}') {
+          if (depth > 0) {
+            depth -= 1;
+            if (depth === 0 && objStart >= 0) {
+              const parsedObj = tryParse(trimmed.slice(objStart, i + 1));
+              const norm = parsedObj ? normalizeItem(parsedObj) : null;
+              if (norm) recovered.push(norm);
+              objStart = -1;
+            }
+          }
+        } else if (ch === ']' && depth === 0) {
+          break;
+        }
+      }
     }
-    return { status: 'loop_recovered', items: recovered, unreadable: [] };
+    if (recovered.length > 0 || loopGuarded) {
+      return { status: loopGuarded ? 'loop_recovered' : 'truncated_recovered', items: recovered, unreadable: [] };
+    }
+  } else if (loopGuarded) {
+    return { status: 'loop_recovered', items: [], unreadable: [] };
   }
   throw new Error('Invalid JSON response from reg_6 provider');
 }
@@ -954,7 +1004,7 @@ const GENERIC_SINGLE_WORDS = new Set([
   'food', 'snack', 'snacks', 'product', 'item', 'package', 'bag', 'box', 'jar', 'bottle', 'can', 'logo', 'label',
 ]);
 
-const VAGUE_LABEL_PHRASING_RE = /\b(with\s+[a-z0-9/]+\s+graphic|graphic|partially\s+visible|partly\s+visible|behind\s+\w+|in\s+clear\s+plastic|clear\s+plastic|unidentif\w*|unknown\s+\w+|second\s+(bag|pack|item|box)|duplicate)\b/i;
+const VAGUE_LABEL_PHRASING_RE = /\b(with\s+[a-z0-9/]+\s+graphic|graphic|logo|partially\s+visible|partly\s+visible|behind\s+\w+|in\s+clear\s+plastic|clear\s+plastic|unidentif\w*|unknown\s+\w+|second\s+(bag|pack|item|box)|duplicate)\b/i;
 const VAGUE_LABEL_PAREN_RE = /\((second|partial|partially\s+visible|duplicate|behind|blurry|unreadable|unclear)\b/i;
 const VAGUE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|small|large|big)\s+)*(packaged\s+)?(snack\s+bag|snack\s+pack|food\s+bag|food\s+package|food\s+item|packaged\s+snack|packaged\s+food|bagged\s+snack|plastic\s+bag|foil\s+bag|pouch|bag|package|wrapper|container)(\s*\([^)]*\)|\s+with\b.*)?$/i;
 
@@ -994,6 +1044,40 @@ function pickBetterName(existing: string, incoming: string): string {
 export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false): Reg6DetectedItem[] {
   // Process whole-frame detections first so large single products anchor containment suppression.
   const ordered = [...items].sort((a, b) => Number(Boolean(b.fromWhole)) - Number(Boolean(a.fromWhole)));
+  // #998 PR 6: detect giant whole-frame shelf umbrellas covering >= 2 distinct tight tile items
+  // so single-product containment suppression never wipes out an entire shelf (e.g. BRD_03/04, FRZ_04).
+  const shelfUmbrellas = new Set<Reg6DedupeCandidate>();
+  const keptToCand = new WeakMap<Reg6DedupeCandidate, Reg6DedupeCandidate>();
+  if (!textHeavy) {
+    const tileCands = ordered
+      .filter((c) => !c.fromWhole && c.box_2d && !isVagueDescriptiveName(c.name))
+      .map((c) => ({ cand: c, box: sanitizeBox2d(c.box_2d) }))
+      .filter((x): x is { cand: Reg6DedupeCandidate; box: [number, number, number, number] } => (
+        Boolean(x.box) && box2dArea(x.box!) <= 0.45
+      ));
+    for (const w of ordered) {
+      if (!w.fromWhole || !w.box_2d) continue;
+      const wBox = sanitizeBox2d(w.box_2d);
+      if (!wBox || box2dArea(wBox) < 0.25) continue;
+      const sharesSignificantToken = (a: string, b: string): boolean => {
+        const ta = new Set(normUnicode(a).split(/\s+/).filter((t) => t.length >= 4));
+        if (!ta.size) return false;
+        return normUnicode(b).split(/\s+/).some((t) => t.length >= 4 && ta.has(t));
+      };
+      const distinctTileNames: string[] = [];
+      for (const tc of tileCands) {
+        if (box2dContainment(tc.box, wBox) < 0.55) continue;
+        if (itemsMatchForDedupe(w.name, tc.cand.name, false)) continue;
+        if (sharesSignificantToken(w.name, tc.cand.name)) continue;
+        if (!distinctTileNames.some((n) => itemsMatchForDedupe(n, tc.cand.name, false))) {
+          distinctTileNames.push(tc.cand.name);
+        }
+      }
+      if (distinctTileNames.length >= 2) {
+        shelfUmbrellas.add(w);
+      }
+    }
+  }
   const kept: Reg6DedupeCandidate[] = [];
 
   for (const it of ordered) {
@@ -1002,15 +1086,22 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
     const itBox = it.box_2d ? sanitizeBox2d(it.box_2d) : null;
     const itHasTight = Boolean(it.hasTightBox ?? (itBox && box2dArea(itBox) < 0.92));
 
+    // Drop giant umbrella shelf boxes contradicted by >= 2 distinct tight tile items.
+    if (shelfUmbrellas.has(it) && itBox && box2dArea(itBox) >= 0.55) continue;
+
     let matchIdx = -1;
-    // 1) Close-up single-item containment suppression: if a tile item sits inside a large whole-frame item.
+    // 1) Close-up single-item containment suppression: if a tile item sits inside a single whole-frame product.
     if (!textHeavy && !it.fromWhole && itBox) {
-      matchIdx = kept.findIndex((k) =>
-        Boolean(k.fromWhole)
-        && Boolean(k.box_2d)
-        && box2dArea(k.box_2d!) >= 0.12
-        && box2dContainment(itBox, k.box_2d!) >= 0.55,
-      );
+      matchIdx = kept.findIndex((k) => {
+        const orig = keptToCand.get(k);
+        if (orig && shelfUmbrellas.has(orig)) return false;
+        return (
+          Boolean(k.fromWhole)
+          && Boolean(k.box_2d)
+          && box2dArea(k.box_2d!) >= 0.12
+          && box2dContainment(itBox, k.box_2d!) >= 0.55
+        );
+      });
     }
     // 2) Semantic match.
     if (matchIdx < 0) {
@@ -1033,7 +1124,7 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
           if (!itBox || !itHasTight || box2dArea(itBox) > 0.60) continue;
         }
       }
-      kept.push({
+      const entry: Reg6DedupeCandidate = {
         name: cleanName,
         confidence: clampConfidence(it.confidence, 0.7),
         region: it.region,
@@ -1044,7 +1135,9 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
         source: it.fromWhole || it.source === 'whole' || it.region === 'whole' ? 'whole' : 'tile',
         fromWhole: Boolean(it.fromWhole),
         hasTightBox: itHasTight,
-      });
+      };
+      keptToCand.set(entry, it);
+      kept.push(entry);
     } else {
       const target = kept[matchIdx];
       const nextName = pickBetterName(target.name, cleanName);
@@ -1572,7 +1665,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   const seenIds = new Set<string>();
   const ranked: LiveCompareRanked[] = [];
   const extrasById = new Map<string, {
-    per100?: { calories: number; saturatedFat: number; sodium: number; salt: number };
+    per100?: { calories: number; saturatedFat: number; sodium: number; salt: number; addedSugar?: number; transFat?: number };
     portionG?: number;
     form?: FoodForm;
   }>();

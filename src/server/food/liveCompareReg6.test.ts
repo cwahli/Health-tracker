@@ -92,13 +92,21 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     }
   });
 
-  it('detects repeating item loops and recovers partial JSON', () => {
-    const looped = '{"items":[{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9}';
+  it('detects repeating item loops at 6+ consecutive repeats and recovers full PR 3 objects on loop or truncation', () => {
+    const five = '{"items":[{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9}]}';
+    expect(detectReg6Loop(five)).toBe(false);
+    const looped = '{"items":[{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9},{"n":"olive oil","c":0.9}';
     expect(detectReg6Loop(looped)).toBe(true);
     const recovered = parseReg6Json(looped, true);
     expect(recovered.status).toBe('loop_recovered');
-    expect(recovered.items.length).toBeGreaterThanOrEqual(4);
-    expect(detectReg6Loop('{"items":[{"n":"milk","c":0.9},{"n":"cheese","c":0.8}]}')).toBe(false);
+    expect(recovered.items.length).toBe(6);
+
+    const truncatedPr3 = '{"items":[{"n":"Harrys Rustique","c":0.92,"edible":true,"cat":"bakery","b":[100,120,400,500]},{"n":"Jacquet Bio","c":0.88,"edible":true,"cat":"bakery","b":[100,520,400,900]},{"n":"truncated';
+    const recTrunc = parseReg6Json(truncatedPr3, false);
+    expect(recTrunc.status).toBe('truncated_recovered');
+    expect(recTrunc.items).toHaveLength(2);
+    expect(recTrunc.items[0]).toEqual({ n: 'Harrys Rustique', c: 0.92, edible: true, cat: 'bakery', b: [100, 120, 400, 500] });
+    expect(recTrunc.items[1]).toEqual({ n: 'Jacquet Bio', c: 0.88, edible: true, cat: 'bakery', b: [100, 520, 400, 900] });
   });
 
   it('dedupes border items without over-merging distinct bread/biscuit/ice cream products', () => {
@@ -934,7 +942,7 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(out[1].source).toBe('tile');
   });
 
-  it('#998 PR 5: tap-identify sends marked full frame + zoomed crop and flags <0.72 as lowConfidence/suggestNameIt', async () => {
+  it('#998 PR 5: tap-identify sends marked full frame + zoomed crop and flags <0.80 as lowConfidence/suggestNameIt', async () => {
     const img = await makeSyntheticJpeg(1200, 1600);
     let imageCount = 0;
     const fetchFn: Reg6FetchFn = async (_url, init) => {
@@ -956,5 +964,105 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.lowConfidence).toBe(true);
     expect(res.suggestNameIt).toBe(true);
     expect(res.candidates[0].name).toBe('chocolate cupcake');
+  });
+
+  it('#998 PR 6: giant whole-frame shelf umbrella does not suppress distinct tight tile items, while single close-up still collapses', () => {
+    const shelfOut = dedupeReg6Items([
+      {
+        name: 'spécialités de pdt',
+        confidence: 0.55,
+        region: 'whole',
+        frame_id: 'FRZ_04',
+        box_2d: [80, 0, 900, 1000],
+        edible: true,
+        category: 'packaged_food',
+        source: 'whole',
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: 'McCain Frites Tradition',
+        confidence: 0.92,
+        region: 'r0c0',
+        frame_id: 'FRZ_04',
+        box_2d: [120, 40, 420, 320],
+        edible: true,
+        category: 'packaged_food',
+        source: 'tile',
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: 'McCain Noisette',
+        confidence: 0.91,
+        region: 'r0c1',
+        frame_id: 'FRZ_04',
+        box_2d: [120, 350, 420, 640],
+        edible: true,
+        category: 'packaged_food',
+        source: 'tile',
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: 'McCain Rösti',
+        confidence: 0.90,
+        region: 'r0c2',
+        frame_id: 'FRZ_04',
+        box_2d: [120, 670, 420, 960],
+        edible: true,
+        category: 'packaged_food',
+        source: 'tile',
+        fromWhole: false,
+        hasTightBox: true,
+      },
+    ]);
+    expect(shelfOut.map((x) => x.name).sort()).toEqual([
+      'McCain Frites Tradition',
+      'McCain Noisette',
+      'McCain Rösti',
+    ]);
+    expect(shelfOut.every((x) => x.source === 'tile')).toBe(true);
+
+    const closeUpOut = dedupeReg6Items([
+      {
+        name: "Pom'Lisse Chips Paysannes",
+        confidence: 0.96,
+        region: 'whole',
+        frame_id: 'CLOSE_1',
+        box_2d: [80, 100, 950, 880],
+        edible: true,
+        category: 'packaged_food',
+        source: 'whole',
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: "Pom'Lisse",
+        confidence: 0.85,
+        region: 'r1c0',
+        frame_id: 'CLOSE_1',
+        box_2d: [250, 180, 600, 780],
+        edible: true,
+        category: 'packaged_food',
+        source: 'tile',
+        fromWhole: false,
+        hasTightBox: true,
+      },
+      {
+        name: 'green snack bag',
+        confidence: 0.65,
+        region: 'r2c0',
+        frame_id: 'CLOSE_1',
+        box_2d: [620, 180, 900, 780],
+        edible: true,
+        category: 'packaged_food',
+        source: 'tile',
+        fromWhole: false,
+        hasTightBox: true,
+      },
+    ]);
+    expect(closeUpOut).toHaveLength(1);
+    expect(closeUpOut[0].source).toBe('whole');
   });
 });
