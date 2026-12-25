@@ -511,6 +511,26 @@ export function resolveProjectedBoxesForManifest(args: {
 
 export type Reg6ManifestCommitAction = 'ignore' | 'store_only' | 'update_active' | 'activate_new';
 
+export function computeReg6ScanSpacingMs(args: {
+  reg6Enabled: boolean;
+  trackedKeyframeId: string | null;
+  gyroSuggestedSpacingMs: number;
+}): number {
+  if (!args.reg6Enabled) return args.gyroSuggestedSpacingMs;
+  if (args.trackedKeyframeId === null) {
+    return Math.min(args.gyroSuggestedSpacingMs, 1200);
+  }
+  return Math.max(args.gyroSuggestedSpacingMs, 3500);
+}
+
+export function computeReg6MinDisplacement(args: {
+  reg6Enabled: boolean;
+  trackedKeyframeId: string | null;
+}): number {
+  if (!args.reg6Enabled) return 0.22;
+  return args.trackedKeyframeId === null ? 0.20 : 0.28;
+}
+
 export function decideReg6ManifestCommit(args: {
   stage: 'progress' | 'complete' | 'ranked';
   scanKeyframeId: string;
@@ -523,8 +543,11 @@ export function decideReg6ManifestCommit(args: {
   currentPose: { camX: number; camY: number };
 }): Reg6ManifestCommitAction {
   if (args.stage === 'progress') {
-    if (args.incomingItemCount <= 0 || args.existingItemCount > 0) return 'ignore';
-    return 'activate_new';
+    if (args.incomingItemCount <= 0) return 'ignore';
+    if (args.existingItemCount === 0 || args.trackedKeyframeId === null || args.reason === 'manual') {
+      return 'activate_new';
+    }
+    return 'ignore';
   }
   if (args.stage === 'ranked') {
     if (args.incomingItemCount <= 0) return 'ignore';
@@ -587,6 +610,7 @@ export function isReg6TargetVisibleOnScreen(args: {
     id: string;
     label?: string;
     rank?: number | null;
+    recommended?: boolean;
     visible: boolean;
     x: number;
     y: number;
@@ -605,7 +629,7 @@ export function isReg6TargetVisibleOnScreen(args: {
   }
   if (!args.reg6Enabled) return false;
   return onScreen.some((b) => (
-    (!args.explicit && args.target.rank === 1 && b.rank === 1)
+    (!args.explicit && (args.target.rank === 1 || args.target.rank === null) && (b.rank === 1 || Boolean(b.recommended)))
     || (Boolean(b.label) && Boolean(args.target.label) && labelsMatchSemanticUnicode(String(b.label || ''), args.target.label))
   ));
 }
@@ -852,7 +876,13 @@ export default function LiveCompareOverlay({
   const trackerKeyframeCountRef = useRef(0);
   const voiceManifestSignatureRef = useRef('');
   const gyroArbiterRef = useRef<GyroCaptureArbiter | null>(null);
-  if (!gyroArbiterRef.current) gyroArbiterRef.current = new GyroCaptureArbiter();
+  if (!gyroArbiterRef.current) {
+    gyroArbiterRef.current = new GyroCaptureArbiter(
+      reg6Enabled
+        ? { minShiftDeg: 14, fastSpacingMs: 1600, baseSpacingMs: 3500 }
+        : undefined,
+    );
+  }
   /** Aim recorded when each keyframe was captured, for blank-wall arrows. */
   const keyframeGyroRef = useRef<Map<string, YawPitch>>(new Map());
   const lastGyroRenderedRef = useRef<YawPitch | null>(null);
@@ -1480,6 +1510,13 @@ export default function LiveCompareOverlay({
             if (!reg6CompleteSeen && progEv.stage === 'whole' && Array.isArray(progEv.items) && progEv.items.length > 0) {
               const coarseReg6 = buildReg6LiveManifest({ items: progEv.items });
               const action = commitReg6Manifest('progress', coarseReg6);
+              recordLiveDebug('scan', 'reg6_progress', {
+                scanId,
+                stage: progEv.stage,
+                itemCount: progEv.items.length,
+                commitAction: action,
+                elapsedMs: Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startMs),
+              });
               if (action !== 'ignore') {
                 setScanPhase('coarse');
                 setRefining(true);
@@ -2726,15 +2763,20 @@ export default function LiveCompareOverlay({
           // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping
           // safely below the free-tier RPM. A gyro turn or pause may scan
           // sooner (2.5s) but still obeys all the shared gates below.
-          minSpacingMs: reg6EnabledRef.current && trackedKeyframeIdRef.current
-            ? Math.max(gyroHint.suggestedSpacingMs, 4000)
-            : gyroHint.suggestedSpacingMs,
+          minSpacingMs: computeReg6ScanSpacingMs({
+            reg6Enabled: reg6EnabledRef.current,
+            trackedKeyframeId: trackedKeyframeIdRef.current,
+            gyroSuggestedSpacingMs: gyroHint.suggestedSpacingMs,
+          }),
           frozen: frozenRef.current,
           online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
           enabled: autoScan && cameraReadyRef.current && initialScanDoneRef.current,
           needsNewScan: needsNewScanRef.current || gyroTrigger,
           displacementFromKeyframe: Number.isFinite(displacement) ? displacement : Number.POSITIVE_INFINITY,
-          minDisplacement: reg6EnabledRef.current ? 0.28 : 0.22,
+          minDisplacement: computeReg6MinDisplacement({
+            reg6Enabled: reg6EnabledRef.current,
+            trackedKeyframeId: trackedKeyframeIdRef.current,
+          }),
           // Only trigger a background scan when the CURRENT frame is sharp:
           // capturing a stale/blurred ring frame makes a keyframe reference
           // that a later revisit cannot relock.
