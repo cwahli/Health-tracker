@@ -1337,6 +1337,7 @@ export default function LiveCompareOverlay({
           h: b.h,
           color: col,
           unclear,
+          identifying: Boolean(r.identifying),
           selected: r.itemId === v10Cs.selectedItemId,
           dimmed: anySel && r.itemId !== v10Cs.selectedItemId,
           lockedAtMs: v10LockedAtRef.current.get(r.itemId) ?? null,
@@ -1846,8 +1847,19 @@ export default function LiveCompareOverlay({
                 }
               }
               if (addedCount > 0) {
+                // #998 PR 3/5: show whole-frame detections immediately as grey "identifying" brackets.
+                inv?.addReg6Frame({
+                  frameId: kfId,
+                  items: reg6ProgressItems.map((it) => ({ ...it, frame_id: kfId, source: 'whole' as const })),
+                  pose: capturePose,
+                  createdAtMs: Date.now(),
+                  projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
+                  stage: 'progress',
+                });
                 const coarseReg6 = buildReg6LiveManifest({ items: reg6ProgressItems });
                 const action = commitReg6Manifest('progress', coarseReg6);
+                syncInventoryState();
+                setV10Revision((v) => v + 1);
                 recordLiveDebug('scan', 'reg6_progress', {
                   scanId,
                   stage: progEv.stage,
@@ -1934,6 +1946,7 @@ export default function LiveCompareOverlay({
               summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
               recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
             });
+            inv?.clearIdentifyingForFrame(kfId);
             if (lastReg6Items.length > 0) {
               const rankedManifest = buildReg6LiveManifest({
                 items: lastReg6Items,
@@ -2088,6 +2101,7 @@ export default function LiveCompareOverlay({
         }
         if (reg6RankingPending) {
           // Ranking skipped/degraded after reg6_complete: keep vision rows.
+          inv?.clearIdentifyingForFrame(kfId);
           reg6RankingPending = false;
           reg6RankingPendingRef.current = false;
           setRefining(false);
@@ -4116,6 +4130,7 @@ export default function LiveCompareOverlay({
         color,
         driverIcon,
         unclear: nut.status === 'unclear',
+        identifying: Boolean(row.identifying),
         inView,
         confirmed: row.temporalStatus === 'confirmed' || row.confidence === 'confirmed',
         boxNorm,

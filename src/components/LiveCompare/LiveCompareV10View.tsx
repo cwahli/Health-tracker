@@ -25,6 +25,7 @@ export interface V10ViewItem {
   color: NutritionColorLevel;
   driverIcon?: ExtraDriverIcon | null;
   unclear: boolean;
+  identifying?: boolean;
   inView: boolean;
   /** #998 PR 1 — Dock counts include confirmed items only. */
   confirmed?: boolean;
@@ -136,6 +137,7 @@ export function LiveCompareV10View({
       color: i.color,
       driverIcon: i.driverIcon || null,
       unclear: i.unclear,
+      identifying: Boolean(i.identifying),
       nutrition: i.nutrition,
       selected: i.itemId === selectedItemId,
       dimmed: dimOthers && i.itemId !== selectedItemId,

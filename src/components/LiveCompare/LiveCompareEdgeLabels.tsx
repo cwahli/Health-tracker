@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ExtraDriverIcon } from '../../liveCompare/nutritionModel';
 import { LiveCompareFillIcon } from './LiveCompareFillIcon';
+import { isGenericFoodLabel } from '../../liveCompare/sessionInventory';
 import { V10_COLOR_HEX, type V10LabelPlacement } from './liveCompareCanvas';
 import {
   NUTRIENT_KEYS,
@@ -17,6 +18,7 @@ export interface EdgeLabelItem {
   shortLabel: string;
   color: NutritionColorLevel;
   unclear: boolean;
+  identifying?: boolean;
   nutrition: SessionItemNutrition;
   selected?: boolean;
   dimmed?: boolean;
@@ -49,8 +51,8 @@ export function LiveCompareEdgeLabels({
       {placements.map((pl) => {
         const it = byId.get(pl.id);
         if (!it || it.itemId === hiddenItemId) return null;
-        const borderHex = V10_COLOR_HEX[it.color] || V10_COLOR_HEX.unknown;
-        const displayName = it.unclear ? unclearText : it.shortLabel;
+        const borderHex = it.identifying ? V10_COLOR_HEX.unknown : (V10_COLOR_HEX[it.color] || V10_COLOR_HEX.unknown);
+        const displayName = it.unclear ? unclearText : (it.identifying && isGenericFoodLabel(it.shortLabel) ? 'Identifying…' : it.shortLabel);
         return (
           <button
             key={it.itemId}
@@ -58,6 +60,7 @@ export function LiveCompareEdgeLabels({
             data-testid={`live-compare-edge-label-${it.itemId}`}
             data-color={it.color}
             data-unclear={it.unclear ? 'true' : 'false'}
+            data-identifying={it.identifying ? 'true' : 'false'}
             onClick={(e) => {
               e.stopPropagation();
               onLabelTap(it);
@@ -79,12 +82,12 @@ export function LiveCompareEdgeLabels({
                 <LiveCompareFillIcon
                   key={k}
                   nutrient={k}
-                  pct={it.unclear ? undefined : computeNutrientPct(it.nutrition, k, basis, targets)}
-                  unclear={it.unclear}
+                  pct={(it.unclear || it.identifying) ? undefined : computeNutrientPct(it.nutrition, k, basis, targets)}
+                  unclear={it.unclear || Boolean(it.identifying)}
                   size={15}
                 />
               ))}
-              {!it.unclear && it.driverIcon && (
+              {!it.unclear && !it.identifying && it.driverIcon && (
                 <LiveCompareFillIcon
                   key={it.driverIcon.key}
                   nutrient={it.driverIcon.key}
