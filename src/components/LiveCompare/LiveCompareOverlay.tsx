@@ -482,6 +482,85 @@ export function compactProfileForLiveCompare(profile: any): Record<string, any> 
   return out;
 }
 
+export function resolveProjectedBoxesForManifest(args: {
+  manifest: LiveCompareManifestData;
+  activeKeyframeId: string | null;
+  projected: Array<{ id: string; x: number; y: number; w: number; h: number; visible?: boolean }> | null;
+  projectedKeyframeId: string | null;
+}): Array<{ id: string; x: number; y: number; w: number; h: number; visible: boolean }> {
+  const mismatchedKeyframe =
+    args.projectedKeyframeId !== null
+    && args.activeKeyframeId !== null
+    && args.projectedKeyframeId !== args.activeKeyframeId;
+  if (args.projected === null || mismatchedKeyframe) {
+    return args.manifest.items.map((it) => {
+      const b = box2dToTrackedBox(it);
+      return { id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, visible: true };
+    });
+  }
+  return args.projected.map((p) => ({
+    id: p.id,
+    x: p.x,
+    y: p.y,
+    w: p.w,
+    h: p.h,
+    visible: p.visible !== false,
+  }));
+}
+
+export type Reg6ManifestCommitAction = 'ignore' | 'store_only' | 'update_active' | 'activate_new';
+
+export function decideReg6ManifestCommit(args: {
+  stage: 'progress' | 'complete' | 'ranked';
+  scanKeyframeId: string;
+  activeKeyframeId: string | null;
+  trackedKeyframeId: string | null;
+  reason: string;
+  incomingItemCount: number;
+  existingItemCount: number;
+  scanPose: { camX: number; camY: number };
+  currentPose: { camX: number; camY: number };
+}): Reg6ManifestCommitAction {
+  if (args.stage === 'progress') {
+    if (args.incomingItemCount <= 0 || args.existingItemCount > 0) return 'ignore';
+    return 'activate_new';
+  }
+  if (args.stage === 'ranked') {
+    if (args.incomingItemCount <= 0) return 'ignore';
+    return args.activeKeyframeId === args.scanKeyframeId ? 'update_active' : 'store_only';
+  }
+  // stage === 'complete'
+  if (shouldPreservePopulatedManifestOnEmptyReg6({
+    incomingItemCount: args.incomingItemCount,
+    existingItemCount: args.existingItemCount,
+    reason: args.reason,
+  })) {
+    return 'ignore';
+  }
+  if (args.activeKeyframeId === args.scanKeyframeId) return 'update_active';
+  if (
+    args.reason === 'manual'
+    || shouldActivateScanResult({
+      scanKeyframeId: args.scanKeyframeId,
+      activeKeyframeId: args.trackedKeyframeId,
+      scanPose: args.scanPose,
+      currentPose: args.currentPose,
+      hasActiveManifest: args.existingItemCount > 0,
+      incomingItemCount: args.incomingItemCount,
+      activeItemCount: args.existingItemCount,
+    })
+  ) {
+    return 'activate_new';
+  }
+  return 'store_only';
+}
+
+export function isOverlayClosedAbort(err: unknown, isOpen: boolean): boolean {
+  if (!isOpen) return true;
+  const msg = String((err as any)?.message ?? err ?? '');
+  return msg === 'overlay_closed' || msg.includes('overlay_closed');
+}
+
 export function shouldSuppressReg6AutoScan(args: {
   reg6Enabled: boolean;
   reason: string;
@@ -489,7 +568,7 @@ export function shouldSuppressReg6AutoScan(args: {
   manifestItemCount: number;
 }): boolean {
   if (!args.reg6Enabled) return false;
-  if (args.reason !== 'gyro-pause') return false;
+  if (args.reason !== 'gyro-pause' && args.reason !== 'needs-new-scan') return false;
   return args.trackedKeyframeId !== null && args.manifestItemCount > 0;
 }
 
@@ -623,6 +702,7 @@ export default function LiveCompareOverlay({
   const [scanError, setScanError] = useState('');
   const [manifest, setManifest] = useState<LiveCompareManifestData | null>(null);
   const [projected, setProjected] = useState<ProjectedNorm[] | null>(null);
+  const [projectedKeyframeId, setProjectedKeyframeId] = useState<string | null>(null);
   const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [frozen, setFrozen] = useState(false);
@@ -720,6 +800,8 @@ export default function LiveCompareOverlay({
   const highlightedRef = useRef<string[]>([]);
   const overlayBlurredRef = useRef(false);
   const projectedRef = useRef<ProjectedNorm[] | null>(null);
+  const projectedKeyframeIdRef = useRef<string | null>(null);
+  const isOpenRef = useRef(isOpen);
   const scanCountRef = useRef(0);
   const cameraReadyRef = useRef(false);
   const initialScanDoneRef = useRef(false);
@@ -804,6 +886,8 @@ export default function LiveCompareOverlay({
   manifestRef.current = manifest;
   highlightedRef.current = highlightedIds;
   projectedRef.current = projected;
+  projectedKeyframeIdRef.current = projectedKeyframeId;
+  isOpenRef.current = isOpen;
   activeKeyframeIdRef.current = activeKeyframeId;
   targetItemIdRef.current = targetItemId;
 
@@ -818,15 +902,12 @@ export default function LiveCompareOverlay({
     const video = videoRef.current;
     const videoW = video?.videoWidth || 16;
     const videoH = video?.videoHeight || 9;
-    let normProjected = projectedRef.current;
-    if (normProjected === null) {
-      // Before the tracker produces its first result after a scan, show the
-      // scan's normalized boxes (same frame coordinate space).
-      normProjected = current.items.map((it) => {
-        const b = box2dToTrackedBox(it);
-        return { id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, visible: true };
-      });
-    }
+    const normProjected = resolveProjectedBoxesForManifest({
+      manifest: current,
+      activeKeyframeId: activeKeyframeIdRef.current,
+      projected: projectedRef.current,
+      projectedKeyframeId: projectedKeyframeIdRef.current,
+    });
     const canvasBoxes = videoBoxesToCanvasBoxes(
       normProjected,
       containerW > 0 ? containerW : videoW,
@@ -869,13 +950,15 @@ export default function LiveCompareOverlay({
     if (!active) return [];
     const activeIds = new Set(active.items.map((it) => it.id));
     const projectedNow = projectedRef.current;
-    if (projectedNow !== null && activeKf === activeKeyframeIdRef.current) {
+    const projectedKf = projectedKeyframeIdRef.current;
+    const kfMatch = projectedKf === null || projectedKf === activeKf;
+    if (projectedNow !== null && activeKf === activeKeyframeIdRef.current && kfMatch) {
       const visible = projectedNow
         .filter((b) => activeIds.has(b.id) && b.visible && b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0)
         .map((b) => b.id);
       return visible;
     }
-    return projectedNow === null ? active.items.map((it) => it.id) : [];
+    return projectedNow === null || !kfMatch ? active.items.map((it) => it.id) : [];
   }, []);
 
   const sendCompareManifest = useCallback((active: LiveCompareManifestData | null, activeKf: string | null) => {
@@ -910,6 +993,8 @@ export default function LiveCompareOverlay({
     // arriving in the same tick repopulates projections for this keyframe.
     projectedRef.current = null;
     setProjected(null);
+    projectedKeyframeIdRef.current = null;
+    setProjectedKeyframeId(null);
     setSelectedId(null);
     const explicitTarget = targetItemIdRef.current ? inv.getItem(targetItemIdRef.current) : null;
     const target = explicitTarget || inv.getGlobalTopItem();
@@ -1338,6 +1423,32 @@ export default function LiveCompareOverlay({
         let reg6RankingPending = false;
         let reg6CompleteSeen = false;
         let lastReg6Items: Reg6Observation[] = [];
+        const commitReg6Manifest = (stage: 'progress' | 'complete' | 'ranked', nextManifest: LiveCompareManifestData) => {
+          const existingCount = manifestRef.current?.items?.length ?? 0;
+          const action = decideReg6ManifestCommit({
+            stage,
+            scanKeyframeId: kfId,
+            activeKeyframeId: activeKeyframeIdRef.current,
+            trackedKeyframeId: trackedKeyframeIdRef.current,
+            reason,
+            incomingItemCount: nextManifest.items.length,
+            existingItemCount: existingCount,
+            scanPose: capturePose,
+            currentPose: poseTrackerRef.current?.getPose() || capturePose,
+          });
+          if (action === 'ignore') return action;
+          inv?.setKeyframeManifest(kfId, nextManifest, capturePose, 'reg_6');
+          if (action === 'update_active') {
+            manifestRef.current = nextManifest;
+            setManifest(nextManifest);
+          } else if (action === 'activate_new') {
+            activateKeyframeManifest(kfId);
+          }
+          if (stage === 'complete' && nextManifest.items.length > 0) {
+            registerTrackerKeyframe(nextManifest);
+          }
+          return action;
+        };
         let streamError = '';
         let firstStreamItemSeen = false;
         const handleStreamEvent = (ev: LiveCompareStreamEvent) => {
@@ -1365,12 +1476,11 @@ export default function LiveCompareOverlay({
             setScanModel(progModel);
             if (!reg6CompleteSeen && progEv.stage === 'whole' && Array.isArray(progEv.items) && progEv.items.length > 0) {
               const coarseReg6 = buildReg6LiveManifest({ items: progEv.items });
-              manifestRef.current = coarseReg6;
-              setManifest(coarseReg6);
-              activeKeyframeIdRef.current = kfId;
-              setActiveKeyframeId(kfId);
-              setScanPhase('coarse');
-              setRefining(true);
+              const action = commitReg6Manifest('progress', coarseReg6);
+              if (action !== 'ignore') {
+                setScanPhase('coarse');
+                setRefining(true);
+              }
             }
           } else if (reg6Enabled && isReg6CompletePayload(ev)) {
             const reg6Ev = ev as any;
@@ -1399,28 +1509,16 @@ export default function LiveCompareOverlay({
               pose: capturePose,
               createdAtMs: Date.now(),
             });
-            const preserveExisting = shouldPreservePopulatedManifestOnEmptyReg6({
-              incomingItemCount: lastReg6Items.length,
-              existingItemCount: manifestRef.current?.items?.length ?? 0,
-              reason,
-            });
-            if (!preserveExisting) {
-              const reg6Manifest = buildReg6LiveManifest({ items: lastReg6Items });
-              inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
-              manifestRef.current = reg6Manifest;
-              setManifest(reg6Manifest);
-              activeKeyframeIdRef.current = kfId;
-              setActiveKeyframeId(kfId);
-              if (lastReg6Items.length > 0) {
-                registerTrackerKeyframe(reg6Manifest);
-              }
-            }
+            const reg6Manifest = buildReg6LiveManifest({ items: lastReg6Items });
+            const commitAction = commitReg6Manifest('complete', reg6Manifest);
+            const preserveExisting = commitAction === 'ignore';
             recordLiveDebug('scan', 'reg6_complete', {
               scanId,
               model: answeredModel,
               itemCount: lastReg6Items.length,
               latencyMs,
               preservedExisting: preserveExisting,
+              commitAction,
             });
             const hasItems = lastReg6Items.length > 0;
             reg6RankingPending = hasItems;
@@ -1451,9 +1549,7 @@ export default function LiveCompareOverlay({
                 summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
                 recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
               });
-              inv?.setKeyframeManifest(kfId, rankedManifest, capturePose, 'reg_6');
-              manifestRef.current = rankedManifest;
-              setManifest(rankedManifest);
+              commitReg6Manifest('ranked', rankedManifest);
             }
             reg6RankingPending = false;
             syncInventoryState();
@@ -1643,23 +1739,32 @@ export default function LiveCompareOverlay({
             recommendedId: typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
           });
         }
-        const preserveExistingJson = shouldPreservePopulatedManifestOnEmptyReg6({
-          incomingItemCount: reg6Items.length,
-          existingItemCount: manifestRef.current?.items?.length ?? 0,
-          reason,
+        const reg6Manifest = buildReg6LiveManifest({
+          items: reg6Items,
+          ranked: hasClinical && Array.isArray(clinical.ranked) ? clinical.ranked : undefined,
+          summary: hasClinical && typeof clinical.summary === 'string' ? clinical.summary : undefined,
+          recommendedId: hasClinical && typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
         });
-        if (!preserveExistingJson) {
-          const reg6Manifest = buildReg6LiveManifest({
-            items: reg6Items,
-            ranked: hasClinical && Array.isArray(clinical.ranked) ? clinical.ranked : undefined,
-            summary: hasClinical && typeof clinical.summary === 'string' ? clinical.summary : undefined,
-            recommendedId: hasClinical && typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
-          });
+        const existingJsonCount = manifestRef.current?.items?.length ?? 0;
+        const jsonAction = decideReg6ManifestCommit({
+          stage: 'complete',
+          scanKeyframeId: kfId,
+          activeKeyframeId: activeKeyframeIdRef.current,
+          trackedKeyframeId: trackedKeyframeIdRef.current,
+          reason,
+          incomingItemCount: reg6Manifest.items.length,
+          existingItemCount: existingJsonCount,
+          scanPose: capturePose,
+          currentPose: poseTrackerRef.current?.getPose() || capturePose,
+        });
+        if (jsonAction !== 'ignore') {
           inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
-          manifestRef.current = reg6Manifest;
-          setManifest(reg6Manifest);
-          activeKeyframeIdRef.current = kfId;
-          setActiveKeyframeId(kfId);
+          if (jsonAction === 'update_active') {
+            manifestRef.current = reg6Manifest;
+            setManifest(reg6Manifest);
+          } else if (jsonAction === 'activate_new') {
+            activateKeyframeManifest(kfId);
+          }
         }
         syncInventoryState();
         finishCommon();
@@ -1759,6 +1864,13 @@ export default function LiveCompareOverlay({
       // placeholder behind in the inventory drawer.
       if (kfId && inventoryRef.current?.removeScanningPlaceholder(kfId)) {
         syncInventoryState();
+      }
+      if (isOverlayClosedAbort(err, isOpenRef.current)) {
+        if (retryTimerRef.current !== null) {
+          window.clearTimeout(retryTimerRef.current);
+          retryTimerRef.current = null;
+        }
+        return;
       }
       if (isScanTimeoutError(err) || watchdog?.timeoutReason) {
         const reason = watchdog?.timeoutReason || 'idle_timeout';
@@ -2054,6 +2166,8 @@ export default function LiveCompareOverlay({
     manifestRef.current = null;
     setProjected(null);
     projectedRef.current = null;
+    setProjectedKeyframeId(null);
+    projectedKeyframeIdRef.current = null;
     setHighlightedIds([]);
     highlightedRef.current = [];
     setSelectedId(null);
@@ -2189,6 +2303,10 @@ export default function LiveCompareOverlay({
       applyTrackerPose(result);
       if (result.tracked && result.keyframeId) {
         trackedKeyframeIdRef.current = result.keyframeId;
+        // Relock succeeded: clear any stale needsNewScan latch so the tracker
+        // stops triggering duplicate scans of an already-locked scene.
+        needsNewScanRef.current = false;
+        needsNewScanSinceRef.current = null;
         const record = inventoryRef.current?.getRecord(result.keyframeId);
         if (record && activeKeyframeIdRef.current !== result.keyframeId) {
           // Relocked/switched section: render this keyframe's exact manifest
@@ -2200,9 +2318,11 @@ export default function LiveCompareOverlay({
       }
       // Before the first scanned keyframe is registered there is nothing the
       // tracker can match yet: never latch a spurious needsNewScan prompt (it
-      // would trigger a duplicate scan of the same held frame).
+      // would trigger a duplicate scan of the same held frame). Also never
+      // latch while actively tracked onto a valid keyframe.
       if (
-        result.needsNewScan
+        !result.tracked
+        && result.needsNewScan
         && trackerKeyframeCountRef.current > 0
         && manifestRef.current !== null
       ) {
@@ -2211,8 +2331,11 @@ export default function LiveCompareOverlay({
           needsNewScanSinceRef.current = performance.now();
         }
       }
+      const nextProjectedKf = result.tracked && result.keyframeId ? result.keyframeId : null;
       setProjected(next);
       projectedRef.current = next;
+      setProjectedKeyframeId(nextProjectedKf);
+      projectedKeyframeIdRef.current = nextProjectedKf;
       const prevRelock = lastRelockRef.current;
       const relockChanged = !prevRelock
         || prevRelock.status !== result.status
@@ -2796,6 +2919,8 @@ export default function LiveCompareOverlay({
           setActiveKeyframeId(activeKf);
           projectedRef.current = null;
           setProjected(null);
+          projectedKeyframeIdRef.current = null;
+          setProjectedKeyframeId(null);
           highlightedRef.current = [added.localId];
           setHighlightedIds([added.localId]);
           setSelectedId(added.localId);
@@ -2842,18 +2967,18 @@ export default function LiveCompareOverlay({
     const video = videoRef.current;
     const vw = video?.videoWidth || 16;
     const vh = video?.videoHeight || 9;
-    const normProjected = projected === null
-      ? manifest.items.map((it) => {
-          const b = box2dToTrackedBox(it);
-          return { id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, visible: true };
-        })
-      : projected;
+    const normProjected = resolveProjectedBoxesForManifest({
+      manifest,
+      activeKeyframeId,
+      projected,
+      projectedKeyframeId,
+    });
     return buildOverlayDisplayBoxes({
       manifest,
       projected: normProjected,
       highlightedIds,
     });
-  }, [manifest, projected, highlightedIds]);
+  }, [manifest, activeKeyframeId, projected, projectedKeyframeId, highlightedIds]);
 
   const selectedItem = useMemo(
     () => displayBoxes.find((b) => b.id === selectedId) || null,
