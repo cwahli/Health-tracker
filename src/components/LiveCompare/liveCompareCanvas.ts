@@ -993,7 +993,7 @@ export function resolveV10TrackedViewBoxes(args: {
   for (const r of args.rows) {
     let proj: V10ProjectedBoxInput | undefined = projById.get(r.itemId) || (r.localId ? projById.get(r.localId) : undefined);
     if (!proj) {
-      const rKey = normLabelKey(r.label);
+      // #998 PR 2/5: resolve tracked boxes strictly by itemId/localId or box IoU (>= 0.35), never by name.
       const rNorm = {
         x: r.box_2d[1] / 1000,
         y: r.box_2d[0] / 1000,
@@ -1003,10 +1003,6 @@ export function resolveV10TrackedViewBoxes(args: {
       let bestMatch: V10TrackedManifestItem | null = null;
       let bestScore = 0;
       for (const mi of mItems) {
-        if (rKey && normLabelKey(mi.label) === rKey) {
-          bestMatch = mi;
-          break;
-        }
         if (mi.box_2d && mi.box_2d.length === 4) {
           const mNorm = {
             x: mi.box_2d[1] / 1000,
@@ -1015,7 +1011,7 @@ export function resolveV10TrackedViewBoxes(args: {
             h: Math.max(0, mi.box_2d[2] - mi.box_2d[0]) / 1000,
           };
           const iou = boxIoUNorm(rNorm, mNorm);
-          if (iou >= 0.45 && iou > bestScore) {
+          if (iou >= 0.35 && iou > bestScore) {
             bestScore = iou;
             bestMatch = mi;
           }
@@ -1045,4 +1041,64 @@ export function resolveV10TrackedViewBoxes(args: {
     }
   }
   return out;
+}
+
+/**
+ * #998 PR 2/5: Ensure an item visible on screen can never also appear as an
+ * out-of-view duplicate (by itemId or overlapping box at the same pose/keyframe).
+ */
+export function dedupeVisibleVsOutOfViewItems<T extends {
+  itemId: string;
+  inView: boolean;
+  box_2d?: [number, number, number, number];
+  keyframeId?: string;
+  pose?: { camX: number; camY: number };
+}>(items: T[]): T[] {
+  const seenIds = new Set<string>();
+  const inViewItems: T[] = [];
+  const outItems: T[] = [];
+  // Prefer in-view entry if the same itemId ever appears twice.
+  for (const it of items) {
+    if (it.inView && !seenIds.has(it.itemId)) {
+      seenIds.add(it.itemId);
+      inViewItems.push(it);
+    }
+  }
+  for (const it of items) {
+    if (!it.inView && !seenIds.has(it.itemId)) {
+      seenIds.add(it.itemId);
+      outItems.push(it);
+    }
+  }
+  const toNorm = (b?: [number, number, number, number]) => (
+    b && b.length === 4
+      ? { x: b[1] / 1000, y: b[0] / 1000, w: Math.max(0, b[3] - b[1]) / 1000, h: Math.max(0, b[2] - b[0]) / 1000 }
+      : null
+  );
+  const containment = (inner: { x: number; y: number; w: number; h: number }, outer: { x: number; y: number; w: number; h: number }) => {
+    const area = inner.w * inner.h;
+    if (area <= 0) return 0;
+    const x0 = Math.max(inner.x, outer.x);
+    const y0 = Math.max(inner.y, outer.y);
+    const x1 = Math.min(inner.x + inner.w, outer.x + outer.w);
+    const y1 = Math.min(inner.y + inner.h, outer.y + outer.h);
+    return Math.max(0, x1 - x0) * Math.max(0, y1 - y0) / area;
+  };
+  const filteredOut = outItems.filter((out) => {
+    const oBox = toNorm(out.box_2d);
+    if (!oBox || oBox.w * oBox.h >= 0.90) return true;
+    return !inViewItems.some((vis) => {
+      const vBox = toNorm(vis.box_2d);
+      if (!vBox || vBox.w * vBox.h >= 0.90) return false;
+      const sameKf = Boolean(out.keyframeId && vis.keyframeId && out.keyframeId === vis.keyframeId);
+      const nearPose = out.pose && vis.pose
+        ? Math.hypot(out.pose.camX - vis.pose.camX, out.pose.camY - vis.pose.camY) <= 0.65
+        : false;
+      if (!sameKf && !nearPose) return false;
+      const iou = boxIoUNorm(oBox, vBox);
+      const cont = Math.max(containment(oBox, vBox), containment(vBox, oBox));
+      return iou >= 0.35 || cont >= 0.60;
+    });
+  });
+  return [...inViewItems, ...filteredOut];
 }

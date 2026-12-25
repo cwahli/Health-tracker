@@ -100,6 +100,8 @@ export interface SessionInventoryItem {
   lastFrameId?: string;
   /** #998 PR 1/5: optional closed food category from reg_6 detection. */
   category?: string;
+  /** #998 PR 2/5: monotonic name specificity tier (0=generic, 1=scan, 2=look_closer, 3=label_read). */
+  nameSourceTier?: number;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
 }
@@ -571,6 +573,58 @@ export function pickBetterReg6Label(
     if (existingConf >= incomingConf + 0.15) return existing;
   }
   return incoming.length > existing.length ? incoming : existing;
+}
+
+export type NameSpecificityTier = 0 | 1 | 2 | 3;
+
+export const NAME_TIER_GENERIC: NameSpecificityTier = 0;
+export const NAME_TIER_SCAN: NameSpecificityTier = 1;
+export const NAME_TIER_LOOK_CLOSER: NameSpecificityTier = 2;
+export const NAME_TIER_LABEL_READ: NameSpecificityTier = 3;
+
+const GENERIC_BEVERAGE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|dark|light|small|large|big|tall|short)\s+)*(canned\s+|bottled\s+|packaged\s+)?(beverage|drink|soda|soft\s+drink|liquid|can|bottle|jar|box|bag|pouch|pack|package|container|food|snack|item|product)(\s+(in|inside|with)\s+(a\s+)?[a-z0-9\s-]+)?$/i;
+
+/** #998 PR 2/5: Structural generic-descriptor detector (never treats brand names as generic). */
+export function isGenericFoodLabel(label: string): boolean {
+  const trimmed = String(label || '').replace(/\s+/g, ' ').trim();
+  const norm = normalizeUnicodeLabel(trimmed);
+  if (!norm) return true;
+  if (norm === 'unclear item' || norm === 'unclear' || norm === 'unknown item' || norm === 'item') return true;
+  if (isVagueDescriptiveLabel(trimmed)) return true;
+  if (GENERIC_BEVERAGE_CONTAINER_RE.test(trimmed)) return true;
+  return false;
+}
+
+/**
+ * #998 PR 2/5: Monotonic name specificity resolver.
+ * Precedence: label_read (3) > look_closer (2) > scan (1) > generic (0).
+ * A later scan can never downgrade a more specific existing name.
+ */
+export function resolveMonotonicItemName(
+  existingLabel: string,
+  existingTier: number | undefined,
+  incomingLabel: string,
+  incomingTier: number | undefined,
+  existingConf?: number,
+  incomingConf?: number,
+): { label: string; tier: number } {
+  const eClean = String(existingLabel || '').replace(/\s+/g, ' ').trim();
+  const iClean = String(incomingLabel || '').replace(/\s+/g, ' ').trim();
+  if (!normalizeUnicodeLabel(iClean)) return { label: eClean, tier: existingTier ?? NAME_TIER_GENERIC };
+  if (!normalizeUnicodeLabel(eClean)) {
+    const t = isGenericFoodLabel(iClean) ? NAME_TIER_GENERIC : (incomingTier ?? NAME_TIER_SCAN);
+    return { label: iClean, tier: t };
+  }
+  const eEff = isGenericFoodLabel(eClean) ? NAME_TIER_GENERIC : (existingTier ?? NAME_TIER_SCAN);
+  const iEff = isGenericFoodLabel(iClean) ? NAME_TIER_GENERIC : (incomingTier ?? NAME_TIER_SCAN);
+  if (iEff > eEff) return { label: iClean, tier: iEff };
+  if (eEff > iEff) return { label: eClean, tier: eEff };
+  // Same effective tier: keep whichever is non-generic / more specific (never shorten a specific name to a vaguer one).
+  if (eEff === NAME_TIER_GENERIC && iEff === NAME_TIER_GENERIC) {
+    return { label: eClean, tier: NAME_TIER_GENERIC };
+  }
+  const picked = pickBetterReg6Label(eClean, iClean, existingConf, incomingConf);
+  return { label: picked, tier: eEff };
 }
 
 export function isGenericConfidenceLabel(label: string): boolean {
@@ -1111,10 +1165,15 @@ export class SessionInventory {
     pose?: Pose2D;
     createdAtMs?: number;
     textHeavy?: boolean;
+    projectedBoxesByItemId?: Record<string, [number, number, number, number]>;
+    nameSourceTier?: number;
   }): SessionInventoryItem[] {
     if (args.frameId) this.removeScanningPlaceholder(args.frameId);
     const pose = { camX: Number(args.pose?.camX) || 0, camY: Number(args.pose?.camY) || 0 };
     const touched: SessionInventoryItem[] = [];
+    const matchedIdsThisFrame = new Set<string>();
+    const incomingTier = args.nameSourceTier ?? NAME_TIER_SCAN;
+    const projMap = args.projectedBoxesByItemId || null;
     for (const obs of args.items || []) {
       const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
       const frameId = String(obs?.frame_id || args.frameId || '').trim();
@@ -1130,26 +1189,53 @@ export class SessionInventory {
       const newIsTight = !isFullFrameFallbackBox(box2d);
 
       let existing: SessionInventoryItem | null = null;
-      for (const id of this.order) {
-        const cand = this.items.get(id);
-        if (!cand || cand.confidence === 'scanning') continue;
-        if (labelsMatchSemanticUnicode(cand.label, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold })) {
-          existing = cand;
-          break;
+      if (!args.textHeavy && newIsTight) {
+        // #998 PR 2/5: visual object identity attaches strictly by projected-box IoU in the current frame — NEVER by name.
+        let bestScore = 0;
+        // Pass 1: live tracker-projected boxes in the current frame.
+        if (projMap) {
+          for (const id of this.order) {
+            if (matchedIdsThisFrame.has(id)) continue;
+            const cand = this.items.get(id);
+            if (!cand || cand.confidence === 'scanning') continue;
+            const projBox = projMap[id];
+            if (!projBox || isFullFrameFallbackBox(projBox)) continue;
+            const iou = reg6BoxIoU(projBox, box2d);
+            const cont = Math.max(reg6BoxContainment(box2d, projBox), reg6BoxContainment(projBox, box2d));
+            const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
+            if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
+              bestScore = score;
+              existing = cand;
+            }
+          }
         }
-        if (
-          !args.textHeavy
-          && newIsTight
-          && !isFullFrameFallbackBox(cand.box_2d)
-          && Math.hypot(cand.camX - camX, cand.camY - camY) <= 0.50
-          && (
-            reg6BoxIoU(cand.box_2d, box2d) >= 0.35
-            || reg6BoxContainment(box2d, cand.box_2d) >= 0.55
-            || reg6BoxContainment(cand.box_2d, box2d) >= 0.55
-          )
-        ) {
-          existing = cand;
-          break;
+        // Pass 2: same-pose spatial fallback when no live projection exists for an existing tight item.
+        if (!existing) {
+          for (const id of this.order) {
+            if (matchedIdsThisFrame.has(id)) continue;
+            const cand = this.items.get(id);
+            if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
+            if (projMap && projMap[id]) continue;
+            if (Math.hypot(cand.camX - camX, cand.camY - camY) > 0.65) continue;
+            const iou = reg6BoxIoU(cand.box_2d, box2d);
+            const cont = Math.max(reg6BoxContainment(box2d, cand.box_2d), reg6BoxContainment(cand.box_2d, box2d));
+            const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
+            if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
+              bestScore = score;
+              existing = cand;
+            }
+          }
+        }
+      } else {
+        // Text-heavy menu lines (or boxless observations) match semantically.
+        for (const id of this.order) {
+          if (matchedIdsThisFrame.has(id)) continue;
+          const cand = this.items.get(id);
+          if (!cand || cand.confidence === 'scanning') continue;
+          if (labelsMatchSemanticUnicode(cand.label, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold })) {
+            existing = cand;
+            break;
+          }
         }
       }
 
@@ -1159,14 +1245,24 @@ export class SessionInventory {
           frames = new Set(existing.lastFrameId ? [existing.lastFrameId] : []);
           this.itemFrames.set(existing.itemId, frames);
         }
+        matchedIdsThisFrame.add(existing.itemId);
         frames.add(frameId);
-        // Prefer specific non-vague product names and higher confidence over vague descriptions.
-        existing.label = pickBetterReg6Label(existing.label, cleanName, existing.rawConfidence, conf);
+        const mono = resolveMonotonicItemName(
+          existing.label,
+          existing.nameSourceTier,
+          cleanName,
+          incomingTier,
+          existing.rawConfidence,
+          conf,
+        );
+        existing.label = mono.label;
+        existing.nameSourceTier = mono.tier;
         if (newIsTight) {
           existing.box_2d = [...box2d] as [number, number, number, number];
           existing.camX = camX;
           existing.camY = camY;
           existing.pose = { camX, camY };
+          existing.keyframeId = frameId;
         }
         existing.rawConfidence = Math.max(existing.rawConfidence ?? 0, conf);
         existing.lastFrameId = frameId;
@@ -1234,9 +1330,11 @@ export class SessionInventory {
           rawConfidence: conf,
           region: obs.region || 'reg_6',
           ...(obs.category ? { category: obs.category } : {}),
+          nameSourceTier: isGenericFoodLabel(cleanName) ? NAME_TIER_GENERIC : incomingTier,
           lastFrameId: frameId,
           nutrition: createEmptyNutrition('identified', obs.category === 'drink' ? 'drink' : 'packaged'),
         };
+        matchedIdsThisFrame.add(itemId);
         this.items.set(itemId, created);
         this.order.push(itemId);
         this.itemFrames.set(itemId, promotedFrames ? new Set(promotedFrames) : new Set([frameId]));
@@ -1603,7 +1701,11 @@ export class SessionInventory {
     const item = this.items.get(itemId);
     if (!item) return null;
     const clean = String(label || '').replace(/\s+/g, ' ').trim();
-    if (clean) item.label = clean;
+    if (clean) {
+      const mono = resolveMonotonicItemName(item.label, item.nameSourceTier, clean, NAME_TIER_LABEL_READ);
+      item.label = mono.label;
+      item.nameSourceTier = mono.tier;
+    }
     item.confidence = 'confirmed';
     item.temporalStatus = 'confirmed';
     const nut = this.ensureNutrition(item);
@@ -1642,24 +1744,29 @@ export class SessionInventory {
     tapBox2d: [number, number, number, number];
     candidate: Reg6Observation | null;
     targetItemId?: string | null;
+    projectedBoxesByItemId?: Record<string, [number, number, number, number]>;
     estimate?: { per100?: Partial<Per100Values & { sodium?: number }> | null; approxNutrients?: Record<string, number>; portionG?: number | null; form?: FoodForm };
-  }): { outcome: 'nothing_new' | 'resolved_unclear' | 'updated_existing' | 'added_new'; item: SessionInventoryItem | null } {
+  }): { outcome: 'nothing_new' | 'resolved_unclear' | 'updated_existing' | 'added_new'; item: SessionInventoryItem | null; labelUpgraded?: boolean } {
     if (!args.candidate || !String(args.candidate.name || '').trim()) {
       return { outcome: 'nothing_new', item: null };
     }
     const cleanName = String(args.candidate.name).replace(/\s+/g, ' ').trim();
     const box = validReg6Box(args.candidate.box_2d) || validReg6Box(args.tapBox2d) || [0, 0, 1000, 1000];
+    const projMap = args.projectedBoxesByItemId || null;
 
     let target: SessionInventoryItem | null = args.targetItemId ? (this.items.get(args.targetItemId) || null) : null;
     if (!target && !isFullFrameFallbackBox(box)) {
-      let bestIoU = 0;
+      let bestScore = 0;
       for (const id of this.order) {
         const cand = this.items.get(id);
-        if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
-        const iou = reg6BoxIoU(cand.box_2d, box);
-        const cont = Math.max(reg6BoxContainment(box, cand.box_2d), reg6BoxContainment(cand.box_2d, box));
-        if ((iou >= 0.5 || cont >= 0.55) && Math.max(iou, cont) > bestIoU) {
-          bestIoU = Math.max(iou, cont);
+        if (!cand || cand.confidence === 'scanning') continue;
+        const refBox = (projMap && projMap[id]) || cand.box_2d;
+        if (!refBox || isFullFrameFallbackBox(refBox)) continue;
+        const iou = reg6BoxIoU(refBox, box);
+        const cont = Math.max(reg6BoxContainment(box, refBox), reg6BoxContainment(refBox, box));
+        const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
+        if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
+          bestScore = score;
           target = cand;
         }
       }
@@ -1667,10 +1774,27 @@ export class SessionInventory {
 
     if (target) {
       const wasUnclear = target.nutrition?.status === 'unclear' || target.label === 'Unclear item';
+      const prevLabel = target.label;
       if (wasUnclear) {
         this.resolveUnclearItem(target.itemId, cleanName, args.estimate);
-        return { outcome: 'resolved_unclear', item: target };
+        target.nameSourceTier = NAME_TIER_LOOK_CLOSER;
+        target.lastFrameId = args.frameId;
+        return { outcome: 'resolved_unclear', item: target, labelUpgraded: target.label !== prevLabel };
       }
+      const mono = resolveMonotonicItemName(
+        target.label,
+        target.nameSourceTier,
+        cleanName,
+        NAME_TIER_LOOK_CLOSER,
+        target.rawConfidence,
+        args.candidate.confidence,
+      );
+      target.label = mono.label;
+      target.nameSourceTier = mono.tier;
+      target.confidence = 'confirmed';
+      target.temporalStatus = 'confirmed';
+      target.lastFrameId = args.frameId;
+      if (args.candidate.category) target.category = args.candidate.category;
       if (args.estimate) {
         const derived = derivePer100FromApprox({
           per100: args.estimate.per100 || null,
@@ -1685,7 +1809,7 @@ export class SessionInventory {
         });
       }
       this.removeNeedsUserForItem(target.itemId, target.label);
-      return { outcome: 'updated_existing', item: target };
+      return { outcome: 'updated_existing', item: target, labelUpgraded: target.label !== prevLabel };
     }
 
     const created = this.addTapIdentifiedItem(
