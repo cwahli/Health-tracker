@@ -41,9 +41,11 @@ export const REG6_DEFAULT_JPEG_QUALITY = 85;
 export const REG6_DEFAULT_MAX_TOKENS = 1536;
 export const REG6_DEFAULT_HEDGE_TTFT_MS = 6000;
 export const REG6_DEFAULT_TIMEOUT_MS = 25000;
-export const REG6_CLINICAL_TIMEOUT_MS = 12000;
-export const REG6_CLINICAL_MAX_TOKENS = 2048;
+export const REG6_CLINICAL_TIMEOUT_MS = 18000;
+export const REG6_CLINICAL_DENSE_THRESHOLD = 12;
+export const REG6_CLINICAL_MAX_TOKENS = 4096;
 export const REG6_LOOP_GUARD_MAX_CHARS = 6000;
+export const REG6_RAW_STREAM_MAX_CHARS = 32000;
 
 export interface Reg6DetectedItem {
   name: string;
@@ -410,6 +412,8 @@ async function runSingleStreamCall(args: {
   signal: AbortSignal;
   fetchFn: Reg6FetchFn;
   maxTokens: number;
+  enableLoopGuard?: boolean;
+  parseMode?: 'items' | 'raw';
   onFirstToken?: (ttftMs: number) => void;
 }): Promise<{
   provider: string;
@@ -476,7 +480,9 @@ async function runSingleStreamCall(args: {
       ttftMs,
       totalMs: ttftMs,
       loopGuarded: false,
-      parsed: parseReg6Json(content, false),
+      parsed: args.parseMode === 'raw'
+        ? (parseClinicalRankJson(content), { items: [], unreadable: [] })
+        : parseReg6Json(content, false),
       text: content,
     };
   }
@@ -509,9 +515,15 @@ async function runSingleStreamCall(args: {
             args.onFirstToken?.(ttftMs);
           }
           content += delta;
-          if (detectReg6Loop(content)) {
+          if (args.enableLoopGuard !== false) {
+            if (detectReg6Loop(content)) {
+              loopGuarded = true;
+              try { await reader.cancel('loop_guard'); } catch { /* ignore */ }
+              break;
+            }
+          } else if (content.length > REG6_RAW_STREAM_MAX_CHARS) {
             loopGuarded = true;
-            try { await reader.cancel('loop_guard'); } catch { /* ignore */ }
+            try { await reader.cancel('raw_max_chars'); } catch { /* ignore */ }
             break;
           }
         }
@@ -528,7 +540,9 @@ async function runSingleStreamCall(args: {
     ttftMs,
     totalMs: Date.now() - t0,
     loopGuarded,
-    parsed: parseReg6Json(content, loopGuarded),
+    parsed: args.parseMode === 'raw'
+      ? (parseClinicalRankJson(content), { items: [], unreadable: [] })
+      : parseReg6Json(content, loopGuarded),
     text: content,
   };
 }
@@ -546,6 +560,8 @@ export async function callReg6ProviderWithHedge(options: {
   hedgeTtftMs?: number;
   timeoutMs?: number;
   maxTokens?: number;
+  enableLoopGuard?: boolean;
+  parseMode?: 'items' | 'raw';
   fetchFn?: Reg6FetchFn;
 }): Promise<Reg6CallResult> {
   const { primary, fallback } = options.providers ?? resolveReg6Providers(options.env);
@@ -571,6 +587,8 @@ export async function callReg6ProviderWithHedge(options: {
         signal: ac.signal,
         fetchFn,
         maxTokens,
+        enableLoopGuard: options.enableLoopGuard,
+        parseMode: options.parseMode,
       });
       return { ...r, hedged: false, fallback: !primary };
     } finally {
@@ -632,6 +650,8 @@ export async function callReg6ProviderWithHedge(options: {
         signal: fallbackAc.signal,
         fetchFn,
         maxTokens,
+        enableLoopGuard: options.enableLoopGuard,
+        parseMode: options.parseMode,
       }).then(
         (r) => finishOk({ ...r, hedged, fallback: true }),
         (err) => {
@@ -653,6 +673,8 @@ export async function callReg6ProviderWithHedge(options: {
       signal: primaryAc.signal,
       fetchFn,
       maxTokens,
+      enableLoopGuard: options.enableLoopGuard,
+      parseMode: options.parseMode,
       onFirstToken: () => {
         firstTokenSeen = true;
         if (hedgeTimer) { clearTimeout(hedgeTimer); hedgeTimer = null; }
@@ -1069,12 +1091,16 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   });
   const systemPrompt = withScoutLanguage(foodCompareLivePass2SystemInstruction, args.userProfile?.language)
     + (personalization ? `\n${personalization}` : '')
-    + (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '');
-  const userPrompt = buildLiveComparePass2Prompt({
+    + (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '')
+    + '\nOutput compact minified JSON on a single line (no indentation) and keep short_reason concise (<= 15 words).';
+  const baseUserPrompt = buildLiveComparePass2Prompt({
     items: itemModels.map((it) => ({ id: it.id, label: it.label })),
     userMessage: args.userMessage,
     withVision: false,
   });
+  const userPrompt = itemModels.length > REG6_CLINICAL_DENSE_THRESHOLD
+    ? `${baseUserPrompt}\nDense scene (${itemModels.length} items): evaluate all items above, but return ranked[] with AT MOST 10 entries — the top 7 best choices (rank 1..7) and 3 worst/avoid callouts — each with compact 10-key approxNutrients and short_reason <= 12 words. Omit middle-of-the-pack items so JSON completes fast.`
+    : baseUserPrompt;
 
   let call: Reg6CallResult;
   try {
@@ -1087,6 +1113,8 @@ export async function runLiveCompareReg6ClinicalRank(args: {
       hedgeTtftMs: args.hedgeTtftMs,
       timeoutMs: args.timeoutMs ?? REG6_CLINICAL_TIMEOUT_MS,
       maxTokens: REG6_CLINICAL_MAX_TOKENS,
+      enableLoopGuard: false,
+      parseMode: 'raw',
       fetchFn: args.fetchFn,
     });
   } catch (err: any) {

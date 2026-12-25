@@ -318,7 +318,7 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
 
     expect(seenBodies).toHaveLength(1);
     const body = seenBodies[0];
-    expect(body.max_tokens).toBe(2048);
+    expect(body.max_tokens).toBe(4096);
     expect(body.thinking).toEqual({ type: 'disabled' });
     expect(body.reasoning_effort).toBe('none');
     expect(body.response_format).toEqual({ type: 'json_object' });
@@ -401,4 +401,130 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(degradedRes.meta.degraded).toBe(true);
     expect(degradedRes.meta.error).toBeTruthy();
   });
+  it('clinical ranker streams >6,000-char pretty-printed 20-item JSON without triggering item loop guard', async () => {
+    const items = Array.from({ length: 20 }, (_, i) => ({
+      name: `Artisan Whole Grain Bread Variety #${i + 1}`,
+      confidence: 0.9,
+      region: `r${i % 3}c${i % 2}`,
+      frame_id: 'CLIN_BIG',
+    }));
+    const fullPayload = JSON.stringify({
+      ranked: items.map((it, i) => ({
+        id: `i${i + 1}`,
+        rank: i + 1,
+        level: i < 5 ? 'good' : (i < 15 ? 'neutral' : 'warning'),
+        short_reason: 'Balanced whole-grain profile compared against your daily sodium and fiber targets.',
+        approxNutrients: {
+          calories: 240 + i,
+          saturatedFat: 1.5,
+          sodium: 380,
+          protein: 9,
+          carbohydrates: 42,
+          totalFibre: 6,
+          potassium: 210,
+          solubleFibre: 2,
+          addedSugar: 3,
+          transFat: 0,
+        },
+      })),
+      summary: 'Top choices are lower in sodium and higher in whole-grain fibre.',
+      recommendedId: 'i1',
+    }, null, 2);
+    expect(fullPayload.length).toBeGreaterThan(7000);
+
+    const chunks: string[] = [];
+    for (let pos = 0; pos < fullPayload.length; pos += 250) {
+      chunks.push(fullPayload.slice(pos, pos + 250));
+    }
+    const fetchFn: Reg6FetchFn = async () => sseResponse(chunks);
+
+    const res = await runLiveCompareReg6ClinicalRank({
+      items,
+      frameId: 'CLIN_BIG',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+
+    expect(res.meta.degraded).toBe(false);
+    expect(res.ranked).toHaveLength(20);
+    expect(res.recommendedId).toBe('i1');
+    expect(res.summary.length).toBeGreaterThan(10);
+    const allowedKeys = new Set([
+      'calories', 'saturatedFat', 'sodium', 'protein', 'carbohydrates',
+      'totalFibre', 'potassium', 'solubleFibre', 'addedSugar', 'transFat',
+    ]);
+    for (const r of res.ranked) {
+      const ks = Object.keys(r.approxNutrients);
+      expect(ks).toHaveLength(10);
+      for (const k of ks) expect(allowedKeys.has(k)).toBe(true);
+    }
+  });
+
+  it('clinical ranker falls back to OpenKodo when primary returns malformed JSON in raw mode', async () => {
+    const fetchFn: Reg6FetchFn = async (url) => {
+      if (url.includes('vercel.sh')) {
+        return sseResponse(['{"ranked":[{"id":"i1","rank":1, TRUNCATED']);
+      }
+      return sseResponse([JSON.stringify({
+        ranked: [{ id: 'i1', rank: 1, level: 'good', short_reason: 'Clean fallback.', approxNutrients: { calories: 150 } }],
+        summary: 'Fallback succeeded.',
+        recommendedId: 'i1',
+      })]);
+    };
+    const res = await runLiveCompareReg6ClinicalRank({
+      items: [{ name: 'Plain oats', confidence: 0.9, region: 'r0c0', frame_id: 'CLIN_FB' }],
+      frameId: 'CLIN_FB',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+    expect(res.meta.degraded).toBe(false);
+    expect(res.meta.provider).toBe('openkodo');
+    expect(res.meta.fallback).toBe(true);
+    expect(res.ranked).toHaveLength(1);
+    expect(res.recommendedId).toBe('i1');
+  });
+
+  it('clinical ranker caps dense-scene (>12 items) prompt to AT MOST 10 entries and returns subset cleanly', async () => {
+    const items = Array.from({ length: 55 }, (_, i) => ({
+      name: `Biscuit Pack #${i + 1}`,
+      confidence: 0.9,
+      region: `r${i % 3}c${i % 2}`,
+      frame_id: 'CLIN_DENSE',
+    }));
+    let seenUserPrompt = '';
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      seenUserPrompt = String(body.messages?.[1]?.content || '');
+      const subset = Array.from({ length: 10 }, (_, k) => ({
+        id: k < 7 ? `i${k + 1}` : `i${46 + (k - 7)}`,
+        rank: k < 7 ? k + 1 : 53 + (k - 7),
+        level: k < 7 ? 'good' : 'alert',
+        short_reason: k < 7 ? 'Lower sugar and higher fibre.' : 'High added sugar and saturated fat.',
+        approxNutrients: {
+          calories: 140 + k * 20, saturatedFat: 2, sodium: 120, protein: 3, carbohydrates: 22,
+          totalFibre: 2, potassium: 90, solubleFibre: 1, addedSugar: k < 7 ? 3 : 18, transFat: 0,
+        },
+      }));
+      return sseResponse([JSON.stringify({
+        ranked: subset,
+        summary: 'Pick plain oat biscuits; avoid cream-filled packs.',
+        recommendedId: 'i1',
+      })]);
+    };
+
+    const res = await runLiveCompareReg6ClinicalRank({
+      items,
+      frameId: 'CLIN_DENSE',
+      providers: { primary: VERCEL_EP, fallback: OPENKODO_EP },
+      fetchFn,
+    });
+
+    expect(seenUserPrompt).toContain('Dense scene (55 items)');
+    expect(seenUserPrompt).toContain('AT MOST 10 entries');
+    expect(res.meta.degraded).toBe(false);
+    expect(res.ranked).toHaveLength(10);
+    expect(res.recommendedId).toBe('i1');
+    expect(res.summary.length).toBeGreaterThan(10);
+  });
+
 });
