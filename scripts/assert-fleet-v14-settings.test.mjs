@@ -43,6 +43,18 @@ check('the refresh slider is bounded 15-300',
   html.includes('min="15" max="300"'));
 check('the refresh control is named for Watched agents',
   html.includes('Watched agents refresh rate'));
+check('Fleet state fetch uses no-store and credentials',
+  html.includes("cache: 'no-store'") && html.includes("credentials: 'same-origin'"));
+check('Fleet state fetch handles HTTP 401 explicitly',
+  html.includes('res.status === 401') && html.includes('state.authExpired = true'));
+check('Fleet header prioritizes auth expiry and offline states',
+  html.includes('Session expired · tap to reload') && html.includes('Offline · retrying'));
+check('Fleet auth renews through /web/token before TTL',
+  html.includes("'/web/token'") && html.includes('600000') && html.includes('setTimeout(renewFleetAuth, 30000)'));
+check('Fleet refresh reconnects on visibility and online',
+  html.includes("document.addEventListener('visibilitychange'") && html.includes("window.addEventListener('online'")
+    && html.includes('fetchState(true)') && html.includes('connectSse();'));
+
 check('the Cron panel posts the existing settings action door',
   html.includes("kind: 'cron_change'") && html.includes("kind: 'cron_check'")
     && html.includes("kind: 'cron_pause'") && html.includes("kind: 'cron_refresh'"));
@@ -217,6 +229,10 @@ if (chromium) {
         return res.end(html);
       }
       if (u.pathname === '/fleet/api/state') {
+        if (u.searchParams.get('expired') === '1') {
+          res.writeHead(401, { 'content-type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'session expired' }));
+        }
         res.writeHead(200, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ ok: true, unified: FIXTURE, generatedAt: '2026-12-21T19:00:00Z' }));
       }
@@ -310,6 +326,42 @@ if (chromium) {
       check('accepting the confirm step posts kind=owner_marker OWNER-APPROVED #1555',
         posted.some((p) => p.kind === 'owner_marker' && p.number === 1555 && p.marker === 'OWNER-APPROVED'),
         JSON.stringify(posted));
+
+      const expiredPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await expiredPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await expiredPage.goto(`${base}/fleet/v14?expired=1`);
+      await expiredPage.waitForFunction(() => {
+        const fresh = document.getElementById('freshness');
+        return fresh && fresh.textContent.includes('Session expired');
+      });
+      const expiredHeader = await expiredPage.evaluate(() => ({
+        text: document.getElementById('freshness')?.textContent,
+        dotClass: document.getElementById('live-dot')?.className,
+      }));
+      check('401 state leaves an older unified snapshot but shows session expired',
+        expiredHeader.text === 'Session expired · tap to reload'
+          && !String(expiredHeader.dotClass).includes('live'),
+        JSON.stringify(expiredHeader));
+      await expiredPage.close();
+
+      const offlinePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await offlinePage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await offlinePage.goto(`${base}/fleet/v14`);
+      await offlinePage.waitForFunction(() => document.getElementById('heroCount')?.textContent === '0');
+      await offlinePage.evaluate(() => window.dispatchEvent(new Event('offline')));
+      await offlinePage.waitForFunction(() => {
+        const fresh = document.getElementById('freshness');
+        return fresh && fresh.textContent.includes('Offline');
+      });
+      const offlineHeader = await offlinePage.evaluate(() => ({
+        text: document.getElementById('freshness')?.textContent,
+        dotClass: document.getElementById('live-dot')?.className,
+      }));
+      check('offline state shows retrying and a non-live dot with snapshot present',
+        offlineHeader.text === 'Offline · retrying'
+          && !String(offlineHeader.dotClass).includes('live'),
+        JSON.stringify(offlineHeader));
+      await offlinePage.close();
 
       await page.screenshot({ path: path.join(shotDir, 'settings-390.png') });
       check('no console errors', errors.length === 0, errors.join(' | '));
