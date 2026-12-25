@@ -22,6 +22,29 @@ export interface Pose2D {
 /** Gradual scan lifecycle per item: placeholder -> coarse -> confirmed. */
 export type ItemConfidence = 'scanning' | 'coarse' | 'confirmed';
 
+/** Temporal confirmation status for reg_6 multi-frame scanning (#974 v0.3.2). */
+export type TemporalStatus = 'tentative' | 'confirmed';
+
+export interface Reg6Observation {
+  name: string;
+  confidence: number;
+  region: string;
+  frame_id: string;
+}
+
+export interface NeedsUserPrompt {
+  id: string;
+  itemId?: string;
+  label: string;
+  reason: 'tap_to_confirm' | 'low_confidence' | 'unreadable';
+  region: string;
+  frame_id: string;
+  priority: number;
+}
+
+/** Max deduplicated needs_user prompts surfaced per session (#974 v0.3.2). */
+export const MAX_NEEDS_USER_PER_SESSION = 3;
+
 export interface SessionInventoryItem {
   /** Session-unique id: `${keyframeId}_${localId}`. */
   itemId: string;
@@ -45,6 +68,14 @@ export interface SessionInventoryItem {
   bestQualityScore: number;
   /** Distinct keyframe angles/crops seen for this item, capped at 3. */
   viewCount: number;
+  /** Optional reg_6 temporal status (tentative after 1 frame, confirmed >= 2). */
+  temporalStatus?: TemporalStatus;
+  /** Optional raw model confidence (0..1) from reg_6 observations. */
+  rawConfidence?: number;
+  /** Optional reg_6 source region tag (e.g. r0c1 or tap). */
+  region?: string;
+  /** Optional most recent reg_6 frame_id where this item was observed. */
+  lastFrameId?: string;
 }
 
 export interface KeyframeInventoryRecord {
@@ -223,6 +254,40 @@ export function labelSegments(label: string): string[] {
  * canonical phrase is never re-scanned ("dry cured sausage" cannot cascade
  * into "dry cured dry cured sausage").
  */
+const CJK_SCRIPT_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+export function normalizeUnicodeLabel(label: string): string {
+  return stripDiacritics(String(label || ''))
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function labelsMatchSemanticUnicode(a: string, b: string, options: { textHeavy?: boolean; minJaccard?: number } = {}): boolean {
+  const na = normalizeUnicodeLabel(a);
+  const nb = normalizeUnicodeLabel(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (options.textHeavy || CJK_SCRIPT_RE.test(na) || CJK_SCRIPT_RE.test(nb)) return false;
+  const ca = canonicalLabelText(a);
+  const cb = canonicalLabelText(b);
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const pa = ` ${ca} `;
+  const pb = ` ${cb} `;
+  if (ca.length >= 4 && cb.length >= 4 && (pa.includes(pb) || pb.includes(pa))) return true;
+  const minJ = options.minJaccard ?? DEFAULT_LABEL_JACCARD_THRESHOLD;
+  const sa = new Set(ca.split(' ').filter((w) => w.length >= 2));
+  const sb = new Set(cb.split(' ').filter((w) => w.length >= 2));
+  if (!sa.size || !sb.size) return false;
+  let inter = 0;
+  for (const t of sa) if (sb.has(t)) inter += 1;
+  return inter / (sa.size + sb.size - inter) >= minJ;
+}
+
 export function canonicalLabelText(label: string): string {
   const normalized = stripDiacritics(label).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   if (!normalized) return '';
@@ -506,6 +571,11 @@ export class SessionInventory {
   private items = new Map<string, SessionInventoryItem>();
   /** Distinct keyframe views counted per inventory item (internal, capped on read). */
   private itemViews = new Map<string, Set<string>>();
+  /** Distinct reg_6 frame_ids seen per inventory item (#974 v0.3.2). */
+  private itemFrames = new Map<string, Set<string>>();
+  /** Deduplicated needs_user queue capped at MAX_NEEDS_USER_PER_SESSION. */
+  private needsUserPrompts: NeedsUserPrompt[] = [];
+  private reg6Seq = 0;
   private order: string[] = [];
   private overlapRadius: number;
   private labelJaccardThreshold: number;
@@ -903,10 +973,228 @@ export class SessionInventory {
     return all[0];
   }
 
+  /**
+   * #974 v0.3.2 — Ingest one reg_6 frame's observations using Unicode-safe
+   * semantic merge. Items seen in 1 distinct frame are 'tentative'; items seen
+   * in >= 2 distinct frames promote to 'confirmed'. Queues at most
+   * MAX_NEEDS_USER_PER_SESSION (3) prioritized needs_user prompts.
+   */
+  addReg6Frame(args: {
+    frameId: string;
+    items: Reg6Observation[];
+    unreadable?: Array<{ region: string; reason: string; label?: string }>;
+    pose?: Pose2D;
+    createdAtMs?: number;
+    textHeavy?: boolean;
+  }): SessionInventoryItem[] {
+    const pose = { camX: Number(args.pose?.camX) || 0, camY: Number(args.pose?.camY) || 0 };
+    const touched: SessionInventoryItem[] = [];
+    for (const obs of args.items || []) {
+      const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
+      const frameId = String(obs?.frame_id || args.frameId || '').trim();
+      if (!cleanName || !frameId || !normalizeUnicodeLabel(cleanName)) continue;
+      const conf = Number.isFinite(Number(obs?.confidence))
+        ? Math.max(0, Math.min(1, Number(obs.confidence)))
+        : 0.7;
+
+      let existing: SessionInventoryItem | null = null;
+      for (const id of this.order) {
+        const cand = this.items.get(id);
+        if (!cand || cand.confidence === 'scanning') continue;
+        if (labelsMatchSemanticUnicode(cand.label, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold })) {
+          existing = cand;
+          break;
+        }
+      }
+
+      if (existing) {
+        let frames = this.itemFrames.get(existing.itemId);
+        if (!frames) {
+          frames = new Set(existing.lastFrameId ? [existing.lastFrameId] : []);
+          this.itemFrames.set(existing.itemId, frames);
+        }
+        frames.add(frameId);
+        if (cleanName.length > existing.label.length) existing.label = cleanName;
+        existing.rawConfidence = Math.max(existing.rawConfidence ?? 0, conf);
+        existing.lastFrameId = frameId;
+        existing.region = obs.region || existing.region;
+        existing.viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(existing.viewCount, frames.size));
+        if (frames.size >= 2) {
+          existing.temporalStatus = 'confirmed';
+          existing.confidence = 'confirmed';
+          this.removeNeedsUserForItem(existing.itemId, existing.label);
+        }
+        touched.push(existing);
+      } else {
+        this.reg6Seq += 1;
+        const localId = `r6_${this.reg6Seq}`;
+        const itemId = inventoryItemId(frameId, localId);
+        const created: SessionInventoryItem = {
+          itemId,
+          localId,
+          keyframeId: frameId,
+          label: cleanName,
+          section: 'reg_6',
+          box_2d: [0, 0, 1000, 1000],
+          rank: null,
+          level: 'neutral',
+          approxNutrients: {},
+          short_reason: '',
+          pose: { ...pose },
+          camX: pose.camX,
+          camY: pose.camY,
+          confidence: 'coarse',
+          bestQualityScore: conf,
+          viewCount: 1,
+          temporalStatus: 'tentative',
+          rawConfidence: conf,
+          region: obs.region || 'reg_6',
+          lastFrameId: frameId,
+        };
+        this.items.set(itemId, created);
+        this.order.push(itemId);
+        this.itemFrames.set(itemId, new Set([frameId]));
+        this.itemViews.set(itemId, new Set([frameId]));
+        if (conf < 0.65) {
+          this.enqueueNeedsUser({
+            id: `nu_${itemId}`,
+            itemId,
+            label: cleanName,
+            reason: 'low_confidence',
+            region: created.region || 'reg_6',
+            frame_id: frameId,
+            priority: 2,
+          });
+        }
+        touched.push(created);
+      }
+    }
+
+    for (const u of args.unreadable || []) {
+      const label = String(u?.label || u?.reason || 'unreadable').trim();
+      const region = String(u?.region || 'reg_6').trim();
+      this.enqueueNeedsUser({
+        id: `nu_unr_${args.frameId}_${region}`,
+        label,
+        reason: 'unreadable',
+        region,
+        frame_id: args.frameId,
+        priority: 1,
+      });
+    }
+
+    return touched;
+  }
+
+  /**
+   * #974 v0.3.2 — Upsert a user tap-to-identify result from a native-res crop.
+   * Immediately marks the item confirmed and clears any matching needs_user prompt.
+   */
+  addTapIdentifiedItem(
+    obs: Reg6Observation,
+    box2d: [number, number, number, number] = [0, 0, 1000, 1000],
+  ): SessionInventoryItem {
+    const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
+    const frameId = String(obs?.frame_id || 'tap').trim();
+    const conf = Number.isFinite(Number(obs?.confidence))
+      ? Math.max(0, Math.min(1, Number(obs.confidence)))
+      : 0.9;
+
+    for (const id of this.order) {
+      const cand = this.items.get(id);
+      if (!cand || cand.confidence === 'scanning') continue;
+      if (labelsMatchSemanticUnicode(cand.label, cleanName, { minJaccard: this.labelJaccardThreshold })) {
+        if (cleanName.length > cand.label.length) cand.label = cleanName;
+        cand.temporalStatus = 'confirmed';
+        cand.confidence = 'confirmed';
+        cand.rawConfidence = Math.max(cand.rawConfidence ?? 0, conf);
+        cand.region = 'tap';
+        cand.lastFrameId = frameId;
+        cand.box_2d = [...box2d] as [number, number, number, number];
+        const frames = this.itemFrames.get(cand.itemId) || new Set<string>();
+        frames.add(frameId);
+        this.itemFrames.set(cand.itemId, frames);
+        cand.viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(cand.viewCount, frames.size));
+        this.removeNeedsUserForItem(cand.itemId, cand.label);
+        return cand;
+      }
+    }
+
+    this.reg6Seq += 1;
+    const localId = `tap_${this.reg6Seq}`;
+    const itemId = inventoryItemId(frameId, localId);
+    const created: SessionInventoryItem = {
+      itemId,
+      localId,
+      keyframeId: frameId,
+      label: cleanName,
+      section: 'tap',
+      box_2d: [...box2d] as [number, number, number, number],
+      rank: null,
+      level: 'neutral',
+      approxNutrients: {},
+      short_reason: '',
+      pose: { camX: 0, camY: 0 },
+      camX: 0,
+      camY: 0,
+      confidence: 'confirmed',
+      bestQualityScore: conf,
+      viewCount: 1,
+      temporalStatus: 'confirmed',
+      rawConfidence: conf,
+      region: 'tap',
+      lastFrameId: frameId,
+    };
+    this.items.set(itemId, created);
+    this.order.push(itemId);
+    this.itemFrames.set(itemId, new Set([frameId]));
+    this.itemViews.set(itemId, new Set([frameId]));
+    this.removeNeedsUserForItem(itemId, cleanName);
+    return created;
+  }
+
+  private enqueueNeedsUser(prompt: NeedsUserPrompt): void {
+    const key = normalizeUnicodeLabel(prompt.label);
+    const dupIdx = this.needsUserPrompts.findIndex(
+      (p) => (prompt.itemId && p.itemId === prompt.itemId)
+        || (p.reason === 'unreadable' && prompt.reason === 'unreadable' && p.region === prompt.region)
+        || (key && normalizeUnicodeLabel(p.label) === key),
+    );
+    if (dupIdx >= 0) {
+      if (prompt.priority > this.needsUserPrompts[dupIdx].priority) {
+        this.needsUserPrompts[dupIdx] = prompt;
+      }
+      return;
+    }
+    this.needsUserPrompts.push(prompt);
+    this.needsUserPrompts.sort((a, b) => b.priority - a.priority);
+    if (this.needsUserPrompts.length > MAX_NEEDS_USER_PER_SESSION) {
+      this.needsUserPrompts = this.needsUserPrompts.slice(0, MAX_NEEDS_USER_PER_SESSION);
+    }
+  }
+
+  private removeNeedsUserForItem(itemId: string, label: string): void {
+    this.needsUserPrompts = this.needsUserPrompts.filter((p) => {
+      if (p.itemId && p.itemId === itemId) return false;
+      if (labelsMatchSemanticUnicode(p.label, label, { minJaccard: this.labelJaccardThreshold })) return false;
+      return true;
+    });
+  }
+
+  getNeedsUserPrompts(): NeedsUserPrompt[] {
+    return this.needsUserPrompts.map((p) => ({ ...p }));
+  }
+
+  dismissNeedsUserPrompt(id: string): void {
+    this.needsUserPrompts = this.needsUserPrompts.filter((p) => p.id !== id);
+  }
+
   clear(): void {
     this.records.clear();
     this.items.clear();
     this.itemViews.clear();
+    this.itemFrames.clear();
+    this.needsUserPrompts = [];
     this.order = [];
   }
 }
