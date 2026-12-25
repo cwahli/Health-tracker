@@ -1,0 +1,213 @@
+{
+  "schema_version": "v2.7-template-1.0",
+  "status": "template_only_no_real_gt_yet",
+  "pipeline_baseline_frozen": "v0 (see PIPELINE_V0_FREEZE.md)",
+  "notes": [
+    "Copy this structure into benchmark_v27_manifest.json once owner phone photos are uploaded and locked with SHA-256.",
+    "Never include non-food items, section headers, prices-only rows, empty containers, or utensils as positive GT items.",
+    "If an item is cut off, glare-obliterated, or unlabelled even to a human, set identifiable=false and state reason instead of deleting the row.",
+    "Keep each scene scored separately against >=90% target — never compute a single blended score."
+  ],
+  "scoring_rules_by_scene": {
+    "shelf": {
+      "primary_metric": "strict_product_type_recall",
+      "secondary_metric": "exact_product_recall",
+      "localization": "optional_iou_025_and_050_for_detector_routes",
+      "target_recall": 0.90,
+      "non_food_fp_target": 0
+    },
+    "fridge": {
+      "primary_metric": "strict_product_type_recall",
+      "secondary_metric": "exact_product_recall",
+      "unlabelled_policy": "track separately: all_items vs identifiable_only vs ux_confirm_assisted",
+      "target_recall": 0.90
+    },
+    "menu": {
+      "primary_metric": "dish_recall",
+      "secondary_metrics": ["precision", "hallucinated_dish_count"],
+      "matching_rule": "exact/substring or >=0.60 token overlap both ways (document any alias override)",
+      "target_recall": 0.90,
+      "hallucination_audit": "mandatory_for_every_unmatched_prediction"
+    },
+    "brochure": {
+      "primary_metric": "food_item_recall",
+      "secondary_metrics": ["precision", "non_food_fp_count"],
+      "exclusion_rule": "discount badges, store headers, non-food promos must NOT be emitted",
+      "target_recall": 0.90,
+      "non_food_fp_target": 0
+    },
+    "table": {
+      "primary_metric": "dish_type_recall",
+      "secondary_metrics": ["precision", "false_positive_utensil_count"],
+      "matching_rule": "dish-type alias match (e.g. 'grilled chicken' ~ 'roast chicken plate')",
+      "target_recall": 0.90
+    },
+    "poster": {
+      "primary_metric": "visible_food_or_dish_recall",
+      "secondary_metrics": ["precision", "hallucinated_dish_count"],
+      "exclusion_rule": "hours, addresses, prices-only, logos without food must NOT be emitted",
+      "target_recall": 0.90
+    },
+    "empty": {
+      "primary_metric": "false_positive_count",
+      "target_fp": 0
+    }
+  },
+  "images": [
+    {
+      "image_id": "V27_SHELF_01",
+      "filename": "v27_shelf_01.jpg",
+      "scene_type": "shelf",
+      "sub_scene": "supermarket_biscuit_aisle",
+      "distance_m": 1.2,
+      "angle_deg": 0,
+      "resolution_px": [3024, 4032],
+      "glare_or_blur": "none",
+      "non_food_distractors": ["shelf price tags", "promo shelf talker"],
+      "items": [
+        {
+          "item_id": "V27_SHELF_01_01",
+          "box_2d": [210, 140, 460, 390],
+          "food_name": "LU Prince Chocolat 300 g",
+          "product_type": "sweet biscuits / cookies",
+          "accepted_exact_aliases": ["lu prince chocolat", "prince chocolat"],
+          "accepted_type_aliases": ["chocolate biscuits", "sandwich biscuits", "sweet biscuits", "cookies"],
+          "identifiable": true,
+          "unidentifiable_reason": null,
+          "notes": "box_2d in normalized [ymin, xmin, ymax, xmax] 0..1000"
+        }
+      ]
+    },
+    {
+      "image_id": "V27_FRIDGE_01",
+      "filename": "v27_fridge_01.jpg",
+      "scene_type": "fridge",
+      "sub_scene": "home_fridge_middle_shelf",
+      "distance_m": 0.7,
+      "angle_deg": 15,
+      "resolution_px": [3024, 4032],
+      "glare_or_blur": "none",
+      "non_food_distractors": ["glass shelf", "empty plastic lid"],
+      "items": [
+        {
+          "item_id": "V27_FRIDGE_01_01",
+          "box_2d": [320, 450, 580, 620],
+          "food_name": "Moutarde de Dijon Maille 215 g",
+          "product_type": "mustard",
+          "accepted_exact_aliases": ["moutarde de dijon maille", "maille dijon mustard"],
+          "accepted_type_aliases": ["mustard", "dijon mustard", "moutarde"],
+          "identifiable": true,
+          "unidentifiable_reason": null,
+          "label_facing": "front",
+          "notes": "Set label_facing to front | side | back | unlabelled"
+        }
+      ]
+    },
+    {
+      "image_id": "V27_MENU_01",
+      "filename": "v27_menu_01.jpg",
+      "scene_type": "menu",
+      "sub_scene": "printed_single_page_restaurant",
+      "distance_m": 0.4,
+      "angle_deg": 0,
+      "resolution_px": [3024, 4032],
+      "glare_or_blur": "none",
+      "non_food_distractors": ["section headers", "prices", "phone number"],
+      "items": [
+        {
+          "item_id": "V27_MENU_01_01",
+          "box_2d": null,
+          "dish_name": "Nasi Goreng Ayam",
+          "dish_category": "main / rice",
+          "accepted_aliases": ["nasi goreng ayam", "chicken fried rice"],
+          "identifiable": true,
+          "unidentifiable_reason": null,
+          "notes": "box_2d optional for dense text menus; record dish_name as printed"
+        }
+      ]
+    },
+    {
+      "image_id": "V27_BROCHURE_01",
+      "filename": "v27_brochure_01.jpg",
+      "scene_type": "brochure",
+      "sub_scene": "supermarket_weekly_flyer",
+      "distance_m": 0.4,
+      "angle_deg": 0,
+      "resolution_px": [3024, 4032],
+      "glare_or_blur": "none",
+      "non_food_distractors": ["discount badge -30%", "laundry detergent promo", "store logo"],
+      "non_food_must_exclude": ["Ariel Laundry Detergent 2L"],
+      "items": [
+        {
+          "item_id": "V27_BROCHURE_01_01",
+          "box_2d": [180, 90, 420, 470],
+          "food_name": "President Butter 250 g",
+          "product_type": "butter",
+          "accepted_exact_aliases": ["president butter", "beurre president"],
+          "accepted_type_aliases": ["butter", "beurre", "unsalted butter"],
+          "identifiable": true,
+          "unidentifiable_reason": null,
+          "notes": "List food promos only; put adjacent non-food promos in non_food_must_exclude"
+        }
+      ]
+    },
+    {
+      "image_id": "V27_TABLE_01",
+      "filename": "v27_table_01.jpg",
+      "scene_type": "table",
+      "sub_scene": "shared_restaurant_meal",
+      "distance_m": 0.8,
+      "angle_deg": 45,
+      "resolution_px": [4032, 3024],
+      "glare_or_blur": "none",
+      "non_food_distractors": ["fork", "knife", "napkin", "empty water glass"],
+      "items": [
+        {
+          "item_id": "V27_TABLE_01_01",
+          "box_2d": [280, 210, 620, 560],
+          "dish_type": "grilled salmon with steamed vegetables",
+          "accepted_aliases": ["grilled salmon", "salmon fillet", "salmon with vegetables"],
+          "identifiable": true,
+          "unidentifiable_reason": null,
+          "notes": "Score plated food at dish-type level"
+        }
+      ]
+    },
+    {
+      "image_id": "V27_POSTER_01",
+      "filename": "v27_poster_01.jpg",
+      "scene_type": "poster",
+      "sub_scene": "outdoor_shop_window_banner",
+      "distance_m": 2.0,
+      "angle_deg": 10,
+      "resolution_px": [4032, 3024],
+      "glare_or_blur": "mild_reflection",
+      "non_food_distractors": ["opening hours", "street pole", "storefront logo"],
+      "items": [
+        {
+          "item_id": "V27_POSTER_01_01",
+          "box_2d": [300, 120, 640, 400],
+          "food_or_dish_name": "Kebab Sandwich",
+          "dish_type": "kebab wrap / sandwich",
+          "accepted_aliases": ["kebab", "doner kebab", "kebab sandwich"],
+          "identifiable": true,
+          "unidentifiable_reason": null,
+          "notes": "Include both captioned dishes and clear photo-only dishes visible on the poster"
+        }
+      ]
+    },
+    {
+      "image_id": "V27_EMPTY_01",
+      "filename": "v27_empty_01.jpg",
+      "scene_type": "empty",
+      "sub_scene": "non_food_supermarket_bay",
+      "distance_m": 1.2,
+      "angle_deg": 0,
+      "resolution_px": [3024, 4032],
+      "glare_or_blur": "none",
+      "non_food_distractors": ["paper towels", "dish soap", "laundry pods"],
+      "items": [],
+      "notes": "Expected prediction: [] (zero food items; any emitted item counts as a false positive)"
+    }
+  ]
+}

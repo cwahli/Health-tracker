@@ -1,0 +1,1073 @@
+{
+  "source_run": "e18/menu_single_scores.json",
+  "provider": "vercel",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "resolution": 1280,
+  "matching_rule_verbatim": "norm(s): lowercase, strip punctuation, collapse spaces; match if exact OR substring containment OR (token_overlap_vs_gt >= 0.60 AND token_overlap_vs_min_len >= 0.60) on tokens len>=2; 1-to-1 greedy assignment in GT order.",
+  "totals": {
+    "gt_items": 183,
+    "predicted_items": 187,
+    "matched_hits": 180,
+    "missed_gt": 3,
+    "unmatched_preds": 7,
+    "literal_recall": 0.9836,
+    "literal_precision": 0.9626,
+    "literal_f1": 0.973,
+    "hallucinated_dishes": 0,
+    "visual_qa_real_items_not_in_gt": 4,
+    "visual_qa_partial_ocr_not_in_gt": 1,
+    "visual_qa_split_wrapped_line_preds": 2,
+    "effective_precision_excl_unannotated_real_items": 0.9893
+  },
+  "menus": [
+    {
+      "id": "MENU_S3_P1",
+      "file": "set3_restaurant_menu_page1.jpg",
+      "gt": 40,
+      "preds": 40,
+      "hits": 40,
+      "recall": 1.0,
+      "precision": 1.0,
+      "latency_ms": 2530,
+      "ttft_ms": 401,
+      "output_tokens": 424,
+      "hallucinated_dishes": 0,
+      "matched_pairs": [
+        {
+          "gt": "KERUPUK MIE + BUMBU KACANG",
+          "pred": "KERUPUK MIE + BUMBU KACANG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ASINAN BUAH BOGOR",
+          "pred": "ASINAN BUAH BOGOR",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ASINAN SAYUR RUJAK PENGANTIN",
+          "pred": "ASINAN SAYUR RUJAK PENGANTIN",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SATE USUS",
+          "pred": "SATE USUS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SATE ATI-AMPLA",
+          "pred": "SATE ATI-AMPLA",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SATE KULIT",
+          "pred": "SATE KULIT",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PAKET BURUNG PUYUH (NASI + BURUNG PUYUH + SAYUR ASEM + TEMPE + TAHU)",
+          "pred": "PAKET BURUNG PUYUH",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK BURUNG PUYUH (NASI UDUK + BURUNG PUYUH + SAYUR ASEM + TEMPE + TAHU)",
+          "pred": "PAKET UDUK BURUNG PUYUH",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET AYAM (NASI + AYAM GORENG/BAKAR + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET AYAM",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK AYAM (NASI UDUK + AYAM GORENG/BAKAR + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET UDUK AYAM",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET EMPAL (NASI + DAGING EMPAL + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET EMPAL",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK EMPAL (NASI UDUK + DAGING EMPAL + SAYUR ASEM + TAHU)",
+          "pred": "PAKET UDUK EMPAL",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET BEBEK (NASI + BEBEK GORENG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET BEBEK",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK BEBEK (NASI UDUK + BEBEK GORENG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET UDUK BEBEK",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET LELE (NASI + LELE GORENG 2 PCS + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET LELE",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK LELE (NASI UDUK + LELE GORENG 2 PCS + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET UDUK LELE",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET KEMBUNG (NASI + IKAN KEMBUNG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET KEMBUNG",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK KEMBUNG (NASI UDUK + IKAN KEMBUNG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET UDUK KEMBUNG",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET MUJAIR (NASI + IKAN MUJAIR GORENG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET MUJAIR",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK MUJAIR (NASI UDUK + IKAN MUJAIR GORENG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET UDUK MUJAIR",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET NILA (NASI + IKAN NILA GORENG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET NILA",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PAKET UDUK NILA (NASI UDUK + IKAN NILA GORENG + SAYUR ASEM + TAHU + TEMPE)",
+          "pred": "PAKET UDUK NILA",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK KACANG",
+          "pred": "PENCOK KACANG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK KACANG+KETIMUN",
+          "pred": "PENCOK KACANG+KETIMUN",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM GORENG CABE KERING",
+          "pred": "AYAM GORENG CABE KERING",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK CEKER",
+          "pred": "PENCOK CEKER",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK TAHU/TEMPE /PORSI (ISI 3)",
+          "pred": "PENCOK TAHU/TEMPE /PORSI (ISI 3)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM GEPREK SELERA PEDAS",
+          "pred": "AYAM GEPREK SELERA PEDAS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK KEPALA/PORSI (ISI 3)",
+          "pred": "PENCOK KEPALA/PORSI (ISI 3)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK KULIT/PORSI",
+          "pred": "PENCOK KULIT/PORSI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK AMPLA/USUS/ATI",
+          "pred": "PENCOK AMPLA/USUS/ATI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KAREDOK ALA PENCOK 89",
+          "pred": "KAREDOK ALA PENCOK 89",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PENCOK AYAM GORENG/BAKAR (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK AYAM GORENG/BAKAR",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK DAGING EMPAL (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK DAGING EMPAL",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK IKAN NILA GORENG (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK IKAN NILA GORENG",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK IKAN MUJAIR GORENG (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK IKAN MUJAIR GORENG",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK LELE GORENG (2 PCS) (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK LELE GORENG( 2 PCS)",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK IKAN KEMBUNG (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK IKAN KEMBUNG",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK BEBEK GORENG PRESTO (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK BEBEK GORENG PRESTO",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "PENCOK BURUNG PUYUH (SAMBAL PENCOK/BAKAR)",
+          "pred": "PENCOK BURUNG PUYUH",
+          "match_rule": "substring"
+        }
+      ],
+      "missed_gt": [],
+      "unmatched_preds": []
+    },
+    {
+      "id": "MENU_S3_P2",
+      "file": "set3_restaurant_menu_page2.jpg",
+      "gt": 57,
+      "preds": 60,
+      "hits": 57,
+      "recall": 1.0,
+      "precision": 0.95,
+      "latency_ms": 4477,
+      "ttft_ms": 437,
+      "output_tokens": 662,
+      "hallucinated_dishes": 0,
+      "matched_pairs": [
+        {
+          "gt": "JENGKOL PENCOK/PORSI",
+          "pred": "JENGKOL PENCOK/PORSI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JENGKOL BALADO/PORSI",
+          "pred": "JENGKOL BALADO/PORSI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JENGKOL SEMUR/PORSI",
+          "pred": "JENGKOL SEMUR/PORSI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JENGKOL GORENG/PORSI",
+          "pred": "JENGKOL GORENG/PORSI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SATE TAICHAN JUARA (SELERA PEDAS)/PORSI",
+          "pred": "SATE TAICHAN JUARA (SELERA PEDAS)/PORSI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS KANGKUNG/CAH TERASI",
+          "pred": "TUMIS KANGKUNG/CAH TERASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS CAISIM",
+          "pred": "TUMIS CAISIM",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS GENJER ALA PENCOK '89",
+          "pred": "TUMIS GENJER ALA PENCOK '89",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS SAWI PUTIH",
+          "pred": "TUMIS SAWI PUTIH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS SAWI PUTIH + TELOR",
+          "pred": "TUMIS SAWI PUTIH + TELOR",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS TOGE",
+          "pred": "TUMIS TOGE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS TOGE + IKAN ASIN",
+          "pred": "TUMIS TOGE + IKAN ASIN",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS ONCOM",
+          "pred": "TUMIS ONCOM",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS UDANG BALADO",
+          "pred": "TUMIS UDANG BALADO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS UDANG + PETE BUMBU BALADO",
+          "pred": "TUMIS UDANG + PETE BUMBU BALADO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS CUMI BALADO",
+          "pred": "TUMIS CUMI BALADO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS CUMI + PETE BUMBU BALADO",
+          "pred": "TUMIS CUMI + PETE BUMBU BALADO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS PEDA",
+          "pred": "TUMIS PEDA",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS PEDA + PETE",
+          "pred": "TUMIS PEDA + PETE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS CUE",
+          "pred": "TUMIS CUE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TUMIS CUE + PETE",
+          "pred": "TUMIS CUE + PETE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SOP AYAM KAMPUNG / DAGING SAPI",
+          "pred": "SOP AYAM KAMPUNG / DAGING SAPI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SOTO BETAWI DAGING SAPI / AYAM KAMPUNG",
+          "pred": "SOTO BETAWI DAGING SAPI / AYAM KAMPUNG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SAYUR SOP CEKER",
+          "pred": "SAYUR SOP CEKER",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SAYUR ASEM",
+          "pred": "SAYUR ASEM",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "RUJAK KANGKUNG/PLECING KANGKUNG",
+          "pred": "RUJAK KANGKUNG/PLECING KANGKUNG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KANGKUNG REBUS",
+          "pred": "KANGKUNG REBUS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "LALAPAN REBUS (LABU+KANGKUNG+KCG PJG)",
+          "pred": "LALAPAN REBUS (LABU+KANGKUNG+KCG PJG)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TERONG BALADO",
+          "pred": "TERONG BALADO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KOL GORENG",
+          "pred": "KOL GORENG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TAHU ACAK (SELERA PEDAS BY REQUEST)",
+          "pred": "TAHU ACAK (SELERA PEDAS BY REQUEST)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PEPES TAHU",
+          "pred": "PEPES TAHU",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "PEPES PEDA MIX PETE",
+          "pred": "PEPES PEDA MIX PETĒ",
+          "match_rule": "token_overlap_0.75"
+        },
+        {
+          "gt": "PETE GORENG/BAKAR/MENTAH",
+          "pred": "PETE GORENG/BAKAR/MENTAH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TELUR DADAR",
+          "pred": "TELUR DADAR",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "CUMI ASIN GORENG",
+          "pred": "CUMI ASIN GORENG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN ASIN PEDA CABE PENCOK",
+          "pred": "IKAN ASIN PEDA CABE PENCOK",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN TERI JENGKI SAMBAL PENCOK",
+          "pred": "IKAN TERI JENGKI SAMBAL PENCOK",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN ASIN SEPAT",
+          "pred": "IKAN ASIN SEPAT",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN ASIN JAMBAL",
+          "pred": "IKAN ASIN JAMBAL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN ASIN GABUS",
+          "pred": "IKAN ASIN GABUS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI PUTIH",
+          "pred": "NASI PUTIH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI UDUK",
+          "pred": "NASI UDUK",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI BAKAR CAKALANG",
+          "pred": "NASI BAKAR CAKALANG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI BAKAR AYAM + TERI MEDAN",
+          "pred": "NASI BAKAR AYAM + TERI MEDAN",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI BAKAR AYAM CUMI CABE IJO",
+          "pred": "NASI BAKAR AYAM CUMI CABE IJO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG AYAM (PEDAS BY REQUEST)",
+          "pred": "NASI GORENG AYAM (PEDAS BY REQUEST)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG IKAN ASIN (BY REQUEST)",
+          "pred": "NASI GORENG IKAN ASIN (BY REQUEST)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG PETE (BY REQUEST)",
+          "pred": "NASI GORENG PETE (BY REQUEST)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG ATI/AMPIA (BY REQUEST)",
+          "pred": "NASI GORENG ATI/AMPLA (BY REQUEST)",
+          "match_rule": "token_overlap_0.83"
+        },
+        {
+          "gt": "NASI GORENG ALA PENCOK 89 (BY REQUEST)",
+          "pred": "NASI GORENG ALA PENCOK 89 (BY REQUEST)",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEBLAK COMPLETE",
+          "pred": "SEBLAK COMPLETE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEBLAK CEKER",
+          "pred": "SEBLAK CEKER",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEBLAK SEA FOOD",
+          "pred": "SEBLAK SEA FOOD",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE AYAM ORIGINAL",
+          "pred": "MIE AYAM ORIGINAL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEBLAK COBEK VIRAL",
+          "pred": "SEBLAK PETE VIRAL",
+          "match_rule": "token_overlap_0.67"
+        },
+        {
+          "gt": "MIE AYAM/CEKER/BAKSO/PANGSIT",
+          "pred": "MIE AYAM/CEKER/BAKSO/PANGSIT",
+          "match_rule": "exact"
+        }
+      ],
+      "missed_gt": [],
+      "unmatched_preds": [
+        {
+          "pred_index": 55,
+          "pred": "BUBUR AYAM",
+          "classification": "real_menu_item_not_in_gt",
+          "note": "Printed in bottom-right MENU TAMBAHAN box (RP.15.000)"
+        },
+        {
+          "pred_index": 58,
+          "pred": "BUBUR SUM SUM/KETAN HITAM/KACANG",
+          "classification": "real_menu_item_not_in_gt",
+          "note": "Printed in bottom-right MENU TAMBAHAN box"
+        },
+        {
+          "pred_index": 59,
+          "pred": "NASI AYAM KONG THAI/KOLANG KALING",
+          "classification": "real_item_partial_ocr_error_not_in_gt",
+          "note": "Bottom-right damaged laminate: actually reads HIJAU/SINGKONG THAI/KOLANG KALING (prefix misread, real item not in GT)"
+        }
+      ]
+    },
+    {
+      "id": "MENU_S4_BEV",
+      "file": "set4_juice_and_beverage_list.jpg",
+      "gt": 30,
+      "preds": 29,
+      "hits": 28,
+      "recall": 0.9333,
+      "precision": 0.9655,
+      "latency_ms": 2264,
+      "ttft_ms": 651,
+      "output_tokens": 213,
+      "hallucinated_dishes": 0,
+      "matched_pairs": [
+        {
+          "gt": "ES LECI JELLY",
+          "pred": "ES LECI JELLY",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES BANGO AGER ITEM",
+          "pred": "ES BANGO AGER ITEM",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES MOCTAIL RENBOW",
+          "pred": "ES MOCTAL RENBOW",
+          "match_rule": "token_overlap_0.67"
+        },
+        {
+          "gt": "ES TEH MANIS",
+          "pred": "ES TEH MANIS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "WEDANG JAHE",
+          "pred": "WEDANG JAHE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KOPI",
+          "pred": "KOPI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS ALPUKAT",
+          "pred": "JUS ALPUKAT",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS MELON",
+          "pred": "JUS MELON",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES LECI YAKULT",
+          "pred": "ES LECI YAKULT",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES LECI KELAPA",
+          "pred": "ES LECI KELAPA",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES NIPIS JELY SELASIH",
+          "pred": "ES NIPIS JELY SELASIH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES LEMON JELY SELASIH",
+          "pred": "ES LEMON JELY SELASIH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES KUWUT BALI",
+          "pred": "ES KUWUT BALI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES KUWUT NANAS",
+          "pred": "ES KUWUT NANAS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES VIRGIN MOJITO",
+          "pred": "ES VIRGIN MOJITO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES JERUK",
+          "pred": "ES JERUK",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES KELAPA MUDA",
+          "pred": "ES KELAPA MUDA",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES JERUK KELAPA",
+          "pred": "ES JERUK KELAPA",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES CAMPUR",
+          "pred": "ES CAMPUR",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES ALPUKAT KOCOK",
+          "pred": "ES ALPUKAT KOCOK",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES TELER ALPUKAT",
+          "pred": "ES TELER ALPUKAT",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "ES TELER DURIAN",
+          "pred": "ES TELER DURIAN",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SOP BUAH",
+          "pred": "SOP BUAH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS MANGGA",
+          "pred": "JUS MANGGA",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS DURIAN",
+          "pred": "JUS DURIAN",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS KEDONDONG",
+          "pred": "JUS KEDONDONG",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS SIRSAK",
+          "pred": "JUS SIRSAK",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "JUS PISANG",
+          "pred": "JUS PISANG",
+          "match_rule": "exact"
+        }
+      ],
+      "missed_gt": [
+        {
+          "gt": "Unidentified drink (label cut off, bottom-left)",
+          "reason": "cut_off_or_unlabelled_in_photo"
+        },
+        {
+          "gt": "Unidentified drink (label cut off, bottom-left 2)",
+          "reason": "cut_off_or_unlabelled_in_photo"
+        }
+      ],
+      "unmatched_preds": [
+        {
+          "pred_index": 28,
+          "pred": "ES JERUK",
+          "classification": "real_duplicate_menu_item_not_in_gt",
+          "note": "ES JERUK appears TWICE on the board (row 3 far-left and row 4 far-right)"
+        }
+      ]
+    },
+    {
+      "id": "MENU_S5_BANNER",
+      "file": "set5_restaurant_banner_menu.jpg",
+      "gt": 56,
+      "preds": 58,
+      "hits": 55,
+      "recall": 0.9821,
+      "precision": 0.9483,
+      "latency_ms": 7380,
+      "ttft_ms": 474,
+      "output_tokens": 613,
+      "hallucinated_dishes": 0,
+      "matched_pairs": [
+        {
+          "gt": "NILA BAKAR / GR + NASI",
+          "pred": "NILA BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "BAWAL BAKAR / GR + NASI",
+          "pred": "BAWAL BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "BANDENG BAKAR / GR + NASI",
+          "pred": "BANDENG BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TONGKOL BAKAR / GR + NASI",
+          "pred": "TONGKOL BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "CUE BAKAR / GR + NASI",
+          "pred": "CUE BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "GURAME BAKAR / GORENG + NASI",
+          "pred": "GURAME BAKAR / GORENG + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "GURAME ASAM MANIS + NASI",
+          "pred": "GURAME ASAM MANIS + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "GURAME VILET ASAM MANIS + NASI",
+          "pred": "GURAME VILET ASAM MANIS + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN QUE BAKAR / GR + NASI",
+          "pred": "IKAN QUE BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "BARONANG BAKAR / GR + NASI",
+          "pred": "BARONANG BAKAR / GR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN BAWAL ASEM MANIS + NASI",
+          "pred": "IKAN BAWAL ASEM MANIS + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "IKAN NILA GARANG ASEM + NASI",
+          "pred": "IKAN NILA GARANG ASEM + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM GARANG ASEM + NASI",
+          "pred": "AYAM GARANG ASEM + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TONGKOL GARANG ASEM + NASI",
+          "pred": "TONGKOL GARANG ASEM + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "GURAME GARANG ASEM + NASI",
+          "pred": "GURAME GARANG ASEM + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM MERCON + NASI",
+          "pred": "AYAM MERCON + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TONGKOL SUIR PETE + NASI",
+          "pred": "TONGKOL SUIR PETE + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "TONGKOL SUIR JENGKOL + NASI",
+          "pred": "TONGKOL SUIR JENGKOL + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM BAKAR + NASI",
+          "pred": "AYAM BAKAR + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM BAKAR SAMBEL LAMPUNG + NASI",
+          "pred": "AYAM BAKAR SAMBEL",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "AYAM GORENG SAMBEL LAMPUNG + NASI",
+          "pred": "LAMPUNG + NASI",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "AYAM ASAM MANIS + NASI",
+          "pred": "AYAM ASAM MANIS + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM GORENG GEPREK TEPUNG + NASI",
+          "pred": "AYAM GORENG GEPREK",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "AYAM BAKAR SAMBEL IJO + NASI",
+          "pred": "AYAM BAKAR SAMBEL IJO + NASI",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "AYAM GORENG SAMBEL IJO + NASI",
+          "pred": "AYAM GORENG SAMBEL",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "AYAM GORENG SAMBEL JUDES",
+          "pred": "AYAM GORENG SAMBEL IJO + NASI",
+          "match_rule": "token_overlap_0.75"
+        },
+        {
+          "gt": "NASI GORENG SEAFOOD",
+          "pred": "NASI GORENG SEAFOOD",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG SPESIAL",
+          "pred": "NASI GORENG SPESIAL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG PETE",
+          "pred": "NASI GORENG PETE",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG JENGKOL",
+          "pred": "NASI GORENG JENGKOL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG SOSIS",
+          "pred": "NASI GORENG SOSIS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG BAKSO",
+          "pred": "NASI GORENG BAKSO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG KORNET",
+          "pred": "NASI GORENG KORNET",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG TELOR DADAR",
+          "pred": "NASI GORENG TELOR DADAR",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "NASI GORENG AYAM",
+          "pred": "AYAM GORENG SAMBEL JUDES",
+          "match_rule": "token_overlap_0.67"
+        },
+        {
+          "gt": "SEBLAK COBEK VIRAL",
+          "pred": "SEBLAK COBEK VIRAL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEBLAK SEAFOOD",
+          "pred": "SEBLAK SEAFOOD",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEBLAK CEKER",
+          "pred": "SEBLAK CEKER",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "CEKER MERCON",
+          "pred": "CEKER MERCON",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK KUAH",
+          "pred": "MIE TEK - TEK KUAH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK SOSIS",
+          "pred": "MIE TEK - TEK SOSIS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK BAKSO",
+          "pred": "MIE TEK - TEK BAKSO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK KORNET",
+          "pred": "MIE TEK - TEK KORNET",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK SEAFOOD",
+          "pred": "MIE TEK - TEK SEAFOOD",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KWETIAU GORENG BAKSO SOSIS",
+          "pred": "KWETIAU GORENG BAKSO SOSIS",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KWETIAU GORENG SEAFOOD",
+          "pred": "KWETIAU GORENG SEAFOOD",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KWETIAU KUAH SOSIS BAKSO",
+          "pred": "KWETIAU KUAH SOSIS BAKSO",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KWETIAU SPECIAL",
+          "pred": "KWETIAU SPECIAL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "KWETIAU AYAM",
+          "pred": "KWETIAU AYAM",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK SPECIAL",
+          "pred": "MIE TEK - TEK SPECIAL",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "MIE TEK-TEK AYAM",
+          "pred": "MIE TEK - TEK AYAM",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "SEAFOOD TUMPAH",
+          "pred": "SEAFOOD TUMPAH",
+          "match_rule": "exact"
+        },
+        {
+          "gt": "CUMI GORENG TEPUNG + NASI",
+          "pred": "TEPUNG + NASI",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "CUMI GORENG TEPUNG",
+          "pred": "CUMI GORENG TEPUNG + NASI",
+          "match_rule": "substring"
+        },
+        {
+          "gt": "CUMI SAOS ASAM MANIS",
+          "pred": "CUMI SAOS ASAM MANIS",
+          "match_rule": "exact"
+        }
+      ],
+      "missed_gt": [
+        {
+          "gt": "RUJAK MANGGA MUDA (partly visible)",
+          "reason": "cut_off_or_unlabelled_in_photo"
+        }
+      ],
+      "unmatched_preds": [
+        {
+          "pred_index": 36,
+          "pred": "NASI GORENG AYAM",
+          "classification": "real_menu_item_not_in_gt",
+          "note": "Printed at bottom of top-right ANEKA NASI GORENG column"
+        },
+        {
+          "pred_index": 55,
+          "pred": "CUMI GORENG TEPUNG",
+          "classification": "split_wrapped_line",
+          "note": "Bottom-right ANEKA SEAFOOD lists CUMI GORENG TEPUNG + NASI and a second line; paired with ASAM MANIS + NASI"
+        },
+        {
+          "pred_index": 56,
+          "pred": "ASAM MANIS + NASI",
+          "classification": "split_wrapped_line",
+          "note": "Wrapped continuation line in bottom-right ANEKA SEAFOOD column"
+        }
+      ]
+    }
+  ],
+  "poster_01_eval_summary": {
+    "image": "/var/tmp/v27_online_candidates/poster_01.jpg",
+    "dimensions": {
+      "width": 1280,
+      "height": 848
+    },
+    "menu_single_pass_1280_4096": {
+      "valid_json": false,
+      "output_tokens": 4096,
+      "latency_ms": 15138,
+      "error": "no JSON object",
+      "failure_mode": "Traditional Chinese anatomical repetition loop hitting max_tokens=4096 (清蒸羊睪/羊睾丸/羊鞭/羊寶/羊蛋)"
+    },
+    "e18_tiled": {
+      "valid_tiles": 4,
+      "tile_count": 4,
+      "parallel_est_ms": 2214,
+      "raw_item_count_across_tiles": 63,
+      "merged_item_count_after_dedupe": 1,
+      "known_bug": "e18/run_e18.mjs dedupeItems() uses Latin-only norm() which strips CJK characters to empty string, collapsing 63 raw tile items -> 1 merged item!"
+    }
+  }
+}
