@@ -1,0 +1,290 @@
+{
+  "1_of_1 (single)": {
+    "fridge": {
+      "hits": 19,
+      "gt": 31,
+      "recall": 0.6129,
+      "prec": 0.2568
+    },
+    "shelf": {
+      "hits": 77,
+      "gt": 85,
+      "recall": 0.9059,
+      "prec": 0.3775
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 18,
+        "gt": 18,
+        "recall": 1
+      },
+      "live_food.mp4": {
+        "hits": 19,
+        "gt": 31,
+        "recall": 0.6129
+      },
+      "Biscuit.mp4": {
+        "hits": 33,
+        "gt": 35,
+        "recall": 0.9429
+      },
+      "Frozen.mp4": {
+        "hits": 26,
+        "gt": 32,
+        "recall": 0.8125
+      }
+    }
+  },
+  "1_of_3 (union)": {
+    "fridge": {
+      "hits": 26,
+      "gt": 31,
+      "recall": 0.8387,
+      "prec": 0.1327
+    },
+    "shelf": {
+      "hits": 80,
+      "gt": 85,
+      "recall": 0.9412,
+      "prec": 0.1822
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 18,
+        "gt": 18,
+        "recall": 1
+      },
+      "live_food.mp4": {
+        "hits": 26,
+        "gt": 31,
+        "recall": 0.8387
+      },
+      "Biscuit.mp4": {
+        "hits": 35,
+        "gt": 35,
+        "recall": 1
+      },
+      "Frozen.mp4": {
+        "hits": 27,
+        "gt": 32,
+        "recall": 0.8438
+      }
+    }
+  },
+  "2_of_3": {
+    "fridge": {
+      "hits": 17,
+      "gt": 31,
+      "recall": 0.5484,
+      "prec": 0.425
+    },
+    "shelf": {
+      "hits": 52,
+      "gt": 85,
+      "recall": 0.6118,
+      "prec": 0.6842
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 15,
+        "gt": 18,
+        "recall": 0.8333
+      },
+      "live_food.mp4": {
+        "hits": 17,
+        "gt": 31,
+        "recall": 0.5484
+      },
+      "Biscuit.mp4": {
+        "hits": 23,
+        "gt": 35,
+        "recall": 0.6571
+      },
+      "Frozen.mp4": {
+        "hits": 14,
+        "gt": 32,
+        "recall": 0.4375
+      }
+    }
+  },
+  "3_of_3": {
+    "fridge": {
+      "hits": 4,
+      "gt": 31,
+      "recall": 0.129,
+      "prec": 0.5
+    },
+    "shelf": {
+      "hits": 10,
+      "gt": 85,
+      "recall": 0.1176,
+      "prec": 1
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 5,
+        "gt": 18,
+        "recall": 0.2778
+      },
+      "live_food.mp4": {
+        "hits": 4,
+        "gt": 31,
+        "recall": 0.129
+      },
+      "Biscuit.mp4": {
+        "hits": 2,
+        "gt": 35,
+        "recall": 0.0571
+      },
+      "Frozen.mp4": {
+        "hits": 3,
+        "gt": 32,
+        "recall": 0.0938
+      }
+    }
+  },
+  "1_of_5 (union)": {
+    "fridge": {
+      "hits": 27,
+      "gt": 31,
+      "recall": 0.871,
+      "prec": 0.0879
+    },
+    "shelf": {
+      "hits": 81,
+      "gt": 85,
+      "recall": 0.9529,
+      "prec": 0.1218
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 18,
+        "gt": 18,
+        "recall": 1
+      },
+      "live_food.mp4": {
+        "hits": 27,
+        "gt": 31,
+        "recall": 0.871
+      },
+      "Biscuit.mp4": {
+        "hits": 35,
+        "gt": 35,
+        "recall": 1
+      },
+      "Frozen.mp4": {
+        "hits": 28,
+        "gt": 32,
+        "recall": 0.875
+      }
+    }
+  },
+  "2_of_5": {
+    "fridge": {
+      "hits": 21,
+      "gt": 31,
+      "recall": 0.6774,
+      "prec": 0.2838
+    },
+    "shelf": {
+      "hits": 71,
+      "gt": 85,
+      "recall": 0.8353,
+      "prec": 0.5338
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 18,
+        "gt": 18,
+        "recall": 1
+      },
+      "live_food.mp4": {
+        "hits": 21,
+        "gt": 31,
+        "recall": 0.6774
+      },
+      "Biscuit.mp4": {
+        "hits": 30,
+        "gt": 35,
+        "recall": 0.8571
+      },
+      "Frozen.mp4": {
+        "hits": 23,
+        "gt": 32,
+        "recall": 0.7188
+      }
+    }
+  },
+  "3_of_5": {
+    "fridge": {
+      "hits": 8,
+      "gt": 31,
+      "recall": 0.2581,
+      "prec": 0.4211
+    },
+    "shelf": {
+      "hits": 29,
+      "gt": 85,
+      "recall": 0.3412,
+      "prec": 0.9355
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 11,
+        "gt": 18,
+        "recall": 0.6111
+      },
+      "live_food.mp4": {
+        "hits": 8,
+        "gt": 31,
+        "recall": 0.2581
+      },
+      "Biscuit.mp4": {
+        "hits": 10,
+        "gt": 35,
+        "recall": 0.2857
+      },
+      "Frozen.mp4": {
+        "hits": 8,
+        "gt": 32,
+        "recall": 0.25
+      }
+    }
+  },
+  "4_of_5": {
+    "fridge": {
+      "hits": 4,
+      "gt": 31,
+      "recall": 0.129,
+      "prec": 0.6667
+    },
+    "shelf": {
+      "hits": 11,
+      "gt": 85,
+      "recall": 0.1294,
+      "prec": 1
+    },
+    "by_video": {
+      "Bread.mp4": {
+        "hits": 5,
+        "gt": 18,
+        "recall": 0.2778
+      },
+      "live_food.mp4": {
+        "hits": 4,
+        "gt": 31,
+        "recall": 0.129
+      },
+      "Biscuit.mp4": {
+        "hits": 3,
+        "gt": 35,
+        "recall": 0.0857
+      },
+      "Frozen.mp4": {
+        "hits": 3,
+        "gt": 32,
+        "recall": 0.0938
+      }
+    }
+  }
+}

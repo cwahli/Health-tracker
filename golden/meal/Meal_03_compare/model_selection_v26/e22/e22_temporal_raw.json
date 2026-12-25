@@ -1,0 +1,6381 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "mode": "slot_6region",
+  "window_count": 25,
+  "windows": {
+    "BRD_01": {
+      "frameId": "BRD_01",
+      "source_video": "Bread.mp4",
+      "center_t": 2,
+      "frames": {
+        "p00": {
+          "ts": 2,
+          "reused": true,
+          "items": [
+            {
+              "n": "sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.9
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.75
+            },
+            {
+              "n": "pain rustique",
+              "c": 0.9
+            },
+            {
+              "n": "pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "pain tranché",
+              "c": 0.75
+            },
+            {
+              "n": "pain de campagne",
+              "c": 0.65
+            },
+            {
+              "n": "Boulangerie Complet Graines bread",
+              "c": 0.9
+            },
+            {
+              "n": "Boulangerie Tradition bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Avoine bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Tartines bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Bio bread",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1303,
+          "cost_usd": 0.0012139
+        },
+        "m08": {
+          "ts": 1.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "bagged bread",
+              "c": 0.8
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1295,
+          "cost_usd": 0.0009742,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 1.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's Protein+ bread",
+              "c": 0.85
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1563,
+          "cost_usd": 0.0010442,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 2.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced bread loaf",
+              "c": 0.85
+            },
+            {
+              "n": "Les Rustiques bread",
+              "c": 0.85
+            },
+            {
+              "n": "dark bread loaf",
+              "c": 0.6
+            },
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.9
+            },
+            {
+              "n": "bagged bread loaf",
+              "c": 0.7
+            },
+            {
+              "n": "Pain de campagne bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced brown bread",
+              "c": 0.75
+            },
+            {
+              "n": "Chabrior bread",
+              "c": 0.7
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.85
+            },
+            {
+              "n": "La Boulangère pain de mie",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1355,
+          "cost_usd": 0.0011452,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 2.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced bread loaf",
+              "c": 0.85
+            },
+            {
+              "n": "dark bread loaf",
+              "c": 0.7
+            },
+            {
+              "n": "Harry's Rustique bread",
+              "c": 0.95
+            },
+            {
+              "n": "packaged bread loaf",
+              "c": 0.75
+            },
+            {
+              "n": "bagged bread loaves",
+              "c": 0.85
+            },
+            {
+              "n": "Pain Branche Moulu bread",
+              "c": 0.75
+            },
+            {
+              "n": "Boulangerie bread",
+              "c": 0.85
+            },
+            {
+              "n": "yellow packaged bread",
+              "c": 0.65
+            }
+          ],
+          "wall_ms": 1804,
+          "cost_usd": 0.0011632,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BRD_02": {
+      "frameId": "BRD_02",
+      "source_video": "Bread.mp4",
+      "center_t": 6,
+      "frames": {
+        "p00": {
+          "ts": 6,
+          "reused": true,
+          "items": [
+            {
+              "n": "Jacquet sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "Bio Nature sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "green-packaged sliced bread",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie sandwich bread",
+              "c": 0.8
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.6
+            },
+            {
+              "n": "sliced bread loaf",
+              "c": 0.7
+            },
+            {
+              "n": "sliced white bread",
+              "c": 0.75
+            },
+            {
+              "n": "Jacquet complet & seigle sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangère Bio sliced bread",
+              "c": 0.8
+            },
+            {
+              "n": "Pain de mie céréales & graines",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangère Bio complet sans sucres ajoutés sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangère seigle & graines sliced bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's American sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Boulangerie Seigle bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Toastilège bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Bio Complet bread",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1958,
+          "cost_usd": 0.0014179
+        },
+        "m04": {
+          "ts": 5.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged bread",
+              "c": 0.9
+            },
+            {
+              "n": "bio bread",
+              "c": 0.7
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1130,
+          "cost_usd": 0.0009962,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 5.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced white bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced bread in green packaging",
+              "c": 0.85
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 2626,
+          "cost_usd": 0.0011332,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 6.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "Jacquet sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "bio sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "green packaged sliced bread",
+              "c": 0.75
+            },
+            {
+              "n": "green packaged sandwich bread",
+              "c": 0.8
+            },
+            {
+              "n": "sandwich bread",
+              "c": 0.75
+            },
+            {
+              "n": "Jacquet complet & seigle bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangère bread",
+              "c": 0.8
+            },
+            {
+              "n": "Bla Boulangère bio complet bread",
+              "c": 0.85
+            },
+            {
+              "n": "Bla Boulangère seigle & graines bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Boulangerie Seigle bread",
+              "c": 0.8
+            },
+            {
+              "n": "packaged bread",
+              "c": 0.6
+            },
+            {
+              "n": "Boulangerie Toastilège bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Bio Complet bread",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1462,
+          "cost_usd": 0.0012672,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 6.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "bagged bread",
+              "c": 0.85
+            },
+            {
+              "n": "Jacquet bread",
+              "c": 0.85
+            },
+            {
+              "n": "sandwich bread",
+              "c": 0.75
+            },
+            {
+              "n": "La Boulangère bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Toasting bread",
+              "c": 0.85
+            },
+            {
+              "n": "Boulangerie Seigle bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1206,
+          "cost_usd": 0.0011652,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BRD_03": {
+      "frameId": "BRD_03",
+      "source_video": "Bread.mp4",
+      "center_t": 10,
+      "frames": {
+        "p00": {
+          "ts": 10,
+          "reused": true,
+          "items": [
+            {
+              "n": "pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.75
+            },
+            {
+              "n": "pain de mie",
+              "c": 0.6
+            },
+            {
+              "n": "complet sandwich",
+              "c": 0.75
+            },
+            {
+              "n": "Pain de mie complet sans sucres ajoutés",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harrys Extra Moelleux bread",
+              "c": 0.95
+            },
+            {
+              "n": "Jacquet Family bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys bread",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1690,
+          "cost_usd": 0.0011282
+        },
+        "m04": {
+          "ts": 9.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "pain de mie complet spécial sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "sliced bread loaf",
+              "c": 0.7
+            },
+            {
+              "n": "pain de mie",
+              "c": 0.75
+            },
+            {
+              "n": "bagged bread",
+              "c": 0.5
+            },
+            {
+              "n": "complet sandwich",
+              "c": 0.75
+            },
+            {
+              "n": "sliced white bread",
+              "c": 0.8
+            },
+            {
+              "n": "pain de mie complet sans sucres ajoutes",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys Extra Moelleux bread",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet Maxi Pains bread",
+              "c": 0.85
+            },
+            {
+              "n": "Jacquet Format Familial bread",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet bread",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1589,
+          "cost_usd": 0.0012102,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 10.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced bread loaf",
+              "c": 0.85
+            },
+            {
+              "n": "double fibre sandwich bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harty's sandwich bread",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1325,
+          "cost_usd": 0.0010502,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 9.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "Harrys sliced bread",
+              "c": 0.8
+            },
+            {
+              "n": "whole wheat bread",
+              "c": 0.8
+            },
+            {
+              "n": "whole grain bread",
+              "c": 0.6
+            },
+            {
+              "n": "Pain de mie complet sans sucres ajoutés",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie complet",
+              "c": 0.8
+            },
+            {
+              "n": "Jacquet Maxi Toast",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys Extra Moelleux sliced bread",
+              "c": 0.9
+            },
+            {
+              "n": "Brioche Tranchée",
+              "c": 0.7
+            },
+            {
+              "n": "Harrys pain de mie",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys Moelleux bread",
+              "c": 0.8
+            },
+            {
+              "n": "Boulangerie Toastine bread",
+              "c": 0.85
+            },
+            {
+              "n": "Jacquet pain de mie",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 4648,
+          "cost_usd": 0.0011612,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 10.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged bread",
+              "c": 0.9
+            },
+            {
+              "n": "pain de mie complet special sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "sliced bread loaf",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys pain de mie",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's sliced bread",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1257,
+          "cost_usd": 0.0009812,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BRD_04": {
+      "frameId": "BRD_04",
+      "source_video": "Bread.mp4",
+      "center_t": 14,
+      "frames": {
+        "p00": {
+          "ts": 14,
+          "reused": true,
+          "items": [
+            {
+              "n": "Harry's toast bread",
+              "c": 0.85
+            },
+            {
+              "n": "pain de mie complet spécial sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "carré de mie complet bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.8
+            },
+            {
+              "n": "Harry's 100% mie bread",
+              "c": 0.9
+            },
+            {
+              "n": "Jacquet Classic bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's Classic bread",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1716,
+          "cost_usd": 0.0012175
+        },
+        "m08": {
+          "ts": 13.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "pain de mie complet spécial sandwich",
+              "c": 0.95
+            },
+            {
+              "n": "pain de mie",
+              "c": 0.6
+            },
+            {
+              "n": "sliced sandwich bread",
+              "c": 0.85
+            },
+            {
+              "n": "pan de mie complet sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American Sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harry's 100% mie bread",
+              "c": 0.9
+            },
+            {
+              "n": "sliced bread loaf",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1311,
+          "cost_usd": 0.0010642,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 13.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "raw-me whole grain sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "pan de mie complet special sandwich",
+              "c": 0.9
+            },
+            {
+              "n": "Harry's American sandwich bread",
+              "c": 0.95
+            },
+            {
+              "n": "Harry's 100% mie bread",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1409,
+          "cost_usd": 0.0010432,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 14.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "pain de mie complet special sandwich",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys pain de mie complet",
+              "c": 0.85
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.9
+            },
+            {
+              "n": "Harrys 100% mie bread",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1820,
+          "cost_usd": 0.0011552,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 14.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "Harrys pain de mie",
+              "c": 0.9
+            },
+            {
+              "n": "Pain de mie complet special sandwich bread",
+              "c": 0.85
+            },
+            {
+              "n": "Carre de mie complet bread",
+              "c": 0.85
+            },
+            {
+              "n": "sliced bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys Toastie bread",
+              "c": 0.9
+            },
+            {
+              "n": "packaged bread rolls",
+              "c": 0.8
+            },
+            {
+              "n": "Harrys American Sandwich bread",
+              "c": 0.85
+            },
+            {
+              "n": "Harrys 100% mie bread",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1293,
+          "cost_usd": 0.0011782,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_01": {
+      "frameId": "FRG_01",
+      "source_video": "live_food.mp4",
+      "center_t": 2.5,
+      "frames": {
+        "p00": {
+          "ts": 2.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "packaged food",
+              "c": 0.4
+            },
+            {
+              "n": "canned food",
+              "c": 0.4
+            },
+            {
+              "n": "green olives",
+              "c": 0.85
+            },
+            {
+              "n": "black olives",
+              "c": 0.85
+            },
+            {
+              "n": "olives",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 2049,
+          "cost_usd": 0.0009215
+        },
+        "m08": {
+          "ts": 1.7,
+          "reused": false,
+          "items": [
+            {
+              "n": "jarred food product",
+              "c": 0.7
+            },
+            {
+              "n": "packaged food product",
+              "c": 0.6
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.6
+            },
+            {
+              "n": "wrapped food item",
+              "c": 0.8
+            },
+            {
+              "n": "canned food product",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1149,
+          "cost_usd": 0.0008152,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 2.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "jarred spread",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food",
+              "c": 0.5
+            },
+            {
+              "n": "wrapped food",
+              "c": 0.6
+            },
+            {
+              "n": "packaged snack",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1350,
+          "cost_usd": 0.0009052,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 2.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "yellow food in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food in white wrapper",
+              "c": 0.6
+            },
+            {
+              "n": "orange bottle",
+              "c": 0.5
+            },
+            {
+              "n": "green olives",
+              "c": 0.9
+            },
+            {
+              "n": "black olives",
+              "c": 0.9
+            },
+            {
+              "n": "packaged food pouch",
+              "c": 0.55
+            },
+            {
+              "n": "olives",
+              "c": 0.85
+            },
+            {
+              "n": "bay leaves",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1266,
+          "cost_usd": 0.0009172,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 3.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food item",
+              "c": 0.4
+            },
+            {
+              "n": "canned food",
+              "c": 0.35
+            },
+            {
+              "n": "green olives",
+              "c": 0.85
+            },
+            {
+              "n": "black olives",
+              "c": 0.85
+            },
+            {
+              "n": "olives",
+              "c": 0.9
+            },
+            {
+              "n": "bay leaf",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1519,
+          "cost_usd": 0.0009022,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_02": {
+      "frameId": "FRG_02",
+      "source_video": "live_food.mp4",
+      "center_t": 6.8,
+      "frames": {
+        "p00": {
+          "ts": 6.8,
+          "reused": true,
+          "items": [
+            {
+              "n": "moutarde aux herbes",
+              "c": 0.85
+            },
+            {
+              "n": "jarred condiment with yellow lid",
+              "c": 0.55
+            },
+            {
+              "n": "jarred condiment with yellow checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.7
+            },
+            {
+              "n": "mustard",
+              "c": 0.95
+            },
+            {
+              "n": "chili oil",
+              "c": 0.8
+            },
+            {
+              "n": "dark sauce",
+              "c": 0.7
+            },
+            {
+              "n": "soy sauce",
+              "c": 0.75
+            },
+            {
+              "n": "honey",
+              "c": 0.85
+            },
+            {
+              "n": "pickled ginger",
+              "c": 0.85
+            },
+            {
+              "n": "wrapped food",
+              "c": 0.6
+            },
+            {
+              "n": "yellow fruit pieces",
+              "c": 0.7
+            },
+            {
+              "n": "wrapped chocolate bar",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1208,
+          "cost_usd": 0.0010232
+        },
+        "m08": {
+          "ts": 6,
+          "reused": false,
+          "items": [
+            {
+              "n": "bottled sauce",
+              "c": 0.55
+            },
+            {
+              "n": "Dijon mustard",
+              "c": 0.9
+            },
+            {
+              "n": "jarred chili condiment",
+              "c": 0.7
+            },
+            {
+              "n": "jarred dark sauce",
+              "c": 0.65
+            },
+            {
+              "n": "jarred yellow condiment",
+              "c": 0.6
+            },
+            {
+              "n": "pâte à tartiner aux échalotes",
+              "c": 0.85
+            },
+            {
+              "n": "sauce soja",
+              "c": 0.55
+            },
+            {
+              "n": "sauce pimentée",
+              "c": 0.5
+            },
+            {
+              "n": "miel de fleurs",
+              "c": 0.8
+            },
+            {
+              "n": "beurre",
+              "c": 0.75
+            },
+            {
+              "n": "saucisson sec",
+              "c": 0.8
+            },
+            {
+              "n": "yellow fruit pieces",
+              "c": 0.6
+            },
+            {
+              "n": "wrapped chocolate bar",
+              "c": 0.7
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1379,
+          "cost_usd": 0.0009952,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 6.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "salted duck eggs",
+              "c": 0.85
+            },
+            {
+              "n": "chili oil",
+              "c": 0.6
+            },
+            {
+              "n": "chili paste",
+              "c": 0.6
+            },
+            {
+              "n": "soy sauce",
+              "c": 0.5
+            },
+            {
+              "n": "mustard",
+              "c": 0.95
+            },
+            {
+              "n": "dark sauce",
+              "c": 0.55
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.5
+            },
+            {
+              "n": "honey",
+              "c": 0.75
+            },
+            {
+              "n": "sliced cheese",
+              "c": 0.8
+            },
+            {
+              "n": "wrapped cheese",
+              "c": 0.7
+            },
+            {
+              "n": "durian flesh",
+              "c": 0.9
+            },
+            {
+              "n": "packaged durian",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1203,
+          "cost_usd": 0.0009752,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 7.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "bottled sauce",
+              "c": 0.6
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.6
+            },
+            {
+              "n": "jarred condiment/paste (blue label)",
+              "c": 0.6
+            },
+            {
+              "n": "jarred dark sauce/paste (checkered lid)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark spread (red lid)",
+              "c": 0.6
+            },
+            {
+              "n": "bottled sauce (yellow label)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred pickled vegetables (red label)",
+              "c": 0.6
+            },
+            {
+              "n": "jarred honey/mustard (yellow lid)",
+              "c": 0.6
+            },
+            {
+              "n": "wrapped food roll (plastic wrap)",
+              "c": 0.5
+            },
+            {
+              "n": "small white packet",
+              "c": 0.4
+            },
+            {
+              "n": "tub of food (orange label)",
+              "c": 0.55
+            },
+            {
+              "n": "yellow food pieces (cheese/butter)",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food roll",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1725,
+          "cost_usd": 0.0010912,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 7.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "jarred condiment",
+              "c": 0.55
+            },
+            {
+              "n": "jarred dark sauce",
+              "c": 0.6
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.65
+            },
+            {
+              "n": "jarred mustard",
+              "c": 0.75
+            },
+            {
+              "n": "jarred food with red and yellow checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "jarred food with red lid",
+              "c": 0.7
+            },
+            {
+              "n": "glass bottle with dark contents",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food in white wrapper",
+              "c": 0.6
+            },
+            {
+              "n": "tub of food with nutrition label",
+              "c": 0.7
+            },
+            {
+              "n": "jarred food product",
+              "c": 0.55
+            },
+            {
+              "n": "packaged food product",
+              "c": 0.5
+            },
+            {
+              "n": "yogurt cup",
+              "c": 0.6
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.6
+            },
+            {
+              "n": "wrapped ice cream bar",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1365,
+          "cost_usd": 0.0010582,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_03": {
+      "frameId": "FRG_03",
+      "source_video": "live_food.mp4",
+      "center_t": 9.5,
+      "frames": {
+        "p00": {
+          "ts": 9.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "food in container",
+              "c": 0.4
+            },
+            {
+              "n": "SUNQUEEN packaged food",
+              "c": 0.8
+            },
+            {
+              "n": "SUNQUEEN dried fruit snack",
+              "c": 0.85
+            },
+            {
+              "n": "yellow-lidded container with pale food",
+              "c": 0.6
+            },
+            {
+              "n": "green packaged snack",
+              "c": 0.7
+            },
+            {
+              "n": "yellow packaged snack",
+              "c": 0.65
+            },
+            {
+              "n": "black-and-yellow cake slice",
+              "c": 0.9
+            },
+            {
+              "n": "burnt cheesecake",
+              "c": 0.9
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1040,
+          "cost_usd": 0.0009472
+        },
+        "m08": {
+          "ts": 8.7,
+          "reused": false,
+          "items": [
+            {
+              "n": "food item",
+              "c": 0.3
+            },
+            {
+              "n": "food in bag",
+              "c": 0.4
+            },
+            {
+              "n": "yellow-lidded container contents",
+              "c": 0.5
+            },
+            {
+              "n": "white miso paste",
+              "c": 0.95
+            },
+            {
+              "n": "black-and-yellow pastry",
+              "c": 0.85
+            },
+            {
+              "n": "black-and-white cake",
+              "c": 0.9
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1086,
+          "cost_usd": 0.0008772,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 9.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "food item",
+              "c": 0.3
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            },
+            {
+              "n": "food in jar",
+              "c": 0.4
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.6
+            },
+            {
+              "n": "burnt cake",
+              "c": 0.9
+            },
+            {
+              "n": "bread",
+              "c": 0.6
+            },
+            {
+              "n": "jam",
+              "c": 0.6
+            },
+            {
+              "n": "spread",
+              "c": 0.5
+            },
+            {
+              "n": "pickles",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1076,
+          "cost_usd": 0.0009612,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 9.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "food in container",
+              "c": 0.4
+            },
+            {
+              "n": "SUNQUEEN packaged food",
+              "c": 0.85
+            },
+            {
+              "n": "SUNQUEEN snack pouch",
+              "c": 0.85
+            },
+            {
+              "n": "yellow-lidded food container",
+              "c": 0.7
+            },
+            {
+              "n": "green snack pouch",
+              "c": 0.8
+            },
+            {
+              "n": "yellow snack pouch",
+              "c": 0.75
+            },
+            {
+              "n": "black-and-yellow cake slice",
+              "c": 0.9
+            },
+            {
+              "n": "burnt cheesecake",
+              "c": 0.9
+            },
+            {
+              "n": "packaged snack",
+              "c": 0.6
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1404,
+          "cost_usd": 0.0009332,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 10.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "yellow food in container",
+              "c": 0.4
+            },
+            {
+              "n": "green packaged food pouch",
+              "c": 0.7
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food with green and yellow packaging",
+              "c": 0.6
+            },
+            {
+              "n": "dark round food item",
+              "c": 0.4
+            },
+            {
+              "n": "packaged food bag",
+              "c": 0.6
+            },
+            {
+              "n": "black and yellow cake",
+              "c": 0.85
+            },
+            {
+              "n": "red container food",
+              "c": 0.3
+            },
+            {
+              "n": "canned food",
+              "c": 0.35
+            }
+          ],
+          "wall_ms": 1409,
+          "cost_usd": 0.0009532,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_04": {
+      "frameId": "FRG_04",
+      "source_video": "live_food.mp4",
+      "center_t": 11.2,
+      "frames": {
+        "p00": {
+          "ts": 11.2,
+          "reused": true,
+          "items": [
+            {
+              "n": "Coca-Cola Goût Original can",
+              "c": 0.95
+            },
+            {
+              "n": "blue energy drink can",
+              "c": 0.6
+            },
+            {
+              "n": "orange soda can",
+              "c": 0.9
+            },
+            {
+              "n": "blue soda can",
+              "c": 0.85
+            },
+            {
+              "n": "food in clear container",
+              "c": 0.5
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.6
+            },
+            {
+              "n": "avocado",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 912,
+          "cost_usd": 0.0009255
+        },
+        "m08": {
+          "ts": 10.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "food in white container",
+              "c": 0.3
+            },
+            {
+              "n": "food in turquoise-lidded container",
+              "c": 0.4
+            },
+            {
+              "n": "leafy greens",
+              "c": 0.6
+            },
+            {
+              "n": "green packaged food",
+              "c": 0.7
+            },
+            {
+              "n": "yellow food in container",
+              "c": 0.5
+            },
+            {
+              "n": "black and yellow cake",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1157,
+          "cost_usd": 0.0008952,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 10.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "orange soda can",
+              "c": 0.85
+            },
+            {
+              "n": "purple soda can",
+              "c": 0.8
+            },
+            {
+              "n": "packaged food product",
+              "c": 0.5
+            },
+            {
+              "n": "beverage can",
+              "c": 0.45
+            },
+            {
+              "n": "yellow food in container",
+              "c": 0.6
+            },
+            {
+              "n": "food item",
+              "c": 0.3
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.6
+            },
+            {
+              "n": "packaged snack",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food (green bag)",
+              "c": 0.5
+            },
+            {
+              "n": "burnt cake",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1333,
+          "cost_usd": 0.0009572,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 11.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Coca-Cola Goût Original can",
+              "c": 0.95
+            },
+            {
+              "n": "blue energy drink can",
+              "c": 0.6
+            },
+            {
+              "n": "orange soda can",
+              "c": 0.9
+            },
+            {
+              "n": "blue soda can",
+              "c": 0.85
+            },
+            {
+              "n": "yellow-green food item",
+              "c": 0.4
+            },
+            {
+              "n": "packaged food in clear container",
+              "c": 0.5
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.55
+            },
+            {
+              "n": "black sesame bun",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1005,
+          "cost_usd": 0.0009172,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 12,
+          "reused": false,
+          "items": [
+            {
+              "n": "Coca-Cola Original can",
+              "c": 0.95
+            },
+            {
+              "n": "blue energy drink can",
+              "c": 0.7
+            },
+            {
+              "n": "packaged food product (red/white carton)",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food product (blue/yellow carton)",
+              "c": 0.5
+            },
+            {
+              "n": "food item (brown, partially visible)",
+              "c": 0.4
+            },
+            {
+              "n": "food in clear container with yellow lid",
+              "c": 0.6
+            },
+            {
+              "n": "food item in bag",
+              "c": 0.3
+            },
+            {
+              "n": "yellow food in lidded container",
+              "c": 0.5
+            },
+            {
+              "n": "pâté miso blanc",
+              "c": 0.85
+            },
+            {
+              "n": "black-crusted bread or cake",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1159,
+          "cost_usd": 0.0009662,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_05": {
+      "frameId": "FRG_05",
+      "source_video": "live_food.mp4",
+      "center_t": 14,
+      "frames": {
+        "p00": {
+          "ts": 14,
+          "reused": true,
+          "items": [
+            {
+              "n": "honey",
+              "c": 0.6
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.5
+            },
+            {
+              "n": "burnt cheesecake",
+              "c": 0.85
+            },
+            {
+              "n": "bottled condiment",
+              "c": 0.5
+            },
+            {
+              "n": "jarred food product",
+              "c": 0.6
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.55
+            },
+            {
+              "n": "bottled food product",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food product",
+              "c": 0.65
+            }
+          ],
+          "wall_ms": 1099,
+          "cost_usd": 0.0009822
+        },
+        "m08": {
+          "ts": 13.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "leafy greens",
+              "c": 0.4
+            },
+            {
+              "n": "jarred food product",
+              "c": 0.6
+            },
+            {
+              "n": "food in container",
+              "c": 0.4
+            },
+            {
+              "n": "black-and-yellow cake",
+              "c": 0.7
+            },
+            {
+              "n": "bottle of sauce or oil",
+              "c": 0.55
+            },
+            {
+              "n": "cake",
+              "c": 0.85
+            },
+            {
+              "n": "jar of spread",
+              "c": 0.6
+            },
+            {
+              "n": "jar of dark sauce",
+              "c": 0.55
+            },
+            {
+              "n": "bottle of sauce",
+              "c": 0.7
+            },
+            {
+              "n": "jar of pickles",
+              "c": 0.65
+            },
+            {
+              "n": "container with white lid",
+              "c": 0.5
+            },
+            {
+              "n": "jarred pickled food",
+              "c": 0.6
+            },
+            {
+              "n": "bottled liquid",
+              "c": 0.5
+            },
+            {
+              "n": "canned food",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food",
+              "c": 0.5
+            },
+            {
+              "n": "grated cheese",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1212,
+          "cost_usd": 0.0010152,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 13.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "brown sugar",
+              "c": 0.6
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.5
+            },
+            {
+              "n": "burnt cheesecake",
+              "c": 0.85
+            },
+            {
+              "n": "bottled condiment",
+              "c": 0.5
+            },
+            {
+              "n": "jar of pickled food",
+              "c": 0.8
+            },
+            {
+              "n": "bottle of sauce",
+              "c": 0.8
+            },
+            {
+              "n": "jar with red lid",
+              "c": 0.7
+            },
+            {
+              "n": "jar with yellow lid",
+              "c": 0.7
+            },
+            {
+              "n": "jar with checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "container of food",
+              "c": 0.5
+            },
+            {
+              "n": "jar of spread",
+              "c": 0.6
+            },
+            {
+              "n": "bottle of oil",
+              "c": 0.5
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.7
+            },
+            {
+              "n": "tub of spread",
+              "c": 0.6
+            },
+            {
+              "n": "yellow spread",
+              "c": 0.5
+            },
+            {
+              "n": "packaged snack bar",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1470,
+          "cost_usd": 0.0009902,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 14.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "bottle of oil or vinegar",
+              "c": 0.7
+            },
+            {
+              "n": "jar of dark spread",
+              "c": 0.6
+            },
+            {
+              "n": "jar of brown spread",
+              "c": 0.6
+            },
+            {
+              "n": "jar of mustard",
+              "c": 0.7
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.75
+            },
+            {
+              "n": "packaged food",
+              "c": 0.5
+            },
+            {
+              "n": "dark jar",
+              "c": 0.55
+            },
+            {
+              "n": "bottled condiment",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "wrapped bread roll",
+              "c": 0.7
+            },
+            {
+              "n": "canned food",
+              "c": 0.65
+            }
+          ],
+          "wall_ms": 1033,
+          "cost_usd": 0.0009512,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 14.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "jarred food product",
+              "c": 0.6
+            },
+            {
+              "n": "bottled food product",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food product",
+              "c": 0.6
+            },
+            {
+              "n": "food item",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1056,
+          "cost_usd": 0.0009062,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_06": {
+      "frameId": "FRG_06",
+      "source_video": "live_food.mp4",
+      "center_t": 23.5,
+      "frames": {
+        "p00": {
+          "ts": 23.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "baked goods in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "white food item in plastic bag",
+              "c": 0.4
+            },
+            {
+              "n": "frozen food in plastic bag",
+              "c": 0.6
+            },
+            {
+              "n": "durian",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 966,
+          "cost_usd": 0.0009242
+        },
+        "m04": {
+          "ts": 23.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "baked pastry",
+              "c": 0.55
+            },
+            {
+              "n": "frozen yellow food in plastic bag",
+              "c": 0.65
+            },
+            {
+              "n": "durian flesh",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1175,
+          "cost_usd": 0.0008962,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 23.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged bread",
+              "c": 0.6
+            },
+            {
+              "n": "white plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "frozen food in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "white rice cakes",
+              "c": 0.6
+            },
+            {
+              "n": "frozen chicken",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1014,
+          "cost_usd": 0.0009122,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 24.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "baked pastry",
+              "c": 0.6
+            },
+            {
+              "n": "durian",
+              "c": 0.65
+            },
+            {
+              "n": "white radish",
+              "c": 0.5
+            },
+            {
+              "n": "frozen chicken",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 894,
+          "cost_usd": 0.0008752,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 22.7,
+          "reused": false,
+          "items": [
+            {
+              "n": "white frozen food in plastic bag",
+              "c": 0.6
+            },
+            {
+              "n": "frozen yellow and white food pieces",
+              "c": 0.5
+            },
+            {
+              "n": "cooked chicken",
+              "c": 0.8
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 3865,
+          "cost_usd": 0.0009732,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_07": {
+      "frameId": "FRG_07",
+      "source_video": "live_food.mp4",
+      "center_t": 30.5,
+      "frames": {
+        "p00": {
+          "ts": 30.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "frozen food",
+              "c": 0.4
+            },
+            {
+              "n": "frozen sliced bell peppers",
+              "c": 0.9
+            },
+            {
+              "n": "frozen food in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food (red bag)",
+              "c": 0.6
+            },
+            {
+              "n": "frozen green vegetables in plastic bag",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 875,
+          "cost_usd": 0.0009522
+        },
+        "m08": {
+          "ts": 29.7,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen mixed vegetables",
+              "c": 0.85
+            },
+            {
+              "n": "frozen food in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1006,
+          "cost_usd": 0.0008482,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 30.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen sliced bell peppers",
+              "c": 0.9
+            },
+            {
+              "n": "frozen food in plastic bag",
+              "c": 0.5
+            },
+            {
+              "n": "frozen mixed vegetable strips",
+              "c": 0.85
+            },
+            {
+              "n": "snack bag (red, with vegetable illustration)",
+              "c": 0.7
+            },
+            {
+              "n": "frozen green vegetables in plastic bag",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1027,
+          "cost_usd": 0.0009222,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 30.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen food package",
+              "c": 0.5
+            },
+            {
+              "n": "frozen mixed vegetables",
+              "c": 0.85
+            },
+            {
+              "n": "frozen food in plastic bag",
+              "c": 0.4
+            },
+            {
+              "n": "mixed bell pepper strips",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1092,
+          "cost_usd": 0.0009182,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 31.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food (red bag with vegetable imagery)",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food (light green bag)",
+              "c": 0.5
+            },
+            {
+              "n": "mixed vegetable strips (packaged)",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food (white bag)",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 3026,
+          "cost_usd": 0.0009462,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_08": {
+      "frameId": "FRG_08",
+      "source_video": "live_food.mp4",
+      "center_t": 37.5,
+      "frames": {
+        "p00": {
+          "ts": 37.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "packaged food",
+              "c": 0.4
+            },
+            {
+              "n": "frozen food package",
+              "c": 0.5
+            },
+            {
+              "n": "minestrone soup mix",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1095,
+          "cost_usd": 0.0009442
+        },
+        "m08": {
+          "ts": 36.7,
+          "reused": false,
+          "items": [],
+          "wall_ms": 910,
+          "cost_usd": 0.0007302,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 37.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food product (green and white bag, barcode visible)",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1739,
+          "cost_usd": 0.0007762,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 37.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen food package",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food (label obscured)",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1206,
+          "cost_usd": 0.0009102,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 38.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food",
+              "c": 0.4
+            },
+            {
+              "n": "packaged food (label obscured)",
+              "c": 0.4
+            },
+            {
+              "n": "frozen vegetable mix (minestrone)",
+              "c": 0.75
+            },
+            {
+              "n": "packaged food (obscured by hand)",
+              "c": 0.3
+            },
+            {
+              "n": "minestrone soup mix",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1333,
+          "cost_usd": 0.0009652,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_09": {
+      "frameId": "FRG_09",
+      "source_video": "live_food.mp4",
+      "center_t": 41,
+      "frames": {
+        "p00": {
+          "ts": 41,
+          "reused": true,
+          "items": [
+            {
+              "n": "frozen sliced mushrooms",
+              "c": 0.85
+            },
+            {
+              "n": "frozen chopped green vegetables",
+              "c": 0.85
+            },
+            {
+              "n": "bagged food product (1kg)",
+              "c": 0.5
+            },
+            {
+              "n": "dried banana chips",
+              "c": 0.9
+            },
+            {
+              "n": "frozen meat",
+              "c": 0.85
+            },
+            {
+              "n": "bagged food product (brown packaging)",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1188,
+          "cost_usd": 0.0009392
+        },
+        "m08": {
+          "ts": 40.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food (green bag)",
+              "c": 0.6
+            },
+            {
+              "n": "frozen mushrooms (champignons)",
+              "c": 0.9
+            },
+            {
+              "n": "frozen chopped green vegetables",
+              "c": 0.85
+            },
+            {
+              "n": "packaged food (1kg bag)",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food (brown label)",
+              "c": 0.4
+            },
+            {
+              "n": "frozen meat",
+              "c": 0.85
+            },
+            {
+              "n": "frozen morel mushrooms",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1181,
+          "cost_usd": 0.0009912,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 40.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "raw meat",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food (green bag)",
+              "c": 0.5
+            },
+            {
+              "n": "chopped green vegetables in plastic bag",
+              "c": 0.8
+            },
+            {
+              "n": "sliced mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "frozen chopped green vegetables",
+              "c": 0.7
+            },
+            {
+              "n": "frozen meat",
+              "c": 0.6
+            },
+            {
+              "n": "dried mushrooms",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1150,
+          "cost_usd": 0.0009302,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 41.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen dumplings",
+              "c": 0.85
+            },
+            {
+              "n": "sliced mushrooms",
+              "c": 0.95
+            },
+            {
+              "n": "chopped green vegetables",
+              "c": 0.75
+            },
+            {
+              "n": "dried morel mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "frozen green vegetables",
+              "c": 0.85
+            },
+            {
+              "n": "frozen meat",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1260,
+          "cost_usd": 0.0009292,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 41.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced mushrooms",
+              "c": 0.95
+            },
+            {
+              "n": "frozen green vegetables",
+              "c": 0.8
+            },
+            {
+              "n": "frozen chopped green vegetables",
+              "c": 0.6
+            },
+            {
+              "n": "raw meat",
+              "c": 0.85
+            },
+            {
+              "n": "dried mushrooms",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1372,
+          "cost_usd": 0.0009572,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_10": {
+      "frameId": "FRG_10",
+      "source_video": "live_food.mp4",
+      "center_t": 48,
+      "frames": {
+        "p00": {
+          "ts": 48,
+          "reused": true,
+          "items": [
+            {
+              "n": "sliced meat",
+              "c": 0.55
+            },
+            {
+              "n": "sliced mushrooms",
+              "c": 0.95
+            },
+            {
+              "n": "frozen chopped green vegetables",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1267,
+          "cost_usd": 0.0008985
+        },
+        "m08": {
+          "ts": 47.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food",
+              "c": 0.4
+            },
+            {
+              "n": "food in plastic wrap",
+              "c": 0.4
+            },
+            {
+              "n": "sliced banana",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1077,
+          "cost_usd": 0.0009262,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 48.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "cooked meat pieces",
+              "c": 0.6
+            },
+            {
+              "n": "sliced mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "chopped green vegetables",
+              "c": 0.7
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1024,
+          "cost_usd": 0.0008452,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 47.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced white mushrooms",
+              "c": 0.9
+            },
+            {
+              "n": "frozen green vegetables",
+              "c": 0.8
+            },
+            {
+              "n": "dried morel mushrooms",
+              "c": 0.85
+            },
+            {
+              "n": "frozen mushrooms",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1608,
+          "cost_usd": 0.0009062,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 48.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen mixed vegetables (green bag)",
+              "c": 0.6
+            },
+            {
+              "n": "mixed vegetables (frozen, pictured on package)",
+              "c": 0.6
+            },
+            {
+              "n": "meat (frozen, in plastic bag)",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1369,
+          "cost_usd": 0.0009142,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRG_12": {
+      "frameId": "FRG_12",
+      "source_video": "live_food.mp4",
+      "center_t": 64.8,
+      "frames": {
+        "p00": {
+          "ts": 64.8,
+          "reused": true,
+          "items": [
+            {
+              "n": "cheese",
+              "c": 0.85
+            },
+            {
+              "n": "jarred food",
+              "c": 0.6
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.85
+            },
+            {
+              "n": "jarred sauce",
+              "c": 0.85
+            },
+            {
+              "n": "honey",
+              "c": 0.85
+            },
+            {
+              "n": "packaged food",
+              "c": 0.6
+            },
+            {
+              "n": "tub of food",
+              "c": 0.75
+            },
+            {
+              "n": "bottled condiment",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.6
+            },
+            {
+              "n": "yogurt cup",
+              "c": 0.7
+            },
+            {
+              "n": "wrapped ice cream bar",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1301,
+          "cost_usd": 0.0010482
+        },
+        "m08": {
+          "ts": 64,
+          "reused": false,
+          "items": [
+            {
+              "n": "glass bottle of oil",
+              "c": 0.55
+            },
+            {
+              "n": "jar of dark spread",
+              "c": 0.7
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.6
+            },
+            {
+              "n": "plastic tub of food",
+              "c": 0.55
+            },
+            {
+              "n": "packaged food container",
+              "c": 0.6
+            },
+            {
+              "n": "bottled beverage",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food in plastic bag",
+              "c": 0.55
+            },
+            {
+              "n": "wrapped bread or pastry",
+              "c": 0.7
+            },
+            {
+              "n": "food item",
+              "c": 0.3
+            },
+            {
+              "n": "green olives",
+              "c": 0.85
+            },
+            {
+              "n": "black olives",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1117,
+          "cost_usd": 0.0010302,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 65.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "sliced bread",
+              "c": 0.75
+            },
+            {
+              "n": "yellow-lidded container",
+              "c": 0.4
+            },
+            {
+              "n": "dark-topped cake",
+              "c": 0.65
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.85
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.8
+            },
+            {
+              "n": "jarred sauce",
+              "c": 0.75
+            },
+            {
+              "n": "jarred pickles",
+              "c": 0.85
+            },
+            {
+              "n": "jarred food",
+              "c": 0.7
+            },
+            {
+              "n": "packaged food",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.5
+            },
+            {
+              "n": "cup food",
+              "c": 0.5
+            },
+            {
+              "n": "wrapped food",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1010,
+          "cost_usd": 0.0010032,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 64.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "bottled sauce",
+              "c": 0.6
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.55
+            },
+            {
+              "n": "jarred mustard",
+              "c": 0.6
+            },
+            {
+              "n": "jar of dark spread with checkered lid",
+              "c": 0.6
+            },
+            {
+              "n": "bottle of oil",
+              "c": 0.55
+            },
+            {
+              "n": "jar of mustard",
+              "c": 0.75
+            },
+            {
+              "n": "jar of honey",
+              "c": 0.7
+            },
+            {
+              "n": "plastic tub of food",
+              "c": 0.6
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.5
+            },
+            {
+              "n": "bag of bread or pastry",
+              "c": 0.65
+            },
+            {
+              "n": "yellow food (possibly cheese or butter)",
+              "c": 0.5
+            },
+            {
+              "n": "packaged food (partially visible)",
+              "c": 0.4
+            },
+            {
+              "n": "wrapped ice cream bar",
+              "c": 0.85
+            },
+            {
+              "n": "olives (packaged)",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1282,
+          "cost_usd": 0.0009652,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 65.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food (green bag)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred food (label 'ANC')",
+              "c": 0.6
+            },
+            {
+              "n": "food in yellow-lidded container",
+              "c": 0.7
+            },
+            {
+              "n": "packaged food (barcode bag)",
+              "c": 0.5
+            },
+            {
+              "n": "black-and-white bun/cake",
+              "c": 0.85
+            },
+            {
+              "n": "packaged food (clear bag with greens)",
+              "c": 0.55
+            },
+            {
+              "n": "jarred food product",
+              "c": 0.55
+            },
+            {
+              "n": "black-and-white bread",
+              "c": 0.85
+            },
+            {
+              "n": "packaged food",
+              "c": 0.35
+            },
+            {
+              "n": "jarred condiment",
+              "c": 0.65
+            },
+            {
+              "n": "jarred sauce",
+              "c": 0.6
+            },
+            {
+              "n": "bottled sauce",
+              "c": 0.75
+            },
+            {
+              "n": "jarred pickles",
+              "c": 0.7
+            },
+            {
+              "n": "jar of dark sauce",
+              "c": 0.7
+            },
+            {
+              "n": "jar of preserved vegetables",
+              "c": 0.65
+            },
+            {
+              "n": "bottle of oil",
+              "c": 0.75
+            },
+            {
+              "n": "jar of pickled vegetables",
+              "c": 0.7
+            },
+            {
+              "n": "jar of yellow paste",
+              "c": 0.7
+            },
+            {
+              "n": "tub of food",
+              "c": 0.65
+            },
+            {
+              "n": "packet of food",
+              "c": 0.5
+            },
+            {
+              "n": "yellow food pieces",
+              "c": 0.6
+            },
+            {
+              "n": "wrapped food roll",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1405,
+          "cost_usd": 0.0010772,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BSC_01": {
+      "frameId": "BSC_01",
+      "source_video": "Biscuit.mp4",
+      "center_t": 2,
+      "frames": {
+        "p00": {
+          "ts": 2,
+          "reused": true,
+          "items": [
+            {
+              "n": "Loacker Patisserie wafer biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "Loacker wafer biscuits (green packaging)",
+              "c": 0.6
+            },
+            {
+              "n": "Loacker Tortina Original",
+              "c": 0.9
+            },
+            {
+              "n": "Loacker Tortina wafer biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "La Paille d'Or wafer biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "Auchan Gaufrettes Roulées Choco Noir",
+              "c": 0.95
+            },
+            {
+              "n": "Auchan Gaufrettes Roulées Chocolat",
+              "c": 0.95
+            },
+            {
+              "n": "Genoise sponge cake",
+              "c": 0.8
+            },
+            {
+              "n": "Anis en Or wafer biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "pink packaged confection",
+              "c": 0.4
+            },
+            {
+              "n": "Gaufrettes Roulées Choco Lait",
+              "c": 0.95
+            },
+            {
+              "n": "Anis en Or",
+              "c": 0.85
+            },
+            {
+              "n": "Genoise",
+              "c": 0.8
+            },
+            {
+              "n": "white packaged confection",
+              "c": 0.5
+            },
+            {
+              "n": "Auchan Choco Poudrées Cacao Noisettes",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Fines Gaufrettes Framboise",
+              "c": 0.9
+            },
+            {
+              "n": "yellow packaged confection",
+              "c": 0.6
+            },
+            {
+              "n": "Praline",
+              "c": 0.85
+            },
+            {
+              "n": "waffle confection",
+              "c": 0.6
+            },
+            {
+              "n": "Milka Wafer",
+              "c": 0.9
+            },
+            {
+              "n": "choco noisette cookies",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate cookies",
+              "c": 0.6
+            },
+            {
+              "n": "Genoise cookies",
+              "c": 0.7
+            },
+            {
+              "n": "Gaufrettes fourrées chocolat",
+              "c": 0.9
+            },
+            {
+              "n": "pink boxed cookies",
+              "c": 0.6
+            },
+            {
+              "n": "Praline cookies",
+              "c": 0.85
+            },
+            {
+              "n": "Sables fraise framboise",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 2087,
+          "cost_usd": 0.0014289
+        },
+        "m08": {
+          "ts": 1.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "green boxed biscuits",
+              "c": 0.55
+            },
+            {
+              "n": "Figolu fig biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "yellow boxed biscuits",
+              "c": 0.5
+            },
+            {
+              "n": "Loacker wafer biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "Loacker Tortina biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "white boxed biscuits",
+              "c": 0.5
+            },
+            {
+              "n": "Choco Noir chocolate biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "Choco Lait chocolate biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "pink boxed biscuits",
+              "c": 0.45
+            },
+            {
+              "n": "packaged confectionery",
+              "c": 0.4
+            },
+            {
+              "n": "chocolate noir",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate lait",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate praline",
+              "c": 0.75
+            },
+            {
+              "n": "choco",
+              "c": 0.85
+            },
+            {
+              "n": "choco cookies",
+              "c": 0.85
+            },
+            {
+              "n": "Milka wafer",
+              "c": 0.85
+            },
+            {
+              "n": "cereal bars",
+              "c": 0.7
+            },
+            {
+              "n": "brownie cookies",
+              "c": 0.8
+            },
+            {
+              "n": "pink cookies",
+              "c": 0.75
+            },
+            {
+              "n": "praline cookies",
+              "c": 0.8
+            },
+            {
+              "n": "sables cookies",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1846,
+          "cost_usd": 0.0012342,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 1.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Loacker Patisserie wafer",
+              "c": 0.9
+            },
+            {
+              "n": "Loacker wafer box",
+              "c": 0.75
+            },
+            {
+              "n": "Loacker Tortina Original",
+              "c": 0.9
+            },
+            {
+              "n": "Loacker Tortina wafer",
+              "c": 0.7
+            },
+            {
+              "n": "La Paille d'Or",
+              "c": 0.75
+            },
+            {
+              "n": "Auchan Gaufrettes Roulées Choco Noir",
+              "c": 0.95
+            },
+            {
+              "n": "Auchan Gaufrettes Roulées Chocolat",
+              "c": 0.95
+            },
+            {
+              "n": "Génoise",
+              "c": 0.8
+            },
+            {
+              "n": "Anis en Or",
+              "c": 0.75
+            },
+            {
+              "n": "Gaufrettes Roulées Choco Lait",
+              "c": 0.95
+            },
+            {
+              "n": "Auchan Choco Poudrées Cacao Noisettes",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Fines Gaufrettes Framboise",
+              "c": 0.9
+            },
+            {
+              "n": "Gaufrettes Roulées Choco Noir",
+              "c": 0.7
+            },
+            {
+              "n": "Milka Wafer",
+              "c": 0.9
+            },
+            {
+              "n": "Praline",
+              "c": 0.85
+            },
+            {
+              "n": "choco noisette cookies",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate cookies",
+              "c": 0.6
+            },
+            {
+              "n": "Genoise cookies",
+              "c": 0.7
+            },
+            {
+              "n": "Gaufrettes fourrées chocolat",
+              "c": 0.9
+            },
+            {
+              "n": "pink boxed cookies",
+              "c": 0.6
+            },
+            {
+              "n": "Praline cookies",
+              "c": 0.85
+            },
+            {
+              "n": "Sables fraise framboise",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1920,
+          "cost_usd": 0.0012752,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 2.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "Tortina biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "packaged biscuits",
+              "c": 0.45
+            },
+            {
+              "n": "Figolu fig biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "pink boxed sablés biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "Choco biscuits",
+              "c": 0.75
+            },
+            {
+              "n": "Chocolat biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "chocolate wafer rolls",
+              "c": 0.85
+            },
+            {
+              "n": "green boxed wafer biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate wafer biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "purple boxed wafer biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "red and white boxed biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "green boxed praline biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "white boxed biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "cream boxed biscuits",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 2114,
+          "cost_usd": 0.0014972,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 2.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "Loacker wafer cookies",
+              "c": 0.85
+            },
+            {
+              "n": "orange boxed cookies",
+              "c": 0.6
+            },
+            {
+              "n": "blue boxed cookies",
+              "c": 0.75
+            },
+            {
+              "n": "Fry's chocolate bar",
+              "c": 0.75
+            },
+            {
+              "n": "pink boxed cookies",
+              "c": 0.55
+            },
+            {
+              "n": "white boxed cookies",
+              "c": 0.5
+            },
+            {
+              "n": "red boxed cookies",
+              "c": 0.8
+            },
+            {
+              "n": "boxed wafer cookies",
+              "c": 0.6
+            },
+            {
+              "n": "boxed confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "packaged sweets",
+              "c": 0.5
+            },
+            {
+              "n": "pink boxed confectionery",
+              "c": 0.6
+            },
+            {
+              "n": "white boxed confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "yellow boxed confectionery",
+              "c": 0.5
+            },
+            {
+              "n": "green boxed confectionery",
+              "c": 0.7
+            },
+            {
+              "n": "purple packaged confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "green boxed snacks",
+              "c": 0.55
+            },
+            {
+              "n": "chocolate bars",
+              "c": 0.55
+            },
+            {
+              "n": "boxed snacks",
+              "c": 0.45
+            },
+            {
+              "n": "purple packaged snacks",
+              "c": 0.45
+            },
+            {
+              "n": "pink boxed snacks",
+              "c": 0.5
+            },
+            {
+              "n": "cream-colored packaged snacks",
+              "c": 0.45
+            }
+          ],
+          "wall_ms": 1597,
+          "cost_usd": 0.0012092,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BSC_02": {
+      "frameId": "BSC_02",
+      "source_video": "Biscuit.mp4",
+      "center_t": 6,
+      "frames": {
+        "p00": {
+          "ts": 6,
+          "reused": true,
+          "items": [
+            {
+              "n": "Fido purple boxed snack",
+              "c": 0.55
+            },
+            {
+              "n": "Fraisette Fraise strawberry pastry box",
+              "c": 0.85
+            },
+            {
+              "n": "yellow pastry box",
+              "c": 0.6
+            },
+            {
+              "n": "dark packaged snack",
+              "c": 0.4
+            },
+            {
+              "n": "Cerise cherry pastry box",
+              "c": 0.9
+            },
+            {
+              "n": "white boxed item",
+              "c": 0.35
+            },
+            {
+              "n": "brown boxed pastry",
+              "c": 0.55
+            },
+            {
+              "n": "white pastry box",
+              "c": 0.5
+            },
+            {
+              "n": "pink pastry box",
+              "c": 0.65
+            },
+            {
+              "n": "beige boxed pastry",
+              "c": 0.45
+            },
+            {
+              "n": "Génoise Cerise",
+              "c": 0.9
+            },
+            {
+              "n": "Genoise Fraise cake",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate cake boxes",
+              "c": 0.6
+            },
+            {
+              "n": "Genoise Orange cake",
+              "c": 0.95
+            },
+            {
+              "n": "Bio cake",
+              "c": 0.85
+            },
+            {
+              "n": "Lulu cake",
+              "c": 0.9
+            },
+            {
+              "n": "Pims cake",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1604,
+          "cost_usd": 0.0013139
+        },
+        "m08": {
+          "ts": 5.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "pink boxed pastries",
+              "c": 0.5
+            },
+            {
+              "n": "Genoise Cerise boxed cake",
+              "c": 0.9
+            },
+            {
+              "n": "boxed pastry",
+              "c": 0.5
+            },
+            {
+              "n": "Genoise Chocolat Noir Fraise boxed cake",
+              "c": 0.9
+            },
+            {
+              "n": "Génoise cerise",
+              "c": 0.9
+            },
+            {
+              "n": "Génoise chocolat noir orange",
+              "c": 0.95
+            },
+            {
+              "n": "Bio biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "LU biscuits",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 1582,
+          "cost_usd": 0.0011202,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 5.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Auchan Génoise Cerise",
+              "c": 0.95
+            },
+            {
+              "n": "Génoise Chocolat Noir Fraise",
+              "c": 0.95
+            },
+            {
+              "n": "Génoise chocolat blanc cerise",
+              "c": 0.9
+            },
+            {
+              "n": "Génoise chocolat noir orange",
+              "c": 0.97
+            }
+          ],
+          "wall_ms": 1484,
+          "cost_usd": 0.0010962,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 6.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "Chamonix biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "Figolu fig biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "Lu Sablés Fraise biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "Lu Cerise biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "Cham'Noir chocolate",
+              "c": 0.55
+            },
+            {
+              "n": "Genoise Cerise cake",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate cake boxes",
+              "c": 0.5
+            },
+            {
+              "n": "Genoise Chocolat Fraise cake",
+              "c": 0.9
+            },
+            {
+              "n": "pink cake boxes",
+              "c": 0.5
+            },
+            {
+              "n": "Genoise Orange cake",
+              "c": 0.9
+            },
+            {
+              "n": "Bio cake",
+              "c": 0.8
+            },
+            {
+              "n": "Lulu cake",
+              "c": 0.75
+            },
+            {
+              "n": "Genoise Fraise",
+              "c": 0.9
+            },
+            {
+              "n": "Bio biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "Pims biscuits",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1724,
+          "cost_usd": 0.0012282,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 6.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "Fido purple boxed snack",
+              "c": 0.55
+            },
+            {
+              "n": "Fraisette Fraise boxed snack",
+              "c": 0.85
+            },
+            {
+              "n": "yellow boxed snack",
+              "c": 0.6
+            },
+            {
+              "n": "dark packaged snack",
+              "c": 0.45
+            },
+            {
+              "n": "Cerise boxed snack",
+              "c": 0.9
+            },
+            {
+              "n": "white boxed snack",
+              "c": 0.55
+            },
+            {
+              "n": "brown boxed snack",
+              "c": 0.65
+            },
+            {
+              "n": "pink boxed snack",
+              "c": 0.7
+            },
+            {
+              "n": "beige boxed snack",
+              "c": 0.5
+            },
+            {
+              "n": "Génoise Cerise",
+              "c": 0.85
+            },
+            {
+              "n": "Génoise Fraise",
+              "c": 0.9
+            },
+            {
+              "n": "Génoise Chocolat",
+              "c": 0.6
+            },
+            {
+              "n": "Génoise Orange",
+              "c": 0.95
+            },
+            {
+              "n": "Bio biscuits",
+              "c": 0.75
+            },
+            {
+              "n": "Lulu biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "Bio",
+              "c": 0.8
+            },
+            {
+              "n": "Lulu",
+              "c": 0.9
+            },
+            {
+              "n": "Pims",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1478,
+          "cost_usd": 0.0012662,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BSC_03": {
+      "frameId": "BSC_03",
+      "source_video": "Biscuit.mp4",
+      "center_t": 10.5,
+      "frames": {
+        "p00": {
+          "ts": 10.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "chocolate sandwich biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "Chokito biscuits",
+              "c": 0.55
+            },
+            {
+              "n": "Bitz Crisps",
+              "c": 0.85
+            },
+            {
+              "n": "Fingers mini",
+              "c": 0.85
+            },
+            {
+              "n": "Animals biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "Choco Stick Toit",
+              "c": 0.8
+            },
+            {
+              "n": "Fingers",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate wafer biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "wafer rolls",
+              "c": 0.6
+            },
+            {
+              "n": "Bahlsen Chipslet Crispies",
+              "c": 0.85
+            },
+            {
+              "n": "Cadbury Fingers",
+              "c": 0.9
+            },
+            {
+              "n": "white chocolate biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "green boxed biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "LU biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "LOTZ",
+              "c": 0.7
+            },
+            {
+              "n": "Choco Thinz",
+              "c": 0.8
+            },
+            {
+              "n": "Cupido",
+              "c": 0.8
+            },
+            {
+              "n": "Cacao",
+              "c": 0.8
+            },
+            {
+              "n": "Knoppers",
+              "c": 0.85
+            },
+            {
+              "n": "Mikado",
+              "c": 0.7
+            },
+            {
+              "n": "BN biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "Choco Leibniz biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "yellow boxed biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "Lay's chips",
+              "c": 0.85
+            },
+            {
+              "n": "Choco Latte chocolate",
+              "c": 0.8
+            },
+            {
+              "n": "Knoppers wafer",
+              "c": 0.85
+            },
+            {
+              "n": "green wrapped snacks",
+              "c": 0.6
+            },
+            {
+              "n": "LOTZ candy",
+              "c": 0.8
+            },
+            {
+              "n": "Cuprio chocolate",
+              "c": 0.85
+            },
+            {
+              "n": "CACAO chocolate",
+              "c": 0.85
+            },
+            {
+              "n": "QUADRO chocolate",
+              "c": 0.8
+            },
+            {
+              "n": "MIRADO chocolate",
+              "c": 0.85
+            },
+            {
+              "n": "white chocolate bars",
+              "c": 0.7
+            },
+            {
+              "n": "yellow wrapped chocolate bars",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1677,
+          "cost_usd": 0.0014562
+        },
+        "m04": {
+          "ts": 10.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "Crispy snack boxes",
+              "c": 0.55
+            },
+            {
+              "n": "Oat's Crispy snack bag",
+              "c": 0.6
+            },
+            {
+              "n": "Fingers snack bag",
+              "c": 0.85
+            },
+            {
+              "n": "Animals snack bags",
+              "c": 0.85
+            },
+            {
+              "n": "Choco Stick To Go",
+              "c": 0.8
+            },
+            {
+              "n": "round wafer biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "Oat's Crispy snack bags",
+              "c": 0.75
+            },
+            {
+              "n": "Fingers snack bags",
+              "c": 0.9
+            },
+            {
+              "n": "snack bags",
+              "c": 0.5
+            },
+            {
+              "n": "chocolate wafer bars",
+              "c": 0.55
+            },
+            {
+              "n": "chocolate snack bars",
+              "c": 0.55
+            },
+            {
+              "n": "Bret's Crisper",
+              "c": 0.9
+            },
+            {
+              "n": "Cadbury Fingers",
+              "c": 0.95
+            },
+            {
+              "n": "white chocolate snack bars",
+              "c": 0.6
+            },
+            {
+              "n": "green boxed snack",
+              "c": 0.5
+            },
+            {
+              "n": "Choco Stick",
+              "c": 0.85
+            },
+            {
+              "n": "Lu chocolate biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "Capri chocolate bars",
+              "c": 0.75
+            },
+            {
+              "n": "Knoppers",
+              "c": 0.9
+            },
+            {
+              "n": "Cacao chocolate bars",
+              "c": 0.85
+            },
+            {
+              "n": "EK wafer bars",
+              "c": 0.85
+            },
+            {
+              "n": "Choco bars",
+              "c": 0.75
+            },
+            {
+              "n": "yellow boxed snacks",
+              "c": 0.7
+            },
+            {
+              "n": "Choco Twizz Latte",
+              "c": 0.9
+            },
+            {
+              "n": "Nuts chocolate bars",
+              "c": 0.85
+            },
+            {
+              "n": "Capri-Sonne",
+              "c": 0.85
+            },
+            {
+              "n": "Capri-Sonne cans",
+              "c": 0.85
+            },
+            {
+              "n": "Quattro chocolate bars",
+              "c": 0.85
+            },
+            {
+              "n": "Mikado",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1785,
+          "cost_usd": 0.0014472,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 9.7,
+          "reused": false,
+          "items": [
+            {
+              "n": "Chips Ahoy! cookies",
+              "c": 0.72
+            },
+            {
+              "n": "Bahlsen Choco Leibniz biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "Bahlsen Choco Stick Toffy biscuits",
+              "c": 0.5
+            },
+            {
+              "n": "biscuit boxes",
+              "c": 0.6
+            },
+            {
+              "n": "wafer snack",
+              "c": 0.5
+            },
+            {
+              "n": "Bis Crips",
+              "c": 0.85
+            },
+            {
+              "n": "Cadbury Fingers",
+              "c": 0.9
+            },
+            {
+              "n": "biscuits",
+              "c": 0.5
+            },
+            {
+              "n": "Bahlsen BX biscuits",
+              "c": 0.55
+            },
+            {
+              "n": "green boxed snack",
+              "c": 0.5
+            },
+            {
+              "n": "Choco Stick",
+              "c": 0.85
+            },
+            {
+              "n": "Cadbury biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "LOTZ",
+              "c": 0.7
+            },
+            {
+              "n": "Choco Drink",
+              "c": 0.8
+            },
+            {
+              "n": "Cacao",
+              "c": 0.8
+            },
+            {
+              "n": "Knoppers",
+              "c": 0.8
+            },
+            {
+              "n": "canned drink",
+              "c": 0.6
+            },
+            {
+              "n": "yellow boxed biscuits",
+              "c": 0.5
+            },
+            {
+              "n": "Knoppers wafer bars",
+              "c": 0.85
+            },
+            {
+              "n": "NUTZ chocolate bars",
+              "c": 0.6
+            },
+            {
+              "n": "green wrapped chocolate bars",
+              "c": 0.45
+            },
+            {
+              "n": "blue wrapped chocolate bars",
+              "c": 0.4
+            },
+            {
+              "n": "LOTZ chocolate bars",
+              "c": 0.55
+            },
+            {
+              "n": "green boxed biscuits",
+              "c": 0.35
+            },
+            {
+              "n": "Cappuccino chocolate bars",
+              "c": 0.6
+            },
+            {
+              "n": "Cappuccino tins",
+              "c": 0.55
+            },
+            {
+              "n": "blue boxed chocolate bars",
+              "c": 0.45
+            },
+            {
+              "n": "CACAO chocolate bars",
+              "c": 0.6
+            },
+            {
+              "n": "QUIPRO chocolate bars",
+              "c": 0.55
+            },
+            {
+              "n": "MIRADO chocolate bars",
+              "c": 0.65
+            },
+            {
+              "n": "white wrapped chocolate bars",
+              "c": 0.5
+            },
+            {
+              "n": "yellow wrapped chocolate bars",
+              "c": 0.5
+            }
+          ],
+          "wall_ms": 2261,
+          "cost_usd": 0.0014522,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 10.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "Cadbury Fingers",
+              "c": 0.95
+            },
+            {
+              "n": "Animals biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "Choco Stick Toast",
+              "c": 0.75
+            },
+            {
+              "n": "sandwich biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "Bets Crisps",
+              "c": 0.85
+            },
+            {
+              "n": "biscuits",
+              "c": 0.75
+            },
+            {
+              "n": "BN Delice biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "Bites Crisps",
+              "c": 0.9
+            },
+            {
+              "n": "Choco Latte",
+              "c": 0.85
+            },
+            {
+              "n": "orange boxed confectionery",
+              "c": 0.4
+            },
+            {
+              "n": "green boxed confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "Knoppers",
+              "c": 0.95
+            },
+            {
+              "n": "Capri",
+              "c": 0.9
+            },
+            {
+              "n": "white boxed confectionery",
+              "c": 0.45
+            },
+            {
+              "n": "Cacao",
+              "c": 0.85
+            },
+            {
+              "n": "Mirage",
+              "c": 0.9
+            },
+            {
+              "n": "white wrapped confectionery",
+              "c": 0.5
+            },
+            {
+              "n": "yellow wrapped confectionery",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1700,
+          "cost_usd": 0.0012012,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 11.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "Choco Stick chocolate au lait",
+              "c": 0.95
+            },
+            {
+              "n": "La Tentation biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "LU Petits Coeurs Choco Pock",
+              "c": 0.9
+            },
+            {
+              "n": "Cocuts Choco Choc Pocket",
+              "c": 0.85
+            },
+            {
+              "n": "packaged snack",
+              "c": 0.4
+            },
+            {
+              "n": "Crousty Nuts",
+              "c": 0.9
+            },
+            {
+              "n": "Knoppers",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1634,
+          "cost_usd": 0.0010132,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BSC_04": {
+      "frameId": "BSC_04",
+      "source_video": "Biscuit.mp4",
+      "center_t": 15,
+      "frames": {
+        "p00": {
+          "ts": 15,
+          "reused": true,
+          "items": [
+            {
+              "n": "cookies",
+              "c": 0.85
+            },
+            {
+              "n": "Granola cookies",
+              "c": 0.9
+            },
+            {
+              "n": "yellow cookie boxes",
+              "c": 0.75
+            },
+            {
+              "n": "packaged cookies",
+              "c": 0.7
+            },
+            {
+              "n": "white bags of cookies",
+              "c": 0.7
+            },
+            {
+              "n": "chocolate chip cookies",
+              "c": 0.8
+            },
+            {
+              "n": "green packaged cookies",
+              "c": 0.65
+            },
+            {
+              "n": "blue packaged cookies",
+              "c": 0.6
+            },
+            {
+              "n": "Granola extra muesli cookies",
+              "c": 0.95
+            },
+            {
+              "n": "Granola muesli cookies",
+              "c": 0.9
+            },
+            {
+              "n": "yellow boxed cookies",
+              "c": 0.9
+            },
+            {
+              "n": "bagged snacks",
+              "c": 0.7
+            },
+            {
+              "n": "blue boxed cookies",
+              "c": 0.85
+            },
+            {
+              "n": "green boxed cookies",
+              "c": 0.75
+            },
+            {
+              "n": "blue bagged snacks",
+              "c": 0.7
+            },
+            {
+              "n": "Granola chocolate chip cookies",
+              "c": 0.95
+            }
+          ],
+          "wall_ms": 1310,
+          "cost_usd": 0.0010672
+        },
+        "m04": {
+          "ts": 14.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Granola bars",
+              "c": 0.85
+            },
+            {
+              "n": "yellow boxed cookies",
+              "c": 0.85
+            },
+            {
+              "n": "green bagged cookies",
+              "c": 0.75
+            },
+            {
+              "n": "white bagged cookies",
+              "c": 0.75
+            },
+            {
+              "n": "white boxed cookies",
+              "c": 0.7
+            },
+            {
+              "n": "purple bagged cookies",
+              "c": 0.7
+            },
+            {
+              "n": "blue bagged cookies",
+              "c": 0.65
+            },
+            {
+              "n": "Granola cereal box",
+              "c": 0.9
+            },
+            {
+              "n": "yellow cereal box",
+              "c": 0.8
+            },
+            {
+              "n": "white cereal box",
+              "c": 0.65
+            },
+            {
+              "n": "green cereal box",
+              "c": 0.6
+            },
+            {
+              "n": "white cereal bag",
+              "c": 0.75
+            },
+            {
+              "n": "purple cereal box",
+              "c": 0.75
+            },
+            {
+              "n": "brown cereal box",
+              "c": 0.7
+            },
+            {
+              "n": "blue cereal box",
+              "c": 0.85
+            },
+            {
+              "n": "green cereal bag",
+              "c": 0.7
+            },
+            {
+              "n": "Griesson Eierlikör Mürbchen cookies",
+              "c": 0.9
+            },
+            {
+              "n": "Griesson cookies",
+              "c": 0.9
+            },
+            {
+              "n": "green packaged cookies",
+              "c": 0.65
+            },
+            {
+              "n": "blue boxed cookies",
+              "c": 0.8
+            },
+            {
+              "n": "blue packaged cookies",
+              "c": 0.75
+            },
+            {
+              "n": "white packaged cookies",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1539,
+          "cost_usd": 0.0012752,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m08": {
+          "ts": 14.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "Granola chocolate chip cookies",
+              "c": 0.85
+            },
+            {
+              "n": "Granola cookies",
+              "c": 0.8
+            },
+            {
+              "n": "cookies",
+              "c": 0.85
+            },
+            {
+              "n": "green packaged cookies",
+              "c": 0.65
+            },
+            {
+              "n": "white packaged cookies",
+              "c": 0.65
+            },
+            {
+              "n": "Oreo original cookies",
+              "c": 0.95
+            },
+            {
+              "n": "chocolate cookies",
+              "c": 0.7
+            },
+            {
+              "n": "Oreo cookies",
+              "c": 0.95
+            },
+            {
+              "n": "Granola bars",
+              "c": 0.9
+            },
+            {
+              "n": "Chocolate chip cookies",
+              "c": 0.8
+            },
+            {
+              "n": "Granola Extra Moelleux",
+              "c": 0.95
+            },
+            {
+              "n": "Cookies Fourrés",
+              "c": 0.9
+            },
+            {
+              "n": "blue boxed biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "green boxed biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "Granola Chocolat",
+              "c": 0.95
+            }
+          ],
+          "wall_ms": 1560,
+          "cost_usd": 0.0011582,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 15.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged food (blue box)",
+              "c": 0.35
+            },
+            {
+              "n": "packaged food (yellow box)",
+              "c": 0.3
+            },
+            {
+              "n": "packaged food (light-colored box)",
+              "c": 0.3
+            },
+            {
+              "n": "packaged food (yellowish box)",
+              "c": 0.3
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 1100,
+          "cost_usd": 0.0008942,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 15.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "purple packaged snack",
+              "c": 0.5
+            },
+            {
+              "n": "white packaged snack",
+              "c": 0.5
+            },
+            {
+              "n": "yellow packaged snack",
+              "c": 0.6
+            },
+            {
+              "n": "Cadbury Fingers",
+              "c": 0.85
+            },
+            {
+              "n": "blue packaged snack",
+              "c": 0.6
+            },
+            {
+              "n": "packaged snack bags",
+              "c": 0.5
+            },
+            {
+              "n": "blue boxed snacks",
+              "c": 0.7
+            },
+            {
+              "n": "white boxed snacks",
+              "c": 0.5
+            },
+            {
+              "n": "yellow and white boxed snacks",
+              "c": 0.6
+            },
+            {
+              "n": "orange and white boxed snacks",
+              "c": 0.5
+            },
+            {
+              "n": "white and brown boxed snacks",
+              "c": 0.6
+            },
+            {
+              "n": "green boxed snacks",
+              "c": 0.6
+            },
+            {
+              "n": "packaged food",
+              "c": 0.4
+            },
+            {
+              "n": "blue packaged food",
+              "c": 0.6
+            },
+            {
+              "n": "green packaged food",
+              "c": 0.6
+            },
+            {
+              "n": "red canned food",
+              "c": 0.6
+            },
+            {
+              "n": "yellow packaged food",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1173,
+          "cost_usd": 0.0011012,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "BSC_05": {
+      "frameId": "BSC_05",
+      "source_video": "Biscuit.mp4",
+      "center_t": 19,
+      "frames": {
+        "p00": {
+          "ts": 19,
+          "reused": true,
+          "items": [
+            {
+              "n": "bagged snacks",
+              "c": 0.55
+            },
+            {
+              "n": "Clément biscuits",
+              "c": 0.5
+            },
+            {
+              "n": "chocolate-filled palmier biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan Palmiers Nature",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Palmiers Chocolat au Lait",
+              "c": 0.9
+            },
+            {
+              "n": "Walkers shortbread",
+              "c": 0.75
+            },
+            {
+              "n": "shortbread",
+              "c": 0.7
+            },
+            {
+              "n": "Auchan Palets Bretons",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate-coated biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "shortbread biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "Palets Bretons biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "Sprits biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate-coated cookies",
+              "c": 0.9
+            },
+            {
+              "n": "St Michel Galettes",
+              "c": 0.85
+            },
+            {
+              "n": "St Michel biscuits",
+              "c": 0.75
+            },
+            {
+              "n": "St Michel Sprits",
+              "c": 0.9
+            },
+            {
+              "n": "pink boxed biscuits",
+              "c": 0.6
+            },
+            {
+              "n": "LU biscuits",
+              "c": 0.8
+            },
+            {
+              "n": "yellow boxed biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "packaged biscuits",
+              "c": 0.65
+            }
+          ],
+          "wall_ms": 1922,
+          "cost_usd": 0.0012545
+        },
+        "m08": {
+          "ts": 18.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged snack bags",
+              "c": 0.55
+            },
+            {
+              "n": "boxed pastries",
+              "c": 0.7
+            },
+            {
+              "n": "packaged biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "packaged cookies",
+              "c": 0.6
+            },
+            {
+              "n": "boxed baked goods",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1354,
+          "cost_usd": 0.0009672,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 18.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "bagged snacks",
+              "c": 0.55
+            },
+            {
+              "n": "chocolate-dipped biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "palmiers nature",
+              "c": 0.9
+            },
+            {
+              "n": "palmiers chocolate",
+              "c": 0.85
+            },
+            {
+              "n": "palets bretons",
+              "c": 0.85
+            },
+            {
+              "n": "shortbread biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "pallets bretons",
+              "c": 0.8
+            },
+            {
+              "n": "swiss roll",
+              "c": 0.6
+            },
+            {
+              "n": "sprits biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "Auchan baguettes chocolat noisettes",
+              "c": 0.95
+            },
+            {
+              "n": "Auchan Sprits",
+              "c": 0.9
+            },
+            {
+              "n": "green boxed biscuits",
+              "c": 0.55
+            },
+            {
+              "n": "St Michel galettes",
+              "c": 0.85
+            },
+            {
+              "n": "St Michel biscuits",
+              "c": 0.7
+            },
+            {
+              "n": "Lulu biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "yellow boxed biscuits",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1277,
+          "cost_usd": 0.0011082,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 19.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged snacks",
+              "c": 0.6
+            },
+            {
+              "n": "Palmeras biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "Biscoff biscuits",
+              "c": 0.85
+            },
+            {
+              "n": "packaged biscuits",
+              "c": 0.65
+            },
+            {
+              "n": "packaged confectionery",
+              "c": 0.5
+            },
+            {
+              "n": "shortbread cookies",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1330,
+          "cost_usd": 0.0010482,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 19.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged snacks",
+              "c": 0.6
+            },
+            {
+              "n": "Sustagme biscuits",
+              "c": 0.55
+            },
+            {
+              "n": "Lotus Biscoff biscuits",
+              "c": 0.9
+            },
+            {
+              "n": "packaged biscuits",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1732,
+          "cost_usd": 0.0010352,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRZ_01": {
+      "frameId": "FRZ_01",
+      "source_video": "Frozen.mp4",
+      "center_t": 2,
+      "frames": {
+        "p00": {
+          "ts": 2,
+          "reused": true,
+          "items": [
+            {
+              "n": "Magnum Mini Double",
+              "c": 0.85
+            },
+            {
+              "n": "Magnum Almond",
+              "c": 0.85
+            },
+            {
+              "n": "Magnum Waffle",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan Chocolat Pistache ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Extrême Vanilla ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Langnese Chocolat ice cream",
+              "c": 0.75
+            },
+            {
+              "n": "Langnese Vanille ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Magnum Waffle Caramel & Almond",
+              "c": 0.8
+            },
+            {
+              "n": "Chocolat Pistache ice cream",
+              "c": 0.7
+            },
+            {
+              "n": "Extrême Caramel & Almond ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Magnum Waffle ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Café ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Crème Brûlée ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Magnum ice cream bars",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan chocolate pistachio ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Magnum white chocolate ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Milka ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Selecta ice cream",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1400,
+          "cost_usd": 0.0012592
+        },
+        "m08": {
+          "ts": 1.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "Magnum mini ice cream bars",
+              "c": 0.85
+            },
+            {
+              "n": "Cadbury chocolate ice cream",
+              "c": 0.65
+            },
+            {
+              "n": "Magnum ice cream tubs",
+              "c": 0.75
+            },
+            {
+              "n": "Cornetto ice cream cones",
+              "c": 0.7
+            },
+            {
+              "n": "Vanilla ice cream",
+              "c": 0.6
+            },
+            {
+              "n": "Extreme ice cream",
+              "c": 0.7
+            },
+            {
+              "n": "Cafe ice cream",
+              "c": 0.7
+            },
+            {
+              "n": "Chocolat ice cream",
+              "c": 0.7
+            },
+            {
+              "n": "mini ice cream cones",
+              "c": 0.7
+            },
+            {
+              "n": "ice cream bars",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1346,
+          "cost_usd": 0.0011602,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 2.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "Magnum Double ice cream bars",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Chocolat Pistache ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Extrême ice cream cones",
+              "c": 0.9
+            },
+            {
+              "n": "Langley's Chocolat ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Langley's Vanille ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Magnum Waffle Coffee ice cream bars",
+              "c": 0.9
+            },
+            {
+              "n": "Bâtonnets ice cream bars",
+              "c": 0.75
+            },
+            {
+              "n": "Lange's Vanilla ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Magnum Waffle Cone ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Magnum Chocolate ice cream",
+              "c": 0.75
+            },
+            {
+              "n": "Auchan Café ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Crème Brûlée ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "ice cream box",
+              "c": 0.6
+            },
+            {
+              "n": "Auchen chocolate pistachio ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Auchen cafe ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Collector ice cream",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1654,
+          "cost_usd": 0.0013302,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 2.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "Magnum ice cream bars",
+              "c": 0.85
+            },
+            {
+              "n": "Muchan chocolate ice cream cones",
+              "c": 0.8
+            },
+            {
+              "n": "Extreme vanilla ice cream cones",
+              "c": 0.8
+            },
+            {
+              "n": "Magnum waffle cone ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "ice cream cone box",
+              "c": 0.6
+            },
+            {
+              "n": "Auchan chocolate pistachio ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate ice cream",
+              "c": 0.6
+            },
+            {
+              "n": "Batonnets ice cream bars",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan cafe ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan creme brulee ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Extrême ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Vanille & Chocolat ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Carte d'Or ice cream",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1655,
+          "cost_usd": 0.0012312,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 1.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Magnum Almond ice cream bars",
+              "c": 0.9
+            },
+            {
+              "n": "Langnese Vanille ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Langnese Chocolate ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Magnum Waffle ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Extreme ice cream cones",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan Café ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan Chocolate Pistache ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan Crème Brûlée ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Extreme ice cream bars",
+              "c": 0.8
+            },
+            {
+              "n": "chocolate ice cream cone",
+              "c": 0.6
+            },
+            {
+              "n": "chocolate pistachio ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Xtreme ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "vanilla ice cream",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 5944,
+          "cost_usd": 0.0030952,
+          "any_invalid": true,
+          "any_loop": false
+        }
+      }
+    },
+    "FRZ_02": {
+      "frameId": "FRZ_02",
+      "source_video": "Frozen.mp4",
+      "center_t": 6,
+      "frames": {
+        "p00": {
+          "ts": 6,
+          "reused": true,
+          "items": [
+            {
+              "n": "Franchard boxed jar",
+              "c": 0.75
+            },
+            {
+              "n": "Bio white tub",
+              "c": 0.8
+            },
+            {
+              "n": "Auchan assortment of mignardises",
+              "c": 0.85
+            },
+            {
+              "n": "Vanille chocolat box",
+              "c": 0.7
+            },
+            {
+              "n": "jarred spread",
+              "c": 0.7
+            },
+            {
+              "n": "Blanchard chocolate jars",
+              "c": 0.9
+            },
+            {
+              "n": "Blanchard boxed chocolates",
+              "c": 0.8
+            },
+            {
+              "n": "Franchard ice cream tubs",
+              "c": 0.95
+            },
+            {
+              "n": "Glace saveur chocolat tubs",
+              "c": 0.9
+            },
+            {
+              "n": "savour chocolat pistache ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Xtreme ice cream cones",
+              "c": 0.9
+            },
+            {
+              "n": "Bâtonnets ice cream bars",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1695,
+          "cost_usd": 0.0011532
+        },
+        "m08": {
+          "ts": 5.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "Franchard tinned confectionery",
+              "c": 0.85
+            },
+            {
+              "n": "Bio white confectionery tubs",
+              "c": 0.8
+            },
+            {
+              "n": "Franchard boxed confectionery",
+              "c": 0.8
+            },
+            {
+              "n": "Auchan assortiment de mignardises",
+              "c": 0.85
+            },
+            {
+              "n": "Vanilla chocolate confectionery",
+              "c": 0.7
+            },
+            {
+              "n": "Franchard canned food",
+              "c": 0.9
+            },
+            {
+              "n": "Franchard boxed food",
+              "c": 0.85
+            },
+            {
+              "n": "Franchard ice cream tubs",
+              "c": 0.9
+            },
+            {
+              "n": "Mars ice cream bars",
+              "c": 0.8
+            },
+            {
+              "n": "Snickers ice cream bars",
+              "c": 0.75
+            },
+            {
+              "n": "Glace saveur chocolat ice cream tubs",
+              "c": 0.85
+            },
+            {
+              "n": "6 Donuts chocolat",
+              "c": 0.8
+            },
+            {
+              "n": "Cônes saveur chocolat praliné",
+              "c": 0.8
+            },
+            {
+              "n": "Bâtonnets ice cream bars",
+              "c": 0.8
+            },
+            {
+              "n": "Miko ice cream tubs",
+              "c": 0.7
+            },
+            {
+              "n": "Extrême ice cream bars",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1602,
+          "cost_usd": 0.0011302,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 5.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "Franchard jarred confection",
+              "c": 0.85
+            },
+            {
+              "n": "Bio white tub",
+              "c": 0.85
+            },
+            {
+              "n": "Franchard boxed confection",
+              "c": 0.8
+            },
+            {
+              "n": "Auchan assortment of mignardises",
+              "c": 0.85
+            },
+            {
+              "n": "Vanille chocolat boxed confection",
+              "c": 0.7
+            },
+            {
+              "n": "Franchard jarred spread",
+              "c": 0.9
+            },
+            {
+              "n": "Franchard boxed confectionery",
+              "c": 0.6
+            },
+            {
+              "n": "Anchin macarons",
+              "c": 0.8
+            },
+            {
+              "n": "vanilla chocolate boxed confectionery",
+              "c": 0.8
+            },
+            {
+              "n": "packaged confectionery",
+              "c": 0.7
+            },
+            {
+              "n": "Mars chocolate bar",
+              "c": 0.8
+            },
+            {
+              "n": "Franchard ice cream tubs",
+              "c": 0.95
+            },
+            {
+              "n": "Glace saveur chocolat ice cream tubs",
+              "c": 0.9
+            },
+            {
+              "n": "savour chocolat pistache ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Xtreme ice cream cones",
+              "c": 0.9
+            },
+            {
+              "n": "Bâtonnets ice cream bars",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1366,
+          "cost_usd": 0.0011862,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 6.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "Bio coconut confectionery boxes",
+              "c": 0.55
+            },
+            {
+              "n": "Auchan assortiment de mignardises",
+              "c": 0.9
+            },
+            {
+              "n": "Auchan chocolat noir 70%",
+              "c": 0.75
+            },
+            {
+              "n": "pink boxed confectionery",
+              "c": 0.5
+            },
+            {
+              "n": "Franchard jarred confectionery",
+              "c": 0.7
+            },
+            {
+              "n": "yellow tub of confectionery",
+              "c": 0.6
+            },
+            {
+              "n": "pink patterned tub of confectionery",
+              "c": 0.6
+            },
+            {
+              "n": "Francard boxed confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "vanilla chocolate boxed confectionery",
+              "c": 0.65
+            },
+            {
+              "n": "Franchard dessert jars",
+              "c": 0.85
+            },
+            {
+              "n": "Franchard boxed desserts",
+              "c": 0.8
+            },
+            {
+              "n": "Auchan assortment of mignardises",
+              "c": 0.9
+            },
+            {
+              "n": "ice cream tubs",
+              "c": 0.8
+            },
+            {
+              "n": "Cookie Dough ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Vanilla & Chocolate ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Extrême Mini ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "chocolate pistachio ice cream",
+              "c": 0.75
+            },
+            {
+              "n": "Bounty ice cream",
+              "c": 0.8
+            },
+            {
+              "n": "Mars ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "ice cream bars",
+              "c": 0.7
+            },
+            {
+              "n": "François ice cream tub",
+              "c": 0.85
+            },
+            {
+              "n": "Quattro ice cream",
+              "c": 0.65
+            },
+            {
+              "n": "Snickers ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Batonnets ice cream",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 2660,
+          "cost_usd": 0.0012572,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 6.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "cookie dough",
+              "c": 0.85
+            },
+            {
+              "n": "blue boxed confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "Auchan Assortiment de Mignardises",
+              "c": 0.95
+            },
+            {
+              "n": "Auchan Coeurs Coulants Chocolat au Lait",
+              "c": 0.85
+            },
+            {
+              "n": "pink boxed confectionery",
+              "c": 0.6
+            },
+            {
+              "n": "Auchan Vanille Noix de Pecan",
+              "c": 0.9
+            },
+            {
+              "n": "Franui",
+              "c": 0.8
+            },
+            {
+              "n": "pink tub confectionery",
+              "c": 0.7
+            },
+            {
+              "n": "M&M's",
+              "c": 0.75
+            },
+            {
+              "n": "yellow tub confectionery",
+              "c": 0.6
+            },
+            {
+              "n": "purple boxed confectionery",
+              "c": 0.55
+            },
+            {
+              "n": "Vanille Chocolat",
+              "c": 0.8
+            },
+            {
+              "n": "vanilla pecan ice cream tub",
+              "c": 0.9
+            },
+            {
+              "n": "chocolate fruit ice cream tub",
+              "c": 0.8
+            },
+            {
+              "n": "Franui chocolate-covered raspberries",
+              "c": 0.85
+            },
+            {
+              "n": "Auchan assortment of mignardises",
+              "c": 0.95
+            },
+            {
+              "n": "sorbet ice cream tub",
+              "c": 0.85
+            },
+            {
+              "n": "cookie dough ice cream tub",
+              "c": 0.9
+            },
+            {
+              "n": "vanilla chocolate ice cream box",
+              "c": 0.9
+            },
+            {
+              "n": "Extrême Mini ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "pink ice cream box",
+              "c": 0.75
+            },
+            {
+              "n": "Mars ice cream box",
+              "c": 0.9
+            },
+            {
+              "n": "ice cream bars",
+              "c": 0.75
+            },
+            {
+              "n": "ice cream cup",
+              "c": 0.8
+            },
+            {
+              "n": "ice cream bar",
+              "c": 0.7
+            },
+            {
+              "n": "Snickers ice cream box",
+              "c": 0.9
+            }
+          ],
+          "wall_ms": 1835,
+          "cost_usd": 0.0013402,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRZ_03": {
+      "frameId": "FRZ_03",
+      "source_video": "Frozen.mp4",
+      "center_t": 10,
+      "frames": {
+        "p00": {
+          "ts": 10,
+          "reused": true,
+          "items": [
+            {
+              "n": "frozen potato products",
+              "c": 0.6
+            },
+            {
+              "n": "frozen food bags",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1320,
+          "cost_usd": 0.0009122
+        },
+        "m08": {
+          "ts": 9.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "Nuti ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "Pop Fruit mini ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Oasis frozen fruit",
+              "c": 0.75
+            },
+            {
+              "n": "ice cream tubs",
+              "c": 0.6
+            },
+            {
+              "n": "frozen fruit boxes",
+              "c": 0.6
+            },
+            {
+              "n": "Nuii ice cream bars",
+              "c": 0.85
+            },
+            {
+              "n": "ice cream boxes",
+              "c": 0.65
+            },
+            {
+              "n": "ice cream cones",
+              "c": 0.55
+            },
+            {
+              "n": "Twix ice cream",
+              "c": 0.95
+            },
+            {
+              "n": "Snickers ice cream",
+              "c": 0.95
+            },
+            {
+              "n": "Magnum ice cream",
+              "c": 0.9
+            },
+            {
+              "n": "Kinder Chocolate ice cream",
+              "c": 0.85
+            },
+            {
+              "n": "bottled beverage",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1441,
+          "cost_usd": 0.0011012,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 9.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "packaged frozen food",
+              "c": 0.45
+            },
+            {
+              "n": "frozen food boxes",
+              "c": 0.55
+            },
+            {
+              "n": "boxed frozen food",
+              "c": 0.6
+            },
+            {
+              "n": "bottled yellow beverage",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1032,
+          "cost_usd": 0.0009732,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 10.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen food packages",
+              "c": 0.5
+            },
+            {
+              "n": "packaged frozen food",
+              "c": 0.4
+            }
+          ],
+          "wall_ms": 890,
+          "cost_usd": 0.0009212,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 10.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen potato products",
+              "c": 0.6
+            },
+            {
+              "n": "frozen food bags",
+              "c": 0.65
+            }
+          ],
+          "wall_ms": 1011,
+          "cost_usd": 0.0009122,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRZ_04": {
+      "frameId": "FRZ_04",
+      "source_video": "Frozen.mp4",
+      "center_t": 14,
+      "frames": {
+        "p00": {
+          "ts": 14,
+          "reused": true,
+          "items": [
+            {
+              "n": "frozen potato products (Rösti)",
+              "c": 0.85
+            },
+            {
+              "n": "frozen fish products",
+              "c": 0.5
+            },
+            {
+              "n": "frozen pizza",
+              "c": 0.55
+            },
+            {
+              "n": "frozen french fries",
+              "c": 0.75
+            },
+            {
+              "n": "frozen potato products (bagged)",
+              "c": 0.8
+            },
+            {
+              "n": "frozen potato products (boxed)",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 2913,
+          "cost_usd": 0.0011329
+        },
+        "m08": {
+          "ts": 13.2,
+          "reused": false,
+          "items": [
+            {
+              "n": "potato chips bag",
+              "c": 0.85
+            },
+            {
+              "n": "bio potato product box",
+              "c": 0.7
+            },
+            {
+              "n": "packaged potato product",
+              "c": 0.6
+            },
+            {
+              "n": "boxed potato product",
+              "c": 0.55
+            },
+            {
+              "n": "bagged snacks",
+              "c": 0.9
+            },
+            {
+              "n": "packaged frozen food",
+              "c": 0.6
+            },
+            {
+              "n": "boxed food",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1214,
+          "cost_usd": 0.0009802,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 13.6,
+          "reused": false,
+          "items": [
+            {
+              "n": "potato specialty product (BTO box)",
+              "c": 0.55
+            },
+            {
+              "n": "packaged potato specialty products",
+              "c": 0.6
+            },
+            {
+              "n": "frozen flatbread",
+              "c": 0.55
+            },
+            {
+              "n": "packaged frozen food",
+              "c": 0.7
+            },
+            {
+              "n": "boxed frozen food",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 1658,
+          "cost_usd": 0.0010112,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 14.8,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen potato products (Rösti)",
+              "c": 0.85
+            },
+            {
+              "n": "frozen potato boxes",
+              "c": 0.7
+            },
+            {
+              "n": "frozen fish products",
+              "c": 0.7
+            },
+            {
+              "n": "frozen pizza boxes",
+              "c": 0.5
+            },
+            {
+              "n": "frozen french fries",
+              "c": 0.7
+            },
+            {
+              "n": "frozen vegetables",
+              "c": 0.5
+            },
+            {
+              "n": "frozen potato products (Klondike)",
+              "c": 0.8
+            },
+            {
+              "n": "frozen potato products (boxed)",
+              "c": 0.8
+            },
+            {
+              "n": "frozen potato products (bagged)",
+              "c": 0.8
+            }
+          ],
+          "wall_ms": 1414,
+          "cost_usd": 0.0010762,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 14.4,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen potato products",
+              "c": 0.85
+            },
+            {
+              "n": "frozen potato boxes",
+              "c": 0.8
+            },
+            {
+              "n": "frozen fish products",
+              "c": 0.6
+            },
+            {
+              "n": "frozen food boxes",
+              "c": 0.6
+            },
+            {
+              "n": "frozen food bags",
+              "c": 0.55
+            },
+            {
+              "n": "frozen breaded food",
+              "c": 0.55
+            },
+            {
+              "n": "frozen dumplings",
+              "c": 0.5
+            },
+            {
+              "n": "boxed frozen food",
+              "c": 0.55
+            }
+          ],
+          "wall_ms": 2595,
+          "cost_usd": 0.0010982,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    },
+    "FRZ_05": {
+      "frameId": "FRZ_05",
+      "source_video": "Frozen.mp4",
+      "center_t": 17.5,
+      "frames": {
+        "p00": {
+          "ts": 17.5,
+          "reused": true,
+          "items": [
+            {
+              "n": "filets de colin d'Alaska",
+              "c": 0.95
+            },
+            {
+              "n": "dos de cabillaud",
+              "c": 0.95
+            },
+            {
+              "n": "frozen fish fillets (bagged)",
+              "c": 0.8
+            },
+            {
+              "n": "2 tartares de saumon",
+              "c": 0.9
+            },
+            {
+              "n": "frozen fish fillets (boxed)",
+              "c": 0.85
+            },
+            {
+              "n": "Findus 4 fillets of Alaska pollock",
+              "c": 0.9
+            },
+            {
+              "n": "frozen seafood (bagged)",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1356,
+          "cost_usd": 0.0011742
+        },
+        "m08": {
+          "ts": 16.7,
+          "reused": false,
+          "items": [
+            {
+              "n": "Findus Crispy Express fries",
+              "c": 0.85
+            },
+            {
+              "n": "Findus cod fillets",
+              "c": 0.75
+            },
+            {
+              "n": "frozen fish fillets",
+              "c": 0.65
+            },
+            {
+              "n": "frozen potato products",
+              "c": 0.7
+            },
+            {
+              "n": "frozen vegetables",
+              "c": 0.55
+            },
+            {
+              "n": "frozen food bags",
+              "c": 0.6
+            },
+            {
+              "n": "frozen potato croquettes",
+              "c": 0.8
+            },
+            {
+              "n": "frozen potato balls",
+              "c": 0.7
+            },
+            {
+              "n": "frozen potato rosti",
+              "c": 0.85
+            }
+          ],
+          "wall_ms": 1917,
+          "cost_usd": 0.0010622,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "m04": {
+          "ts": 17.1,
+          "reused": false,
+          "items": [
+            {
+              "n": "frozen french fries",
+              "c": 0.85
+            },
+            {
+              "n": "frozen fish fillets",
+              "c": 0.8
+            },
+            {
+              "n": "frozen fish portions",
+              "c": 0.7
+            },
+            {
+              "n": "frozen seafood bags",
+              "c": 0.55
+            },
+            {
+              "n": "frozen food bags",
+              "c": 0.6
+            },
+            {
+              "n": "frozen breaded fish",
+              "c": 0.55
+            },
+            {
+              "n": "frozen food bag",
+              "c": 0.65
+            },
+            {
+              "n": "frozen food boxes",
+              "c": 0.5
+            },
+            {
+              "n": "frozen potato products box",
+              "c": 0.8
+            },
+            {
+              "n": "frozen potato balls",
+              "c": 0.85
+            },
+            {
+              "n": "frozen food package",
+              "c": 0.6
+            },
+            {
+              "n": "frozen potato croquettes box",
+              "c": 0.85
+            },
+            {
+              "n": "frozen potato dauphine box",
+              "c": 0.85
+            },
+            {
+              "n": "frozen potato wedges bag",
+              "c": 0.7
+            }
+          ],
+          "wall_ms": 1443,
+          "cost_usd": 0.0011642,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p08": {
+          "ts": 18.3,
+          "reused": false,
+          "items": [
+            {
+              "n": "dos de cabillaud",
+              "c": 0.95
+            },
+            {
+              "n": "frozen breaded fish fillets",
+              "c": 0.55
+            },
+            {
+              "n": "tartare de saumon",
+              "c": 0.85
+            },
+            {
+              "n": "bagged frozen seafood",
+              "c": 0.55
+            },
+            {
+              "n": "frozen breaded fish portions",
+              "c": 0.5
+            },
+            {
+              "n": "bagged frozen fish",
+              "c": 0.6
+            },
+            {
+              "n": "frozen cod fillets",
+              "c": 0.85
+            },
+            {
+              "n": "boxed frozen fish",
+              "c": 0.75
+            }
+          ],
+          "wall_ms": 1334,
+          "cost_usd": 0.0011302,
+          "any_invalid": false,
+          "any_loop": false
+        },
+        "p04": {
+          "ts": 17.9,
+          "reused": false,
+          "items": [
+            {
+              "n": "Findus 4 filets de colin d'Alaska",
+              "c": 0.95
+            },
+            {
+              "n": "dos de cabillaud",
+              "c": 0.9
+            },
+            {
+              "n": "saumon",
+              "c": 0.6
+            },
+            {
+              "n": "bagged frozen fish",
+              "c": 0.5
+            },
+            {
+              "n": "2 tartares de saumon",
+              "c": 0.85
+            },
+            {
+              "n": "frozen fish fillets",
+              "c": 0.8
+            },
+            {
+              "n": "breaded fish portions",
+              "c": 0.6
+            },
+            {
+              "n": "cabillaud",
+              "c": 0.9
+            },
+            {
+              "n": "colin d'alaska",
+              "c": 0.85
+            },
+            {
+              "n": "frozen fish fillets (Familia brand)",
+              "c": 0.85
+            },
+            {
+              "n": "frozen fish portions (blue packaging)",
+              "c": 0.75
+            },
+            {
+              "n": "frozen fish fillets (clear packaging)",
+              "c": 0.6
+            }
+          ],
+          "wall_ms": 1706,
+          "cost_usd": 0.0012102,
+          "any_invalid": false,
+          "any_loop": false
+        }
+      }
+    }
+  }
+}

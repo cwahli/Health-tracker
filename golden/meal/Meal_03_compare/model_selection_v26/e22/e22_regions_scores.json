@@ -1,0 +1,1360 @@
+{
+  "locked_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "e19_v02_arm_b_ref": {
+    "worst_scene_recall": 0.6774,
+    "worst_scene": "fridge",
+    "total_clean_hits_out_of_299": 285,
+    "eligible": true,
+    "shelf": {
+      "frames": 14,
+      "gt": 85,
+      "preds": 930,
+      "exact_hits": 73,
+      "strict_hits": 84,
+      "exact_recall": 0.8588,
+      "strict_recall": 0.9882,
+      "precision_strict": 0.0903,
+      "latency_s": {
+        "p50": 2.1,
+        "p95": 12.6
+      },
+      "calls_per_frame": 3,
+      "cost_usd_per_frame": 0.001253,
+      "invalid_frames": 5,
+      "loop_frames": 3,
+      "escalation_rate": 0,
+      "per_frame": {
+        "BRD_01": {
+          "gt": 5,
+          "preds": 17,
+          "exact": 4,
+          "strict": 5,
+          "ms": 2498,
+          "calls": 3,
+          "cost": 0.000616,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "BRD_02": {
+          "gt": 4,
+          "preds": 11,
+          "exact": 4,
+          "strict": 4,
+          "ms": 1716,
+          "calls": 3,
+          "cost": 0.000663,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "BRD_03": {
+          "gt": 5,
+          "preds": 9,
+          "exact": 5,
+          "strict": 5,
+          "ms": 953,
+          "calls": 3,
+          "cost": 0.000572,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "BRD_04": {
+          "gt": 4,
+          "preds": 12,
+          "exact": 4,
+          "strict": 4,
+          "ms": 1043,
+          "calls": 3,
+          "cost": 0.000607,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "BSC_01": {
+          "gt": 9,
+          "preds": 20,
+          "exact": 9,
+          "strict": 9,
+          "ms": 2303,
+          "calls": 3,
+          "cost": 0.000681,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "BSC_02": {
+          "gt": 7,
+          "preds": 171,
+          "exact": 6,
+          "strict": 7,
+          "ms": 11754,
+          "calls": 3,
+          "cost": 0.002059,
+          "esc": false,
+          "inv": true,
+          "loop": false
+        },
+        "BSC_03": {
+          "gt": 10,
+          "preds": 187,
+          "exact": 7,
+          "strict": 10,
+          "ms": 12558,
+          "calls": 3,
+          "cost": 0.002184,
+          "esc": false,
+          "inv": true,
+          "loop": true
+        },
+        "BSC_04": {
+          "gt": 3,
+          "preds": 400,
+          "exact": 3,
+          "strict": 3,
+          "ms": 8958,
+          "calls": 3,
+          "cost": 0.004712,
+          "esc": false,
+          "inv": true,
+          "loop": true
+        },
+        "BSC_05": {
+          "gt": 6,
+          "preds": 22,
+          "exact": 4,
+          "strict": 6,
+          "ms": 1384,
+          "calls": 3,
+          "cost": 0.00066,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRZ_01": {
+          "gt": 14,
+          "preds": 14,
+          "exact": 11,
+          "strict": 13,
+          "ms": 2672,
+          "calls": 3,
+          "cost": 0.000755,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRZ_02": {
+          "gt": 5,
+          "preds": 21,
+          "exact": 4,
+          "strict": 5,
+          "ms": 9657,
+          "calls": 3,
+          "cost": 0.002137,
+          "esc": false,
+          "inv": true,
+          "loop": false
+        },
+        "FRZ_03": {
+          "gt": 3,
+          "preds": 19,
+          "exact": 3,
+          "strict": 3,
+          "ms": 1838,
+          "calls": 3,
+          "cost": 0.000748,
+          "esc": false,
+          "inv": true,
+          "loop": true
+        },
+        "FRZ_04": {
+          "gt": 3,
+          "preds": 12,
+          "exact": 2,
+          "strict": 3,
+          "ms": 949,
+          "calls": 3,
+          "cost": 0.000564,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRZ_05": {
+          "gt": 7,
+          "preds": 15,
+          "exact": 7,
+          "strict": 7,
+          "ms": 1318,
+          "calls": 3,
+          "cost": 0.00058,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        }
+      }
+    },
+    "fridge": {
+      "frames": 11,
+      "gt": 31,
+      "preds": 77,
+      "exact_hits": 18,
+      "strict_hits": 21,
+      "exact_recall": 0.5806,
+      "strict_recall": 0.6774,
+      "precision_strict": 0.2727,
+      "latency_s": {
+        "p50": 0.8,
+        "p95": 1.6
+      },
+      "calls_per_frame": 3,
+      "cost_usd_per_frame": 0.000533,
+      "invalid_frames": 0,
+      "loop_frames": 0,
+      "escalation_rate": 0,
+      "per_frame": {
+        "FRG_01": {
+          "gt": 2,
+          "preds": 6,
+          "exact": 2,
+          "strict": 2,
+          "ms": 828,
+          "calls": 3,
+          "cost": 0.000523,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_02": {
+          "gt": 4,
+          "preds": 12,
+          "exact": 2,
+          "strict": 2,
+          "ms": 1545,
+          "calls": 3,
+          "cost": 0.000585,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_03": {
+          "gt": 3,
+          "preds": 5,
+          "exact": 2,
+          "strict": 2,
+          "ms": 1143,
+          "calls": 3,
+          "cost": 0.000506,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_04": {
+          "gt": 3,
+          "preds": 4,
+          "exact": 1,
+          "strict": 1,
+          "ms": 682,
+          "calls": 3,
+          "cost": 0.000503,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_05": {
+          "gt": 3,
+          "preds": 14,
+          "exact": 2,
+          "strict": 2,
+          "ms": 969,
+          "calls": 3,
+          "cost": 0.000564,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_06": {
+          "gt": 2,
+          "preds": 3,
+          "exact": 1,
+          "strict": 1,
+          "ms": 692,
+          "calls": 3,
+          "cost": 0.000493,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_07": {
+          "gt": 1,
+          "preds": 6,
+          "exact": 1,
+          "strict": 1,
+          "ms": 806,
+          "calls": 3,
+          "cost": 0.00053,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_08": {
+          "gt": 0,
+          "preds": 2,
+          "exact": 0,
+          "strict": 0,
+          "ms": 636,
+          "calls": 3,
+          "cost": 0.000494,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_09": {
+          "gt": 5,
+          "preds": 6,
+          "exact": 3,
+          "strict": 4,
+          "ms": 916,
+          "calls": 3,
+          "cost": 0.000521,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_10": {
+          "gt": 4,
+          "preds": 4,
+          "exact": 1,
+          "strict": 3,
+          "ms": 762,
+          "calls": 3,
+          "cost": 0.000504,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "FRG_12": {
+          "gt": 4,
+          "preds": 15,
+          "exact": 3,
+          "strict": 3,
+          "ms": 1588,
+          "calls": 3,
+          "cost": 0.000642,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        }
+      }
+    },
+    "menu": {
+      "frames": 4,
+      "gt": 183,
+      "preds": 188,
+      "hits": 180,
+      "recall": 0.9836,
+      "precision": 0.9574,
+      "latency_s": {
+        "p50": 3.7,
+        "p95": 6.7
+      },
+      "calls_per_frame": 3,
+      "cost_usd_per_frame": 0.00114,
+      "invalid_frames": 0,
+      "loop_frames": 0,
+      "escalation_rate": 0,
+      "per_frame": {
+        "MENU_S3_P1": {
+          "gt": 40,
+          "preds": 40,
+          "hits": 40,
+          "ms": 6655,
+          "calls": 3,
+          "cost": 0.001511,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "MENU_S3_P2": {
+          "gt": 57,
+          "preds": 60,
+          "hits": 57,
+          "ms": 4243,
+          "calls": 3,
+          "cost": 0.001232,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "MENU_S4_BEV": {
+          "gt": 30,
+          "preds": 28,
+          "hits": 28,
+          "ms": 1960,
+          "calls": 3,
+          "cost": 0.000628,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        },
+        "MENU_S5_BANNER": {
+          "gt": 56,
+          "preds": 60,
+          "hits": 55,
+          "ms": 3135,
+          "calls": 3,
+          "cost": 0.001191,
+          "esc": false,
+          "inv": false,
+          "loop": false
+        }
+      }
+    },
+    "empty": {
+      "fp": 0,
+      "latency_s": 0.46,
+      "calls": 3,
+      "cost_usd": 0.00047,
+      "esc": false
+    },
+    "poster_01": {
+      "items": 63,
+      "latency_s": 3.018,
+      "loop": false,
+      "inv": false,
+      "esc": false
+    }
+  },
+  "modes": {
+    "slot_6region": {
+      "worst_scene_recall": 0.6129,
+      "total_clean_hits_out_of_299": 270,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "gt": 85,
+        "preds": 204,
+        "exact_hits": 64,
+        "strict_hits": 77,
+        "exact_recall": 0.7529,
+        "strict_recall": 0.9059,
+        "precision_strict": 0.3775,
+        "boundary_dup_count": 261,
+        "boundary_dup_pct": 0.5613,
+        "unreadable_flags": 0,
+        "missed_gt_on_flagged_frames": 0,
+        "latency_s": {
+          "p50": 1.7,
+          "p95": 2.9
+        },
+        "calls_per_frame": 3,
+        "cost_usd_per_frame": 0.001224,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "fridge": {
+        "frames": 11,
+        "gt": 31,
+        "preds": 74,
+        "exact_hits": 17,
+        "strict_hits": 19,
+        "exact_recall": 0.5484,
+        "strict_recall": 0.6129,
+        "precision_strict": 0.2568,
+        "boundary_dup_count": 102,
+        "boundary_dup_pct": 0.5795,
+        "unreadable_flags": 38,
+        "missed_gt_on_flagged_frames": 7,
+        "latency_s": {
+          "p50": 1.1,
+          "p95": 2
+        },
+        "calls_per_frame": 3,
+        "cost_usd_per_frame": 0.000955,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 233,
+        "hits": 174,
+        "recall": 0.9508,
+        "precision": 0.7468,
+        "boundary_dup_count": 87,
+        "boundary_dup_pct": 0.2719,
+        "suspected_split_fragments": 4,
+        "latency_s": {
+          "p50": 3,
+          "p95": 3.3
+        },
+        "calls_per_frame": 3,
+        "cost_usd_per_frame": 0.002015,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "per_menu": {
+          "MENU_S3_P1": {
+            "hits": 39,
+            "gt": 40,
+            "preds": 65,
+            "frag": 3,
+            "ms": 2992
+          },
+          "MENU_S3_P2": {
+            "hits": 56,
+            "gt": 57,
+            "preds": 62,
+            "frag": 1,
+            "ms": 3334
+          },
+          "MENU_S4_BEV": {
+            "hits": 24,
+            "gt": 30,
+            "preds": 39,
+            "frag": 0,
+            "ms": 1867
+          },
+          "MENU_S5_BANNER": {
+            "hits": 55,
+            "gt": 56,
+            "preds": 67,
+            "frag": 0,
+            "ms": 2992
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "latency_s": 0.785
+      },
+      "poster_01": {
+        "items": 8,
+        "loop": false,
+        "inv": true,
+        "ms": 8273,
+        "boundary_dups": 5
+      },
+      "online_latency_s": {
+        "p50": 1.5,
+        "p95": 8.5
+      },
+      "hard4_check": [
+        {
+          "id": "BSC_03",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 34
+        },
+        {
+          "id": "BSC_01",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 27
+        },
+        {
+          "id": "BSC_04",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 16
+        },
+        {
+          "id": "FRZ_02",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 12
+        }
+      ],
+      "conf_calibration": {
+        "n": 278,
+        "auroc_error": 0.7924,
+        "bins": [
+          {
+            "label": "[0.00,0.55)",
+            "lo": 0,
+            "hi": 0.55,
+            "n": 25,
+            "err": 22,
+            "error_rate": 0.88
+          },
+          {
+            "label": "[0.55,0.75)",
+            "lo": 0.55,
+            "hi": 0.75,
+            "n": 69,
+            "err": 38,
+            "error_rate": 0.5507
+          },
+          {
+            "label": "[0.75,0.90)",
+            "lo": 0.75,
+            "hi": 0.9,
+            "n": 122,
+            "err": 31,
+            "error_rate": 0.2541
+          },
+          {
+            "label": "[0.90,1.00]",
+            "lo": 0.9,
+            "hi": 1.01,
+            "n": 62,
+            "err": 6,
+            "error_rate": 0.0968
+          }
+        ]
+      }
+    },
+    "reg_4": {
+      "worst_scene_recall": 0.6129,
+      "total_clean_hits_out_of_299": 255,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "gt": 85,
+        "preds": 189,
+        "exact_hits": 69,
+        "strict_hits": 84,
+        "exact_recall": 0.8118,
+        "strict_recall": 0.9882,
+        "precision_strict": 0.4444,
+        "boundary_dup_count": 185,
+        "boundary_dup_pct": 0.4947,
+        "unreadable_flags": 5,
+        "missed_gt_on_flagged_frames": 0,
+        "latency_s": {
+          "p50": 1,
+          "p95": 6
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.000953,
+        "invalid_frames": 2,
+        "loop_frames": 0,
+        "trunc_frames": 2
+      },
+      "fridge": {
+        "frames": 11,
+        "gt": 31,
+        "preds": 56,
+        "exact_hits": 15,
+        "strict_hits": 19,
+        "exact_recall": 0.4839,
+        "strict_recall": 0.6129,
+        "precision_strict": 0.3393,
+        "boundary_dup_count": 6,
+        "boundary_dup_pct": 0.0968,
+        "unreadable_flags": 10,
+        "missed_gt_on_flagged_frames": 6,
+        "latency_s": {
+          "p50": 0.7,
+          "p95": 1.9
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.000572,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 164,
+        "hits": 152,
+        "recall": 0.8306,
+        "precision": 0.9268,
+        "boundary_dup_count": 10,
+        "boundary_dup_pct": 0.0575,
+        "suspected_split_fragments": 2,
+        "latency_s": {
+          "p50": 2,
+          "p95": 2
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.001333,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "per_menu": {
+          "MENU_S3_P1": {
+            "hits": 22,
+            "gt": 40,
+            "preds": 24,
+            "frag": 0,
+            "ms": 1965
+          },
+          "MENU_S3_P2": {
+            "hits": 56,
+            "gt": 57,
+            "preds": 61,
+            "frag": 2,
+            "ms": 2029
+          },
+          "MENU_S4_BEV": {
+            "hits": 28,
+            "gt": 30,
+            "preds": 31,
+            "frag": 0,
+            "ms": 1209
+          },
+          "MENU_S5_BANNER": {
+            "hits": 46,
+            "gt": 56,
+            "preds": 48,
+            "frag": 0,
+            "ms": 1970
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "latency_s": 0.573
+      },
+      "poster_01": {
+        "items": 2,
+        "loop": false,
+        "inv": false,
+        "ms": 886,
+        "boundary_dups": 0
+      },
+      "online_latency_s": {
+        "p50": 1.1,
+        "p95": 6
+      },
+      "hard4_check": [
+        {
+          "id": "BSC_03",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 28
+        },
+        {
+          "id": "BSC_01",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 23
+        },
+        {
+          "id": "BSC_04",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 6
+        },
+        {
+          "id": "FRZ_02",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 17
+        }
+      ],
+      "conf_calibration": {
+        "n": 245,
+        "auroc_error": 0.7293,
+        "bins": [
+          {
+            "label": "[0.00,0.55)",
+            "lo": 0,
+            "hi": 0.55,
+            "n": 21,
+            "err": 14,
+            "error_rate": 0.6667
+          },
+          {
+            "label": "[0.55,0.75)",
+            "lo": 0.55,
+            "hi": 0.75,
+            "n": 66,
+            "err": 20,
+            "error_rate": 0.303
+          },
+          {
+            "label": "[0.75,0.90)",
+            "lo": 0.75,
+            "hi": 0.9,
+            "n": 106,
+            "err": 22,
+            "error_rate": 0.2075
+          },
+          {
+            "label": "[0.90,1.00]",
+            "lo": 0.9,
+            "hi": 1.01,
+            "n": 52,
+            "err": 2,
+            "error_rate": 0.0385
+          }
+        ]
+      }
+    },
+    "reg_6": {
+      "worst_scene_recall": 0.6129,
+      "total_clean_hits_out_of_299": 264,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "gt": 85,
+        "preds": 221,
+        "exact_hits": 75,
+        "strict_hits": 84,
+        "exact_recall": 0.8824,
+        "strict_recall": 0.9882,
+        "precision_strict": 0.3801,
+        "boundary_dup_count": 47,
+        "boundary_dup_pct": 0.1754,
+        "unreadable_flags": 7,
+        "missed_gt_on_flagged_frames": 0,
+        "latency_s": {
+          "p50": 1.1,
+          "p95": 1.6
+        },
+        "calls_per_frame": 6,
+        "cost_usd_per_frame": 0.001284,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "fridge": {
+        "frames": 11,
+        "gt": 31,
+        "preds": 58,
+        "exact_hits": 17,
+        "strict_hits": 19,
+        "exact_recall": 0.5484,
+        "strict_recall": 0.6129,
+        "precision_strict": 0.3276,
+        "boundary_dup_count": 3,
+        "boundary_dup_pct": 0.0492,
+        "unreadable_flags": 23,
+        "missed_gt_on_flagged_frames": 9,
+        "latency_s": {
+          "p50": 0.8,
+          "p95": 1.9
+        },
+        "calls_per_frame": 6,
+        "cost_usd_per_frame": 0.001073,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 202,
+        "hits": 161,
+        "recall": 0.8798,
+        "precision": 0.797,
+        "boundary_dup_count": 12,
+        "boundary_dup_pct": 0.0561,
+        "suspected_split_fragments": 6,
+        "latency_s": {
+          "p50": 1.7,
+          "p95": 2
+        },
+        "calls_per_frame": 6,
+        "cost_usd_per_frame": 0.001934,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "per_menu": {
+          "MENU_S3_P1": {
+            "hits": 33,
+            "gt": 40,
+            "preds": 40,
+            "frag": 0,
+            "ms": 1851
+          },
+          "MENU_S3_P2": {
+            "hits": 46,
+            "gt": 57,
+            "preds": 56,
+            "frag": 3,
+            "ms": 1971
+          },
+          "MENU_S4_BEV": {
+            "hits": 26,
+            "gt": 30,
+            "preds": 43,
+            "frag": 1,
+            "ms": 1273
+          },
+          "MENU_S5_BANNER": {
+            "hits": 56,
+            "gt": 56,
+            "preds": 63,
+            "frag": 2,
+            "ms": 1576
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "latency_s": 0.799
+      },
+      "poster_01": {
+        "items": 4,
+        "loop": false,
+        "inv": false,
+        "ms": 715,
+        "boundary_dups": 0
+      },
+      "online_latency_s": {
+        "p50": 1.1,
+        "p95": 5.9
+      },
+      "hard4_check": [
+        {
+          "id": "BSC_03",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 30
+        },
+        {
+          "id": "BSC_01",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 25
+        },
+        {
+          "id": "BSC_04",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 11
+        },
+        {
+          "id": "FRZ_02",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 26
+        }
+      ],
+      "conf_calibration": {
+        "n": 279,
+        "auroc_error": 0.7844,
+        "bins": [
+          {
+            "label": "[0.00,0.55)",
+            "lo": 0,
+            "hi": 0.55,
+            "n": 28,
+            "err": 18,
+            "error_rate": 0.6429
+          },
+          {
+            "label": "[0.55,0.75)",
+            "lo": 0.55,
+            "hi": 0.75,
+            "n": 79,
+            "err": 36,
+            "error_rate": 0.4557
+          },
+          {
+            "label": "[0.75,0.90)",
+            "lo": 0.75,
+            "hi": 0.9,
+            "n": 112,
+            "err": 18,
+            "error_rate": 0.1607
+          },
+          {
+            "label": "[0.90,1.00]",
+            "lo": 0.9,
+            "hi": 1.01,
+            "n": 60,
+            "err": 2,
+            "error_rate": 0.0333
+          }
+        ]
+      }
+    },
+    "reg_9": {
+      "worst_scene_recall": 0.4839,
+      "total_clean_hits_out_of_299": 257,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "gt": 85,
+        "preds": 238,
+        "exact_hits": 75,
+        "strict_hits": 84,
+        "exact_recall": 0.8824,
+        "strict_recall": 0.9882,
+        "precision_strict": 0.3529,
+        "boundary_dup_count": 94,
+        "boundary_dup_pct": 0.2831,
+        "unreadable_flags": 14,
+        "missed_gt_on_flagged_frames": 0,
+        "latency_s": {
+          "p50": 1.1,
+          "p95": 2.1
+        },
+        "calls_per_frame": 9,
+        "cost_usd_per_frame": 0.001494,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "fridge": {
+        "frames": 11,
+        "gt": 31,
+        "preds": 65,
+        "exact_hits": 13,
+        "strict_hits": 15,
+        "exact_recall": 0.4194,
+        "strict_recall": 0.4839,
+        "precision_strict": 0.2308,
+        "boundary_dup_count": 4,
+        "boundary_dup_pct": 0.058,
+        "unreadable_flags": 36,
+        "missed_gt_on_flagged_frames": 11,
+        "latency_s": {
+          "p50": 0.8,
+          "p95": 1
+        },
+        "calls_per_frame": 9,
+        "cost_usd_per_frame": 0.001221,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 181,
+        "hits": 158,
+        "recall": 0.8634,
+        "precision": 0.8729,
+        "boundary_dup_count": 14,
+        "boundary_dup_pct": 0.0718,
+        "suspected_split_fragments": 3,
+        "latency_s": {
+          "p50": 1.7,
+          "p95": 3
+        },
+        "calls_per_frame": 9,
+        "cost_usd_per_frame": 0.002159,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "per_menu": {
+          "MENU_S3_P1": {
+            "hits": 37,
+            "gt": 40,
+            "preds": 39,
+            "frag": 1,
+            "ms": 3019
+          },
+          "MENU_S3_P2": {
+            "hits": 57,
+            "gt": 57,
+            "preds": 60,
+            "frag": 0,
+            "ms": 1699
+          },
+          "MENU_S4_BEV": {
+            "hits": 28,
+            "gt": 30,
+            "preds": 40,
+            "frag": 2,
+            "ms": 1274
+          },
+          "MENU_S5_BANNER": {
+            "hits": 36,
+            "gt": 56,
+            "preds": 42,
+            "frag": 0,
+            "ms": 1659
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "latency_s": 0.63
+      },
+      "poster_01": {
+        "items": 5,
+        "loop": false,
+        "inv": false,
+        "ms": 867,
+        "boundary_dups": 0
+      },
+      "online_latency_s": {
+        "p50": 0.9,
+        "p95": 5.6
+      },
+      "hard4_check": [
+        {
+          "id": "BSC_03",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 32
+        },
+        {
+          "id": "BSC_01",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 29
+        },
+        {
+          "id": "BSC_04",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 9
+        },
+        {
+          "id": "FRZ_02",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 23
+        }
+      ],
+      "conf_calibration": {
+        "n": 303,
+        "auroc_error": 0.8274,
+        "bins": [
+          {
+            "label": "[0.00,0.55)",
+            "lo": 0,
+            "hi": 0.55,
+            "n": 40,
+            "err": 28,
+            "error_rate": 0.7
+          },
+          {
+            "label": "[0.55,0.75)",
+            "lo": 0.55,
+            "hi": 0.75,
+            "n": 94,
+            "err": 42,
+            "error_rate": 0.4468
+          },
+          {
+            "label": "[0.75,0.90)",
+            "lo": 0.75,
+            "hi": 0.9,
+            "n": 112,
+            "err": 14,
+            "error_rate": 0.125
+          },
+          {
+            "label": "[0.90,1.00]",
+            "lo": 0.9,
+            "hi": 1.01,
+            "n": 57,
+            "err": 2,
+            "error_rate": 0.0351
+          }
+        ]
+      }
+    },
+    "reg_adaptive": {
+      "worst_scene_recall": 0.6129,
+      "total_clean_hits_out_of_299": 245,
+      "eligible": true,
+      "shelf": {
+        "frames": 14,
+        "gt": 85,
+        "preds": 194,
+        "exact_hits": 68,
+        "strict_hits": 84,
+        "exact_recall": 0.8,
+        "strict_recall": 0.9882,
+        "precision_strict": 0.433,
+        "boundary_dup_count": 42,
+        "boundary_dup_pct": 0.178,
+        "unreadable_flags": 5,
+        "missed_gt_on_flagged_frames": 0,
+        "latency_s": {
+          "p50": 1,
+          "p95": 6.6
+        },
+        "calls_per_frame": 4.4286,
+        "cost_usd_per_frame": 0.000811,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "fridge": {
+        "frames": 11,
+        "gt": 31,
+        "preds": 56,
+        "exact_hits": 15,
+        "strict_hits": 19,
+        "exact_recall": 0.4839,
+        "strict_recall": 0.6129,
+        "precision_strict": 0.3393,
+        "boundary_dup_count": 6,
+        "boundary_dup_pct": 0.0968,
+        "unreadable_flags": 10,
+        "missed_gt_on_flagged_frames": 6,
+        "latency_s": {
+          "p50": 0.7,
+          "p95": 1.9
+        },
+        "calls_per_frame": 4,
+        "cost_usd_per_frame": 0.000572,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "trunc_frames": 0
+      },
+      "menu": {
+        "frames": 4,
+        "gt": 183,
+        "preds": 177,
+        "hits": 142,
+        "recall": 0.776,
+        "precision": 0.8023,
+        "boundary_dup_count": 13,
+        "boundary_dup_pct": 0.0684,
+        "suspected_split_fragments": 9,
+        "latency_s": {
+          "p50": 3.2,
+          "p95": 3.9
+        },
+        "calls_per_frame": 9.25,
+        "cost_usd_per_frame": 0.002141,
+        "invalid_frames": 0,
+        "loop_frames": 0,
+        "per_menu": {
+          "MENU_S3_P1": {
+            "hits": 26,
+            "gt": 40,
+            "preds": 32,
+            "frag": 1,
+            "ms": 3394
+          },
+          "MENU_S3_P2": {
+            "hits": 56,
+            "gt": 57,
+            "preds": 71,
+            "frag": 4,
+            "ms": 3932
+          },
+          "MENU_S4_BEV": {
+            "hits": 27,
+            "gt": 30,
+            "preds": 34,
+            "frag": 1,
+            "ms": 2194
+          },
+          "MENU_S5_BANNER": {
+            "hits": 33,
+            "gt": 56,
+            "preds": 40,
+            "frag": 3,
+            "ms": 2928
+          }
+        }
+      },
+      "empty": {
+        "fp": 0,
+        "latency_s": 0.573
+      },
+      "poster_01": {
+        "items": 2,
+        "loop": false,
+        "inv": false,
+        "ms": 886,
+        "boundary_dups": 0
+      },
+      "online_latency_s": {
+        "p50": 1.1,
+        "p95": 7.5
+      },
+      "hard4_check": [
+        {
+          "id": "BSC_03",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 28
+        },
+        {
+          "id": "BSC_01",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 23
+        },
+        {
+          "id": "BSC_04",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 6
+        },
+        {
+          "id": "FRZ_02",
+          "trunc": false,
+          "inv": false,
+          "lp": false,
+          "n": 17
+        }
+      ],
+      "conf_calibration": {
+        "n": 250,
+        "auroc_error": 0.7181,
+        "bins": [
+          {
+            "label": "[0.00,0.55)",
+            "lo": 0,
+            "hi": 0.55,
+            "n": 21,
+            "err": 14,
+            "error_rate": 0.6667
+          },
+          {
+            "label": "[0.55,0.75)",
+            "lo": 0.55,
+            "hi": 0.75,
+            "n": 70,
+            "err": 20,
+            "error_rate": 0.2857
+          },
+          {
+            "label": "[0.75,0.90)",
+            "lo": 0.75,
+            "hi": 0.9,
+            "n": 105,
+            "err": 23,
+            "error_rate": 0.219
+          },
+          {
+            "label": "[0.90,1.00]",
+            "lo": 0.9,
+            "hi": 1.01,
+            "n": 54,
+            "err": 2,
+            "error_rate": 0.037
+          }
+        ]
+      }
+    }
+  },
+  "decision": {
+    "eligible_arms": [
+      "slot_6region",
+      "reg_4",
+      "reg_6",
+      "reg_9",
+      "reg_adaptive"
+    ],
+    "best_worst": 0.6129,
+    "best_total": 270,
+    "finalists": [
+      "slot_6region"
+    ],
+    "winner": "slot_6region"
+  }
+}
