@@ -30,6 +30,14 @@ import {
   type LiveCompareItem,
   type LiveCompareRanked,
 } from './liveCompareScan.js';
+import {
+  derivePer100FromApprox,
+  normalizeFoodForm,
+  sanityCheckPer100,
+  sodiumMgToSaltG,
+  type FoodForm,
+  type Per100Values,
+} from '../../liveCompare/nutritionModel.js';
 
 export const REG6_DEFAULT_PRIMARY_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
 export const REG6_DEFAULT_FALLBACK_MODEL = 'deepseek-v4.1-flash-1214';
@@ -62,6 +70,7 @@ export interface Reg6UnreadableItem {
   region: string;
   reason: string;
   label?: string;
+  box_2d?: [number, number, number, number];
 }
 
 export interface Reg6RegionMeta {
@@ -114,7 +123,31 @@ export interface Reg6ClinicalRankedItem {
   rank: number;
   level: 'good' | 'neutral' | 'warning' | 'alert';
   approxNutrients: Record<string, number>;
+  per100?: { calories: number; saturatedFat: number; sodium: number; salt: number };
+  portionG?: number;
+  form?: FoodForm;
   short_reason: string;
+}
+
+export interface Reg6ReadLabelResult {
+  frame_id: string;
+  hasLabel: boolean;
+  productName: string | null;
+  per100: Per100Values | null;
+  netWeightG: number | null;
+  servingSizeG: number | null;
+  rawBasis: 'per100' | 'perServing' | 'unknown';
+  labelBox2d: [number, number, number, number] | null;
+  sanityFail: boolean;
+  meta: {
+    latencyMs: number;
+    provider: string;
+    model: string;
+    ttftMs: number | null;
+    hedged: boolean;
+    fallback: boolean;
+    error?: string;
+  };
 }
 
 export interface Reg6ClinicalRankResult {
@@ -153,7 +186,7 @@ export interface Reg6ProviderEndpoint {
 export interface Reg6ParsedResponse {
   status?: string;
   items: Array<{ n: string; c: number; b?: [number, number, number, number] }>;
-  unreadable: Array<{ r?: string; label?: string; reason?: string }>;
+  unreadable: Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number] }>;
 }
 
 export interface Reg6CallResult {
@@ -454,13 +487,15 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
     const unreadable = (Array.isArray(obj.unreadable) ? obj.unreadable : [])
       .map((raw: any) => {
         if (!raw || typeof raw !== 'object') return null;
+        const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
         return {
           r: typeof raw.r === 'string' ? raw.r.trim() : undefined,
           label: typeof raw.label === 'string' ? raw.label.trim() : undefined,
           reason: typeof raw.reason === 'string' ? raw.reason.trim() : 'unreadable',
+          ...(b ? { b } : {}),
         };
       })
-      .filter(Boolean) as Array<{ r?: string; label?: string; reason?: string }>;
+      .filter(Boolean) as Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number] }>;
     return {
       status: typeof obj.status === 'string' ? obj.status : undefined,
       items,
@@ -1078,10 +1113,12 @@ export async function runLiveCompareReg6Scan(args: {
 
       for (const u of res.parsed.unreadable) {
         if (job.stage === 'region') {
+          const projectedUnrBox = u.b ? projectTileBoxToFrame(u.b, job.box2d) : job.box2d;
           unreadable.push({
             region: job.region,
             reason: u.reason || 'unreadable',
             label: u.label || u.r,
+            box_2d: projectedUnrBox,
           });
         }
       }
@@ -1372,21 +1409,18 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   const systemPrompt = withScoutLanguage(foodCompareLivePass2SystemInstruction, args.userProfile?.language)
     + (personalization ? `\n${personalization}` : '')
     + (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '')
-    + '\nOutput compact minified JSON on a single line (no indentation) and keep short_reason concise (<= 15 words).';
-  const baseUserPrompt = buildLiveComparePass2Prompt({
-    items: itemModels.map((it) => ({ id: it.id, label: it.label })),
-    userMessage: args.userMessage,
-    withVision: false,
-  });
-  const userPrompt = itemModels.length > REG6_CLINICAL_DENSE_THRESHOLD
-    ? `${baseUserPrompt}\nDense scene (${itemModels.length} items): evaluate all items above, but return ranked[] with AT MOST 10 entries — the top 7 best choices (rank 1..7) and 3 worst/avoid callouts — each with compact 10-key approxNutrients and short_reason <= 12 words. Omit middle-of-the-pack items so JSON completes fast.`
-    : baseUserPrompt;
+    + '\nAlso include per100:{calories,saturatedFat,sodium} (kcal, g, mg per 100g), portionG (grams for one pack/serving/dish), and form (packaged|plated|menu_line|loose) on each ranked[] entry.'
+    + '\nOutput compact minified JSON on a single line (no indentation) and keep short_reason concise (<= 14 words).';
 
-  let call: Reg6CallResult;
-  try {
-    call = await callReg6ProviderWithHedge({
+  const runChunk = async (chunkItems: LiveCompareItem[]) => {
+    const chunkPrompt = buildLiveComparePass2Prompt({
+      items: chunkItems.map((it) => ({ id: it.id, label: it.label })),
+      userMessage: args.userMessage,
+      withVision: false,
+    }) + '\nReturn EVERY item above in ranked[] with approxNutrients, per100:{calories,saturatedFat,sodium}, portionG, form, rank, level, short_reason.';
+    const call = await callReg6ProviderWithHedge({
       systemPrompt,
-      userPrompt,
+      userPrompt: chunkPrompt,
       imageB64: '',
       env: args.env,
       providers: args.providers,
@@ -1397,7 +1431,30 @@ export async function runLiveCompareReg6ClinicalRank(args: {
       parseMode: 'raw',
       fetchFn: args.fetchFn,
     });
-  } catch (err: any) {
+    const parsed = parseClinicalRankJson(String(call.text ?? ''));
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.ranked)) {
+      throw new Error('Clinical rank response missing ranked[]');
+    }
+    return { call, parsed };
+  };
+
+  const CHUNK_SIZE = 10;
+  const chunks: LiveCompareItem[][] = [];
+  if (itemModels.length > REG6_CLINICAL_DENSE_THRESHOLD) {
+    for (let i = 0; i < itemModels.length; i += CHUNK_SIZE) {
+      chunks.push(itemModels.slice(i, i + CHUNK_SIZE));
+    }
+  } else {
+    chunks.push(itemModels);
+  }
+
+  const chunkResults = await Promise.allSettled(chunks.map((c) => runChunk(c)));
+  const succeeded = chunkResults
+    .filter((r): r is PromiseFulfilledResult<{ call: Reg6CallResult; parsed: any }> => r.status === 'fulfilled')
+    .map((r) => r.value);
+
+  if (succeeded.length === 0) {
+    const firstErr = chunkResults.find((r): r is PromiseRejectedResult => r.status === 'rejected');
     return {
       frame_id: args.frameId,
       ranked: [],
@@ -1410,6 +1467,203 @@ export async function runLiveCompareReg6ClinicalRank(args: {
         hedged: false,
         fallback: false,
         degraded: true,
+        error: String(firstErr?.reason?.message || firstErr?.reason || 'clinical rank failed'),
+      },
+    };
+  }
+
+  const seenIds = new Set<string>();
+  const ranked: LiveCompareRanked[] = [];
+  const extrasById = new Map<string, {
+    per100?: { calories: number; saturatedFat: number; sodium: number; salt: number };
+    portionG?: number;
+    form?: FoodForm;
+  }>();
+  const levelOrder: Record<string, number> = { good: 0, neutral: 1, warning: 2, alert: 3 };
+  let summary = '';
+  let rawRecommended = '';
+
+  for (const { parsed } of succeeded) {
+    if (!summary && typeof parsed.summary === 'string' && parsed.summary.trim()) {
+      summary = parsed.summary.trim().slice(0, 600);
+    }
+    if (!rawRecommended) {
+      const rr = String(parsed.recommendedId ?? parsed.recommended_id ?? '').trim();
+      if (rr) rawRecommended = rr;
+    }
+    for (const raw of parsed.ranked) {
+      if (!raw || typeof raw !== 'object') continue;
+      const rankNum = Number(raw.rank);
+      if (!Number.isFinite(rankNum)) continue;
+      let id = raw.id != null ? String(raw.id) : '';
+      if (!itemById.has(id)) {
+        const label = String(raw.label ?? raw.name ?? '').trim();
+        if (label) {
+          const norm = normUnicode(label);
+          if (idByNormLabel.has(norm)) {
+            id = idByNormLabel.get(norm)!;
+          } else {
+            const match = itemModels.find((it) => itemsMatchForDedupe(it.label, label, false));
+            if (match) id = match.id;
+          }
+        }
+      }
+      if (!itemById.has(id) || seenIds.has(id)) continue;
+      seenIds.add(id);
+      const approxNutrients = normalizeApproxNutrients(
+        raw.approxNutrients ?? raw.approx_nutrients ?? raw.nutrients,
+      );
+      const rawPortion = Number(raw.portionG ?? raw.portion_g ?? raw.weightG ?? raw.weight_g);
+      const rawPer100 = raw.per100 && typeof raw.per100 === 'object' ? raw.per100 : null;
+      const derived = derivePer100FromApprox({
+        per100: rawPer100 ? {
+          calories: Number(rawPer100.calories),
+          saturatedFat: Number(rawPer100.saturatedFat ?? rawPer100.saturated_fat),
+          sodium: Number(rawPer100.sodium),
+          ...(rawPer100.salt !== undefined ? { salt: Number(rawPer100.salt) } : {}),
+        } : null,
+        approxNutrients,
+        portionG: Number.isFinite(rawPortion) ? rawPortion : null,
+      });
+      const form = normalizeFoodForm(raw.form, 'packaged');
+      const sodiumMg = rawPer100 && Number.isFinite(Number(rawPer100.sodium))
+        ? Math.max(0, Math.round(Number(rawPer100.sodium)))
+        : Math.max(0, Math.round((approxNutrients.sodium || 0) * (100 / derived.weightG)));
+      extrasById.set(id, {
+        ...(derived.per100 ? {
+          per100: {
+            calories: derived.per100.calories,
+            saturatedFat: derived.per100.saturatedFat,
+            sodium: sodiumMg,
+            salt: derived.per100.salt,
+          },
+        } : {}),
+        portionG: derived.weightG,
+        form,
+      });
+      ranked.push({
+        id,
+        rank: Math.max(1, Math.min(99, Math.trunc(rankNum))),
+        level: normalizeClinicalLevel(raw.level),
+        approxNutrients,
+        short_reason: String(raw.short_reason ?? raw.reason ?? '').trim().slice(0, 160),
+      });
+    }
+  }
+
+  if (chunks.length > 1) {
+    ranked.sort((a, b) => (levelOrder[a.level] ?? 1) - (levelOrder[b.level] ?? 1) || a.rank - b.rank);
+    ranked.forEach((r, idx) => { r.rank = idx + 1; });
+  } else {
+    ranked.sort((a, b) => a.rank - b.rank);
+  }
+
+  let recommendedId = itemById.has(rawRecommended)
+    ? rawRecommended
+    : (idByNormLabel.get(normUnicode(rawRecommended)) || '');
+  if (!recommendedId) {
+    recommendedId = ranked.find((r) => r.rank === 1)?.id || ranked[0]?.id || itemModels[0].id;
+  }
+  const guarded = enforceRealFoodRecommendation(itemModels, ranked, recommendedId);
+  const outRanked: Reg6ClinicalRankedItem[] = guarded.ranked.map((r) => {
+    const ext = extrasById.get(r.id);
+    return {
+      id: r.id,
+      label: itemById.get(r.id)?.label || r.id,
+      rank: r.rank,
+      level: normalizeClinicalLevel(r.level),
+      approxNutrients: normalizeApproxNutrients(r.approxNutrients),
+      ...(ext?.per100 ? { per100: ext.per100 } : {}),
+      ...(ext?.portionG ? { portionG: ext.portionG } : {}),
+      ...(ext?.form ? { form: ext.form } : {}),
+      short_reason: String(r.short_reason || '').trim().slice(0, 160),
+    };
+  });
+
+  const leadCall = succeeded[0].call;
+  return {
+    frame_id: args.frameId,
+    ranked: outRanked,
+    summary,
+    recommendedId: guarded.recommendedId,
+    meta: {
+      latencyMs: Date.now() - t0,
+      provider: leadCall.provider,
+      ttftMs: leadCall.ttftMs,
+      hedged: succeeded.some((s) => s.call.hedged),
+      fallback: succeeded.some((s) => s.call.fallback),
+      degraded: false,
+    },
+  };
+}
+
+const REG6_READ_LABEL_SYSTEM_PROMPT = `You read printed nutrition tables from camera frames.
+Return ONLY compact valid JSON (no markdown, no explanation):
+{"hasLabel":boolean,"productName":string|null,"basis":"per100"|"perServing"|"unknown","servingSizeG":number|null,"netWeightG":number|null,"calories":number|null,"saturatedFatG":number|null,"saltG":number|null,"sodium":number|null,"sodiumUnit":"mg"|"g"|null,"labelBox2d":[ymin,xmin,ymax,xmax]|null}
+Rules:
+- Set hasLabel=false if no legible nutrition facts table is visible.
+- Copy productName/brand verbatim in the original language if legible on the label/pack; otherwise null.
+- Read Energy in kcal (if only kJ is printed, convert kJ / 4.184).
+- Read Saturated fat in g (saturated / saturates / acides gras saturés / lemak jenuh).
+- Read Salt in g directly when printed; otherwise read sodium with sodiumUnit ("mg" or "g").
+- Prefer per 100 g / 100 ml column when both per 100 g and per serving appear (set basis="per100").
+- Read netWeightG (total pack net weight in g or ml) when printed, distinct from servingSizeG.
+- Return labelBox2d normalized 0-1000 around the nutrition table.`;
+
+/**
+ * #998 UX-5 — Dedicated nutrition-label OCR endpoint helper (<= 1280px, q85).
+ * Converts per-serving values to per-100g when needed and sodium -> salt (g).
+ */
+export async function runLiveCompareReadLabel(args: {
+  imagePayload: string;
+  frameId: string;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  fetchFn?: Reg6FetchFn;
+}): Promise<Reg6ReadLabelResult> {
+  const t0 = Date.now();
+  const input = decodeImageBase64(args.imagePayload);
+  const labelBuf = await sharp(input)
+    .rotate()
+    .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
+    .toBuffer();
+
+  let call: Reg6CallResult;
+  try {
+    call = await callReg6ProviderWithHedge({
+      systemPrompt: REG6_READ_LABEL_SYSTEM_PROMPT,
+      userPrompt: 'Read the nutrition facts label in this photo. Return ONLY valid JSON.',
+      imageB64: labelBuf.toString('base64'),
+      env: args.env,
+      providers: args.providers,
+      hedgeTtftMs: args.hedgeTtftMs,
+      timeoutMs: args.timeoutMs ?? REG6_DEFAULT_TIMEOUT_MS,
+      maxTokens: 512,
+      enableLoopGuard: false,
+      parseMode: 'raw',
+      fetchFn: args.fetchFn,
+    });
+  } catch (err: any) {
+    return {
+      frame_id: args.frameId,
+      hasLabel: false,
+      productName: null,
+      per100: null,
+      netWeightG: null,
+      servingSizeG: null,
+      rawBasis: 'unknown',
+      labelBox2d: null,
+      sanityFail: false,
+      meta: {
+        latencyMs: Date.now() - t0,
+        provider: 'none',
+        model: REG6_DEFAULT_PRIMARY_MODEL,
+        ttftMs: null,
+        hedged: false,
+        fallback: false,
         error: String(err?.message || err),
       },
     };
@@ -1418,89 +1672,109 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   let parsed: any;
   try {
     parsed = parseClinicalRankJson(String(call.text ?? ''));
-    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.ranked)) {
-      throw new Error('Clinical rank response missing ranked[]');
-    }
   } catch (err: any) {
     return {
       frame_id: args.frameId,
-      ranked: [],
-      summary: '',
-      recommendedId: '',
+      hasLabel: false,
+      productName: null,
+      per100: null,
+      netWeightG: null,
+      servingSizeG: null,
+      rawBasis: 'unknown',
+      labelBox2d: null,
+      sanityFail: false,
       meta: {
         latencyMs: Date.now() - t0,
         provider: call.provider,
+        model: call.model,
         ttftMs: call.ttftMs,
         hedged: call.hedged,
         fallback: call.fallback,
-        degraded: true,
         error: String(err?.message || err),
       },
     };
   }
 
-  const seenIds = new Set<string>();
-  const ranked: LiveCompareRanked[] = [];
-  for (const raw of parsed.ranked) {
-    if (!raw || typeof raw !== 'object') continue;
-    const rankNum = Number(raw.rank);
-    if (!Number.isFinite(rankNum)) continue;
-    let id = raw.id != null ? String(raw.id) : '';
-    if (!itemById.has(id)) {
-      const label = String(raw.label ?? raw.name ?? '').trim();
-      if (label) {
-        const norm = normUnicode(label);
-        if (idByNormLabel.has(norm)) {
-          id = idByNormLabel.get(norm)!;
-        } else {
-          const match = itemModels.find((it) => itemsMatchForDedupe(it.label, label, false));
-          if (match) id = match.id;
-        }
-      }
-    }
-    if (!itemById.has(id) || seenIds.has(id)) continue;
-    seenIds.add(id);
-    ranked.push({
-      id,
-      rank: Math.max(1, Math.min(99, Math.trunc(rankNum))),
-      level: normalizeClinicalLevel(raw.level),
-      approxNutrients: normalizeApproxNutrients(
-        raw.approxNutrients ?? raw.approx_nutrients ?? raw.nutrients,
-      ),
-      short_reason: String(raw.short_reason ?? raw.reason ?? '').trim().slice(0, 160),
-    });
+  const hasLabel = parsed?.hasLabel === true;
+  if (!hasLabel) {
+    return {
+      frame_id: args.frameId,
+      hasLabel: false,
+      productName: null,
+      per100: null,
+      netWeightG: null,
+      servingSizeG: null,
+      rawBasis: 'unknown',
+      labelBox2d: null,
+      sanityFail: false,
+      meta: {
+        latencyMs: Date.now() - t0,
+        provider: call.provider,
+        model: call.model,
+        ttftMs: call.ttftMs,
+        hedged: call.hedged,
+        fallback: call.fallback,
+      },
+    };
   }
-  ranked.sort((a, b) => a.rank - b.rank);
 
-  const rawRecommended = String(parsed.recommendedId ?? parsed.recommended_id ?? '').trim();
-  let recommendedId = itemById.has(rawRecommended)
-    ? rawRecommended
-    : (idByNormLabel.get(normUnicode(rawRecommended)) || '');
-  if (!recommendedId) {
-    recommendedId = ranked.find((r) => r.rank === 1)?.id || ranked[0]?.id || itemModels[0].id;
+  const rawBasis: 'per100' | 'perServing' | 'unknown' =
+    parsed.basis === 'per100' || parsed.basis === 'perServing' ? parsed.basis : 'unknown';
+  const servingSizeG = Number.isFinite(Number(parsed.servingSizeG)) && Number(parsed.servingSizeG) > 0
+    ? Math.round(Number(parsed.servingSizeG))
+    : null;
+  const netWeightG = Number.isFinite(Number(parsed.netWeightG)) && Number(parsed.netWeightG) >= 5 && Number(parsed.netWeightG) <= 5000
+    ? Math.round(Number(parsed.netWeightG))
+    : null;
+  const scale = rawBasis === 'perServing' && servingSizeG ? (100 / servingSizeG) : 1;
+
+  const calRaw = Number(parsed.calories);
+  const satRaw = Number(parsed.saturatedFatG);
+  const saltDirect = parsed.saltG !== null && parsed.saltG !== undefined && Number.isFinite(Number(parsed.saltG))
+    ? Number(parsed.saltG)
+    : null;
+  const sodRaw = parsed.sodium !== null && parsed.sodium !== undefined && Number.isFinite(Number(parsed.sodium))
+    ? Number(parsed.sodium)
+    : null;
+  let saltVal = 0;
+  if (saltDirect !== null) {
+    saltVal = Math.max(0, saltDirect * scale);
+  } else if (sodRaw !== null) {
+    const unit = String(parsed.sodiumUnit || '').toLowerCase();
+    saltVal = unit === 'g'
+      ? Math.max(0, sodRaw * 2.5 * scale)
+      : sodiumMgToSaltG(Math.max(0, sodRaw * scale));
   }
-  const guarded = enforceRealFoodRecommendation(itemModels, ranked, recommendedId);
-  const outRanked: Reg6ClinicalRankedItem[] = guarded.ranked.map((r) => ({
-    id: r.id,
-    label: itemById.get(r.id)?.label || r.id,
-    rank: r.rank,
-    level: normalizeClinicalLevel(r.level),
-    approxNutrients: normalizeApproxNutrients(r.approxNutrients),
-    short_reason: String(r.short_reason || '').trim().slice(0, 160),
-  }));
+
+  const per100: Per100Values = {
+    calories: Number.isFinite(calRaw) ? Math.max(0, Math.round(calRaw * scale * 10) / 10) : 0,
+    saturatedFat: Number.isFinite(satRaw) ? Math.max(0, Math.round(satRaw * scale * 100) / 100) : 0,
+    salt: Math.round(saltVal * 1000) / 1000,
+  };
+  const check = sanityCheckPer100(per100);
+  const labelBox2d = sanitizeBox2d(parsed.labelBox2d ?? parsed.label_box_2d) || null;
+  const productName = typeof parsed.productName === 'string' && parsed.productName.trim()
+    ? parsed.productName.trim().slice(0, 120)
+    : null;
 
   return {
     frame_id: args.frameId,
-    ranked: outRanked,
-    summary: String(parsed.summary || '').trim().slice(0, 600),
-    recommendedId: guarded.recommendedId,
+    hasLabel: check.ok,
+    productName,
+    per100: check.ok ? per100 : null,
+    netWeightG,
+    servingSizeG,
+    rawBasis,
+    labelBox2d,
+    sanityFail: !check.ok,
     meta: {
       latencyMs: Date.now() - t0,
       provider: call.provider,
+      model: call.model,
       ttftMs: call.ttftMs,
       hedged: call.hedged,
       fallback: call.fallback,
-      degraded: false,
+      ...(check.ok ? {} : { error: check.reason }),
     },
   };
 }

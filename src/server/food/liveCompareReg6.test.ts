@@ -11,6 +11,7 @@ import {
   runLiveCompareReg6Scan,
   runLiveCompareTapIdentify,
   runLiveCompareReg6ClinicalRank,
+  runLiveCompareReadLabel,
   projectTileBoxToFrame,
   box2dContainment,
   type Reg6FetchFn,
@@ -521,8 +522,7 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
       fetchFn,
     });
 
-    expect(seenUserPrompt).toContain('Dense scene (55 items)');
-    expect(seenUserPrompt).toContain('AT MOST 10 entries');
+    expect(seenUserPrompt).toContain('Return EVERY item above in ranked[]');
     expect(res.meta.degraded).toBe(false);
     expect(res.ranked).toHaveLength(10);
     expect(res.recommendedId).toBe('i1');
@@ -817,6 +817,88 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     const wholeCall = callOrder.find((c) => c.isWhole)!;
     const firstTileCall = callOrder.find((c) => !c.isWhole)!;
     expect(firstTileCall.at - wholeCall.at).toBeGreaterThanOrEqual(45);
+  });
+
+  it('chunks dense clinical ranking (>12 items) so every item receives per100/portionG/form (#998)', async () => {
+    const items = Array.from({ length: 15 }, (_, i) => ({
+      name: `Snack Item ${i + 1}`,
+      confidence: 0.9,
+      region: 'r0c0',
+      frame_id: 'dense_rank',
+    }));
+    let calls = 0;
+    const fakeFetch = async (_url: string, init?: RequestInit) => {
+      calls += 1;
+      const bodyStr = String(init?.body || '');
+      const userContent = String(JSON.parse(bodyStr).messages?.[1]?.content || ""); const matches = [...userContent.matchAll(/"(i\d+)"/g)].map((m) => m[1]);
+      const uniqueIds = [...new Set(matches)];
+      const ranked = uniqueIds.map((id, idx) => ({
+        id,
+        rank: idx + 1,
+        level: idx % 3 === 0 ? 'good' : idx % 3 === 1 ? 'neutral' : 'warning',
+        approxNutrients: { calories: 200, saturatedFat: 2, sodium: 300 },
+        per100: { calories: 400, saturatedFat: 4, sodium: 600 },
+        portionG: 50,
+        form: 'packaged',
+        short_reason: 'ok',
+      }));
+      const sse = `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify({ summary: 'Dense ok', recommendedId: uniqueIds[0], ranked }) } }] })}\n\ndata: [DONE]\n\n`;
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    };
+    const res = await runLiveCompareReg6ClinicalRank({
+      frameId: 'dense_rank',
+      items,
+      providers: {
+        primary: { name: 'vercel', baseUrl: 'https://example.test/v1', apiKey: 'test-key', model: 'deepseek/deepseek-v4.1-flash-1214' },
+        fallback: null,
+      },
+      fetchFn: fakeFetch as any,
+    });
+    expect(calls).toBe(2);
+    expect(res.ranked.length).toBe(15);
+    expect(res.ranked[0].per100?.calories).toBe(400);
+    expect(res.ranked[0].per100?.salt).toBeCloseTo(1.5, 3);
+    expect(res.ranked[0].portionG).toBe(50);
+    expect(res.ranked[0].form).toBe('packaged');
+  });
+
+  it('runLiveCompareReadLabel scales perServing to per100 and converts sodium mg to salt g (#998)', async () => {
+    const img = await sharp({
+      create: { width: 320, height: 480, channels: 3, background: { r: 250, g: 250, b: 250 } },
+    }).jpeg().toBuffer();
+    const fakeFetch = async () => {
+      const payload = {
+        hasLabel: true,
+        productName: 'Test Crackers',
+        basis: 'perServing',
+        servingSizeG: 50,
+        netWeightG: 200,
+        calories: 220,
+        saturatedFatG: 1.5,
+        saltG: null,
+        sodium: 300,
+        sodiumUnit: 'mg',
+        labelBox2d: [100, 100, 800, 900],
+      };
+      const sse = `data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(payload) } }] })}\n\ndata: [DONE]\n\n`;
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    };
+    const res = await runLiveCompareReadLabel({
+      imagePayload: `data:image/jpeg;base64,${img.toString('base64')}`,
+      frameId: 'lbl_test',
+      providers: {
+        primary: { name: 'vercel', baseUrl: 'https://example.test/v1', apiKey: 'test-key', model: 'deepseek/deepseek-v4.1-flash-1214' },
+        fallback: null,
+      },
+      fetchFn: fakeFetch as any,
+    });
+    expect(res.hasLabel).toBe(true);
+    expect(res.productName).toBe('Test Crackers');
+    expect(res.netWeightG).toBe(200);
+    expect(res.per100?.calories).toBe(440);
+    expect(res.per100?.saturatedFat).toBe(3);
+    expect(res.per100?.salt).toBeCloseTo(1.5, 3);
+    expect(res.labelBox2d).toEqual([100, 100, 800, 900]);
   });
 
 });
