@@ -30,6 +30,7 @@ import {
   isLiveCompareReg6Enabled,
   runLiveCompareReg6Scan,
   runLiveCompareReg6ClinicalRank,
+  runLiveCompareReadLabel,
   runLiveCompareTapIdentify,
 } from './src/server/food/liveCompareReg6.js';
 
@@ -698,5 +699,70 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", async (req,
   } catch (err: any) {
     console.error('[FoodCompareLive] tap-identify failed:', err?.message || err);
     return res.status(500).json({ error: err?.message || 'tap-identify failed' });
+  }
+});
+
+// #998 UX-3/UX-4 — Text-only nutrition/portion estimate for Look Closer new finds & "Name it".
+foodAnalyzeRouter.post("/api/gemini/food-compare-live/estimate-item", async (req, res) => {
+  if (!isLiveCompareReg6Enabled()) {
+    return res.status(404).json({ error: 'Live Compare reg_6 feature flag is disabled' });
+  }
+  try {
+    const body = req.body || {};
+    const rawItems = Array.isArray(body.items) ? body.items : (body.label ? [{ id: body.id || 'e1', label: body.label }] : []);
+    const items = rawItems
+      .map((it: any, idx: number) => ({
+        id: String(it?.id || `e${idx + 1}`),
+        name: String(it?.label ?? it?.name ?? '').trim(),
+        confidence: 0.9,
+        region: 'estimate',
+        frame_id: String(body.frameId || 'est'),
+      }))
+      .filter((it: any) => it.name.length > 0);
+    if (items.length === 0) {
+      return res.status(400).json({ error: 'Missing item label(s)' });
+    }
+    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
+      ? body.frameId.trim()
+      : `est_${randomUUID()}`;
+    const result = await runLiveCompareReg6ClinicalRank({
+      frameId,
+      items,
+      userProfile: body.profile || body.userProfile || null,
+      foodLogs: body.foodLogs || null,
+      dailyNutrientTargets: body.dailyNutrientTargets || null,
+      biomarkersNeedingImprovement: body.biomarkersNeedingImprovement || null,
+      userMessage: typeof body.userMessage === 'string' ? body.userMessage : undefined,
+      todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
+    });
+    return res.json(result);
+  } catch (err: any) {
+    console.error('[FoodCompareLive] estimate-item failed:', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'estimate-item failed' });
+  }
+});
+
+// #998 UX-5 — Dedicated nutrition-label OCR endpoint (<= 1280px, no image persisted).
+foodAnalyzeRouter.post("/api/gemini/food-compare-live/read-label", async (req, res) => {
+  if (!isLiveCompareReg6Enabled()) {
+    return res.status(404).json({ error: 'Live Compare reg_6 feature flag is disabled' });
+  }
+  try {
+    const body = req.body || {};
+    const imagePayload = typeof body.image === 'string' ? body.image : '';
+    if (!imagePayload) {
+      return res.status(400).json({ error: 'Missing image payload' });
+    }
+    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
+      ? body.frameId.trim()
+      : `lbl_${randomUUID()}`;
+    const result = await runLiveCompareReadLabel({
+      imagePayload,
+      frameId,
+    });
+    return res.json(result);
+  } catch (err: any) {
+    console.error('[FoodCompareLive] read-label failed:', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'read-label failed' });
   }
 });

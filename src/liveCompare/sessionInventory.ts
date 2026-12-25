@@ -13,6 +13,24 @@ import type {
   LiveCompareManifestData,
   LiveCompareRanked,
 } from '../components/LiveCompare/liveCompareCanvas.js';
+import {
+  applyLabelToNutrition,
+  applyUserNutrientEdit,
+  applyUserWeightEdit,
+  createEmptyNutrition,
+  derivePer100FromApprox,
+  mergeEstimateIntoNutrition,
+  normalizeFoodForm,
+  resetNutritionToEstimate,
+  stepWeightG,
+  undoNutrition,
+  type FoodForm,
+  type LabelApplicationResult,
+  type NutrientKey,
+  type NutritionBasis,
+  type Per100Values,
+  type SessionItemNutrition,
+} from './nutritionModel.js';
 
 export interface Pose2D {
   camX: number;
@@ -77,6 +95,8 @@ export interface SessionInventoryItem {
   region?: string;
   /** Optional most recent reg_6 frame_id where this item was observed. */
   lastFrameId?: string;
+  /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
+  nutrition?: SessionItemNutrition;
 }
 
 export interface KeyframeInventoryRecord {
@@ -1080,7 +1100,7 @@ export class SessionInventory {
   addReg6Frame(args: {
     frameId: string;
     items: Reg6Observation[];
-    unreadable?: Array<{ region: string; reason: string; label?: string }>;
+    unreadable?: Array<{ region: string; reason: string; label?: string; box_2d?: [number, number, number, number] }>;
     pose?: Pose2D;
     createdAtMs?: number;
     textHeavy?: boolean;
@@ -1176,6 +1196,7 @@ export class SessionInventory {
           rawConfidence: conf,
           region: obs.region || 'reg_6',
           lastFrameId: frameId,
+          nutrition: createEmptyNutrition(conf < 0.65 ? 'unclear' : 'identified', 'packaged'),
         };
         this.items.set(itemId, created);
         this.order.push(itemId);
@@ -1199,6 +1220,48 @@ export class SessionInventory {
     for (const u of args.unreadable || []) {
       const label = String(u?.label || u?.reason || 'unreadable').trim();
       const region = String(u?.region || 'reg_6').trim();
+      const uBox = validReg6Box((u as any)?.box_2d);
+      // Surface unclear items visibly in SessionInventory (needs_user cap 3 limits prompts, not visibility).
+      const alreadyTracked = this.list().some((it) =>
+        it.nutrition?.status === 'unclear'
+        && (it.region === region || (uBox && !isFullFrameFallbackBox(it.box_2d) && reg6BoxIoU(it.box_2d, uBox) >= 0.45)),
+      );
+      if (!alreadyTracked && uBox) {
+        this.reg6Seq += 1;
+        const localId = `unc_${this.reg6Seq}`;
+        const itemId = inventoryItemId(args.frameId, localId);
+        const boxCenter = box2dCenter(uBox);
+        const camX = pose.camX + boxCenter.x;
+        const camY = pose.camY + boxCenter.y;
+        const unclearItem: SessionInventoryItem = {
+          itemId,
+          localId,
+          keyframeId: args.frameId,
+          label: 'Unclear item',
+          section: 'reg_6',
+          box_2d: [...uBox] as [number, number, number, number],
+          rank: null,
+          level: 'neutral',
+          approxNutrients: {},
+          short_reason: label,
+          pose: { camX, camY },
+          camX,
+          camY,
+          confidence: 'coarse',
+          bestQualityScore: 0.2,
+          viewCount: 1,
+          temporalStatus: 'tentative',
+          rawConfidence: 0.2,
+          region,
+          lastFrameId: args.frameId,
+          nutrition: createEmptyNutrition('unclear', 'packaged'),
+        };
+        this.items.set(itemId, unclearItem);
+        this.order.push(itemId);
+        this.itemFrames.set(itemId, new Set([args.frameId]));
+        this.itemViews.set(itemId, new Set([args.frameId]));
+        touched.push(unclearItem);
+      }
       this.enqueueNeedsUser({
         id: `nu_unr_${args.frameId}_${region}`,
         label,
@@ -1227,6 +1290,9 @@ export class SessionInventory {
       rank: number;
       level: 'good' | 'neutral' | 'warning' | 'alert';
       approxNutrients?: Record<string, number>;
+      per100?: { calories?: number; saturatedFat?: number; sodium?: number; salt?: number };
+      portionG?: number;
+      form?: FoodForm;
       short_reason?: string;
     }>;
     summary?: string;
@@ -1274,6 +1340,21 @@ export class SessionInventory {
       if (typeof entry.short_reason === 'string') {
         target.short_reason = entry.short_reason.trim().slice(0, 160);
       }
+      const derived = derivePer100FromApprox({
+        per100: entry.per100 || null,
+        approxNutrients: entry.approxNutrients || target.approxNutrients,
+        portionG: entry.portionG ?? null,
+      });
+      const existingNut = target.nutrition || createEmptyNutrition(
+        target.rawConfidence !== undefined && target.rawConfidence < 0.65 ? 'unclear' : 'identified',
+        normalizeFoodForm(entry.form, 'packaged'),
+      );
+      target.nutrition = mergeEstimateIntoNutrition(existingNut, {
+        per100: derived.per100,
+        weightG: derived.weightG,
+        form: normalizeFoodForm(entry.form, existingNut.form),
+        status: derived.per100 ? 'identified' : existingNut.status,
+      });
       updated += 1;
     }
     return updated;
@@ -1346,6 +1427,7 @@ export class SessionInventory {
       rawConfidence: conf,
       region: 'tap',
       lastFrameId: frameId,
+      nutrition: createEmptyNutrition('identified', 'packaged'),
     };
     this.items.set(itemId, created);
     this.order.push(itemId);
@@ -1389,6 +1471,172 @@ export class SessionInventory {
 
   dismissNeedsUserPrompt(id: string): void {
     this.needsUserPrompts = this.needsUserPrompts.filter((p) => p.id !== id);
+  }
+
+  // ── #998 UX-0 / UX-3 / UX-4 / UX-5 item nutrition mutators ────────────────
+
+  private ensureNutrition(item: SessionInventoryItem): SessionItemNutrition {
+    if (!item.nutrition) {
+      item.nutrition = createEmptyNutrition(item.label === 'Unclear item' ? 'unclear' : 'identified', 'packaged');
+    }
+    return item.nutrition;
+  }
+
+  editItemNutrient(
+    itemId: string,
+    key: NutrientKey,
+    displayedValue: number,
+    basis: NutritionBasis,
+  ): SessionInventoryItem | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    item.nutrition = applyUserNutrientEdit(this.ensureNutrition(item), key, displayedValue, basis);
+    return item;
+  }
+
+  stepItemWeight(itemId: string, deltaDir: -1 | 1): SessionInventoryItem | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    const nut = this.ensureNutrition(item);
+    item.nutrition = applyUserWeightEdit(nut, stepWeightG(nut.weightG, deltaDir));
+    return item;
+  }
+
+  setItemWeight(itemId: string, weightG: number): SessionInventoryItem | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    item.nutrition = applyUserWeightEdit(this.ensureNutrition(item), weightG);
+    return item;
+  }
+
+  applyLabelToItem(
+    itemId: string,
+    labelValues: { calories?: number | null; saturatedFat?: number | null; salt?: number | null; netWeightG?: number | null },
+    basis: NutritionBasis = 'per100',
+  ): { item: SessionInventoryItem; result: LabelApplicationResult } | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    const result = applyLabelToNutrition(this.ensureNutrition(item), labelValues, basis);
+    item.nutrition = result.next;
+    return { item, result };
+  }
+
+  undoItemNutrition(itemId: string): SessionInventoryItem | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    item.nutrition = undoNutrition(this.ensureNutrition(item));
+    return item;
+  }
+
+  resetItemNutrition(itemId: string): SessionInventoryItem | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    item.nutrition = resetNutritionToEstimate(this.ensureNutrition(item));
+    return item;
+  }
+
+  resolveUnclearItem(
+    itemId: string,
+    label: string,
+    estimate?: { per100?: Partial<Per100Values & { sodium?: number }> | null; approxNutrients?: Record<string, number>; portionG?: number | null; form?: FoodForm },
+  ): SessionInventoryItem | null {
+    const item = this.items.get(itemId);
+    if (!item) return null;
+    const clean = String(label || '').replace(/\s+/g, ' ').trim();
+    if (clean) item.label = clean;
+    item.confidence = 'confirmed';
+    item.temporalStatus = 'confirmed';
+    const nut = this.ensureNutrition(item);
+    if (estimate) {
+      const derived = derivePer100FromApprox({
+        per100: estimate.per100 || null,
+        approxNutrients: estimate.approxNutrients || null,
+        portionG: estimate.portionG ?? null,
+      });
+      item.nutrition = mergeEstimateIntoNutrition(
+        { ...nut, status: 'identified' },
+        {
+          per100: derived.per100,
+          weightG: derived.weightG,
+          form: normalizeFoodForm(estimate.form, nut.form),
+          status: derived.per100 ? 'identified' : 'identified',
+        },
+      );
+    } else {
+      item.nutrition = { ...nut, status: 'identified' };
+    }
+    this.removeNeedsUserForItem(item.itemId, item.label);
+    return item;
+  }
+
+  /**
+   * #998 UX-3 — Merge rules for Look Closer (tap empty / tap body / tap unclear):
+   * - If candidate is null/empty: keep unclear items, never remove anything.
+   * - If targetItemId or overlapping box (IoU >= 0.5 or containment >= 0.55):
+   *   update THAT item in place (never duplicate, never overwrite strong sources).
+   * - Otherwise: add a new confirmed item.
+   */
+  mergeLookCloserResult(args: {
+    frameId: string;
+    pose: Pose2D;
+    tapBox2d: [number, number, number, number];
+    candidate: Reg6Observation | null;
+    targetItemId?: string | null;
+    estimate?: { per100?: Partial<Per100Values & { sodium?: number }> | null; approxNutrients?: Record<string, number>; portionG?: number | null; form?: FoodForm };
+  }): { outcome: 'nothing_new' | 'resolved_unclear' | 'updated_existing' | 'added_new'; item: SessionInventoryItem | null } {
+    if (!args.candidate || !String(args.candidate.name || '').trim()) {
+      return { outcome: 'nothing_new', item: null };
+    }
+    const cleanName = String(args.candidate.name).replace(/\s+/g, ' ').trim();
+    const box = validReg6Box(args.candidate.box_2d) || validReg6Box(args.tapBox2d) || [0, 0, 1000, 1000];
+
+    let target: SessionInventoryItem | null = args.targetItemId ? (this.items.get(args.targetItemId) || null) : null;
+    if (!target && !isFullFrameFallbackBox(box)) {
+      let bestIoU = 0;
+      for (const id of this.order) {
+        const cand = this.items.get(id);
+        if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
+        const iou = reg6BoxIoU(cand.box_2d, box);
+        const cont = Math.max(reg6BoxContainment(box, cand.box_2d), reg6BoxContainment(cand.box_2d, box));
+        if ((iou >= 0.5 || cont >= 0.55) && Math.max(iou, cont) > bestIoU) {
+          bestIoU = Math.max(iou, cont);
+          target = cand;
+        }
+      }
+    }
+
+    if (target) {
+      const wasUnclear = target.nutrition?.status === 'unclear' || target.label === 'Unclear item';
+      if (wasUnclear) {
+        this.resolveUnclearItem(target.itemId, cleanName, args.estimate);
+        return { outcome: 'resolved_unclear', item: target };
+      }
+      if (args.estimate) {
+        const derived = derivePer100FromApprox({
+          per100: args.estimate.per100 || null,
+          approxNutrients: args.estimate.approxNutrients || null,
+          portionG: args.estimate.portionG ?? null,
+        });
+        target.nutrition = mergeEstimateIntoNutrition(this.ensureNutrition(target), {
+          per100: derived.per100,
+          weightG: derived.weightG,
+          form: normalizeFoodForm(args.estimate.form, this.ensureNutrition(target).form),
+          status: 'identified',
+        });
+      }
+      this.removeNeedsUserForItem(target.itemId, target.label);
+      return { outcome: 'updated_existing', item: target };
+    }
+
+    const created = this.addTapIdentifiedItem(
+      { ...args.candidate, name: cleanName },
+      box,
+      { keyframeId: args.frameId, pose: args.pose },
+    );
+    if (args.estimate) {
+      this.resolveUnclearItem(created.itemId, created.label, args.estimate);
+    }
+    return { outcome: 'added_new', item: created };
   }
 
   /** Store/update the authoritative display manifest for a reg_6 keyframe so tracker relock activates real boxes. */

@@ -255,4 +255,63 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(merged.label).toBe('Rillettes de Crabe');
   });
 
+  it('surfaces unreadable items with box_2d as unclear items and merges Look Closer results without duplicates (#998)', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'fr_u',
+      pose: { camX: 0, camY: 0 },
+      items: [{ name: 'Spicy Chickpeas', confidence: 0.9, region: 'r0c0', frame_id: 'fr_u', box_2d: [100, 100, 400, 400] }],
+      unreadable: [{ region: 'r1c1', reason: 'blurry', label: 'jar', box_2d: [500, 500, 750, 750] }],
+    });
+    const all = inv.list();
+    expect(all.some((it) => it.nutrition?.status === 'unclear' && it.label === 'Unclear item')).toBe(true);
+    const unclear = all.find((it) => it.nutrition?.status === 'unclear')!;
+
+    const empty = inv.mergeLookCloserResult({
+      frameId: 'tap_1',
+      pose: { camX: 0, camY: 0 },
+      tapBox2d: [500, 500, 750, 750],
+      candidate: null,
+      targetItemId: unclear.itemId,
+    });
+    expect(empty.outcome).toBe('nothing_new');
+    expect(inv.getItem(unclear.itemId)?.nutrition?.status).toBe('unclear');
+
+    const resolved = inv.mergeLookCloserResult({
+      frameId: 'tap_2',
+      pose: { camX: 0, camY: 0 },
+      tapBox2d: [500, 500, 750, 750],
+      candidate: { name: 'Mixed nuts tin', confidence: 0.95, region: 'tap', frame_id: 'tap_2', box_2d: [510, 510, 740, 740] },
+      targetItemId: unclear.itemId,
+      estimate: { per100: { calories: 600, saturatedFat: 6, sodium: 40 }, portionG: 150, form: 'packaged' },
+    });
+    expect(resolved.outcome).toBe('resolved_unclear');
+    expect(resolved.item?.itemId).toBe(unclear.itemId);
+    expect(resolved.item?.label).toBe('Mixed nuts tin');
+    expect(resolved.item?.nutrition?.per100?.calories).toBe(600);
+    expect(resolved.item?.nutrition?.status).toBe('identified');
+
+    inv.editItemNutrient(unclear.itemId, 'calories', 550, 'per100');
+    const updated = inv.mergeLookCloserResult({
+      frameId: 'tap_3',
+      pose: { camX: 0, camY: 0 },
+      tapBox2d: [500, 500, 750, 750],
+      candidate: { name: 'Mixed nuts tin', confidence: 0.96, region: 'tap', frame_id: 'tap_3', box_2d: [510, 510, 740, 740] },
+      estimate: { per100: { calories: 700, saturatedFat: 8, sodium: 80 }, portionG: 150 },
+    });
+    expect(updated.outcome).toBe('updated_existing');
+    expect(inv.getItem(unclear.itemId)?.nutrition?.per100?.calories).toBe(550);
+    expect(inv.getItem(unclear.itemId)?.nutrition?.source.calories).toBe('user');
+
+    const added = inv.mergeLookCloserResult({
+      frameId: 'tap_4',
+      pose: { camX: 0, camY: 0 },
+      tapBox2d: [10, 700, 200, 950],
+      candidate: { name: 'Blue snack pouch', confidence: 0.9, region: 'tap', frame_id: 'tap_4', box_2d: [10, 700, 200, 950] },
+      estimate: { per100: { calories: 480, saturatedFat: 4.5, sodium: 480 }, portionG: 100 },
+    });
+    expect(added.outcome).toBe('added_new');
+    expect(inv.list().length).toBe(3);
+  });
+
 });
