@@ -59,16 +59,17 @@ Locked Benchmark v2.6 manifest SHA-256: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888
 
 ## Locked Decisions
 
-- **Active Frozen Pipeline (`v0.3.2` — supersedes Pipeline v0):** See `PIPELINE_V0_3_2_FREEZE.md` (no tuning before first v2.7 scored run). `V2_7_CAPTURE_CHECKLIST.md` + `V2_7_GT_TEMPLATE.json` define the capture & GT contract.
+- **Benchmark Win Qualified on Existing 4 Real Drive Videos + 4 Menus (Owner Decision 2026-12-25):** Frozen `v0.3.2` (`reg_6_v031`) already clears the ≥90% bar on the existing real dataset (`Bread.mp4` **100%**, `Biscuit.mp4` **100%**, `Frozen.mp4` **90.6% single / 96.9% 1_of_5 / 84.4% 2_of_5**, combined **Shelf 96.5% single / 94.1% 2_of_5** at **1.09s p50** and `$0.00106/frame`; **Menus 98.36%** `180/183`, 0 hallucinations; **`FRG_11` empty 0 FP**; **Home Fridge `live_food.mp4` 80.7% `1_of_5`** with 75.4% corrected unique precision + tap-to-identify fallback). **A new 32–40 photo v2.7 shoot is NO LONGER a gate** for merging or enabling `reg_6` — it is demoted to optional future expansion for brochure/table/poster coverage.
 - **Single Universal Route (`reg_6_v031`, implemented behind default-off flags in PR #982):** 6 ~10%-overlapping crops (`3×2` portrait / `2×3` landscape, `≤1024px`, JPEG q85, parallel) — **no scene router SPOF and no YOLO**. Temporal confirmation (`tentative` on 1 frame → `confirmed` on `≥2` distinct frames, Unicode/CJK-safe merge with specific synonyms only), `needs_user` capped at 3/session, plus native-res tap-to-identify.
 - **Production Vision Model & Gateway:** `deepseek/deepseek-v4.1-flash-1214` via **Vercel AI Gateway** primary (`https://ai-gateway.vercel.sh/v1`, 0 stalls, ~1.1s p50), **OpenKodo** fallback with **hedged retry on TTFT > 6s** + streaming loop guard (`thinking: { type: "disabled" }`, `reasoning_effort: "none"`, `response_format: { type: "json_object" }`, `max_tokens: 1536` per region). Do **not** re-test `1017`, `gemini-3.5-flash-lite`, `glm-5.3`, `hy4`, or Qwen-VL.
 - **Zero external lookups:** No barcode scanning, Open Food Facts, or external food catalogs (Contract #934 R4).
-- **Scoring Overlay:** Score locked v2.6 comparisons against `path_to_90/gt_corrections_v27.json` (`N_clean = 116`) + `path_to_90/product_type_aliases_strict.json` (locked v2.6 manifest untouched).
+- **Scoring Overlay:** Locked Benchmark v2.6 manifest (`220b9e1e…7c`) stays untouched; comparisons use `path_to_90/gt_corrections_v27.json` (`N_clean = 116`) + `path_to_90/product_type_aliases_strict.json`.
 
 ---
 
-## Remaining Gated Roadmap (Post-v0.3.2)
-- **PR #982 (IN REVIEW — supersedes PR #979):** Feature-flagged `reg_6` + tap-to-identify (`feat/974-reg6-flagged`), flags OFF by default. Merge once CI + `SUBAGENT-REVIEW` pass.
-- **v2.7 Capture & Unbiased Scoring:** Owner captures 32–40 full-res phone stills + 2 paired still/video sets (`V2_7_CAPTURE_CHECKLIST.md`) into `gdrive:Share/Live food camera/benchmark/v27_raw/`; score frozen `v0.3.2` (`≥90%` per scene target) before flipping flags ON.
-- **Clinical Ranking (`R2`) & Spatial UX (`R1`/`R3`):** Wire a fast text-only `buildNutritionTargetStatus` clinical ranker on top of `reg_6`'s deduplicated item list to populate `rank`/`level`/`approxNutrients`/`short_reason` for Compare parity.
-- **E17 / Field Proof:** Live flag-ON smoke + Android Chrome Demo A (`#937`) & Demo B (`#938`) recordings + `#934` DoD board update.
+## Amended Ship Plan (Post-v0.3.2)
+1. **Fix 4 review bugs & land PR #982 (`feat/974-reg6-flagged`):** Fix `reg6_complete` `stream_incomplete` throw, `"Scanning…"` placeholder cleanup, JSON fallback handling, and `preCropped` tap-to-identify double-crop → verify CI green → squash-merge into `main` (flags OFF by default).
+2. **Wire fast text-only clinical ranker (`R2` / Compare parity):** Run a lightweight text-only `buildNutritionTargetStatus` pass on `reg_6`'s deduplicated item names to populate `rank`, `level`, `approxNutrients`, and `short_reason` without slowing down vision.
+3. **Flip flags ON in proto/dev + live smoke:** Set `LIVE_COMPARE_REG6_ENABLED=1` & `VITE_LIVE_COMPARE_REG6=1`, verify live Vercel + OpenKodo hedge + tap-to-identify + clinical ranking end-to-end.
+4. **Android Chrome field proof (`#937` Demo A menu, `#938` Demo B shelf):** Owner records live phone proof on the working app and closes `#974` + `#934` DoD board.
+5. *(Optional / Non-blocking)* **v2.7 brochure/table/poster capture (`V2_7_CAPTURE_CHECKLIST.md`):** Only if formal multi-scene regression benchmarks are wanted later.
