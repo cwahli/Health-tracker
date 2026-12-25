@@ -62,6 +62,10 @@
     --bar: #243041;
   }
   * { box-sizing: border-box; }
+  /* #1005: a class selector (.hero .tip, .drawer, .start-here) otherwise beats
+     the UA [hidden] rule and paints an empty yellow "Start Here" bar. */
+  [hidden] { display: none !important; }
+  .start-here[hidden] { display: none !important; }
   html, body { overflow-x: clip; max-width: 100vw; }
   body {
     margin: 0;
@@ -452,17 +456,40 @@
                   background: transparent; color: var(--ink); font: inherit; cursor: pointer;
                   padding: 8px 12px; }
   .cron-summary { color: var(--muted); font-size: 13px; flex: 1; }
-  .cron-machine { margin-top: 8px; border-top: 1px solid var(--line); }
-  .cron-machine h3 { margin: 8px 0 4px; font-size: 13px; color: var(--muted);
-                     text-transform: uppercase; letter-spacing: .06em; }
+  /* #1005: clickable category/state filters (Active / Paused / OS / System / All). */
+  .cron-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .cron-filter { min-height: 44px; padding: 6px 12px; border: 1px solid var(--line);
+                 border-radius: 999px; background: transparent; color: var(--muted);
+                 font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .cron-filter[aria-pressed="true"] { background: var(--chip); color: var(--ink);
+                                      border-color: var(--accent); }
+  .cron-filter:focus-visible, .cron-btn:focus-visible { outline: 3px solid var(--accent);
+                                                        outline-offset: 2px; }
+  .cron-group { margin-top: 10px; border-top: 1px solid var(--line); }
+  .cron-group:first-of-type { border-top: 0; }
+  .cron-group > summary, .cron-group h3 { margin: 8px 0 4px; font-size: 13px;
+     font-weight: 700; color: var(--muted); text-transform: uppercase;
+     letter-spacing: .06em; min-height: 44px; display: flex; align-items: center;
+     gap: 8px; cursor: pointer; list-style: none; }
+  .cron-group > summary::-webkit-details-marker { display: none; }
+  .cron-group > summary::before { content: '\203a'; font-size: 18px; line-height: 1;
+                                   color: var(--accent); display: inline-block;
+                                   transition: transform .15s ease; }
+  .cron-group[open] > summary::before { transform: rotate(90deg); }
+  .cron-group h3 { cursor: default; }
+  .cron-group .cron-group-n { margin-left: auto; color: var(--accent); }
   .cron-row { border-top: 1px solid var(--line); }
   .cron-row:first-of-type { border-top: 0; }
-  .cron-row summary { min-height: 44px; display: flex; align-items: baseline;
-                      gap: 8px; cursor: pointer; padding: 7px 0; list-style: none; }
-  .cron-row summary::-webkit-details-marker { display: none; }
-  .cron-name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .cron-row-head { display: flex; align-items: center; gap: 8px; }
+  .cron-details { flex: 1; min-width: 0; }
+  .cron-details summary { min-height: 44px; display: flex; align-items: baseline;
+                          flex-wrap: wrap; gap: 2px 8px; cursor: pointer;
+                          padding: 7px 0; list-style: none; }
+  .cron-details summary::-webkit-details-marker { display: none; }
+  .cron-name { flex: 1 1 100%; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .cron-machine-tag { color: var(--muted); font-size: 13px; white-space: nowrap; }
   .cron-frequency { color: var(--muted); font-size: 13px; white-space: nowrap; }
-  .cron-state { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .cron-state { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .cron-state.failed, .cron-state.overdue { color: var(--bad); }
   .cron-state.running { color: var(--warn); }
   .cron-detail { padding: 2px 0 10px; color: var(--muted); font-size: 13px; }
@@ -471,6 +498,10 @@
   .cron-btn { min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
               background: transparent; color: var(--ink); font: inherit; cursor: pointer;
               padding: 8px 10px; }
+  /* #1005: Delete is a first-class visible control, never hidden in a collapsed details. */
+  .cron-btn.cron-delete { align-self: center; border-color: var(--bad); color: var(--bad);
+                          font-weight: 700; flex: none; }
+  .cron-btn.cron-delete:hover { background: #ff85851a; }
   .cron-btn:disabled { color: var(--muted); cursor: default; opacity: .65; }
   .cron-range { width: min(260px, 70vw); accent-color: var(--accent); }
   .cron-history { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
@@ -496,13 +527,20 @@
     padding: 6px 0; min-height: 44px; color: inherit; font: inherit;
     text-align: left; cursor: pointer; }
   .unl .unl-row:first-of-type { border-top: 0; }
-  /* #1555 M9: the idle & paused group at the bottom of the projects card. */
-  .proj-dormant { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
-  .proj-dormant h3 { font-size: 13px; color: var(--muted); font-weight: 700; margin: 0 0 4px;
-    text-transform: uppercase; letter-spacing: .06em; }
-  .proj-dormant .proj { display: flex; align-items: baseline; gap: 8px; border-top: 0;
-    padding: 4px 0; }
-  .proj-dormant .proj .mu { font-size: 13px; }
+  /* #1005: idle & paused projects live behind one compact row in the drawer. */
+  .proj-dormant { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+  .proj-dormant-toggle { display: flex; align-items: center; gap: 6px; width: 100%;
+    min-height: 44px; padding: 6px 2px; background: none; border: 0;
+    color: var(--muted); font: inherit; font-size: 14px; font-weight: 600;
+    text-align: left; cursor: pointer; }
+  .proj-dormant-toggle:hover { color: var(--ink); background: #ffffff0f; }
+  .proj-dormant-toggle .chev { margin-left: auto; color: var(--accent); font-size: 20px; }
+  .proj-dormant-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .agent-pool-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 4px 0 2px; font-size: 14px; color: var(--muted); }
+  .agent-pool-summary b { color: var(--ink); }
+  .agent-pool-open { background: none; border: 0; color: var(--accent); font: inherit;
+    font-size: 14px; font-weight: 600; min-height: 44px; cursor: pointer; padding: 0 4px; }
   /* #1555 M9: the prototype's agents bar + dot legend + header button. */
   .agent-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden;
     gap: 2px; background: none; margin: 2px 0 6px; }
@@ -630,7 +668,7 @@
         </div>
         <div class="sub" id="heroSub"></div>
         <div class="chips" id="heroChips"></div>
-        <button class="tip" id="heroTip" type="button" hidden></button>
+        <button class="tip start-here" id="heroTip" type="button" hidden></button>
       </div>
     </section>
 
@@ -1269,15 +1307,38 @@
         }).join('') + '</div></details></div>';
     }
     if (dormantList.length) {
-      html += '<div class="proj-dormant"><h3>Idle &amp; paused \u00b7 resume in settings</h3>' +
-        dormantList.map(function (p) {
-          var nm = p && p.name ? String(p.name) : (p && p.slug ? p.slug : '?');
-          return '<div class="proj dormant" data-slug="' + esc(p && p.slug ? p.slug : '') + '">' +
-            '<span class="proj-name">' + esc(nm) + '</span>' +
-            '<span class="mu">' + esc(p && p.paused ? 'paused' : 'idle') + '</span></div>';
-        }).join('') + '</div>';
+      // #1005: the landing page shows ACTIVE projects only. Idle and paused
+      // projects sit behind one compact row that opens the shared drawer.
+      html += '<div class="proj-dormant"><button type="button" class="proj-dormant-toggle"' +
+        ' data-dormant-projects="1" aria-label="Idle &amp; paused projects \u00b7 ' +
+        dormantList.length + '"><span>Idle &amp; paused projects \u00b7 ' +
+        dormantList.length + '</span><span class="chev" aria-hidden="true">\u203a</span></button></div>';
     }
     body.innerHTML = html;
+  }
+
+  // #1005: the idle & paused drawer lists the same dormant projects without
+  // crowding the landing page.
+  function isDormantProject(p) {
+    if (!p) return false;
+    if (p.paused === true) return true;
+    return String(p.status || '').toLowerCase() === 'idle';
+  }
+  function dormantProjectsView() {
+    var u = state.unified || {};
+    var projects = Array.isArray(u.projects) ? u.projects : [];
+    var rows = projects.filter(function (p) {
+      return isDormantProject(p)
+        && String((p && p.slug) || '').toLowerCase() !== 'other';
+    }).map(function (p) {
+      return {
+        title: p.name || p.slug || '?',
+        status: p.paused === true ? 'paused' : 'idle',
+        reason: [p.slug, p.paused === true ? 'paused' : 'idle'].filter(function (x) { return x; }).join(' \u00b7 '),
+      };
+    });
+    return { title: 'Idle & paused projects \u00b7 ' + rows.length,
+             rows: rows, count: rows.length };
   }
 
   // ---- auto-healing (M6: heals[] + the 24h error log) ----------------------
@@ -1473,31 +1534,34 @@
     var box = el('agentsBody');
     if (!box) return;
     var list = u && Array.isArray(u.agents) ? u.agents : [];
+    // #1555 M10: the legend counts the free-agent pool (agent_pool) when the
+    // producer has it; else the agents list's own usable flags.
+    // #1005: an idle fleet has agents: [] but a populated agent_pool — the pool
+    // availability/quota summary must render even with zero active agents.
+    var pool = (u && Array.isArray(u.agent_pool)) ? u.agent_pool : [];
     if (title) title.textContent = 'Agents \u00b7 ' + list.length;
     var allBtn = el('agentsAll');
     if (allBtn) {
       // #1555 M9: the prototype's "All N" button on the right of the title.
-      allBtn.textContent = 'All ' + list.length;
-      allBtn.hidden = !list.length;
+      allBtn.textContent = !list.length && pool.length ? 'Pool ' + pool.length : 'All ' + list.length;
+      allBtn.hidden = !list.length && !pool.length;
     }
-    if (!list.length) {
+    if (!list.length && !pool.length) {
       box.innerHTML = '<div class="empty">No agents reported yet</div>';
       return;
     }
     var working = list.filter(function (a) { return a && a.working_no_ticket !== true && a.number; });
     var noTicket = list.filter(function (a) { return a && a.working_no_ticket === true; });
-    // #1555 M10: the legend counts the free-agent pool (agent_pool) when the
-    // producer has it; else the agents list's own usable flags.
-    var pool = (u && Array.isArray(u.agent_pool)) ? u.agent_pool : [];
     var available = pool.length
       ? pool.filter(function (x) { return x && x.available === true; })
       : list.filter(function (a) { return a && a.usable === true; });
     var outOfQuota = pool.length
       ? pool.filter(function (x) { return x && x.out_of_quota === true; })
       : list.filter(function (a) { return a && a.usable === false; });
-    var total = list.length || 1;
+    var total = list.length || pool.length || 1;
     // #1555 M9: the prototype's 8px bar with gaps and five colours; working
     // is green (the prototype's "build" tone), not blue.
+    // #1005: with no active agents the bar shows the pool's available/quota mix.
     var bar = '<div class="agent-bar" role="img" aria-label="agent mix">' +
       '<span style="width:' + (working.length / total * 100) + '%;background:var(--ok)"></span>' +
       '<span style="width:' + (noTicket.length / total * 100) + '%;background:var(--warn)"></span>' +
@@ -1526,8 +1590,15 @@
     }
     var rows = working.map(function (a) { return row(a, 'Building'); })
       .concat(noTicket.map(function (a) { return row(a, 'Working, no ticket'); }));
+    // #1005: free/quota pool summary and a button to open the full pool drawer.
+    var poolSummary = pool.length
+      ? '<div class="agent-pool-summary"><span>Agent pool \u00b7 <b>' + pool.length +
+        '</b> models \u00b7 <b>' + available.length + '</b> available \u00b7 <b>' +
+        outOfQuota.length + '</b> out of quota</span>' +
+        '<button type="button" class="agent-pool-open" data-agent-pool="1">Full pool \u203a</button></div>'
+      : '';
     // #1555 M9: the prototype's legend — coloured dots, not pills.
-    box.innerHTML = bar + rows.join('') +
+    box.innerHTML = bar + rows.join('') + poolSummary +
       '<div class="legend">' +
       '<span class="lg"><i class="ldot ok"></i>Available <b>' + available.length + '</b></span>' +
       '<span class="lg"><i class="ldot bad"></i>Out of quota <b>' + outOfQuota.length + '</b></span>' +
@@ -1900,9 +1971,31 @@
     return { title: 'Watched · ' + watches.length, rows: rows, count: rows.length };
   }
 
+  function agentPoolRows(u) {
+    var pool = u && Array.isArray(u.agent_pool) ? u.agent_pool : [];
+    return pool.map(function (x) {
+      var who = [x.model || x.session || x.tool || 'model',
+                 x.host || x.loc || ''].filter(function (s) { return s; }).join(' \u00b7 ');
+      var status = x.out_of_quota === true ? 'out of quota'
+        : (x.available === true ? 'available' : (x.status || 'unknown'));
+      var meta = [x.tool, x.source || 'allowance', status].filter(function (s) { return s; }).join(' \u00b7 ');
+      return { title: who, reason: meta };
+    });
+  }
+
+  function agentPoolView() {
+    var u = state.unified || {};
+    var rows = agentPoolRows(u);
+    return { title: 'Agent pool \u00b7 ' + rows.length, rows: rows, count: rows.length };
+  }
+
   function agentsView() {
     var u = state.unified || {};
-    return { title: 'Agents', rows: Array.isArray(u.agents) ? u.agents : [] };
+    var agents = Array.isArray(u.agents) ? u.agents : [];
+    if (!agents.length && Array.isArray(u.agent_pool) && u.agent_pool.length) {
+      return agentPoolView();
+    }
+    return { title: 'Agents', rows: agents };
   }
 
   function cronFrequencyLabel(job) {
@@ -1935,6 +2028,42 @@
     return { text: 'Next run unknown', cls: '' };
   }
 
+  // #1005: legacy jobs without `category` inherit the producer's classifier
+  // (sage-prototypes cron-control.py #1937) so old snapshots still group well.
+  var CRON_CATEGORIES = [
+    ['app', 'Apps & Monitors'],
+    ['fleet', 'Fleet'],
+    ['system', 'OS / System'],
+  ];
+  var OS_STOCK_PREFIXES = [
+    'apt-', 'apt.', 'apport', 'dpkg-', 'e2scrub', 'fstrim', 'fwupd', 'logrotate',
+    'man-db', 'motd-', 'systemd-', 'xfs_scrub', 'update-notifier', 'snapd',
+    'plocate', 'mlocate', 'ureadahead', 'anacron', 'dailyaidecheck', 'certbot',
+  ];
+  var FLEET_STEMS = [
+    'allowance-ping', 'delivery-batch', 'digest', 'direct-lane', 'janitor',
+    'revert-watch', 'review-router', 'snapshot', 'worktree-janitor',
+    'proto-autopublish', 'health-tracker-ship', 'studio-backup', 'lander-user',
+    'fleet-dashboard', 'fleet-doctor', 'fleet-doctor-watchdog', 'fleet-dod-loop',
+    'fleet-model-doctor', 'fleet-pump', 'fleet-snapshot', 'p0-watchdog',
+  ];
+  function cronCategory(job) {
+    var raw = String(job && job.category || '').trim().toLowerCase();
+    if (raw === 'app' || raw === 'fleet' || raw === 'system') return raw;
+    var name = String((job && (job.id || job.name)) || '').trim().toLowerCase();
+    var base = name.replace(/\.timer$/, '');
+    var scope = String((job && job.scope) || '').trim().toLowerCase();
+    var kind = String((job && job.kind) || '').trim().toLowerCase();
+    if (OS_STOCK_PREFIXES.some(function (p) { return base === p || base.indexOf(p) === 0; })) return 'system';
+    if (scope === 'system') return 'system';
+    if (kind === 'crontab' || scope === 'fleet') return 'fleet';
+    if (/^(fleet-|p0-)/.test(base) || FLEET_STEMS.indexOf(base) >= 0) return 'fleet';
+    return 'app';
+  }
+  function cronIsPaused(job) {
+    return !!(job && (job.paused === true || job.enabled === false));
+  }
+
   function cronView() {
     var u = state.unified || {};
     var cron = u.cron && typeof u.cron === 'object' ? u.cron : {};
@@ -1946,85 +2075,126 @@
         return 1;
       };
       return tone(a) - tone(b)
+        || CRON_CATEGORIES.findIndex(function (c) { return c[0] === cronCategory(a); })
+           - CRON_CATEGORIES.findIndex(function (c) { return c[0] === cronCategory(b); })
         || String(a.machine || '').localeCompare(String(b.machine || ''))
         || String(a.name || '').localeCompare(String(b.name || ''));
     });
-    var byMachine = {};
-    jobs.forEach(function (job) {
+
+    function cronJobHtml(job) {
       var machine = String(job.machine || 'unknown');
-      if (!byMachine[machine]) byMachine[machine] = [];
-      byMachine[machine].push(job);
-    });
-    var machines = Object.keys(byMachine).sort();
-    var html = '<div class="cron-top">' +
-      '<button type="button" class="cron-refresh" id="cron-refresh">Refresh</button>' +
-      '<div class="cron-summary" id="cron-refresh-msg">' +
-      jobs.filter(function (j) { return j.enabled === true; }).length +
-      ' enabled \u00b7 ' + jobs.length + ' scheduled</div></div>';
-    machines.forEach(function (machine) {
-      html += '<section class="cron-machine"><h3>' + esc(machine) + '</h3>';
-      byMachine[machine].forEach(function (job) {
-        var stateInfo = cronStateLabel(job);
-        var scope = String(job.scope || 'system');
-        var cronKey = machine + '|' + scope + '|' + job.id;
-        var min = Number(job.min_interval_s);
-        var max = Number(job.max_interval_s);
-        var current = Number(job.frequency_s);
-        var canRange = job.changeable === true && Number.isFinite(min) && min > 0
-          && Number.isFinite(max) && max > 0;
-        var rangeHtml = '';
-        if (canRange) {
-          var value = Number.isFinite(current) ? current : min;
-          rangeHtml =
-            '<div><input class="cron-range" type="range" min="' + min + '" max="' + max +
-            '" step="15" value="' + value + '" data-cron-range="' + esc(cronKey) +
-            '"><span data-cron-range-val="' + esc(cronKey) + '">' + cronFrequencyLabel(job) + '</span></div>';
+      var stateInfo = cronStateLabel(job);
+      var scope = String(job.scope || 'system');
+      var cronKey = machine + '|' + scope + '|' + job.id;
+      var min = Number(job.min_interval_s);
+      var max = Number(job.max_interval_s);
+      var current = Number(job.frequency_s);
+      var canRange = job.changeable === true && Number.isFinite(min) && min > 0
+        && Number.isFinite(max) && max > 0;
+      var rangeHtml = '';
+      if (canRange) {
+        var value = Number.isFinite(current) ? current : min;
+        rangeHtml =
+          '<div><input class="cron-range" type="range" min="' + min + '" max="' + max +
+          '" step="15" value="' + value + '" data-cron-range="' + esc(cronKey) +
+          '"><span data-cron-range-val="' + esc(cronKey) + '">' + cronFrequencyLabel(job) + '</span></div>';
+      }
+      // #1005: Delete is always visible on user-owned jobs (including
+      // non-allowlisted orphans), never buried inside a collapsed details.
+      return '<div class="cron-row" data-cron-job="' + esc(job.id) + '">' +
+        '<div class="cron-row-head">' +
+        '<details class="cron-details" data-cron-row="' + esc(job.id) + '">' +
+        '<summary><span class="cron-name">' + esc(job.name || job.id) + '</span>' +
+        '<span class="cron-machine-tag">' + esc(machine) + '</span>' +
+        '<span class="cron-frequency">' + esc(cronFrequencyLabel(job)) + '</span>' +
+        '<span class="cron-state ' + esc(stateInfo.cls) + '">' + esc(stateInfo.text) + '</span></summary>' +
+        '<div class="cron-detail">' +
+        '<p>' + esc(job.description || 'No description') + '</p>' +
+        '<p>Last run: ' + esc(job.last_run || 'unknown') +
+        ' \u00b7 Last result: ' + esc(job.last_result || 'unknown') + '</p>' +
+        '<p>Next run: ' + esc(job.next_run || 'unknown') + '</p>' +
+        rangeHtml +
+        '<div class="cron-actions">' +
+        (job.changeable ? '<button type="button" class="cron-btn" data-cron-change="' +
+          esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '">Change frequency</button>' : '') +
+        (job.changeable ? '<button type="button" class="cron-btn" data-cron-check="' +
+          esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '"' +
+          (job.running ? ' disabled' : '') + '>Check now</button>' : '') +
+        (job.changeable ? '<button type="button" class="cron-btn" data-cron-pause="' +
+          esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '" data-paused="' +
+          (job.paused ? 'false' : 'true') + '">' + (job.paused ? 'Resume' : 'Pause') + '</button>' : '') +
+        (!job.changeable && scope !== 'user' ? '<span class="muted">Read-only</span>' : '') +
+        '</div></div></details>' +
+        (scope === 'user' ? '<button type="button" class="cron-btn cron-delete" data-cron-delete="' +
+          esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(scope) +
+          '" data-name="' + esc(job.name || job.id) + '">Delete</button>' : '') +
+        '</div></div>';
+    }
+
+    var FILTERS = [
+      ['active', 'Active'],
+      ['paused', 'Paused'],
+      ['os', 'OS / System'],
+      ['all', 'All'],
+    ];
+    // #1005: default is Active Apps + Fleet; OS / System is collapsed by
+    // default so stock OS timers do not drown out real jobs.
+    function cronHtmlForFilter(filter) {
+      var html = '<div class="cron-top">' +
+        '<button type="button" class="cron-refresh" id="cron-refresh">Refresh</button>' +
+        '<div class="cron-summary" id="cron-refresh-msg">' +
+        jobs.filter(function (j) { return j.enabled === true; }).length +
+        ' enabled \u00b7 ' + jobs.length + ' scheduled</div></div>' +
+        '<div class="cron-filters" role="group" aria-label="Cron filters">' +
+        FILTERS.map(function (f) {
+          return '<button type="button" class="cron-filter" data-cron-filter="' + f[0] +
+            '" aria-pressed="' + (filter === f[0] ? 'true' : 'false') + '">' + esc(f[1]) + '</button>';
+        }).join('') + '</div>';
+      var shown = 0;
+      CRON_CATEGORIES.forEach(function (pair) {
+        var cat = pair[0];
+        var groupJobs = jobs.filter(function (j) {
+          if (cronCategory(j) !== cat) return false;
+          if (filter === 'os') return cat === 'system';
+          if (filter === 'all') return true;
+          if (cat === 'system') return true; // always available, collapsed by default
+          return filter === 'paused' ? cronIsPaused(j) : !cronIsPaused(j);
+        });
+        if (!groupJobs.length) return;
+        shown += groupJobs.length;
+        var rows = groupJobs.map(cronJobHtml).join('');
+        if (cat === 'system') {
+          var open = filter === 'os' || filter === 'all' ? ' open' : '';
+          html += '<details class="cron-group cron-group-system" data-cron-category="system"' + open + '>' +
+            '<summary>' + esc(pair[1]) + '<span class="cron-group-n">' + groupJobs.length + '</span></summary>' +
+            rows + '</details>';
+        } else {
+          html += '<section class="cron-group" data-cron-category="' + cat + '">' +
+            '<h3>' + esc(pair[1]) + '<span class="cron-group-n">' + groupJobs.length + '</span></h3>' +
+            rows + '</section>';
         }
-        html += '<details class="cron-row" data-cron-row="' + esc(job.id) + '">' +
-          '<summary><span class="cron-name">' + esc(job.name || job.id) + '</span>' +
-          '<span class="cron-frequency">' + esc(cronFrequencyLabel(job)) + '</span>' +
-          '<span class="cron-state ' + esc(stateInfo.cls) + '">' + esc(stateInfo.text) + '</span></summary>' +
-          '<div class="cron-detail">' +
-          '<p>' + esc(job.description || 'No description') + '</p>' +
-          '<p>Last run: ' + esc(job.last_run || 'unknown') +
-          ' \u00b7 Last result: ' + esc(job.last_result || 'unknown') + '</p>' +
-          '<p>Next run: ' + esc(job.next_run || 'unknown') + '</p>' +
-          rangeHtml +
-          '<div class="cron-actions">' +
-          (job.changeable ? '<button type="button" class="cron-btn" data-cron-change="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '">Change frequency</button>' : '') +
-          (job.changeable ? '<button type="button" class="cron-btn" data-cron-check="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '"' +
-            (job.running ? ' disabled' : '') + '>Check now</button>' : '') +
-          (job.changeable ? '<button type="button" class="cron-btn" data-cron-pause="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '" data-paused="' +
-            (job.paused ? 'false' : 'true') + '">' + (job.paused ? 'Resume' : 'Pause') + '</button>' : '') +
-          (scope === 'user' ? '<button type="button" class="cron-btn" data-cron-delete="' +
-            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(scope) +
-            '" data-name="' + esc(job.name || job.id) + '">Delete</button>' : '') +
-          (!job.changeable && scope !== 'user' ? '<span class="muted">Read-only</span>' : '') +
-          '</div></div></details>';
       });
-      html += '</section>';
-    });
-    if (!jobs.length) {
-      html += '<div class="empty">No scheduled jobs reported yet</div>';
+      if (!shown && !jobs.length) {
+        html += '<div class="empty">No scheduled jobs reported yet</div>';
+      }
+      if (history.length) {
+        html += '<section class="cron-history"><h3>Recent changes</h3>';
+        history.forEach(function (row) {
+          html += '<div class="cron-history-row"><span>' + esc(row.action || '') + ' ' +
+            esc(row.job || '') + ' \u00b7 ' + esc(row.machine || '') + '</span>' +
+            '<span class="muted">' + esc(row.result || '') + ' \u00b7 ' + esc(row.at || '') + '</span></div>';
+        });
+        html += '</section>';
+      }
+      return html;
     }
-    if (history.length) {
-      html += '<section class="cron-history"><h3>Recent changes</h3>';
-      history.forEach(function (row) {
-        html += '<div class="cron-history-row"><span>' + esc(row.action || '') + ' ' +
-          esc(row.job || '') + ' \u00b7 ' + esc(row.machine || '') + '</span>' +
-          '<span class="muted">' + esc(row.result || '') + ' \u00b7 ' + esc(row.at || '') + '</span></div>';
+
+    function wireCronBody(body, repaint) {
+      var refresh = body.querySelector('#cron-refresh');
+      var refreshMsg = body.querySelector('#cron-refresh-msg');
+      Array.prototype.forEach.call(body.querySelectorAll('[data-cron-filter]'), function (pill) {
+        pill.addEventListener('click', function () { repaint(pill.getAttribute('data-cron-filter')); });
       });
-      html += '</section>';
-    }
-    return {
-      title: 'Cron \u00b7 ' + jobs.filter(function (j) { return j.enabled === true; }).length,
-      html: html,
-      wire: function (body) {
-        var refresh = body.querySelector('#cron-refresh');
-        var refreshMsg = body.querySelector('#cron-refresh-msg');
         if (refresh) refresh.addEventListener('click', function () {
           refresh.disabled = true;
           if (refreshMsg) refreshMsg.textContent = 'Checking now';
@@ -2095,6 +2265,22 @@
               });
           });
         });
+    }
+
+    var filter = 'active';
+    var bodyEl = null;
+    function paint(next) {
+      filter = next || 'active';
+      if (!bodyEl) return;
+      bodyEl.innerHTML = cronHtmlForFilter(filter);
+      wireCronBody(bodyEl, paint);
+    }
+    return {
+      title: 'Cron \u00b7 ' + jobs.filter(function (j) { return j.enabled === true; }).length,
+      html: cronHtmlForFilter(filter),
+      wire: function (body) {
+        bodyEl = body;
+        wireCronBody(body, paint);
       },
     };
   }
@@ -2328,6 +2514,8 @@
     var agents = el('agentsCard');
     if (agents) {
       agents.addEventListener('click', function (ev) {
+        var poolBtn = ev.target && ev.target.closest ? ev.target.closest('[data-agent-pool]') : null;
+        if (poolBtn) { drOpen(agentPoolView(), poolBtn); return; }
         var btn = ev.target && ev.target.closest ? ev.target.closest('#agentsAll') : null;
         if (btn) { drOpen(agentsView(), btn); return; }
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="agents"]') : null;
@@ -2404,6 +2592,8 @@
     var projBody1 = el('projBody');
     if (projBody1) {
       projBody1.addEventListener('click', function (ev) {
+        var dormant = ev.target && ev.target.closest ? ev.target.closest('[data-dormant-projects]') : null;
+        if (dormant) { drOpen(dormantProjectsView(), dormant); return; }
         var t = ev.target && ev.target.closest ? ev.target.closest('.proj[data-slug]') : null;
         if (!t) return;
         var slug = t.getAttribute('data-slug');
@@ -2548,32 +2738,20 @@
       .catch(function () {});
   }
 
-  wireDrawer();
-  fetchState();
-  connectSse();
-  setTimeout(renewFleetAuth, 30000);
-  setInterval(renewFleetAuth, 600000);
-
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
+  // #1005 / #990: any return to the foreground must resume the 1s clock,
+  // re-read the state with no-store, reconnect SSE and renew auth if expired.
+  var clockPaused = false;
+  function resumeLive() {
+    clockPaused = false;
     headerCheckState.justCheckedUntil = 0;
     countdown = REFRESH_S;
-    fetchState(true);
-    connectSse();
-  });
-  window.addEventListener('online', function () {
-    state.offline = false;
-    headerCheckState.justCheckedUntil = 0;
-    countdown = REFRESH_S;
-    fetchState(true);
-    connectSse();
-  });
-  window.addEventListener('offline', function () {
-    state.offline = true;
     renderHeader(state.unified);
-  });
-  setInterval(function () {
-    if (document.visibilityState !== 'visible') return;
+    fetchState(true);
+    connectSse();
+    if (state.authExpired) renewFleetAuth();
+  }
+  function clockTick() {
+    if (clockPaused) return;
     if (headerCheckState.checking) {
       renderHeader(state.unified);
       return;
@@ -2590,7 +2768,29 @@
       countdown = REFRESH_S;
       fetchState();
     }
-  }, 1000);
+  }
+
+  wireDrawer();
+  fetchState();
+  connectSse();
+  setTimeout(renewFleetAuth, 30000);
+  setInterval(renewFleetAuth, 600000);
+  setInterval(function () { clockTick(); }, 1000);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') resumeLive();
+    else clockPaused = true;
+  });
+  window.addEventListener('pageshow', resumeLive);
+  window.addEventListener('focus', resumeLive);
+  window.addEventListener('online', function () {
+    state.offline = false;
+    resumeLive();
+  });
+  window.addEventListener('offline', function () {
+    state.offline = true;
+    renderHeader(state.unified);
+  });
 
   window.__fleetV14 = { renderAll: renderAll, state: state,
     openDrawer: drOpen, closeDrawer: drClose, drawerStack: function () { return drStack.slice(); } };

@@ -331,14 +331,17 @@ if (chromium) {
       await page.click('#heroChips [data-cron="1"]');
       const cron = await page.evaluate(() => ({
         title: document.getElementById('dr-title')?.textContent || '',
-        machines: [...document.querySelectorAll('#dr-body .cron-machine h3')].map((el) => el.textContent),
+        groups: [...document.querySelectorAll('#dr-body [data-cron-category]')].map((el) => el.getAttribute('data-cron-category')),
         rows: [...document.querySelectorAll('#dr-body .cron-row')].map((el) => el.textContent),
         refresh: !!document.getElementById('cron-refresh'),
         controls: document.querySelectorAll('#dr-body [data-cron-change]').length,
       }));
-      check('Cron chip opens the Cron panel with every machine',
-        cron.title.includes('Cron') && cron.machines.includes('vps2')
-          && cron.machines.includes('mac') && cron.rows.length === 3,
+      // #1005: Cron is grouped by category (not flat per machine); machines
+      // stay visible as per-row tags.
+      check('Cron chip opens the Cron panel with category groups and every job',
+        cron.title.includes('Cron') && cron.groups.includes('fleet')
+          && cron.rows.length === 3 && cron.rows.join(' ').includes('vps2')
+          && cron.rows.join(' ').includes('mac'),
         JSON.stringify(cron));
       check('the Cron panel has refresh and allowlisted controls',
         cron.refresh && cron.controls >= 1,
