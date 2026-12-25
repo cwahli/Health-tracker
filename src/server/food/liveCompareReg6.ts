@@ -123,10 +123,14 @@ export interface Reg6ScanResult {
   };
 }
 
+export const TAP_IDENTIFY_MIN_CONFIDENCE = 0.72;
+
 export interface Reg6TapIdentifyResult {
   frame_id: string;
   item: Reg6DetectedItem | null;
   candidates: Reg6DetectedItem[];
+  lowConfidence?: boolean;
+  suggestNameIt?: boolean;
   meta: {
     latencyMs: number;
     provider: string;
@@ -243,9 +247,13 @@ export const REG6_IDENTIFY_PROMPT = [
 ].join('\n');
 
 export const REG6_TAP_IDENTIFY_PROMPT = [
-  'You are inspecting a zoomed native-resolution crop centered on the single food item a user just tapped.',
-  'Identify the centered edible food, drink, or dish as specifically as legible text allows, keeping exact printed packaging/menu language as-is (for unlabelled dishes use one plain name in the user\'s language; no invented foreign slash translations), ordered with the center item first.',
-  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9}]}',
+  'You are identifying the single object marked by the user tap.',
+  'Image 1 (when two images are provided) is the full frame with a target circle marking the tapped object (use it for scale, surrounding table/shelf context, and original language).',
+  'The final image is a zoomed crop centered on the exact tap point (use it for fine texture and small printed text).',
+  'POSITIVE FOOD CONTRACT: return ONLY edible human foods, caloric/flavoured beverages, or dishes with "edible": true and "cat" from ["packaged_food","drink","plated_dish","produce","bakery","pantry_ingredient"].',
+  'Be honest with confidence "c" (0.0 to 1.0). If unsure, report low confidence (< 0.72) rather than guessing.',
+  'Keep exact printed packaging/menu language as-is (for unlabelled food use one plain name in the user\'s language; no invented foreign slash translations).',
+  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food"}]}',
   REG6_ANTI_LOOP,
 ].join('\n');
 
@@ -552,6 +560,7 @@ async function runSingleStreamCall(args: {
   systemPrompt: string;
   userPrompt: string;
   imageB64: string;
+  imageB64s?: string[];
   signal: AbortSignal;
   fetchFn: Reg6FetchFn;
   maxTokens: number;
@@ -583,12 +592,15 @@ async function runSingleStreamCall(args: {
         role: 'user',
         content: [
           { type: 'text', text: args.userPrompt },
-          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${args.imageB64}` } },
+          ...((args.imageB64s && args.imageB64s.length > 0 ? args.imageB64s : (args.imageB64 ? [args.imageB64] : [])).map((b64) => ({
+            type: 'image_url',
+            image_url: { url: `data:image/jpeg;base64,${b64}` },
+          }))),
         ],
       },
     ],
   };
-  if (!args.imageB64) {
+  if (!args.imageB64 && (!args.imageB64s || args.imageB64s.length === 0)) {
     // Text-only clinical call: no image payload at all.
     (body as any).messages = [
       { role: 'system', content: args.systemPrompt },
@@ -698,6 +710,7 @@ export async function callReg6ProviderWithHedge(options: {
   systemPrompt: string;
   userPrompt: string;
   imageB64: string;
+  imageB64s?: string[];
   env?: NodeJS.ProcessEnv;
   providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
   hedgeTtftMs?: number;
@@ -727,6 +740,7 @@ export async function callReg6ProviderWithHedge(options: {
         systemPrompt: options.systemPrompt,
         userPrompt: options.userPrompt,
         imageB64: options.imageB64,
+        imageB64s: options.imageB64s,
         signal: ac.signal,
         fetchFn,
         maxTokens,
@@ -790,6 +804,7 @@ export async function callReg6ProviderWithHedge(options: {
         systemPrompt: options.systemPrompt,
         userPrompt: options.userPrompt,
         imageB64: options.imageB64,
+        imageB64s: options.imageB64s,
         signal: fallbackAc.signal,
         fetchFn,
         maxTokens,
@@ -1297,7 +1312,7 @@ export async function runLiveCompareTapIdentify(args: {
   let cropW = w;
   let cropH = h;
   if (!args.preCropped) {
-    const frac = Math.max(0.1, Math.min(1, args.cropFraction ?? 0.30));
+    const frac = Math.max(0.1, Math.min(1, args.cropFraction ?? 0.35));
     cropW = Math.max(16, Math.round(w * frac));
     cropH = Math.max(16, Math.round(h * frac));
     left = Math.max(0, Math.min(w - cropW, Math.round(tx * w - cropW / 2)));
@@ -1308,9 +1323,36 @@ export async function runLiveCompareTapIdentify(args: {
     ? sharp(rotated.data)
     : sharp(rotated.data).extract({ left, top, width: cropW, height: cropH });
   const cropBuf = await cropPipeline
-    .resize({ width: REG6_DEFAULT_MAX_DIM, height: REG6_DEFAULT_MAX_DIM, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
     .toBuffer();
+
+  const imagesForCall: string[] = [];
+  if (!args.preCropped) {
+    // Image 1: full frame <= 1280px with SVG target circle & crosshair marking actual tap point.
+    const fullResized = await sharp(rotated.data)
+      .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })
+      .toBuffer({ resolveWithObject: true });
+    const fw = Math.max(1, fullResized.info.width);
+    const fh = Math.max(1, fullResized.info.height);
+    const mx = Math.round(tx * fw);
+    const my = Math.round(ty * fh);
+    const radius = Math.max(18, Math.round(Math.min(fw, fh) * 0.06));
+    const markerSvg = `<svg width="${fw}" height="${fh}" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="${mx}" cy="${my}" r="${radius}" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.95"/>
+      <circle cx="${mx}" cy="${my}" r="${radius}" fill="none" stroke="#ef4444" stroke-width="3"/>
+      <line x1="${mx - radius - 8}" y1="${my}" x2="${mx - 6}" y2="${my}" stroke="#ef4444" stroke-width="3"/>
+      <line x1="${mx + 6}" y1="${my}" x2="${mx + radius + 8}" y2="${my}" stroke="#ef4444" stroke-width="3"/>
+      <line x1="${mx}" y1="${my - radius - 8}" x2="${mx}" y2="${my - 6}" stroke="#ef4444" stroke-width="3"/>
+      <line x1="${mx}" y1="${my + 6}" x2="${mx}" y2="${my + radius + 8}" stroke="#ef4444" stroke-width="3"/>
+    </svg>`;
+    const markedBuf = await sharp(fullResized.data)
+      .composite([{ input: Buffer.from(markerSvg), left: 0, top: 0 }])
+      .jpeg({ quality: REG6_DEFAULT_JPEG_QUALITY })
+      .toBuffer();
+    imagesForCall.push(markedBuf.toString('base64'));
+  }
+  imagesForCall.push(cropBuf.toString('base64'));
 
   const cropBox2d: [number, number, number, number] = args.preCropped
     ? [0, 0, 1000, 1000]
@@ -1323,8 +1365,11 @@ export async function runLiveCompareTapIdentify(args: {
 
   const call = await callReg6ProviderWithHedge({
     systemPrompt: REG6_TAP_IDENTIFY_PROMPT,
-    userPrompt: 'Identify the food, drink, or dish centered in this crop. Return ONLY valid JSON.',
+    userPrompt: args.preCropped
+      ? 'Identify the edible food, drink, or dish in this crop. Return ONLY valid JSON with edible, cat, n, c.'
+      : 'Image 1 marks the tapped object with a target circle in the full scene. Image 2 is a zoomed crop of that tap. Identify the edible food, drink, or dish at the target mark. Return ONLY valid JSON with edible, cat, n, c.',
     imageB64: cropBuf.toString('base64'),
+    imageB64s: imagesForCall,
     env: args.env,
     providers: args.providers,
     hedgeTtftMs: args.hedgeTtftMs,
@@ -1332,17 +1377,29 @@ export async function runLiveCompareTapIdentify(args: {
     fetchFn: args.fetchFn,
   });
 
-  const candidates: Reg6DetectedItem[] = call.parsed.items.map((it) => ({
-    name: it.n,
-    confidence: it.c,
-    region: 'tap',
-    frame_id: args.frameId,
-  }));
+  const candidates: Reg6DetectedItem[] = call.parsed.items
+    .filter((it) => it.edible !== false)
+    .map((it) => ({
+      name: it.n,
+      confidence: it.c,
+      region: 'tap',
+      frame_id: args.frameId,
+      box_2d: cropBox2d,
+      ...(it.edible !== undefined ? { edible: it.edible } : {}),
+      ...(it.cat ? { category: it.cat } : {}),
+    }));
+  const qualified = candidates.filter(
+    (c) => (c.edible === true || c.edible === undefined) && c.confidence >= TAP_IDENTIFY_MIN_CONFIDENCE,
+  );
+  const topCandidate = qualified[0] || null;
+  const lowConfidence = topCandidate === null;
 
   return {
     frame_id: args.frameId,
-    item: candidates[0] || null,
+    item: topCandidate,
     candidates,
+    lowConfidence,
+    suggestNameIt: lowConfidence,
     meta: {
       latencyMs: Date.now() - t0,
       provider: call.provider,
