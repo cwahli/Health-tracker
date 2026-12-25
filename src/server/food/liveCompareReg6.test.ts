@@ -217,6 +217,7 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
       confidence: 0.94,
       region: 'tap',
       frame_id: 'TAP_01',
+      box_2d: [325, 325, 675, 675],
     });
     expect(res.meta.cropBox2d).toHaveLength(4);
   });
@@ -931,5 +932,29 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(out.map((x) => x.name)).toEqual(['Coca-Cola Goût Original', 'Tiny jam jar']);
     expect(out[0].source).toBe('whole');
     expect(out[1].source).toBe('tile');
+  });
+
+  it('#998 PR 5: tap-identify sends marked full frame + zoomed crop and flags <0.72 as lowConfidence/suggestNameIt', async () => {
+    const img = await makeSyntheticJpeg(1200, 1600);
+    let imageCount = 0;
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const parts = body.messages?.[1]?.content || [];
+      imageCount = parts.filter((p: any) => p.type === 'image_url').length;
+      return sseResponse(['{"items":[{"n":"chocolate cupcake","c":0.48,"edible":true,"cat":"bakery"}]}']);
+    };
+    const res = await runLiveCompareTapIdentify({
+      imagePayload: img,
+      tapX: 0.3,
+      tapY: 0.75,
+      frameId: 'TAP_LC_01',
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn,
+    });
+    expect(imageCount).toBe(2);
+    expect(res.item).toBeNull();
+    expect(res.lowConfidence).toBe(true);
+    expect(res.suggestNameIt).toBe(true);
+    expect(res.candidates[0].name).toBe('chocolate cupcake');
   });
 });

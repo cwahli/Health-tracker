@@ -3692,8 +3692,14 @@ export default function LiveCompareOverlay({
         width: Math.min(cw - 8, cov.w * cw + 16),
         height: Math.min(ch - 8, cov.h * ch + 16),
       };
-      reqTapX = (targetItem.box_2d[1] + targetItem.box_2d[3]) / 2000;
-      reqTapY = (targetItem.box_2d[0] + targetItem.box_2d[2]) / 2000;
+      if (tapXNorm !== undefined && tapYNorm !== undefined) {
+        const pt = canvasPointToVideoPointCover(tapXNorm, tapYNorm, cw, ch, vw, vh);
+        reqTapX = pt.x;
+        reqTapY = pt.y;
+      } else {
+        reqTapX = (targetItem.box_2d[1] + targetItem.box_2d[3]) / 2000;
+        reqTapY = (targetItem.box_2d[0] + targetItem.box_2d[2]) / 2000;
+      }
       tapBox2d = targetItem.box_2d;
     } else {
       const cx = (tapXNorm ?? 0.5) * cw;
@@ -3721,7 +3727,7 @@ export default function LiveCompareOverlay({
         : 'is re-analysing the area you tapped…',
     });
 
-    const dataUrl = captureCurrentFrame() || '';
+    const dataUrl = (video && video.videoWidth > 0 ? captureVideoFrameDataUrl(video, () => document.createElement('canvas'), 1280, 0.85) : null) || captureCurrentFrame() || '';
     if (!dataUrl) {
       setV10LookCloserRect(null);
       setV10MessageOverride({ kind: 'info', text: t.lcV10NothingNew || 'Area re-checked · nothing new' });
@@ -3735,7 +3741,30 @@ export default function LiveCompareOverlay({
         body: JSON.stringify({ image: dataUrl, tapX: reqTapX, tapY: reqTapY, frameId: `tap_${Date.now()}` }),
       });
       const json = res.ok ? await res.json() : null;
-      const cand = json?.item || null;
+      const rawCand = json?.item || null;
+      const isLowConf = Boolean(json?.lowConfidence || json?.suggestNameIt || (rawCand && Number(rawCand.confidence) < 0.72));
+      if (isLowConf) {
+        setV10LookCloserRect(null);
+        setV10MessageOverride({
+          kind: 'info',
+          accentLabel: targetItem ? shortLabelOf(targetItem.label) : undefined,
+          text: 'Still unclear — try Name it',
+          ...(targetItemId ? {
+            actions: [{
+              label: t.lcV10NameIt || 'Name it',
+              variant: 'primary' as const,
+              onClick: () => {
+                setV10MessageOverride(null);
+                setV10CompareOpen(true);
+                setV10ExpandedItemId(targetItemId);
+                setV10SelectedItemId(targetItemId);
+              },
+            }],
+          } : {}),
+        });
+        return;
+      }
+      const cand = rawCand;
       let est: any = undefined;
       if (cand?.name) {
         const estRes = await estimateItemsForV10([{ id: 'e1', label: cand.name }]);
