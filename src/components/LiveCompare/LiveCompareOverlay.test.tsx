@@ -8,10 +8,13 @@ import LiveCompareOverlay, {
   compactProfileForLiveCompare,
   buildTapIdentifyRequestBody,
   collectKnownLabels,
+  decideReg6ManifestCommit,
+  isOverlayClosedAbort,
   isReg6CompletePayload,
   isReg6RankedPayload,
   isReg6TargetVisibleOnScreen,
   mergeTapItemIntoManifest,
+  resolveProjectedBoxesForManifest,
   scanModelLabel,
   shouldPreservePopulatedManifestOnEmptyReg6,
   shouldSuppressReg6AutoScan,
@@ -731,5 +734,170 @@ describe('LiveCompareOverlay mergeTapItemIntoManifest (#974)', () => {
     expect(created.items).toHaveLength(1);
     expect(created.items[0].id).toBe('tap_1');
     expect(created.recommendedId).toBe('tap_1');
+  });
+});
+
+describe('LiveCompareOverlay keyframe/projection & lifecycle invariants (#974)', () => {
+  it('resolveProjectedBoxesForManifest prevents cross-keyframe box mismatch and preserves empty untracked frames', () => {
+    const manifest = buildReg6LiveManifest({
+      items: [{
+        name: 'Spicy Chickpeas',
+        confidence: 0.9,
+        region: 'whole',
+        frame_id: 'kf_5',
+        box_2d: [200, 300, 600, 800],
+      }],
+    });
+    // Mismatched projectedKeyframeId (kf_4 projections vs kf_5 manifest): fall back to manifest boxes
+    const fallback = resolveProjectedBoxesForManifest({
+      manifest,
+      activeKeyframeId: 'kf_5',
+      projected: [{ id: 'i1', x: 0.05, y: 0.05, w: 0.2, h: 0.2, visible: true }],
+      projectedKeyframeId: 'kf_4',
+    });
+    expect(fallback).toHaveLength(1);
+    expect(fallback[0].x).toBeCloseTo(0.3, 3);
+    expect(fallback[0].y).toBeCloseTo(0.2, 3);
+
+    // Matching keyframe: trust tracker's projected coordinates
+    const matched = resolveProjectedBoxesForManifest({
+      manifest,
+      activeKeyframeId: 'kf_4',
+      projected: [{ id: 'i1', x: 0.12, y: 0.15, w: 0.4, h: 0.4, visible: true }],
+      projectedKeyframeId: 'kf_4',
+    });
+    expect(matched[0].x).toBeCloseTo(0.12, 3);
+
+    // Untracked empty projection (projectedKeyframeId === null): stay empty so blank walls show no fake boxes
+    const empty = resolveProjectedBoxesForManifest({
+      manifest,
+      activeKeyframeId: 'kf_4',
+      projected: [],
+      projectedKeyframeId: null,
+    });
+    expect(empty).toEqual([]);
+  });
+
+  it('decideReg6ManifestCommit routes progress, complete, and ranked updates without hijacking a locked view', () => {
+    const pose = { camX: 0, camY: 0 };
+    // progress: cold start activates; populated screen ignores coarse whole-frame flashes
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_1',
+      activeKeyframeId: null,
+      trackedKeyframeId: null,
+      reason: 'initial-sharp',
+      incomingItemCount: 2,
+      existingItemCount: 0,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('activate_new');
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_5',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'needs-new-scan',
+      incomingItemCount: 3,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('ignore');
+
+    // complete: same count while locked stores in background instead of blinking
+    expect(decideReg6ManifestCommit({
+      stage: 'complete',
+      scanKeyframeId: 'kf_5',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'needs-new-scan',
+      incomingItemCount: 5,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('store_only');
+
+    // complete: richer same-view scan upgrades locked frame
+    expect(decideReg6ManifestCommit({
+      stage: 'complete',
+      scanKeyframeId: 'kf_6',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'displaced',
+      incomingItemCount: 6,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: { camX: 0.05, camY: 0 },
+    })).toBe('activate_new');
+
+    // complete: empty non-manual scan on populated screen is ignored
+    expect(decideReg6ManifestCommit({
+      stage: 'complete',
+      scanKeyframeId: 'kf_7',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: null,
+      reason: 'displaced',
+      incomingItemCount: 0,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('ignore');
+
+    // ranked: updates in place only when its keyframe is still active
+    expect(decideReg6ManifestCommit({
+      stage: 'ranked',
+      scanKeyframeId: 'kf_4',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'gyro-shift',
+      incomingItemCount: 5,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('update_active');
+    expect(decideReg6ManifestCommit({
+      stage: 'ranked',
+      scanKeyframeId: 'kf_5',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'needs-new-scan',
+      incomingItemCount: 5,
+      existingItemCount: 5,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('store_only');
+  });
+
+  it('shouldSuppressReg6AutoScan suppresses both gyro-pause and needs-new-scan while locked', () => {
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'needs-new-scan',
+      trackedKeyframeId: 'kf_4',
+      manifestItemCount: 5,
+    })).toBe(true);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'gyro-pause',
+      trackedKeyframeId: 'kf_4',
+      manifestItemCount: 5,
+    })).toBe(true);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'needs-new-scan',
+      trackedKeyframeId: null,
+      manifestItemCount: 5,
+    })).toBe(false);
+    expect(shouldSuppressReg6AutoScan({
+      reg6Enabled: true,
+      reason: 'gyro-shift',
+      trackedKeyframeId: 'kf_4',
+      manifestItemCount: 5,
+    })).toBe(false);
+  });
+
+  it('isOverlayClosedAbort identifies overlay close aborts without swallowing real network errors', () => {
+    expect(isOverlayClosedAbort(new Error('overlay_closed'), true)).toBe(true);
+    expect(isOverlayClosedAbort(new Error('Failed to fetch'), false)).toBe(true);
+    expect(isOverlayClosedAbort(new Error('Failed to fetch'), true)).toBe(false);
   });
 });
