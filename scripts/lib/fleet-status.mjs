@@ -539,6 +539,49 @@ function storedMacAction(action) {
       requestedAt: action.requestedAt,
     };
   }
+  if (action.type === 'cron_change') {
+    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase()))
+      throw new Error(`Fleet cron-change action ${action.id} has an invalid machine`);
+    if (!String(action.job || '').trim())
+      throw new Error(`Fleet cron-change action ${action.id} has an invalid job`);
+    if (!Number.isInteger(action.interval_s) || action.interval_s < 15 || action.interval_s > 604800)
+      throw new Error(`Fleet cron-change action ${action.id} has an invalid interval`);
+    return {
+      id: action.id, type: action.type, machine: action.machine,
+      job: action.job, scope: action.scope || 'system',
+      interval_s: action.interval_s, actor: action.actor,
+      status: action.status, requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'cron_check') {
+    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+        || !String(action.job || '').trim())
+      throw new Error(`Fleet cron-check action ${action.id} has an invalid target`);
+    return {
+      id: action.id, type: action.type, machine: action.machine,
+      job: action.job, scope: action.scope || 'system', actor: action.actor,
+      status: action.status, requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'cron_pause') {
+    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+        || !String(action.job || '').trim()
+        || (action.paused !== true && action.paused !== false))
+      throw new Error(`Fleet cron-pause action ${action.id} has an invalid target`);
+    return {
+      id: action.id, type: action.type, machine: action.machine,
+      job: action.job, scope: action.scope || 'system',
+      paused: action.paused, actor: action.actor,
+      status: action.status, requestedAt: action.requestedAt,
+    };
+  }
+  if (action.type === 'cron_refresh') {
+    return {
+      id: action.id, type: action.type,
+      machine: action.machine || null, actor: action.actor,
+      status: action.status, requestedAt: action.requestedAt,
+    };
+  }
   if (action.type === 'owner_marker') {
     if (!Number.isInteger(action.number) || action.number <= 0) {
       throw new Error(`Fleet owner-marker action ${action.id} has an invalid number`);
@@ -682,6 +725,8 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     'toggle_switch', 'kill_pid', 'send_message',
     // M7 (#1555) settings mutations
     'set_refresh', 'set_project_policy', 'set_dispatch', 'set_watch', 'owner_marker',
+    // #1908 cron panel mutations
+    'cron_change', 'cron_check', 'cron_pause', 'cron_refresh',
   ]);
   if (!allowedTypes.has(type)) {
     return { ok: false, error: 'unsupported action type' };
@@ -721,6 +766,51 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       rowId,
       sessionId,
       message,
+      status: 'queued',
+      requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'cron_change' || type === 'cron_check'
+      || type === 'cron_pause' || type === 'cron_refresh') {
+    const machine = String(action.machine || '').trim().toLowerCase();
+    const job = String(action.job || '').trim();
+    const scope = String(action.scope || 'system').trim().toLowerCase();
+    const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
+    if (!/^(user|system)$/.test(scope)) return { ok: false, error: 'cron scope must be user or system' };
+    if (type !== 'cron_refresh' && (!/^(vps2|vps4|vps3|mac)$/.test(machine) || !job)) {
+      return { ok: false, error: 'cron action requires machine and job' };
+    }
+    if (type === 'cron_refresh' && machine && !/^(vps2|vps4|vps3|mac)$/.test(machine)) {
+      return { ok: false, error: 'cron refresh machine is invalid' };
+    }
+    if (type === 'cron_change') {
+      const interval = Number(action.interval_s);
+      if (!Number.isInteger(interval) || interval < 15 || interval > 604800) {
+        return { ok: false, error: 'cron interval_s is out of range' };
+      }
+    }
+    if (type === 'cron_pause' && typeof action.paused !== 'boolean') {
+      return { ok: false, error: 'cron pause value must be boolean' };
+    }
+    if (type === 'cron_check') {
+      const duplicate = pendingActions.some((pending) =>
+        pending.type === 'cron_check'
+        && pending.machine === machine
+        && pending.job === job
+        && pending.scope === scope);
+      if (duplicate) return { ok: false, error: 'this cron check is already queued' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      machine: machine || null,
+      job: type === 'cron_refresh' ? null : job,
+      scope,
+      actor,
+      ...(type === 'cron_change' ? { interval_s: Number(action.interval_s) } : {}),
+      ...(type === 'cron_pause' ? { paused: action.paused !== false } : {}),
       status: 'queued',
       requestedAt: new Date(now).toISOString(),
     };

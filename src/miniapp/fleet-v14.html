@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fleet</title>
+<script>
+  try {
+    var savedTheme = localStorage.getItem('fleetTheme');
+    var theme = savedTheme === 'light' || savedTheme === 'dark'
+      ? savedTheme
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.dataset.theme = theme;
+  } catch (e) {}
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   /* #1555 M4 — the v14 page shell. One responsive code path: #app.phone is a
@@ -26,6 +35,32 @@
     --bar: #243041;
     --shadow: none;
   }
+  :root[data-theme="light"] {
+    --bg: #eef2f7;
+    --card: #f8fafc;
+    --ink: #0b1017;
+    --muted: #4b5563;
+    --line: #d4dbe6;
+    --accent: #2563eb;
+    --ok: #16803a;
+    --warn: #a15c00;
+    --bad: #b42318;
+    --chip: #e8edf4;
+    --bar: #d4dbe6;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b1017;
+    --card: #0e151e;
+    --ink: #f2f5f9;
+    --muted: #b0bac8;
+    --line: #243041;
+    --accent: #7cc0ff;
+    --ok: #4ade80;
+    --warn: #ffb547;
+    --bad: #ff8585;
+    --chip: #1a2433;
+    --bar: #243041;
+  }
   * { box-sizing: border-box; }
   html, body { overflow-x: clip; max-width: 100vw; }
   body {
@@ -37,6 +72,8 @@
     line-height: 1.4;
     -webkit-text-size-adjust: 100%;
   }
+  :root[data-theme="light"] body { background: #eef2f7; }
+  :root[data-theme="dark"] body { background: #05080c; }
   #app { padding: 4px 16px 20px; max-width: 1280px; margin: 0 auto; background: var(--bg); }
   #app.wide { padding: 4px 20px 20px; }
   .hdr {
@@ -389,6 +426,36 @@
   .chip-btn .gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     background: var(--bad); margin-right: 5px; vertical-align: middle; }
   .chip-btn.zero .gdot { background: var(--muted); }
+  .cron-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cron-refresh { min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+                  background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+                  padding: 8px 12px; }
+  .cron-summary { color: var(--muted); font-size: 13px; flex: 1; }
+  .cron-machine { margin-top: 8px; border-top: 1px solid var(--line); }
+  .cron-machine h3 { margin: 8px 0 4px; font-size: 13px; color: var(--muted);
+                     text-transform: uppercase; letter-spacing: .06em; }
+  .cron-row { border-top: 1px solid var(--line); }
+  .cron-row:first-of-type { border-top: 0; }
+  .cron-row summary { min-height: 44px; display: flex; align-items: baseline;
+                      gap: 8px; cursor: pointer; padding: 7px 0; list-style: none; }
+  .cron-row summary::-webkit-details-marker { display: none; }
+  .cron-name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  .cron-frequency { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .cron-state { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .cron-state.failed, .cron-state.overdue { color: var(--bad); }
+  .cron-state.running { color: var(--warn); }
+  .cron-detail { padding: 2px 0 10px; color: var(--muted); font-size: 13px; }
+  .cron-detail p { margin: 4px 0; }
+  .cron-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .cron-btn { min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+              background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+              padding: 8px 10px; }
+  .cron-btn:disabled { color: var(--muted); cursor: default; opacity: .65; }
+  .cron-range { width: min(260px, 70vw); accent-color: var(--accent); }
+  .cron-history { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .cron-history-row { display: flex; justify-content: space-between; gap: 8px;
+                      border-top: 1px solid var(--line); padding: 6px 0; font-size: 13px; }
+  .cron-history-row:first-child { border-top: 0; }
   button.heal-fixed-note { background: none; border: 0; padding: 6px 0; min-height: 44px;
     color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
   /* #1555 M9: the unlabelled row — amber dot, tappable ticket rows. */
@@ -820,7 +887,13 @@
     var watchedChip = '<button type="button" class="chip-btn' + (watchedCount ? '' : ' zero') + '"' +
       ' data-watched="1" data-label="Watched"><i class="gdot ok" aria-hidden="true"></i>Watched <b>' +
       watchedCount + '</b></button>';
-    chips.innerHTML = groupChips + watchedChip;
+    var cronDoc = u.cron && typeof u.cron === 'object' ? u.cron : {};
+    var cronJobs = Array.isArray(cronDoc.jobs) ? cronDoc.jobs : [];
+    var enabledCron = cronJobs.filter(function (j) { return j && j.enabled === true; }).length;
+    var cronChip = '<button type="button" class="chip-btn' + (enabledCron ? '' : ' zero') + '"' +
+      ' data-cron="1" data-label="Cron"><i class="gdot ok" aria-hidden="true"></i>Cron <b>' +
+      enabledCron + '</b></button>';
+    chips.innerHTML = groupChips + watchedChip + cronChip;
     var first = items[0];
     if (first) {
       var label = first.number ? '#' + first.number + ' ' : '';
@@ -1768,6 +1841,182 @@
     return { title: 'Agents', rows: Array.isArray(u.agents) ? u.agents : [] };
   }
 
+  function cronFrequencyLabel(job) {
+    if (job && job.frequency) return String(job.frequency);
+    var s = Number(job && job.frequency_s);
+    if (!Number.isFinite(s) || s <= 0) return 'unknown';
+    if (s < 60) return 'every ' + s + 's';
+    if (s % 86400 === 0) return 'every ' + (s / 86400) + 'd';
+    if (s % 3600 === 0) return 'every ' + (s / 3600) + 'h';
+    if (s % 60 === 0) return 'every ' + (s / 60) + 'm';
+    return 'every ' + s + 's';
+  }
+
+  function cronStateLabel(job) {
+    if (!job) return { text: 'unknown', cls: '' };
+    if (job.paused) return { text: 'Paused', cls: '' };
+    if (job.running) return { text: 'Checking now', cls: 'running' };
+    var result = String(job.last_result || '').toLowerCase();
+    if (job.overdue) return { text: 'Overdue', cls: 'overdue' };
+    if (/failed|failure|error/.test(result)) return { text: 'Failed', cls: 'failed' };
+    var next = job.next_run ? Date.parse(job.next_run) : 0;
+    if (next) {
+      var remaining = Math.max(0, Math.ceil((next - Date.now()) / 1000));
+      if (remaining <= 0) return { text: 'Overdue', cls: 'overdue' };
+      if (remaining < 60) return { text: 'Next in ' + remaining + 's', cls: '' };
+      if (remaining < 3600) return { text: 'Next in ' + Math.ceil(remaining / 60) + 'm', cls: '' };
+      if (remaining < 86400) return { text: 'Next in ' + Math.ceil(remaining / 3600) + 'h', cls: '' };
+      return { text: 'Next in ' + Math.ceil(remaining / 86400) + 'd', cls: '' };
+    }
+    return { text: 'Next run unknown', cls: '' };
+  }
+
+  function cronView() {
+    var u = state.unified || {};
+    var cron = u.cron && typeof u.cron === 'object' ? u.cron : {};
+    var jobs = Array.isArray(cron.jobs) ? cron.jobs.slice() : [];
+    var history = Array.isArray(cron.history) ? cron.history.slice(0, 20) : [];
+    jobs.sort(function (a, b) {
+      var tone = function (j) {
+        if (j && (j.overdue || j.stale || /failed|failure|error/i.test(String(j.last_result || '')))) return 0;
+        return 1;
+      };
+      return tone(a) - tone(b)
+        || String(a.machine || '').localeCompare(String(b.machine || ''))
+        || String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    var byMachine = {};
+    jobs.forEach(function (job) {
+      var machine = String(job.machine || 'unknown');
+      if (!byMachine[machine]) byMachine[machine] = [];
+      byMachine[machine].push(job);
+    });
+    var machines = Object.keys(byMachine).sort();
+    var html = '<div class="cron-top">' +
+      '<button type="button" class="cron-refresh" id="cron-refresh">Refresh</button>' +
+      '<div class="cron-summary" id="cron-refresh-msg">' +
+      jobs.filter(function (j) { return j.enabled === true; }).length +
+      ' enabled \u00b7 ' + jobs.length + ' scheduled</div></div>';
+    machines.forEach(function (machine) {
+      html += '<section class="cron-machine"><h3>' + esc(machine) + '</h3>';
+      byMachine[machine].forEach(function (job) {
+        var stateInfo = cronStateLabel(job);
+        var scope = String(job.scope || 'system');
+        var cronKey = machine + '|' + scope + '|' + job.id;
+        var min = Number(job.min_interval_s);
+        var max = Number(job.max_interval_s);
+        var current = Number(job.frequency_s);
+        var canRange = job.changeable === true && Number.isFinite(min) && min > 0
+          && Number.isFinite(max) && max > 0;
+        var rangeHtml = '';
+        if (canRange) {
+          var value = Number.isFinite(current) ? current : min;
+          rangeHtml =
+            '<div><input class="cron-range" type="range" min="' + min + '" max="' + max +
+            '" step="15" value="' + value + '" data-cron-range="' + esc(cronKey) +
+            '"><span data-cron-range-val="' + esc(cronKey) + '">' + cronFrequencyLabel(job) + '</span></div>';
+        }
+        html += '<details class="cron-row" data-cron-row="' + esc(job.id) + '">' +
+          '<summary><span class="cron-name">' + esc(job.name || job.id) + '</span>' +
+          '<span class="cron-frequency">' + esc(cronFrequencyLabel(job)) + '</span>' +
+          '<span class="cron-state ' + esc(stateInfo.cls) + '">' + esc(stateInfo.text) + '</span></summary>' +
+          '<div class="cron-detail">' +
+          '<p>' + esc(job.description || 'No description') + '</p>' +
+          '<p>Last run: ' + esc(job.last_run || 'unknown') +
+          ' \u00b7 Last result: ' + esc(job.last_result || 'unknown') + '</p>' +
+          '<p>Next run: ' + esc(job.next_run || 'unknown') + '</p>' +
+          rangeHtml +
+          '<div class="cron-actions">' +
+          (job.changeable ? '<button type="button" class="cron-btn" data-cron-change="' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '">Change frequency</button>' : '') +
+          (job.changeable ? '<button type="button" class="cron-btn" data-cron-check="' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '"' +
+            (job.running ? ' disabled' : '') + '>Check now</button>' : '') +
+          (job.changeable ? '<button type="button" class="cron-btn" data-cron-pause="' +
+            esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '" data-paused="' +
+            (job.paused ? 'false' : 'true') + '">' + (job.paused ? 'Resume' : 'Pause') + '</button>' : '') +
+          (!job.changeable ? '<span class="muted">Read-only</span>' : '') +
+          '</div></div></details>';
+      });
+      html += '</section>';
+    });
+    if (!jobs.length) {
+      html += '<div class="empty">No scheduled jobs reported yet</div>';
+    }
+    if (history.length) {
+      html += '<section class="cron-history"><h3>Recent changes</h3>';
+      history.forEach(function (row) {
+        html += '<div class="cron-history-row"><span>' + esc(row.action || '') + ' ' +
+          esc(row.job || '') + ' \u00b7 ' + esc(row.machine || '') + '</span>' +
+          '<span class="muted">' + esc(row.result || '') + ' \u00b7 ' + esc(row.at || '') + '</span></div>';
+      });
+      html += '</section>';
+    }
+    return {
+      title: 'Cron \u00b7 ' + jobs.filter(function (j) { return j.enabled === true; }).length,
+      html: html,
+      wire: function (body) {
+        var refresh = body.querySelector('#cron-refresh');
+        var refreshMsg = body.querySelector('#cron-refresh-msg');
+        if (refresh) refresh.addEventListener('click', function () {
+          refresh.disabled = true;
+          if (refreshMsg) refreshMsg.textContent = 'Checking now';
+          postSetting({ kind: 'cron_refresh', machine: '', actor: 'fleet-v14' }).then(function (r) {
+            if (refreshMsg) refreshMsg.textContent = r.ok ? 'Refresh queued' : 'Refused: ' + r.error;
+            refresh.disabled = false;
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-cron-range]'), function (range) {
+          var id = range.getAttribute('data-cron-range');
+          var val = body.querySelector('[data-cron-range-val="' + CSS.escape(id) + '"]');
+          range.addEventListener('input', function () {
+            if (val) val.textContent = 'every ' + range.value + 's';
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-cron-change]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cron-change');
+            var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'system';
+            var cronKey = machine + '|' + scope + '|' + id;
+            var range = body.querySelector('[data-cron-range="' + CSS.escape(cronKey) + '"]');
+            var interval = range ? Number(range.value) : 0;
+            if (!interval) return;
+            postSetting({ kind: 'cron_change', machine: machine, job: id, scope: scope, interval_s: interval, actor: 'fleet-v14' })
+              .then(function (r) {
+                if (refreshMsg) refreshMsg.textContent = r.ok ? 'Frequency change queued' : 'Refused: ' + r.error;
+              });
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-cron-check]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cron-check');
+            var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'system';
+            btn.disabled = true;
+            postSetting({ kind: 'cron_check', machine: machine, job: id, scope: scope, actor: 'fleet-v14' })
+              .then(function (r) {
+                if (refreshMsg) refreshMsg.textContent = r.ok ? 'Check-now queued' : 'Refused: ' + r.error;
+                if (!r.ok) btn.disabled = false;
+              });
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-cron-pause]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-cron-pause');
+            var machine = btn.getAttribute('data-machine');
+            var scope = btn.getAttribute('data-scope') || 'system';
+            var paused = btn.getAttribute('data-paused') === 'true';
+            postSetting({ kind: 'cron_pause', machine: machine, job: id, scope: scope, paused: paused, actor: 'fleet-v14' })
+              .then(function (r) {
+                if (refreshMsg) refreshMsg.textContent = r.ok ? (paused ? 'Paused' : 'Resumed') : 'Refused: ' + r.error;
+              });
+          });
+        });
+      },
+    };
+  }
+
   function machinesView() {
     var u = state.unified || {};
     var rows = (Array.isArray(u.machines) ? u.machines : []).map(function (m) {
@@ -1966,6 +2215,8 @@
       chips.addEventListener('click', function (ev) {
         var watched = ev.target && ev.target.closest ? ev.target.closest('[data-watched]') : null;
         if (watched) { drOpen(watchedView(), watched); return; }
+        var cron = ev.target && ev.target.closest ? ev.target.closest('[data-cron]') : null;
+        if (cron) { drOpen(cronView(), cron); return; }
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-group]') : null;
         if (!target) return;
         var g = target.getAttribute('data-group');

@@ -43,6 +43,13 @@ check('the refresh slider is bounded 15-300',
   html.includes('min="15" max="300"'));
 check('the refresh control is named for Watched agents',
   html.includes('Watched agents refresh rate'));
+check('the Cron panel posts the existing settings action door',
+  html.includes("kind: 'cron_change'") && html.includes("kind: 'cron_check'")
+    && html.includes("kind: 'cron_pause'") && html.includes("kind: 'cron_refresh'"));
+check('Cron actions carry the discovered systemd scope',
+  html.includes('data-scope=')
+    && html.includes("var scope = btn.getAttribute('data-scope') || 'system'")
+    && fs.readFileSync(path.join(process.cwd(), 'scripts', 'tui-gateway.mjs'), 'utf8').includes("scope: parsed.scope"));
 
 // ---- queue validation ---------------------------------------------------
 {
@@ -65,6 +72,24 @@ check('the refresh control is named for Watched agents',
   check('set_watch accepts on=true', okWatch.ok === true);
   const badWatch = queueMacAction({ type: 'set_watch', on: 'yes' }, { queue: q });
   check('set_watch refuses a non-boolean', badWatch.ok === false);
+  const okCronChange = queueMacAction({
+    type: 'cron_change', machine: 'vps2', job: 'digest.timer',
+    interval_s: 600, actor: 'test'
+  }, { queue: q });
+  check('cron_change accepts an allowlist-shaped action', okCronChange.ok === true);
+  const badCronChange = queueMacAction({
+    type: 'cron_change', machine: 'vps2', job: 'digest.timer',
+    interval_s: 5, actor: 'test'
+  }, { queue: q });
+  check('cron_change refuses an interval below the panel floor', badCronChange.ok === false);
+  const okCronCheck = queueMacAction({
+    type: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
+  }, { queue: q });
+  check('cron_check accepts one run-now action', okCronCheck.ok === true);
+  const duplicateCronCheck = queueMacAction({
+    type: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
+  }, { queue: q });
+  check('cron_check deduplicates an already queued run-now', duplicateCronCheck.ok === false);
   const okMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'OWNER-APPROVED' }, { queue: q });
   check('owner_marker accepts OWNER-APPROVED on #1555', okMarker.ok === true);
   const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
@@ -122,6 +147,21 @@ check('an authenticated refresh POST answers 200', refresh.statusCode === 200, r
 check('the refresh action is queued with interval_s 45',
   JSON.parse(refresh.body).action?.type === 'set_refresh'
   && JSON.parse(refresh.body).action?.interval_s === 45);
+
+const cronChange = await post({
+  kind: 'cron_change', machine: 'vps2', job: 'digest.timer',
+  interval_s: 600, actor: 'test'
+});
+check('an authenticated cron_change POST queues the action',
+  cronChange.statusCode === 200
+    && JSON.parse(cronChange.body).action?.type === 'cron_change'
+    && JSON.parse(cronChange.body).action?.interval_s === 600);
+const cronCheck = await post({
+  kind: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
+});
+check('an authenticated cron_check POST queues one run-now action',
+  cronCheck.statusCode === 200
+    && JSON.parse(cronCheck.body).action?.type === 'cron_check');
 
 const bad = await post({ kind: 'refresh', interval_s: 5 });
 check('an out-of-range refresh is refused 400 and not queued', bad.statusCode === 400, String(bad.statusCode));

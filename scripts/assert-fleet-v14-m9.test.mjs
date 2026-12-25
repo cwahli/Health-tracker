@@ -80,6 +80,15 @@ check('unlabelled tickets are a compact collapsible category',
   html.includes('<details>') && html.includes('class="unl-list"') &&
   html.includes("summary::after") && html.includes("'Show tickets'"));
 
+check('the hero has a Cron counter and the drawer has cron controls',
+  html.includes("data-cron=\"1\"") && html.includes('function cronView()') &&
+  html.includes('data-cron-check') && html.includes('data-cron-change') &&
+  html.includes('data-cron-pause') && html.includes('id="cron-refresh"'));
+
+check('the Fleet page supports explicit light and dark theme modes',
+  html.includes(':root[data-theme="light"]') && html.includes(':root[data-theme="dark"]')
+    && html.includes("localStorage.getItem('fleetTheme')"));
+
 check('agent rows name the ticket and the current step',
   html.includes("var tk = a.number ? '#' + a.number : ''") &&
   html.includes('var line2 = [label, tk, title, step]'));
@@ -142,6 +151,35 @@ const FIXTURE = {
       swap_used_mb: 0, disk_free_gb: 50, disk_pct: 77, slots: { used: 0, limit: 2 } },
     { host: 'mac', cpu: 8, load1: 3.78, mem_total_mb: 8192, mem_available_mb: 1246,
       swap_used_mb: 0, disk_free_gb: 25.2, disk_pct: 89, slots: null }],
+  cron: {
+    schema: 'fleet-cron/v1',
+    generated_at: '2026-12-24T22:00:00Z',
+    enabled_count: 3,
+    jobs: [
+      { id: 'digest.timer', name: 'digest.timer', machine: 'vps2',
+        description: 'Rewrite the fleet digest', frequency: 'every 5m',
+        frequency_s: 300, enabled: true, paused: false, running: false,
+        last_run: '2026-12-24T21:55:00Z', last_result: 'success',
+        next_run: '2026-12-24T22:05:00Z', changeable: true,
+        min_interval_s: 300, max_interval_s: 3600 },
+      { id: 'direct-lane.timer', name: 'direct-lane.timer', machine: 'vps2',
+        description: 'Check ready issues', frequency: 'every 1m',
+        frequency_s: 60, enabled: true, paused: false, running: true,
+        last_run: '2026-12-24T22:00:00Z', last_result: 'running',
+        next_run: '2026-12-24T22:01:00Z', changeable: true,
+        min_interval_s: 60, max_interval_s: 900 },
+      { id: 'co.health-tracker.fleet-snapshot', name: 'co.health-tracker.fleet-snapshot',
+        machine: 'mac', description: 'Push Fleet snapshot to the gateway',
+        frequency: 'every 30s', frequency_s: 30, enabled: true, paused: false,
+        running: false, last_run: '2026-12-24T21:59:30Z', last_result: 'success',
+        next_run: '2026-12-24T22:00:30Z', changeable: true,
+        min_interval_s: 15, max_interval_s: 300 },
+    ],
+    history: [
+      { at: '2026-12-24T21:58:00Z', machine: 'vps2', job: 'digest.timer',
+        action: 'change', result: 'ok' },
+    ],
+  },
   scorecard: { measured: false },
   heals: [
     { id: 'card-format', state: 'heal', title: 'Card headings', doing: 'agent repair',
@@ -288,6 +326,42 @@ if (chromium) {
       check('unlabelled tickets render as a collapsed category',
         unl.collapsed && /Unlabelled tickets/.test(unl.summary),
         JSON.stringify(unl));
+
+      // --- cron: summary chip + grouped sheet ---
+      await page.click('#heroChips [data-cron="1"]');
+      const cron = await page.evaluate(() => ({
+        title: document.getElementById('dr-title')?.textContent || '',
+        machines: [...document.querySelectorAll('#dr-body .cron-machine h3')].map((el) => el.textContent),
+        rows: [...document.querySelectorAll('#dr-body .cron-row')].map((el) => el.textContent),
+        refresh: !!document.getElementById('cron-refresh'),
+        controls: document.querySelectorAll('#dr-body [data-cron-change]').length,
+      }));
+      check('Cron chip opens the Cron panel with every machine',
+        cron.title.includes('Cron') && cron.machines.includes('vps2')
+          && cron.machines.includes('mac') && cron.rows.length === 3,
+        JSON.stringify(cron));
+      check('the Cron panel has refresh and allowlisted controls',
+        cron.refresh && cron.controls >= 1,
+        JSON.stringify(cron));
+      const evidenceDir = path.join(process.cwd(), 'docs', 'evidence', 'cron-panel');
+      fs.mkdirSync(evidenceDir, { recursive: true });
+      for (const mode of ['light', 'dark']) {
+        for (const width of [390, 768, 1024, 1440]) {
+          await page.setViewportSize({ width: width, height: width <= 390 ? 844 : 900 });
+          await page.evaluate((nextMode) => {
+            try { localStorage.setItem('fleetTheme', nextMode); } catch (e) {}
+            document.documentElement.dataset.theme = nextMode;
+          }, mode);
+          await page.reload();
+          await page.waitForFunction(() => document.getElementById('heroChips'));
+          await page.click('#heroChips [data-cron="1"]');
+          await page.screenshot({
+            path: path.join(evidenceDir, mode + '-' + width + '.png'),
+            fullPage: true,
+          });
+          await page.keyboard.press('Escape');
+        }
+      }
 
       // --- errors: grouped and capped, full log in the drawer ---
       const err = await page.evaluate(() => ({

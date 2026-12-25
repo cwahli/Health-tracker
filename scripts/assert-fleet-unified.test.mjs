@@ -278,6 +278,43 @@ check('a legacy-only push leaves the unified cache intact',
     body?.unified?.schema === 'fleet-snapshot/v1');
 }
 
+// ---- #1908 peer blockers: source replacement and honest refresh failures ----
+{
+  const source = fs.readFileSync(new URL('./fleet-snapshot-push.mjs', import.meta.url), 'utf8');
+  check('Mac Cron merge replaces stale Mac jobs instead of unioning them',
+    source.includes("if (machine === 'mac') continue;")
+      && source.includes("for (const job of Array.isArray(macCron.jobs)")
+      && source.includes("[machine, scope, name].join('|')"));
+  check('global Cron refresh refuses to report success on an SSH failure',
+    source.includes("failures.push(`${host} cron inventory refresh failed`)")
+      && source.includes('if (failures.length)')
+      && source.includes('Cron refresh partial failure'));
+  const gateway = fs.readFileSync(new URL('./tui-gateway.mjs', import.meta.url), 'utf8');
+  check('gateway Cron merge keys jobs by machine scope and name',
+    gateway.includes("[machine, scope, name].join('|')")
+      && gateway.includes('row.scope'));
+  const status = fs.readFileSync(new URL('./lib/fleet-status.mjs', import.meta.url), 'utf8');
+  check('Cron run-now dedupe includes scope',
+    status.includes('&& pending.scope === scope'));
+  check('Cron pause and refresh validate unsafe values',
+    status.includes("typeof action.paused !== 'boolean'")
+      && status.includes('cron refresh machine is invalid'));
+  check('Mac Cron executor resolves an existing Sage checkout',
+    source.includes('sageCandidates')
+      && source.includes('tooling/fleet/cron-control.py'));
+  check('gateway Cron pause preserves a boolean instead of coercing',
+    gateway.includes('paused: parsed.paused'));
+  check('gateway Cron merge honors authoritative source machines',
+    gateway.includes('source_machine')
+      && gateway.includes('authoritative_machines'));
+  check('empty Mac Cron inventories carry Mac authority',
+    source.includes("source_machine: 'mac'")
+      && source.includes("authoritative_machines: ['mac']"));
+  check('gateway merge preserves Cron authority metadata',
+    gateway.includes('...(sourceMachine ? { source_machine: sourceMachine } : {})')
+      && gateway.includes('authoritative_machines: [...authoritativeMachines].sort()'));
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 fs.rmSync(tmp2, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
