@@ -102,6 +102,8 @@ export interface SessionInventoryItem {
   category?: string;
   /** #998 PR 2/5: monotonic name specificity tier (0=generic, 1=scan, 2=look_closer, 3=label_read). */
   nameSourceTier?: number;
+  /** #998 PR 3/5: true while whole-frame bracket is displayed immediately before ranking completes. */
+  identifying?: boolean;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
 }
@@ -1167,6 +1169,7 @@ export class SessionInventory {
     textHeavy?: boolean;
     projectedBoxesByItemId?: Record<string, [number, number, number, number]>;
     nameSourceTier?: number;
+    stage?: 'progress' | 'complete';
   }): SessionInventoryItem[] {
     if (args.frameId) this.removeScanningPlaceholder(args.frameId);
     const pose = { camX: Number(args.pose?.camX) || 0, camY: Number(args.pose?.camY) || 0 };
@@ -1174,6 +1177,7 @@ export class SessionInventory {
     const matchedIdsThisFrame = new Set<string>();
     const incomingTier = args.nameSourceTier ?? NAME_TIER_SCAN;
     const projMap = args.projectedBoxesByItemId || null;
+    const isProgressStage = args.stage === 'progress';
     for (const obs of args.items || []) {
       const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
       const frameId = String(obs?.frame_id || args.frameId || '').trim();
@@ -1269,7 +1273,7 @@ export class SessionInventory {
         existing.region = obs.region || existing.region;
         if (obs.category) existing.category = obs.category;
         existing.viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(existing.viewCount, frames.size));
-        if (frames.size >= 2) {
+        if (frames.size >= 2 || obs.source === 'whole' || (obs.source !== 'tile' && newIsTight)) {
           existing.temporalStatus = 'confirmed';
           existing.confidence = 'confirmed';
           this.removeNeedsUserForItem(existing.itemId, existing.label);
@@ -1323,14 +1327,15 @@ export class SessionInventory {
           pose: { camX, camY },
           camX,
           camY,
-          confidence: promotedFrames ? 'confirmed' : 'coarse',
+          confidence: (promotedFrames || obs.source === 'whole' || (obs.source !== 'tile' && newIsTight)) ? 'confirmed' : 'coarse',
           bestQualityScore: conf,
           viewCount: promotedFrames ? Math.min(MAX_ITEM_VIEWS, promotedFrames.size) : 1,
-          temporalStatus: promotedFrames ? 'confirmed' : 'tentative',
+          temporalStatus: (promotedFrames || obs.source === 'whole' || (obs.source !== 'tile' && newIsTight)) ? 'confirmed' : 'tentative',
           rawConfidence: conf,
           region: obs.region || 'reg_6',
           ...(obs.category ? { category: obs.category } : {}),
           nameSourceTier: isGenericFoodLabel(cleanName) ? NAME_TIER_GENERIC : incomingTier,
+          ...(isProgressStage ? { identifying: true } : {}),
           lastFrameId: frameId,
           nutrition: createEmptyNutrition('identified', obs.category === 'drink' ? 'drink' : 'packaged'),
         };
@@ -1623,6 +1628,16 @@ export class SessionInventory {
     });
   }
 
+  /** #998 PR 3/5: Clear grey "identifying" state for items belonging to a finished frame. */
+  clearIdentifyingForFrame(frameId: string): void {
+    for (const id of this.order) {
+      const it = this.items.get(id);
+      if (it && it.identifying && (!frameId || it.keyframeId === frameId || it.lastFrameId === frameId)) {
+        it.identifying = false;
+      }
+    }
+  }
+
   getNeedsUserPrompts(): NeedsUserPrompt[] {
     return this.needsUserPrompts.map((p) => ({ ...p }));
   }
@@ -1708,6 +1723,7 @@ export class SessionInventory {
     }
     item.confidence = 'confirmed';
     item.temporalStatus = 'confirmed';
+    item.identifying = false;
     const nut = this.ensureNutrition(item);
     if (estimate) {
       const derived = derivePer100FromApprox({
@@ -1793,6 +1809,7 @@ export class SessionInventory {
       target.nameSourceTier = mono.tier;
       target.confidence = 'confirmed';
       target.temporalStatus = 'confirmed';
+      target.identifying = false;
       target.lastFrameId = args.frameId;
       if (args.candidate.category) target.category = args.candidate.category;
       if (args.estimate) {

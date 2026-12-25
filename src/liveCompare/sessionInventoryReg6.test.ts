@@ -340,7 +340,8 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     });
     const first = inv.list()[0];
     expect(first.box_2d).toEqual([100, 50, 300, 200]);
-    expect(first.temporalStatus).toBe('tentative');
+    // #998 PR 3/5: tight non-tile detections confirm immediately; 2-frame rule is strictly for tile-only and unclear items.
+    expect(first.temporalStatus).toBe('confirmed');
 
     inv.addReg6Frame({
       frameId: 'kf_2',
@@ -447,5 +448,28 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(inv.list()).toHaveLength(1);
     expect(inv.list()[0].label).toBe('Coca-Cola Goût Original');
     expect(inv.list()[0].nameSourceTier).toBe(NAME_TIER_LOOK_CLOSER);
+  });
+
+  it('#998 PR 3/5: whole-frame progress shows immediately as grey identifying and clears on ranking; tile-only stays 2-frame', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      stage: 'progress',
+      items: [
+        { name: 'Coca-Cola', confidence: 0.95, region: 'whole', frame_id: 'f1', box_2d: [150, 220, 820, 740], category: 'drink', source: 'whole' },
+        { name: 'Tile Snack', confidence: 0.88, region: 'r0c1', frame_id: 'f1', box_2d: [120, 620, 320, 840], category: 'packaged_food', source: 'tile' },
+      ],
+    });
+    expect(inv.list()).toHaveLength(1);
+    expect(inv.list()[0].label).toBe('Coca-Cola');
+    expect(inv.list()[0].temporalStatus).toBe('confirmed');
+    expect(inv.list()[0].identifying).toBe(true);
+
+    inv.applyReg6ClinicalRanking({
+      frameId: 'f1',
+      ranked: [{ id: inv.list()[0].itemId, label: 'Coca-Cola', rank: 1, level: 'alert', per100: { calories: 42, saturatedFat: 0, sodium: 3 }, portionG: 330, form: 'drink' }],
+    });
+    inv.clearIdentifyingForFrame('f1');
+    expect(inv.list()[0].identifying).toBe(false);
   });
 });

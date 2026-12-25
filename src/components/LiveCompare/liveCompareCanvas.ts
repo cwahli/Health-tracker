@@ -790,6 +790,8 @@ export interface V10BracketItem {
   lockedAtMs?: number | null;
   flashUntilMs?: number | null;
   scanning?: boolean;
+  /** #998 PR 3/5: immediate whole-frame bracket while ranking/naming is still in flight. */
+  identifying?: boolean;
 }
 
 /**
@@ -827,6 +829,9 @@ export function drawV10Brackets(
       strokeHex = '#e2e8f0';
       scale = reducedMotion ? 1 : 1.12;
       alpha *= 0.55;
+    } else if (it.identifying) {
+      strokeHex = V10_COLOR_HEX.unknown;
+      alpha *= 0.9;
     } else if (!reducedMotion && typeof it.lockedAtMs === 'number') {
       const elapsed = nowMs - it.lockedAtMs;
       if (elapsed >= 0 && elapsed < 450) {
