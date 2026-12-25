@@ -30,6 +30,7 @@ import {
   computeCoverRect,
   canvasPointToVideoPointCover,
   videoBoxesToCanvasBoxesCover,
+  resolveV10TrackedViewBoxes,
   drawV10Brackets,
   type V10BracketItem,
   type LiveCompareManifestData,
@@ -1271,17 +1272,24 @@ export default function LiveCompareOverlay({
       const video = videoRef.current;
       const vw = video?.videoWidth || 16;
       const vh = video?.videoHeight || 9;
-      const activeKf = activeKeyframeIdRef.current;
       const allRows = inv?.list() || [];
-      const inViewRows = allRows.filter((r) => !overlayBlurredRef.current && (!activeKf || r.keyframeId === activeKf || r.lastFrameId === activeKf));
+      const trackedMap = resolveV10TrackedViewBoxes({
+        rows: allRows,
+        overlayBlurred: overlayBlurredRef.current,
+        trackedKeyframeId: trackedKeyframeIdRef.current,
+        projectedKeyframeId: projectedKeyframeIdRef.current,
+        projected: projectedRef.current,
+        manifestItems: manifestRef.current?.items || [],
+      });
+      const inViewRows = allRows.filter((r) => {
+        const tr = trackedMap.get(r.itemId);
+        return Boolean(tr?.inView && tr.videoBox);
+      });
       const coverBoxes = videoBoxesToCanvasBoxesCover(
-        inViewRows.map((r) => ({
-          id: r.itemId,
-          x: r.box_2d[1] / 1000,
-          y: r.box_2d[0] / 1000,
-          w: (r.box_2d[3] - r.box_2d[1]) / 1000,
-          h: (r.box_2d[2] - r.box_2d[0]) / 1000,
-        })),
+        inViewRows.map((r) => {
+          const vb = trackedMap.get(r.itemId)!.videoBox!;
+          return { id: r.itemId, x: vb.x, y: vb.y, w: vb.w, h: vb.h };
+        }),
         cssW,
         cssH,
         vw,
@@ -1706,7 +1714,14 @@ export default function LiveCompareOverlay({
             gray: gray.slice(),
             width: pw,
             height: ph,
-            boxes: nextManifest.items.map(box2dToTrackedBox),
+            boxes: reg6EnabledRef.current
+              ? (() => {
+                  const invRows = inv?.list().filter((r) => (r.keyframeId === kfId || r.lastFrameId === kfId) && !isFullFrameFallbackBox(r.box_2d)) || [];
+                  return invRows.length > 0
+                    ? invRows.map((r) => ({ id: r.itemId, x: r.box_2d[1] / 1000, y: r.box_2d[0] / 1000, w: Math.max(0, r.box_2d[3] - r.box_2d[1]) / 1000, h: Math.max(0, r.box_2d[2] - r.box_2d[0]) / 1000 }))
+                    : nextManifest.items.map(box2dToTrackedBox);
+                })()
+              : nextManifest.items.map(box2dToTrackedBox),
             ...(opts.allowUpdate ? { replaceSameSection: true } : {}),
           });
           if (firstForScan) {
@@ -2686,7 +2701,7 @@ export default function LiveCompareOverlay({
           needsNewScanSinceRef.current = performance.now();
         }
       }
-      const holdActiveBoxes = !result.tracked && shouldHoldActiveBoxesOnUntracked({
+      const holdActiveBoxes = !reg6EnabledRef.current && !result.tracked && shouldHoldActiveBoxesOnUntracked({
         reg6Enabled,
         activeKeyframeId: activeKeyframeIdRef.current,
         status: result.status,
@@ -3967,7 +3982,14 @@ export default function LiveCompareOverlay({
   if (reg6Enabled) {
     const inv = inventoryRef.current;
     const allRows = inv?.list() || [];
-    const activeKf = activeKeyframeIdRef.current;
+    const v10TrackedMap = resolveV10TrackedViewBoxes({
+      rows: allRows,
+      overlayBlurred: overlayBlurredRef.current,
+      trackedKeyframeId: trackedKeyframeIdRef.current,
+      projectedKeyframeId: projectedKeyframeIdRef.current,
+      projected: projectedRef.current,
+      manifestItems: manifestRef.current?.items || [],
+    });
     const containerW = containerRef.current?.clientWidth || 390;
     const containerH = containerRef.current?.clientHeight || 844;
     const vw = videoRef.current?.videoWidth || containerW;
@@ -3984,11 +4006,13 @@ export default function LiveCompareOverlay({
         v10ConflictLoggedRef.current.add(row.itemId);
         recordLiveDebug('scan', 'colour_vs_level_conflict', { itemId: row.itemId, color, rankedLevel: row.level });
       }
-      const inView = !activeKf || row.keyframeId === activeKf || row.lastFrameId === activeKf;
+      const trackedEntry = v10TrackedMap.get(row.itemId);
+      const inView = Boolean(trackedEntry?.inView && trackedEntry.videoBox);
       let boxNorm: { x: number; y: number; w: number; h: number } | null = null;
-      if (inView && !isFullFrameFallbackBox(row.box_2d)) {
+      if (inView && trackedEntry?.videoBox) {
+        const vb = trackedEntry.videoBox;
         const [cov] = videoBoxesToCanvasBoxesCover(
-          [{ x: row.box_2d[1] / 1000, y: row.box_2d[0] / 1000, w: (row.box_2d[3] - row.box_2d[1]) / 1000, h: (row.box_2d[2] - row.box_2d[0]) / 1000 }],
+          [{ x: vb.x, y: vb.y, w: vb.w, h: vb.h }],
           containerW, containerH, vw, vh,
         );
         boxNorm = cov;
@@ -4016,6 +4040,7 @@ export default function LiveCompareOverlay({
         color,
         unclear: nut.status === 'unclear',
         inView,
+        confirmed: row.temporalStatus === 'confirmed' || row.confidence === 'confirmed',
         boxNorm,
         distanceLabel,
         distanceDirection,

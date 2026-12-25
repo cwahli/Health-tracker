@@ -178,7 +178,7 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(list).toHaveLength(1);
     expect(list[0].label).toBe("Pom'Lisse Chips Paysannes Nature");
     expect(list[0].temporalStatus).toBe('confirmed');
-    expect(list[0].box_2d).toEqual([80, 60, 950, 920]);
+    expect(list[0].box_2d).toEqual([90, 70, 940, 910]);
   });
 
   it('prefers specific product names over vague longer descriptions and absorbs mild hand tremor (#974)', () => {
@@ -314,4 +314,23 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     expect(inv.list().length).toBe(3);
   });
 
+
+  it('#998 PR 1: updates existing item tight box_2d when re-detected on a newer frame', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [{ name: 'Cooked shrimp', confidence: 0.9, region: 'r0c0', frame_id: 'kf_1', box_2d: [100, 50, 300, 200] }],
+    });
+    const first = inv.list()[0];
+    expect(first.box_2d).toEqual([100, 50, 300, 200]);
+    expect(first.temporalStatus).toBe('tentative');
+
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [{ name: 'Cooked shrimp', confidence: 0.92, region: 'r1c1', frame_id: 'kf_2', box_2d: [350, 250, 720, 820] }],
+    });
+    const updated = inv.list()[0];
+    expect(updated.box_2d).toEqual([350, 250, 720, 820]);
+    expect(updated.temporalStatus).toBe('confirmed');
+  });
 });

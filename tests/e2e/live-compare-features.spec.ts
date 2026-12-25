@@ -85,6 +85,13 @@ async function openLiveCompare(page: Page) {
   return overlay;
 }
 
+
+async function confirmViaRescan(page: Page) {
+  await page.locator('[data-testid="live-compare-settings-btn"]').click();
+  await page.locator('[data-testid="live-compare-settings-rescan"]').click();
+  await page.waitForTimeout(600);
+}
+
 function ndjson(events: any[]): string {
   return events.map((e) => `${JSON.stringify(e)}\n`).join('');
 }
@@ -231,7 +238,10 @@ test('UX-1 shell, dock, settings & safe-area @F1 @F2 @F18 @F20 @F21 @F22 @F23 @F
     const dock = page.locator('[data-testid="live-compare-v10-dock"]');
     await expect(dock).toBeVisible();
     try { await page.locator('[data-testid="live-compare-edge-labels"]').waitFor({ state: 'visible', timeout: 15000 }); } catch (e) { const ov = page.locator('[data-testid="live-compare-overlay"]'); console.log('DEBUG OV:', await ov.getAttribute('data-camera-state'), await ov.getAttribute('data-scan-state'), await ov.getAttribute('data-inventory-count'), await page.locator('[data-testid="live-compare-message-line"]').textContent().catch(()=>'')); throw e; }
-    await expect(page.locator('[data-testid="live-compare-status-toggle"]')).toContainText('found');
+    // PR 1: single-frame tentative items are NOT counted as 'found' until confirmed across 2 frames.
+    await expect(page.locator('[data-testid="live-compare-status-toggle"]')).not.toContainText('found');
+    await confirmViaRescan(page);
+    await expect(page.locator('[data-testid="live-compare-status-toggle"]')).toContainText('3 found', { timeout: 10000 });
 
     await page.screenshot({ path: path.join(SHOT_DIR, '01-shelf-390x844.png') });
 

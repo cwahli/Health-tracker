@@ -40,6 +40,7 @@ import {
   canvasPointToVideoPointCover,
   videoBoxesToCanvasBoxesCover,
   resolveV10VisibleLabels,
+  resolveV10TrackedViewBoxes,
   resolveHighlightIds,
   levelColor,
   formatCompactNutrition,
@@ -1156,5 +1157,44 @@ describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
     const resolved = resolveV10VisibleLabels(overlapping, 390, 844);
     expect(resolved.length).toBe(1);
     expect(resolved[0].id).toBe('center');
+  });
+
+  it('#998 PR 1: resolveV10TrackedViewBoxes uses only live tracker projections and clears on loss', () => {
+    const rows = [
+      { itemId: 'kf_1_r6_1', localId: 'r6_1', label: 'Cooked shrimp', box_2d: [100, 100, 300, 300] as [number, number, number, number] },
+      { itemId: 'kf_1_r6_2', localId: 'r6_2', label: 'Seaweed snack', box_2d: [400, 400, 600, 600] as [number, number, number, number] },
+    ];
+    const manifestItems = [
+      { id: 'i1', label: 'Cooked shrimp', box_2d: [100, 100, 300, 300] as [number, number, number, number] },
+      { id: 'i2', label: 'Seaweed snack', box_2d: [400, 400, 600, 600] as [number, number, number, number] },
+    ];
+    // Tracker lost scene -> all items out of view, no boxes
+    const lost = resolveV10TrackedViewBoxes({
+      rows,
+      overlayBlurred: false,
+      trackedKeyframeId: null,
+      projectedKeyframeId: null,
+      projected: null,
+      manifestItems,
+    });
+    expect(lost.get('kf_1_r6_1')).toEqual({ itemId: 'kf_1_r6_1', inView: false, videoBox: null });
+    expect(lost.get('kf_1_r6_2')).toEqual({ itemId: 'kf_1_r6_2', inView: false, videoBox: null });
+
+    // Tracker locked with shifted homography -> returns live shifted box, not static box_2d
+    const locked = resolveV10TrackedViewBoxes({
+      rows,
+      overlayBlurred: false,
+      trackedKeyframeId: 'kf_1',
+      projectedKeyframeId: 'kf_1',
+      projected: [
+        { id: 'i1', x: 0.42, y: 0.52, w: 0.25, h: 0.25, visible: true },
+        { id: 'i2', x: 1.25, y: 0.40, w: 0.20, h: 0.20, visible: true }, // off-screen
+      ],
+      manifestItems,
+    });
+    expect(locked.get('kf_1_r6_1')?.inView).toBe(true);
+    expect(locked.get('kf_1_r6_1')?.videoBox).toEqual({ x: 0.42, y: 0.52, w: 0.25, h: 0.25 });
+    expect(locked.get('kf_1_r6_2')?.inView).toBe(false);
+    expect(locked.get('kf_1_r6_2')?.videoBox).toBeNull();
   });
 });
