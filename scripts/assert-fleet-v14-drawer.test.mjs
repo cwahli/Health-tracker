@@ -41,7 +41,7 @@ check('the drawer keeps a back stack',
 check('drItem preserves ticket numbers when title is present',
   html.includes('class="dr-num"') && html.includes('dupRe.test(rawTitle)'));
 check('Start here drawer uses consistent warn tone styling',
-  /heroTip[\s\S]{0,600}tone:\s*'warn'/.test(html) &&
+  /el\('heroTip'\)[\s\S]{0,700}tone:\s*'warn'/.test(html) &&
   html.includes('.drawer[data-tone="warn"] .dr-head h2') &&
   html.includes('.drawer[data-tone="warn"] .icon-btn:focus-visible') &&
   html.includes("setAttribute('data-tone'") &&
