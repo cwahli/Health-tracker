@@ -1566,10 +1566,11 @@
     return HOLD_PLAIN[key] || null;
   }
   function drItem(row) {
-    var n = row && row.number != null && row.number !== '' ? Number(row.number) : NaN;
+    if (!row) row = {};
+    var n = row.number != null && row.number !== '' ? Number(row.number) : NaN;
     var hasNum = Number.isFinite(n) && n > 0;
     var numLabel = hasNum ? '#' + n : '';
-    var rawTitle = row && row.title ? String(row.title).trim() : '';
+    var rawTitle = row.title ? String(row.title).trim() : '';
     var titleHtml;
     if (numLabel && rawTitle) {
       var dupRe = new RegExp('^#' + n + '(?![0-9])');
@@ -1580,26 +1581,26 @@
       titleHtml = '<span class="dr-num">' + esc(numLabel) + '</span>';
     } else if (rawTitle) {
       titleHtml = esc(rawTitle);
-    } else if (row && row.session) {
+    } else if (row.session) {
       titleHtml = esc(String(row.session));
-    } else if (row && row.host) {
+    } else if (row.host) {
       titleHtml = esc(String(row.host));
     } else {
       titleHtml = '#0';
     }
-    var plain = holdPlain(row && row.hold);
+    var plain = holdPlain(row.hold);
     var meta = [];
-    if (row && row.group) meta.push(row.group);
-    if (row && row.marker) meta.push(row.marker);
-    if (row && row.status) meta.push(row.status);
-    if (row && row.host) meta.push(row.host);
+    if (row.group) meta.push(row.group);
+    if (row.marker) meta.push(row.marker);
+    if (row.status) meta.push(row.status);
+    if (row.host) meta.push(row.host);
     var why = '';
     if (plain) {
       why = '<div class="why"><b>' + esc(plain[0]) + '</b><div class="m">' + esc(plain[1]) + '</div></div>';
-    } else if (row && row.reason) {
+    } else if (row.reason) {
       why = '<div class="m">' + esc(row.reason) + '</div>';
     }
-    var wt = watchedWatchForTicket(state.unified || {}, row && row.number) ||
+    var wt = watchedWatchForTicket(state.unified || {}, row.number) ||
       watchedWatchForAgent(state.unified || {}, row);
     return '<div class="dr-item"><div class="t">' + titleHtml +
       (wt ? ' ' + watchTag(wt) : '') + '</div>' +
@@ -1660,10 +1661,8 @@
   function drClose() {
     var e = drEls();
     drStack = [];
-    if (e.dr) {
-      e.dr.hidden = true;
-      e.dr.removeAttribute('data-tone');
-    }
+    if (e.dr) e.dr.hidden = true;
+    if (e.dr) e.dr.removeAttribute('data-tone');
     if (e.scrim) e.scrim.hidden = true;
     if (drTrigger && typeof drTrigger.focus === 'function') drTrigger.focus();
     drTrigger = null;
