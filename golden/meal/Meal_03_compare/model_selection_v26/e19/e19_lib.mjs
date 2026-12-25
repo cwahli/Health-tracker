@@ -451,3 +451,52 @@ export function loadDataset({ manifestPath = null } = {}) {
   }
   return images;
 }
+
+const PKG_WORDS_RE = /\b(jar|bottle|bag|pack|box|can|tub|loaf|tin|carton|pouch|wrapped|sliced|frozen|bar|roll|rolls|biscuit|biscuits|bread|cheese|sausage|spread|sauce|oil|honey|mustard|yogurt|milk|ice\s*cream)\b/i;
+
+/** v0.2: exact-normU dedupe for printed menus/text lists (preserves distinct pairs like PAKET AYAM vs PAKET UDUK AYAM). */
+export function dedupeExactNormU(rawItems) {
+  const kept = [];
+  const indexByNorm = new Map();
+  for (const item of rawItems || []) {
+    const clean = String(typeof item === 'string' ? item : (item?.label ?? item?.name ?? item?.dish ?? item?.food_name ?? ''))
+      .replace(/\s+/g, ' ').trim();
+    if (!clean) continue;
+    const cn = normU(clean);
+    if (!cn) continue;
+    if (!CJK_RE.test(cn) && cn.length < 2) continue;
+    const idx = indexByNorm.get(cn);
+    if (idx === undefined) {
+      indexByNorm.set(cn, kept.length);
+      kept.push(clean);
+    } else if (clean.length > kept[idx].length) {
+      kept[idx] = clean;
+    }
+  }
+  return kept;
+}
+
+/** Content-driven text/menu-list detector (no scene label). */
+export function isTextList(rawItems) {
+  const strs = (rawItems || []).map((item) =>
+    String(typeof item === 'string' ? item : (item?.label ?? item?.name ?? item?.dish ?? item?.food_name ?? '')).trim()
+  ).filter(Boolean);
+  if (strs.length < 18) return false;
+  let pkgHits = 0, capsOrCjk = 0;
+  for (const s of strs) {
+    if (PKG_WORDS_RE.test(s)) pkgHits += 1;
+    const letters = s.replace(/[^\p{L}]/gu, '');
+    const isAllCaps = letters.length >= 4 && letters === letters.toUpperCase() && /[A-Z]/.test(letters);
+    if (isAllCaps || CJK_RE.test(s)) capsOrCjk += 1;
+  }
+  const pkgFrac = pkgHits / strs.length;
+  const capsCjkFrac = capsOrCjk / strs.length;
+  return (pkgFrac < 0.15) && (capsCjkFrac >= 0.30 || strs.length >= 25);
+}
+
+/** v0.2 smart dedupe: exact-normU for text/menu lists, Jaccard >= 0.65 for visual items. */
+export function dedupeSmartV02(rawItems, mode = 'auto') {
+  if (mode === 'text') return dedupeExactNormU(rawItems);
+  if (mode === 'visual') return dedupeItemsU(rawItems);
+  return isTextList(rawItems) ? dedupeExactNormU(rawItems) : dedupeItemsU(rawItems);
+}

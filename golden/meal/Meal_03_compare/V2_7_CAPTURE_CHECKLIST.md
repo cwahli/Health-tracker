@@ -36,3 +36,15 @@
 - [ ] 4–5 `poster` (street/food-court food posters or banners)
 - [ ] 3 `empty` (zero-food negative controls)
 - [ ] Upload **original** files (no compression) to Drive `benchmark/v27_raw/`
+
+## Paired Still vs. Video Capture (Head-to-Head Comparison)
+To score **still vs. short video** on the **exact same scene & GT items**, capture **2 paired sets** back-to-back under identical lighting:
+
+| Pair | Still File | Video File (5–10 s) | How to Shoot the Video |
+|---|---|---|---|
+| **1 `shelf` pair** | `v27_shelf_pair01_still.jpg` | `v27_shelf_pair01_video.mp4` | Start at the still's framing, hold 1 s, then **slowly pan / shift 10–20° left→right** (5–10 s total, 1080p or 4K, 30 fps, avoid whip-pan blur). Keep the exact same products in view. |
+| **1 `fridge` pair** | `v27_fridge_pair01_still.jpg` | `v27_fridge_pair01_video.mp4` | Start at the still's framing, hold 1 s, then **slowly tilt/angle 10–20°** around glare/occlusions (5–10 s total, steady hands). Do not move items between the still and the video. |
+
+- Both files in a pair share the **exact same GT item list** in `benchmark_v27_manifest.json` (`pair_id: "shelf_pair01"` / `"fridge_pair01"`), so recall, precision, latency, and cost compare **1:1 still vs. video**.
+- [ ] 1 paired `shelf` still + 5–10 s video (`v27_shelf_pair01_still.jpg` + `v27_shelf_pair01_video.mp4`)
+- [ ] 1 paired `fridge` still + 5–10 s video (`v27_fridge_pair01_still.jpg` + `v27_fridge_pair01_video.mp4`)

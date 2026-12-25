@@ -1,0 +1,138 @@
+{
+  "schema_version": "v2.7-gt-additions-overlay-1.0",
+  "note": "Proposed GT additions discovered during E19 Arm B 60-FP precision audit. Locked v2.6 manifest is untouched.",
+  "additions": [
+    {
+      "frameId": "BRD_01",
+      "scene_type": "shelf",
+      "proposed_item": "Pain de campagne",
+      "evidence": "Country-style sliced bread visible alongside Rustique on BRD_01"
+    },
+    {
+      "frameId": "BRD_02",
+      "scene_type": "shelf",
+      "proposed_item": "Harrys American Sandwich bread",
+      "evidence": "Harrys American Sandwich packs visible on lower shelves of BRD_02"
+    },
+    {
+      "frameId": "BRD_03",
+      "scene_type": "shelf",
+      "proposed_item": "Harrys Extra Moelleux Sans Sucres Ajoutés",
+      "evidence": "Harrys Extra Moelleux blue/white packs visible on lower shelf of BRD_03"
+    },
+    {
+      "frameId": "BRD_04",
+      "scene_type": "shelf",
+      "proposed_item": "Jacquet Classic bread",
+      "evidence": "Jacquet packs visible on middle shelf of BRD_04"
+    },
+    {
+      "frameId": "BSC_01",
+      "scene_type": "shelf",
+      "proposed_item": "Génoise cake (yellow box)",
+      "evidence": "Yellow biscuit/cake boxes visible on lower-left shelf of BSC_01"
+    },
+    {
+      "frameId": "BSC_03",
+      "scene_type": "shelf",
+      "proposed_item": "Knoppers chocolate wafer bars",
+      "evidence": "Knoppers pack clearly visible bottom-right edge of BSC_03"
+    },
+    {
+      "frameId": "BSC_05",
+      "scene_type": "shelf",
+      "proposed_item": "Sablés nature",
+      "evidence": "Yellow Sablés/Shortbread/Sprits packs visible lower shelves of BSC_05"
+    },
+    {
+      "frameId": "FRZ_03",
+      "scene_type": "shelf",
+      "proposed_item": "frozen breaded fish fillets",
+      "evidence": "Breaded freezer bags visible in FRZ_03 (matches unid GT row)"
+    },
+    {
+      "frameId": "FRZ_04",
+      "scene_type": "shelf",
+      "proposed_item": "frozen hash browns",
+      "evidence": "Potato-specialty bags behind glass under \"spécialités de pdt\" sign in FRZ_04"
+    },
+    {
+      "frameId": "FRG_01",
+      "scene_type": "fridge",
+      "proposed_item": "Migros Oliven - Oliven Kalamata (black olives)",
+      "evidence": "Black olive pouches clearly visible in FRG_01 (was unid in v2.6)"
+    },
+    {
+      "frameId": "FRG_02",
+      "scene_type": "fridge",
+      "proposed_item": "Chili oil with fermented black beans",
+      "evidence": "Red-cap chili-oil/black-bean jar visible beside honey jar in FRG_02"
+    },
+    {
+      "frameId": "FRG_03",
+      "scene_type": "fridge",
+      "proposed_item": "yellow packaged snack",
+      "evidence": "Yellow-lid container/packet behind plate in FRG_03"
+    },
+    {
+      "frameId": "FRG_04",
+      "scene_type": "fridge",
+      "proposed_item": "Orangina Original sparkling orange drink",
+      "evidence": "Orangina can clearly visible right next to Coca-Cola can in FRG_04"
+    },
+    {
+      "frameId": "FRG_05",
+      "scene_type": "fridge",
+      "proposed_item": "bottled sauce (tall glass bottle, red neck label)",
+      "evidence": "Tall soy/sauce bottle clearly visible in FRG_05 (was unid in v2.6)"
+    },
+    {
+      "frameId": "FRG_05",
+      "scene_type": "fridge",
+      "proposed_item": "jarred spread (yellow lid, dark contents)",
+      "evidence": "Yellow-lid jar clearly visible in FRG_05"
+    },
+    {
+      "frameId": "FRG_07",
+      "scene_type": "fridge",
+      "proposed_item": "frozen mixed vegetables (frozen cauliflower florets and green vegetables)",
+      "evidence": "Translucent green frozen vegetable bags visible under peppers in FRG_07"
+    },
+    {
+      "frameId": "FRG_08",
+      "scene_type": "fridge",
+      "proposed_item": "minestrone soup mix (frozen, with pasta, peas, carrots, leek, celery, basil, and tomato)",
+      "evidence": "Green Minestrone surgelato 1 kg bag clearly visible in FRG_08 (was unid in v2.6)"
+    },
+    {
+      "frameId": "FRG_09",
+      "scene_type": "fridge",
+      "proposed_item": "frozen chopped celery",
+      "evidence": "Green diced frozen veg bag in FRG_09 (1:1 collision prevented match)"
+    },
+    {
+      "frameId": "FRG_09",
+      "scene_type": "fridge",
+      "proposed_item": "bagged food product (1kg, green/white packaging)",
+      "evidence": "Partially visible green/white 1 kg bag on left edge of FRG_09"
+    },
+    {
+      "frameId": "FRG_12",
+      "scene_type": "fridge",
+      "proposed_item": "Chinese chili oil jar with yellow checkered lid",
+      "evidence": "Yellow-checkered-lid chili-oil jar visible front-left in FRG_12"
+    },
+    {
+      "frameId": "FRG_12",
+      "scene_type": "fridge",
+      "proposed_item": "Wrapped food item in white paper",
+      "evidence": "White paper-wrapped food visible in FRG_12 (saucisson / unid yellow wrap)"
+    }
+  ],
+  "known_v26_gt_correction_carried_forward": {
+    "frameId": "FRG_02",
+    "crop": "FRG_02_01_moutarde_de_dijon_525_g.jpg",
+    "v26_label": "Moutarde de Dijon 525 g",
+    "visual_truth": "Pâte à tartiner aux cacahuètes avec morceaux 525 g (crunchy peanut butter)"
+  }
+}

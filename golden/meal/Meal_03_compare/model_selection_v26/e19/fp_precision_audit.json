@@ -1,0 +1,667 @@
+{
+  "source_run": "e19/e19_primitives_raw.json (Arm B universal E18 tiles)",
+  "seed": 42,
+  "sampling": "stratified round-robin across frames",
+  "shelf": {
+    "sample_n": 30,
+    "tp_raw_clean": 84,
+    "preds_total": 388,
+    "unmatched_total": 304,
+    "counts": {
+      "real_product_missing_from_gt": 9,
+      "duplicate": 15,
+      "hallucinated": 5,
+      "non_food": 1
+    },
+    "rates": {
+      "real_product_missing_from_gt": 0.3,
+      "duplicate": 0.5,
+      "hallucinated": 0.1667,
+      "non_food": 0.0333
+    },
+    "wilson_95_real_missing": [
+      0.1666,
+      0.4788
+    ],
+    "wilson_95_hallucinated": [
+      0.0734,
+      0.3356
+    ],
+    "raw_precision_vs_clean_gt": 0.2165,
+    "extrapolated_corrected_precision": 0.4515,
+    "extrapolated_unique_precision_excl_dups": 0.7424,
+    "rows": [
+      {
+        "id": 1,
+        "frameId": "BRD_01",
+        "pred": "Pain de campagne",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.4,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Country-style sliced bread visible alongside Rustique on BRD_01"
+      },
+      {
+        "id": 2,
+        "frameId": "BRD_01",
+        "pred": "Boulangerie Bouchée (sliced bread)",
+        "matches_unidentifiable_gt": "La Boulangère Toustique",
+        "also_matches_cleaned_gt": "Harrys Rustique Seigle et Graines",
+        "best_other_pred_sim": 0.6,
+        "classification": "duplicate",
+        "visual_note": "Same La Boulangère bread family as cleaned GT/Toustique (sim=0.60)"
+      },
+      {
+        "id": 3,
+        "frameId": "BRD_01",
+        "pred": "Boulangerie Tartines Campagnardes (country-style sliced bread)",
+        "matches_unidentifiable_gt": "La Boulangère Toustique",
+        "also_matches_cleaned_gt": "Harrys Rustique Seigle et Graines",
+        "best_other_pred_sim": 0.375,
+        "classification": "duplicate",
+        "visual_note": "Same La Boulangère bread family on BRD_01"
+      },
+      {
+        "id": 4,
+        "frameId": "BRD_02",
+        "pred": "Boulangerie Bio Pain de Mie Complet",
+        "matches_unidentifiable_gt": "Harrys Extra Moelleux Complet",
+        "also_matches_cleaned_gt": "Jacquet Complet & Seigle",
+        "best_other_pred_sim": 0.833,
+        "classification": "duplicate",
+        "visual_note": "Near-duplicate of Boulangerie Bio Pain de Mie (sim=0.833)"
+      },
+      {
+        "id": 5,
+        "frameId": "BRD_02",
+        "pred": "Boulangerie Seigle & Graines bread",
+        "matches_unidentifiable_gt": "Harrys Extra Moelleux Complet",
+        "also_matches_cleaned_gt": "Jacquet Complet & Seigle",
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Same La Boulangère Seigle & Graines pack on BRD_02"
+      },
+      {
+        "id": 6,
+        "frameId": "BRD_02",
+        "pred": "Harrys American Sandwich bread",
+        "matches_unidentifiable_gt": "Harrys Extra Moelleux Complet",
+        "also_matches_cleaned_gt": "Jacquet Complet & Seigle",
+        "best_other_pred_sim": 0.143,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Harrys American Sandwich packs visible on lower shelves of BRD_02"
+      },
+      {
+        "id": 7,
+        "frameId": "BRD_03",
+        "pred": "Harrys Moelleux pain de mie",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Auchan Pain de Mie Complet Spécial Sandwich",
+        "best_other_pred_sim": 0.429,
+        "classification": "duplicate",
+        "visual_note": "Duplicate Harrys Moelleux pack on BRD_03"
+      },
+      {
+        "id": 8,
+        "frameId": "BRD_03",
+        "pred": "Harrys Extra Moelleux Sans Sucres Ajoutés",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Auchan Pain de Mie Complet Spécial Sandwich",
+        "best_other_pred_sim": 0.429,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Harrys Extra Moelleux blue/white packs visible on lower shelf of BRD_03"
+      },
+      {
+        "id": 9,
+        "frameId": "BRD_04",
+        "pred": "Jacquet Classic bread",
+        "matches_unidentifiable_gt": "Harrys 100% Mie (purple pack)",
+        "also_matches_cleaned_gt": "Harrys American Sandwich Nature",
+        "best_other_pred_sim": 0.333,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Jacquet packs visible on middle shelf of BRD_04"
+      },
+      {
+        "id": 10,
+        "frameId": "BRD_04",
+        "pred": "Harrys Maxi Format American Sandwich bread",
+        "matches_unidentifiable_gt": "Harrys 100% Mie (purple pack)",
+        "also_matches_cleaned_gt": "Harrys American Sandwich Nature",
+        "best_other_pred_sim": 0.571,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Harrys Classic American Sandwich (sim=0.571)"
+      },
+      {
+        "id": 11,
+        "frameId": "BSC_01",
+        "pred": "Génoise cake (yellow box)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Yellow biscuit/cake boxes visible on lower-left shelf of BSC_01"
+      },
+      {
+        "id": 12,
+        "frameId": "BSC_01",
+        "pred": "Milka Wafer",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Loacker Patisserie",
+        "best_other_pred_sim": 0.2,
+        "classification": "duplicate",
+        "visual_note": "Duplicate/partial match of Milka Choco Wafer already in cleaned GT"
+      },
+      {
+        "id": 13,
+        "frameId": "BSC_02",
+        "pred": "Lu Lu Pims Banane-Chocolat",
+        "matches_unidentifiable_gt": "LU Lait & Chocolat",
+        "also_matches_cleaned_gt": "LU Pim's Framboise",
+        "best_other_pred_sim": 0.75,
+        "classification": "duplicate",
+        "visual_note": "Near-duplicate of Lu Lu Pims Banane (sim=0.75)"
+      },
+      {
+        "id": 14,
+        "frameId": "BSC_02",
+        "pred": "Lu Lu Pims Coco-Chocolat",
+        "matches_unidentifiable_gt": "LU Lait & Chocolat",
+        "also_matches_cleaned_gt": "LU Pim's Framboise",
+        "best_other_pred_sim": 0.6,
+        "classification": "duplicate",
+        "visual_note": "Flavour-loop duplicate from BSC_02 strip3 (sim=0.60)"
+      },
+      {
+        "id": 15,
+        "frameId": "BSC_03",
+        "pred": "Bahlsen Choco Leibniz chocolate chip cookies",
+        "matches_unidentifiable_gt": "Unidentified cookie chips pack",
+        "also_matches_cleaned_gt": "Cadbury Fingers Mini",
+        "best_other_pred_sim": 0.75,
+        "classification": "duplicate",
+        "visual_note": "Loop duplicate from BSC_03 strip2 (sim=0.75)"
+      },
+      {
+        "id": 16,
+        "frameId": "BSC_03",
+        "pred": "Knoppers chocolate wafer bars",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Cadbury Fingers Mini",
+        "best_other_pred_sim": 0.6,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Knoppers pack clearly visible bottom-right edge of BSC_03"
+      },
+      {
+        "id": 17,
+        "frameId": "BSC_04",
+        "pred": "Sonko Cookies with californium",
+        "matches_unidentifiable_gt": "Auchan Cookies Chocolat",
+        "also_matches_cleaned_gt": "Granola Biscuits Éclats Chocolat",
+        "best_other_pred_sim": 0.6,
+        "classification": "hallucinated",
+        "visual_note": "Chemical-element loop hallucination (\"californium\") in BSC_04"
+      },
+      {
+        "id": 18,
+        "frameId": "BSC_04",
+        "pred": "Sonko Cookies with nihonium",
+        "matches_unidentifiable_gt": "Auchan Cookies Chocolat",
+        "also_matches_cleaned_gt": "Granola Biscuits Éclats Chocolat",
+        "best_other_pred_sim": 0.6,
+        "classification": "hallucinated",
+        "visual_note": "Chemical-element loop hallucination (\"nihonium\") in BSC_04"
+      },
+      {
+        "id": 19,
+        "frameId": "BSC_05",
+        "pred": "Sablés nature",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Auchan Palmiers Nature",
+        "best_other_pred_sim": 0.2,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Yellow Sablés/Shortbread/Sprits packs visible lower shelves of BSC_05"
+      },
+      {
+        "id": 20,
+        "frameId": "BSC_05",
+        "pred": "St Michel Chamonix",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "hallucinated",
+        "visual_note": "St Michel Chamonix not visible in BSC_05 (brand extrapolation)"
+      },
+      {
+        "id": 21,
+        "frameId": "FRZ_01",
+        "pred": "Magnum Mini ice cream",
+        "matches_unidentifiable_gt": "L'Angelys Chocolat",
+        "also_matches_cleaned_gt": "Magnum Mini Double Caramel",
+        "best_other_pred_sim": 0.571,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Magnum Mini Double Caramel (sim=0.571)"
+      },
+      {
+        "id": 22,
+        "frameId": "FRZ_01",
+        "pred": "Magnum Classic Collection ice cream",
+        "matches_unidentifiable_gt": "L'Angelys Chocolat",
+        "also_matches_cleaned_gt": "Magnum Mini Double Caramel",
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Magnum Mini ice cream family in FRZ_01"
+      },
+      {
+        "id": 23,
+        "frameId": "FRZ_02",
+        "pred": "Snickers ice cream bars",
+        "matches_unidentifiable_gt": "Glace en pot (couvercle doré)",
+        "also_matches_cleaned_gt": "Auchan Bio Glace Pot",
+        "best_other_pred_sim": 0.6,
+        "classification": "hallucinated",
+        "visual_note": "Snickers bars not clearly legible in FRZ_02 (right door blurred)"
+      },
+      {
+        "id": 24,
+        "frameId": "FRZ_02",
+        "pred": "Franchard ice cream cones",
+        "matches_unidentifiable_gt": "Glace en pot (couvercle doré)",
+        "also_matches_cleaned_gt": "Auchan Bio Glace Pot",
+        "best_other_pred_sim": 0.5,
+        "classification": "hallucinated",
+        "visual_note": "Non-existent brand \"Franchard\" hallucinated in FRZ_02 strip2 loop"
+      },
+      {
+        "id": 25,
+        "frameId": "FRZ_03",
+        "pred": "McCain Vegetable Nuggets",
+        "matches_unidentifiable_gt": "Unidentified McCain bag",
+        "also_matches_cleaned_gt": "McCain Golden Croquettes",
+        "best_other_pred_sim": 0.75,
+        "classification": "duplicate",
+        "visual_note": "Near-duplicate of McCain Vegetable Chicken Nuggets (sim=0.75)"
+      },
+      {
+        "id": 26,
+        "frameId": "FRZ_03",
+        "pred": "frozen breaded fish fillets",
+        "matches_unidentifiable_gt": "Unidentified breaded bags",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.333,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Breaded freezer bags visible in FRZ_03 (matches unid GT row)"
+      },
+      {
+        "id": 27,
+        "frameId": "FRZ_04",
+        "pred": "cabillaud (frozen cod)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.25,
+        "classification": "non_food",
+        "visual_note": "Overhead store aisle sign literally reading \"cabillaud\", not a food pack"
+      },
+      {
+        "id": 28,
+        "frameId": "FRZ_04",
+        "pred": "frozen hash browns",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "McCain Noisette",
+        "best_other_pred_sim": 0.25,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Potato-specialty bags behind glass under \"spécialités de pdt\" sign in FRZ_04"
+      },
+      {
+        "id": 29,
+        "frameId": "FRZ_05",
+        "pred": "Findus Poisson pané familial",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Findus 4 Filets de Colin d'Alaska",
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Findus 4 Filets de Colin d'Alaska (sim=0.50)"
+      },
+      {
+        "id": 30,
+        "frameId": "FRZ_05",
+        "pred": "Frozen fish fillets (blue packaging)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Findus 4 Filets de Colin d'Alaska",
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Duplicate blue-bag frozen fish description in FRZ_05"
+      }
+    ]
+  },
+  "fridge": {
+    "sample_n": 30,
+    "tp_raw_clean": 21,
+    "preds_total": 77,
+    "unmatched_total": 56,
+    "counts": {
+      "real_product_missing_from_gt": 12,
+      "duplicate": 11,
+      "hallucinated": 7,
+      "non_food": 0
+    },
+    "rates": {
+      "real_product_missing_from_gt": 0.4,
+      "duplicate": 0.3667,
+      "hallucinated": 0.2333,
+      "non_food": 0.0
+    },
+    "wilson_95_real_missing": [
+      0.2459,
+      0.5768
+    ],
+    "wilson_95_hallucinated": [
+      0.1179,
+      0.4093
+    ],
+    "raw_precision_vs_clean_gt": 0.2727,
+    "extrapolated_corrected_precision": 0.5636,
+    "extrapolated_unique_precision_excl_dups": 0.7686,
+    "rows": [
+      {
+        "id": 1,
+        "frameId": "FRG_01",
+        "pred": "Migros Oliven - Oliven Manzanilla (green olives)",
+        "matches_unidentifiable_gt": "Migros Pitted Black Olives",
+        "also_matches_cleaned_gt": "Migros Bio Manzanilla Green Olives",
+        "best_other_pred_sim": 0.429,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Migros Bio Manzanilla Green Olives in FRG_01"
+      },
+      {
+        "id": 2,
+        "frameId": "FRG_01",
+        "pred": "Migros Oliven - Oliven Kalamata (black olives)",
+        "matches_unidentifiable_gt": "Migros Pitted Black Olives",
+        "also_matches_cleaned_gt": "Migros Bio Manzanilla Green Olives",
+        "best_other_pred_sim": 0.429,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Black olive pouches clearly visible in FRG_01 (was unid in v2.6)"
+      },
+      {
+        "id": 3,
+        "frameId": "FRG_01",
+        "pred": "MIGROS Olives",
+        "matches_unidentifiable_gt": "Migros Pitted Black Olives",
+        "also_matches_cleaned_gt": "Migros Bio Manzanilla Green Olives",
+        "best_other_pred_sim": 0.4,
+        "classification": "duplicate",
+        "visual_note": "Generic duplicate of Migros olive pouches in FRG_01"
+      },
+      {
+        "id": 4,
+        "frameId": "FRG_02",
+        "pred": "Pâte à tartiner aux châtaignes",
+        "matches_unidentifiable_gt": "Bocal confiture (couvercle quadrillé)",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.6,
+        "classification": "hallucinated",
+        "visual_note": "Wrong spread guessed for back-facing crunchy peanut butter jar in FRG_02"
+      },
+      {
+        "id": 5,
+        "frameId": "FRG_02",
+        "pred": "Chili flakes",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.167,
+        "classification": "hallucinated",
+        "visual_note": "No chili flakes visible in FRG_02"
+      },
+      {
+        "id": 6,
+        "frameId": "FRG_02",
+        "pred": "Chili oil with fermented black beans",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.375,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Red-cap chili-oil/black-bean jar visible beside honey jar in FRG_02"
+      },
+      {
+        "id": 7,
+        "frameId": "FRG_02",
+        "pred": "Ginger paste",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0,
+        "classification": "hallucinated",
+        "visual_note": "No ginger paste visible in FRG_02"
+      },
+      {
+        "id": 8,
+        "frameId": "FRG_03",
+        "pred": "yellow packaged snack",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Yellow-lid container/packet behind plate in FRG_03"
+      },
+      {
+        "id": 9,
+        "frameId": "FRG_03",
+        "pred": "burnt cheesecake",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Basque burnt cheesecake",
+        "best_other_pred_sim": 0,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Basque burnt cheesecake already in cleaned GT"
+      },
+      {
+        "id": 10,
+        "frameId": "FRG_03",
+        "pred": "packaged snack food",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Generic duplicate of snack/dried fruit packet in FRG_03"
+      },
+      {
+        "id": 11,
+        "frameId": "FRG_04",
+        "pred": "Blue and yellow canned beverage",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0,
+        "classification": "duplicate",
+        "visual_note": "Duplicate description of Orangina blue/yellow can in FRG_04"
+      },
+      {
+        "id": 12,
+        "frameId": "FRG_04",
+        "pred": "Orangina Original sparkling orange drink",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.111,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Orangina can clearly visible right next to Coca-Cola can in FRG_04"
+      },
+      {
+        "id": 13,
+        "frameId": "FRG_04",
+        "pred": "avocado",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0,
+        "classification": "hallucinated",
+        "visual_note": "No avocado in FRG_04 (confused by yellow/green cake or lid)"
+      },
+      {
+        "id": 14,
+        "frameId": "FRG_05",
+        "pred": "bottled sauce (tall glass bottle, red neck label)",
+        "matches_unidentifiable_gt": "Sauce soja bottle",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.154,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Tall soy/sauce bottle clearly visible in FRG_05 (was unid in v2.6)"
+      },
+      {
+        "id": 15,
+        "frameId": "FRG_05",
+        "pred": "jarred spread (yellow lid, dark contents)",
+        "matches_unidentifiable_gt": "Prepared food container (yellow lid)",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.571,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Yellow-lid jar clearly visible in FRG_05"
+      },
+      {
+        "id": 16,
+        "frameId": "FRG_05",
+        "pred": "spread",
+        "matches_unidentifiable_gt": "Bocal confiture (couvercle quadrillé)",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Generic duplicate of jarred spread in FRG_05"
+      },
+      {
+        "id": 17,
+        "frameId": "FRG_06",
+        "pred": "baked bread rolls in plastic bags",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.1,
+        "classification": "hallucinated",
+        "visual_note": "No bread rolls in FRG_06 (frozen wrapped chicken/fish drawer)"
+      },
+      {
+        "id": 18,
+        "frameId": "FRG_06",
+        "pred": "durian flesh",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0,
+        "classification": "hallucinated",
+        "visual_note": "No durian in FRG_06 (mistook pale wrapped frozen chicken)"
+      },
+      {
+        "id": 19,
+        "frameId": "FRG_07",
+        "pred": "frozen mixed vegetables (frozen cauliflower florets and green vegetables)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Delhaize Poivrons en lanières",
+        "best_other_pred_sim": 0.429,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Translucent green frozen vegetable bags visible under peppers in FRG_07"
+      },
+      {
+        "id": 20,
+        "frameId": "FRG_07",
+        "pred": "frozen sliced bell peppers (red, yellow, and green pepper strips)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Delhaize Poivrons en lanières",
+        "best_other_pred_sim": 0.545,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Delhaize Poivrons en lanières in FRG_07"
+      },
+      {
+        "id": 21,
+        "frameId": "FRG_07",
+        "pred": "frozen mixed vegetables (corn, peas, carrots)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": "Delhaize Poivrons en lanières",
+        "best_other_pred_sim": 0.3,
+        "classification": "duplicate",
+        "visual_note": "Duplicate mixed-veg description in FRG_07"
+      },
+      {
+        "id": 22,
+        "frameId": "FRG_08",
+        "pred": "minestrone soup mix (frozen, with pasta, peas, carrots, leek, celery, basil, and tomato)",
+        "matches_unidentifiable_gt": "Minestrone surgelato 1 kg",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.188,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Green Minestrone surgelato 1 kg bag clearly visible in FRG_08 (was unid in v2.6)"
+      },
+      {
+        "id": 23,
+        "frameId": "FRG_08",
+        "pred": "minestrone surgelato (frozen mixed vegetable soup)",
+        "matches_unidentifiable_gt": "Minestrone surgelato 1 kg",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.188,
+        "classification": "duplicate",
+        "visual_note": "Duplicate of Minestrone surgelato in FRG_08"
+      },
+      {
+        "id": 24,
+        "frameId": "FRG_09",
+        "pred": "frozen chopped celery",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Green diced frozen veg bag in FRG_09 (1:1 collision prevented match)"
+      },
+      {
+        "id": 25,
+        "frameId": "FRG_09",
+        "pred": "frozen green peas",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "duplicate",
+        "visual_note": "Duplicate green frozen veg description in FRG_09"
+      },
+      {
+        "id": 26,
+        "frameId": "FRG_09",
+        "pred": "bagged food product (1kg, green/white packaging)",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.111,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Partially visible green/white 1 kg bag on left edge of FRG_09"
+      },
+      {
+        "id": 27,
+        "frameId": "FRG_10",
+        "pred": "frozen chopped spinach",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.286,
+        "classification": "duplicate",
+        "visual_note": "Duplicate green diced veg description in FRG_10"
+      },
+      {
+        "id": 28,
+        "frameId": "FRG_12",
+        "pred": "Chinese chili oil jar with yellow checkered lid",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.5,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "Yellow-checkered-lid chili-oil jar visible front-left in FRG_12"
+      },
+      {
+        "id": 29,
+        "frameId": "FRG_12",
+        "pred": "Sesame paste tub",
+        "matches_unidentifiable_gt": null,
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.125,
+        "classification": "hallucinated",
+        "visual_note": "No sesame paste tub in FRG_12 (likely mistook filter pitcher or dark jar)"
+      },
+      {
+        "id": 30,
+        "frameId": "FRG_12",
+        "pred": "Wrapped food item in white paper",
+        "matches_unidentifiable_gt": "Unidentified yellow wrapped food",
+        "also_matches_cleaned_gt": null,
+        "best_other_pred_sim": 0.1,
+        "classification": "real_product_missing_from_gt",
+        "visual_note": "White paper-wrapped food visible in FRG_12 (saucisson / unid yellow wrap)"
+      }
+    ]
+  }
+}
