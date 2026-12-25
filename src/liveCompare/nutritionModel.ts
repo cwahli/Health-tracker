@@ -8,20 +8,49 @@
  *
  * Precedence (hard rule): user > label / pack > estimate.
  */
-import { pickExplicitTargets } from '../utils/nutritionTargetStatus.js';
+import { pickAllExplicitNutritionTargets } from '../utils/nutritionTargetStatus.js';
 
 export type NutritionSource = 'estimate' | 'pack' | 'label' | 'user';
-export type FoodForm = 'packaged' | 'plated' | 'menu_line' | 'loose';
+export type FoodForm = 'packaged' | 'drink' | 'plated' | 'menu_line' | 'loose';
 export type ItemNutritionStatus = 'identified' | 'unclear';
 export type NutritionBasis = 'per100' | 'total';
 export type NutritionColorLevel = 'good' | 'neutral' | 'bad' | 'unknown';
 export type NutrientLevel = 'low' | 'amber' | 'red';
 export type NutrientKey = 'calories' | 'saturatedFat' | 'salt';
+export type ExtraDriverKey = 'addedSugar' | 'transFat' | 'carbohydrates' | 'potassium' | 'clinical';
+export type DriverNutrientKey = NutrientKey | ExtraDriverKey;
 
 export interface Per100Values {
   calories: number;
   saturatedFat: number;
   salt: number;
+  addedSugar?: number;
+  transFat?: number;
+  carbohydrates?: number;
+  protein?: number;
+  totalFibre?: number;
+  solubleFibre?: number;
+  potassium?: number;
+}
+
+export interface ExtraDriverIcon {
+  key: ExtraDriverKey;
+  pct?: number;
+  level: NutrientLevel;
+}
+
+export interface ItemColorEvaluation {
+  color: NutritionColorLevel;
+  driverIcon: ExtraDriverIcon | null;
+  reason?: 'base' | 'extra_nutrient' | 'clinical_floor' | 'unknown';
+}
+
+export function getPer100Unit(form?: FoodForm): '100 ml' | '100 g' {
+  return form === 'drink' ? '100 ml' : '100 g';
+}
+
+export function getPortionUnit(form?: FoodForm): 'ml' | 'g' {
+  return form === 'drink' ? 'ml' : 'g';
 }
 
 export interface FieldSources {
@@ -56,6 +85,8 @@ export const DAILY_TARGET_FALLBACKS: Per100Values = {
   calories: 2000,
   saturatedFat: 20,
   salt: 6,
+  addedSugar: 30,
+  transFat: 2,
 };
 
 export const DAILY_TARGET_CUTOFFS = {
@@ -117,12 +148,19 @@ export function createNutritionFromEstimate(args: {
   };
 }
 
+const OPTIONAL_EXTRA_KEYS = ['addedSugar', 'transFat', 'carbohydrates', 'protein', 'totalFibre', 'solubleFibre', 'potassium'] as const;
+
 function clonePer100(p: Per100Values): Per100Values {
-  return {
+  const out: Per100Values = {
     calories: Number(p.calories) || 0,
     saturatedFat: Number(p.saturatedFat) || 0,
     salt: Number(p.salt) || 0,
   };
+  for (const k of OPTIONAL_EXTRA_KEYS) {
+    const val = Number(p[k]);
+    if (Number.isFinite(val) && val >= 0) out[k] = val;
+  }
+  return out;
 }
 
 function cloneSources(s: FieldSources): FieldSources {
@@ -168,7 +206,7 @@ export function sodiumMgToSaltG(sodiumMg: number): number {
 export function resolveDailyTargets(
   dailyNutrientTargets: Record<string, any> | null | undefined,
 ): { targets: Per100Values; usedDefaults: NutrientKey[] } {
-  const explicit = pickExplicitTargets(dailyNutrientTargets);
+  const explicit = pickAllExplicitNutritionTargets(dailyNutrientTargets);
   const usedDefaults: NutrientKey[] = [];
 
   let calories = explicit.calories;
@@ -194,15 +232,25 @@ export function resolveDailyTargets(
     usedDefaults.push('salt');
   }
 
-  return {
-    targets: { calories, saturatedFat, salt },
-    usedDefaults,
+  const targets: Per100Values = {
+    calories,
+    saturatedFat,
+    salt,
+    addedSugar: Number.isFinite(explicit.addedSugar) && explicit.addedSugar > 0 ? explicit.addedSugar : DAILY_TARGET_FALLBACKS.addedSugar,
+    transFat: Number.isFinite(explicit.transFat) && explicit.transFat > 0 ? explicit.transFat : DAILY_TARGET_FALLBACKS.transFat,
   };
+  if (Number.isFinite(explicit.carbohydrates) && explicit.carbohydrates > 0) targets.carbohydrates = explicit.carbohydrates;
+  if (Number.isFinite(explicit.potassium) && explicit.potassium > 0) targets.potassium = explicit.potassium;
+  if (Number.isFinite(explicit.protein) && explicit.protein > 0) targets.protein = explicit.protein;
+  if (Number.isFinite(explicit.totalFibre) && explicit.totalFibre > 0) targets.totalFibre = explicit.totalFibre;
+  if (Number.isFinite(explicit.solubleFibre) && explicit.solubleFibre > 0) targets.solubleFibre = explicit.solubleFibre;
+  return { targets, usedDefaults };
 }
 
 export function normalizeFoodForm(raw: unknown, fallback: FoodForm = 'packaged'): FoodForm {
   const v = String(raw || '').trim().toLowerCase();
-  if (v === 'packaged' || v === 'plated' || v === 'menu_line' || v === 'loose') return v;
+  if (v === 'packaged' || v === 'drink' || v === 'plated' || v === 'menu_line' || v === 'loose') return v;
+  if (v === 'beverage' || v === 'soda' || v === 'juice' || v === 'coffee' || v === 'tea' || v === 'milk' || v === 'liquid') return 'drink';
   if (v === 'menu' || v === 'menu-line' || v === 'dish_menu') return 'menu_line';
   if (v === 'plate' || v === 'prepared' || v === 'restaurant') return 'plated';
   if (v === 'fresh' || v === 'unlabelled' || v === 'bulk') return 'loose';
@@ -339,19 +387,96 @@ export function computeNutrientLevel(pct: number): NutrientLevel {
  * - any nutrient > 15% -> 'neutral' (amber)
  * - otherwise -> 'good' (green)
  */
+function rankLevelFloor(rankedLevel?: string | null): 'bad' | 'neutral' | null {
+  const rl = String(rankedLevel || '').toLowerCase();
+  if (rl === 'alert') return 'bad';
+  if (rl === 'warning') return 'neutral';
+  return null;
+}
+
+const EXTRA_LIMIT_KEYS: ReadonlyArray<Exclude<ExtraDriverKey, 'clinical'>> = [
+  'addedSugar',
+  'transFat',
+  'carbohydrates',
+  'potassium',
+];
+
+export function evaluateItemColor(
+  nutrition: Pick<SessionItemNutrition, 'per100' | 'weightG' | 'status'>,
+  basis: NutritionBasis,
+  targets: Per100Values = DAILY_TARGET_FALLBACKS,
+  rankedLevel?: string | null,
+): ItemColorEvaluation {
+  const floor = rankLevelFloor(rankedLevel);
+  if (nutrition.status === 'unclear' || !nutrition.per100) {
+    if (floor) {
+      return {
+        color: floor,
+        driverIcon: { key: 'clinical', level: floor === 'bad' ? 'red' : 'amber' },
+        reason: 'clinical_floor',
+      };
+    }
+    return { color: 'unknown', driverIcon: null, reason: 'unknown' };
+  }
+
+  let worstBasePct = 0;
+  let worstBaseLevel: NutrientLevel = 'low';
+  for (const key of NUTRIENT_KEYS) {
+    const pct = computeNutrientPct(nutrition, key, basis, targets);
+    const lv = computeNutrientLevel(pct);
+    if (pct > worstBasePct) {
+      worstBasePct = pct;
+      worstBaseLevel = lv;
+    }
+  }
+
+  let worstExtra: ExtraDriverIcon | null = null;
+  let worstExtraPct = 0;
+  for (const k of EXTRA_LIMIT_KEYS) {
+    const rawBase = Number(nutrition.per100[k]);
+    const target = Number(targets[k] ?? DAILY_TARGET_FALLBACKS[k]);
+    if (!(Number.isFinite(rawBase) && rawBase >= 0 && Number.isFinite(target) && target > 0)) continue;
+    const raw = basis === 'total'
+      ? (rawBase * (Number.isFinite(nutrition.weightG) && nutrition.weightG > 0 ? nutrition.weightG : 0)) / 100
+      : rawBase;
+    const pct = (raw / target) * 100;
+    const lv = computeNutrientLevel(pct);
+    if (pct > worstExtraPct) {
+      worstExtraPct = pct;
+      worstExtra = { key: k, pct, level: lv };
+    }
+  }
+
+  const levelRank = (l: NutrientLevel) => (l === 'red' ? 2 : l === 'amber' ? 1 : 0);
+  const colorFromRank = (r: number): NutritionColorLevel => (r >= 2 ? 'bad' : r === 1 ? 'neutral' : 'good');
+  const baseRank = levelRank(worstBaseLevel);
+  const extraRank = worstExtra ? levelRank(worstExtra.level) : -1;
+  const floorRank = floor === 'bad' ? 2 : floor === 'neutral' ? 1 : 0;
+
+  const numericRank = Math.max(baseRank, extraRank);
+  const finalRank = Math.max(numericRank, floorRank);
+  const finalColor = colorFromRank(finalRank);
+
+  if (worstExtra && extraRank > baseRank && extraRank >= floorRank && extraRank >= 1) {
+    return { color: finalColor, driverIcon: worstExtra, reason: 'extra_nutrient' };
+  }
+  if (floor && floorRank > numericRank) {
+    return {
+      color: finalColor,
+      driverIcon: { key: 'clinical', level: floor === 'bad' ? 'red' : 'amber' },
+      reason: 'clinical_floor',
+    };
+  }
+  return { color: finalColor, driverIcon: null, reason: 'base' };
+}
+
 export function computeItemColor(
   nutrition: Pick<SessionItemNutrition, 'per100' | 'weightG' | 'status'>,
   basis: NutritionBasis,
   targets: Per100Values = DAILY_TARGET_FALLBACKS,
+  rankedLevel?: string | null,
 ): NutritionColorLevel {
-  if (nutrition.status === 'unclear' || !nutrition.per100) return 'unknown';
-  let hasAmber = false;
-  for (const key of NUTRIENT_KEYS) {
-    const level = computeNutrientLevel(computeNutrientPct(nutrition, key, basis, targets));
-    if (level === 'red') return 'bad';
-    if (level === 'amber') hasAmber = true;
-  }
-  return hasAmber ? 'neutral' : 'good';
+  return evaluateItemColor(nutrition, basis, targets, rankedLevel).color;
 }
 
 export function computeIconFillRatio(pct: number): number {
@@ -426,6 +551,9 @@ export function mergeEstimateIntoNutrition(
     if (existing.per100 === null || existing.source[key] === 'estimate') {
       currentPer100[key] = nextEstimatePer100[key];
     }
+  }
+  for (const k of OPTIONAL_EXTRA_KEYS) {
+    if (nextEstimatePer100[k] !== undefined) currentPer100[k] = nextEstimatePer100[k];
   }
 
   const nextWeightG = (existing.weightG <= 0 || existing.source.weightG === 'estimate')

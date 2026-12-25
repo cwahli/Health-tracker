@@ -62,6 +62,7 @@ import {
 } from '../../liveCompare/movingScan';
 import {
   computeItemColor,
+  evaluateItemColor,
   createEmptyNutrition,
   defaultBasisForItems,
   detectColourVsLevelConflict,
@@ -1299,7 +1300,7 @@ export default function LiveCompareOverlay({
       const v10Items: V10BracketItem[] = inViewRows.map((r, idx) => {
         const b = coverBoxes[idx];
         const nut = r.nutrition || createEmptyNutrition(r.label === 'Unclear item' ? 'unclear' : 'identified');
-        const col = computeItemColor(nut, v10Cs.basis, v10Cs.targets);
+        const col = computeItemColor(nut, v10Cs.basis, v10Cs.targets, r.level);
         const unclear = nut.status === 'unclear';
         return {
           id: r.itemId,
@@ -4001,7 +4002,9 @@ export default function LiveCompareOverlay({
         (row.rawConfidence !== undefined && row.rawConfidence < 0.65) || row.label === 'Unclear item' ? 'unclear' : 'identified',
         'packaged',
       );
-      const color = computeItemColor(nut, v10Basis, v10Targets);
+      const colorEval = evaluateItemColor(nut, v10Basis, v10Targets, row.level);
+      const color = colorEval.color;
+      const driverIcon = colorEval.driverIcon;
       if (detectColourVsLevelConflict(color, row.level) && !v10ConflictLoggedRef.current.has(row.itemId)) {
         v10ConflictLoggedRef.current.add(row.itemId);
         recordLiveDebug('scan', 'colour_vs_level_conflict', { itemId: row.itemId, color, rankedLevel: row.level });
@@ -4038,6 +4041,7 @@ export default function LiveCompareOverlay({
         shortLabel: shortLabelOf(row.label),
         nutrition: nut,
         color,
+        driverIcon,
         unclear: nut.status === 'unclear',
         inView,
         confirmed: row.temporalStatus === 'confirmed' || row.confidence === 'confirmed',

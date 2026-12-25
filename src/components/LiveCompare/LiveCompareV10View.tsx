@@ -10,7 +10,7 @@ import {
   resolveV10VisibleLabels,
   type V10LabelCandidate,
 } from './liveCompareCanvas';
-import type { NutrientKey, NutritionBasis, NutritionColorLevel, Per100Values, SessionItemNutrition } from '../../liveCompare/nutritionModel';
+import type { ExtraDriverIcon, NutrientKey, NutritionBasis, NutritionColorLevel, Per100Values, SessionItemNutrition } from '../../liveCompare/nutritionModel';
 
 export interface V10GuidanceChevron {
   direction: 'left' | 'right' | 'top' | 'bottom';
@@ -23,6 +23,7 @@ export interface V10ViewItem {
   shortLabel: string;
   nutrition: SessionItemNutrition;
   color: NutritionColorLevel;
+  driverIcon?: ExtraDriverIcon | null;
   unclear: boolean;
   inView: boolean;
   /** #998 PR 1 — Dock counts include confirmed items only. */
@@ -133,6 +134,7 @@ export function LiveCompareV10View({
       itemId: i.itemId,
       shortLabel: i.shortLabel,
       color: i.color,
+      driverIcon: i.driverIcon || null,
       unclear: i.unclear,
       nutrition: i.nutrition,
       selected: i.itemId === selectedItemId,
@@ -233,6 +235,7 @@ export function LiveCompareV10View({
             label={cardItem.label}
             nutrition={cardItem.nutrition}
             color={cardItem.color}
+            driverIcon={cardItem.driverIcon || null}
             basis={basis}
             targets={targets}
             boxPx={{
