@@ -58,6 +58,7 @@ import {
   buildCumulativeCompareManifest,
   isFullFrameFallbackBox,
   isGenericConfidenceLabel,
+  labelsMatchSemanticUnicode,
   normalisedFrameSharpness,
   resolveInventoryHighlightTargets,
   type KeyframeInventoryRecord,
@@ -479,6 +480,54 @@ export function compactProfileForLiveCompare(profile: any): Record<string, any> 
     out.dailyNutrientTargets = profile.dailyNutrientTargets;
   }
   return out;
+}
+
+export function shouldSuppressReg6AutoScan(args: {
+  reg6Enabled: boolean;
+  reason: string;
+  trackedKeyframeId: string | null;
+  manifestItemCount: number;
+}): boolean {
+  if (!args.reg6Enabled) return false;
+  if (args.reason !== 'gyro-pause') return false;
+  return args.trackedKeyframeId !== null && args.manifestItemCount > 0;
+}
+
+export function shouldPreservePopulatedManifestOnEmptyReg6(args: {
+  incomingItemCount: number;
+  existingItemCount: number;
+  reason: string;
+}): boolean {
+  return args.incomingItemCount === 0 && args.existingItemCount > 0 && args.reason !== 'manual';
+}
+
+export function isReg6TargetVisibleOnScreen(args: {
+  target: { localId: string; keyframeId: string; label: string; rank: number | null };
+  displayBoxes: Array<{
+    id: string;
+    label?: string;
+    rank?: number | null;
+    visible: boolean;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }>;
+  activeKeyframeId: string | null;
+  explicit: boolean;
+  reg6Enabled: boolean;
+}): boolean {
+  const onScreen = args.displayBoxes.filter(
+    (b) => b.visible && b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0,
+  );
+  if (onScreen.some((b) => b.id === args.target.localId && args.target.keyframeId === args.activeKeyframeId)) {
+    return true;
+  }
+  if (!args.reg6Enabled) return false;
+  return onScreen.some((b) => (
+    (!args.explicit && args.target.rank === 1 && b.rank === 1)
+    || (Boolean(b.label) && Boolean(args.target.label) && labelsMatchSemanticUnicode(String(b.label || ''), args.target.label))
+  ));
 }
 
 export function buildReg6LiveManifest(args: {
@@ -1310,20 +1359,28 @@ export default function LiveCompareOverlay({
               pose: capturePose,
               createdAtMs: Date.now(),
             });
-            const reg6Manifest = buildReg6LiveManifest({ items: lastReg6Items });
-            inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
-            manifestRef.current = reg6Manifest;
-            setManifest(reg6Manifest);
-            activeKeyframeIdRef.current = kfId;
-            setActiveKeyframeId(kfId);
-            if (lastReg6Items.length > 0) {
-              registerTrackerKeyframe(reg6Manifest);
+            const preserveExisting = shouldPreservePopulatedManifestOnEmptyReg6({
+              incomingItemCount: lastReg6Items.length,
+              existingItemCount: manifestRef.current?.items?.length ?? 0,
+              reason,
+            });
+            if (!preserveExisting) {
+              const reg6Manifest = buildReg6LiveManifest({ items: lastReg6Items });
+              inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
+              manifestRef.current = reg6Manifest;
+              setManifest(reg6Manifest);
+              activeKeyframeIdRef.current = kfId;
+              setActiveKeyframeId(kfId);
+              if (lastReg6Items.length > 0) {
+                registerTrackerKeyframe(reg6Manifest);
+              }
             }
             recordLiveDebug('scan', 'reg6_complete', {
               scanId,
               model: answeredModel,
               itemCount: lastReg6Items.length,
               latencyMs,
+              preservedExisting: preserveExisting,
             });
             const hasItems = lastReg6Items.length > 0;
             reg6RankingPending = hasItems;
@@ -1546,17 +1603,24 @@ export default function LiveCompareOverlay({
             recommendedId: typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
           });
         }
-        const reg6Manifest = buildReg6LiveManifest({
-          items: reg6Items,
-          ranked: hasClinical && Array.isArray(clinical.ranked) ? clinical.ranked : undefined,
-          summary: hasClinical && typeof clinical.summary === 'string' ? clinical.summary : undefined,
-          recommendedId: hasClinical && typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
+        const preserveExistingJson = shouldPreservePopulatedManifestOnEmptyReg6({
+          incomingItemCount: reg6Items.length,
+          existingItemCount: manifestRef.current?.items?.length ?? 0,
+          reason,
         });
-        inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
-        manifestRef.current = reg6Manifest;
-        setManifest(reg6Manifest);
-        activeKeyframeIdRef.current = kfId;
-        setActiveKeyframeId(kfId);
+        if (!preserveExistingJson) {
+          const reg6Manifest = buildReg6LiveManifest({
+            items: reg6Items,
+            ranked: hasClinical && Array.isArray(clinical.ranked) ? clinical.ranked : undefined,
+            summary: hasClinical && typeof clinical.summary === 'string' ? clinical.summary : undefined,
+            recommendedId: hasClinical && typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
+          });
+          inv?.setKeyframeManifest(kfId, reg6Manifest, capturePose, 'reg_6');
+          manifestRef.current = reg6Manifest;
+          setManifest(reg6Manifest);
+          activeKeyframeIdRef.current = kfId;
+          setActiveKeyframeId(kfId);
+        }
         syncInventoryState();
         finishCommon();
         setScanState('ready');
@@ -2464,7 +2528,7 @@ export default function LiveCompareOverlay({
           nowMs: now,
           lastScanAtMs: lastScanStartedAtRef.current,
           inFlight: inFlightScansRef.current,
-          maxInFlight: 2,
+          maxInFlight: reg6Enabled ? 1 : 2,
           // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping
           // safely below the free-tier RPM. A gyro turn or pause may scan
           // sooner (2.5s) but still obeys all the shared gates below.
@@ -2486,8 +2550,17 @@ export default function LiveCompareOverlay({
           if (bgDecision.reason === 'needs_new_scan' && gyroTrigger) {
             reason = gyroHint.reason === 'pause' ? 'gyro-pause' : 'gyro-shift';
           }
-          if (reason === 'gyro-pause') pauseScanAllowedRef.current = false;
-          void triggerScanRef.current(reason);
+          if (shouldSuppressReg6AutoScan({
+            reg6Enabled,
+            reason,
+            trackedKeyframeId: trackedKeyframeIdRef.current,
+            manifestItemCount: manifestRef.current?.items?.length ?? 0,
+          })) {
+            pauseScanAllowedRef.current = false;
+          } else {
+            if (reason === 'gyro-pause') pauseScanAllowedRef.current = false;
+            void triggerScanRef.current(reason);
+          }
         }
       } catch {
         // Frame extraction can transiently fail during camera startup.
@@ -2713,18 +2786,19 @@ export default function LiveCompareOverlay({
     const target = explicit || inv.getGlobalTopItem();
     if (!target) return null;
     if (reg6Enabled && isFullFrameFallbackBox(target.box_2d)) return null;
-    const targetBox = displayBoxes.find((b) => (
-      b.id === target.localId
-      && target.keyframeId === activeKeyframeId
-      && b.visible
-      && b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0
-    ));
+    const targetVisible = isReg6TargetVisibleOnScreen({
+      target,
+      displayBoxes,
+      activeKeyframeId,
+      explicit: !!explicit,
+      reg6Enabled,
+    });
     let guidance: DirectionGuidance | null = computeTargetGuidance({
       currentPose: poseSnapshot,
       targetPose: target.pose,
       targetKeyframeId: target.keyframeId,
       activeKeyframeId,
-      targetVisible: !!targetBox,
+      targetVisible,
       targetLocalId: target.localId,
       targetRank: target.rank,
       targetLabel: target.label,
@@ -2732,7 +2806,7 @@ export default function LiveCompareOverlay({
     // Across a blank wall the scene tracker is blind, so the camera pose stops
     // moving; relative gyro yaw/pitch deltas from the current aim back to the
     // target keyframe's capture aim still tell the user which way to turn.
-    if (!targetBox) {
+    if (!targetVisible) {
       const targetAim = keyframeGyroRef.current.get(target.keyframeId) || null;
       const currentAim = gyroSensor && gyroPosition ? gyroPosition : null;
       const gyroDir = gyroDirection(currentAim, targetAim);
@@ -2757,7 +2831,7 @@ export default function LiveCompareOverlay({
       ...guidance,
       label: formatDirectionLabel(guidance, t),
     };
-  }, [inventoryItems, targetItemId, poseSnapshot, activeKeyframeId, displayBoxes, t, gyroSensor, gyroPosition]);
+  }, [inventoryItems, targetItemId, poseSnapshot, activeKeyframeId, displayBoxes, t, gyroSensor, gyroPosition, reg6Enabled]);
 
   if (!isOpen) return null;
 

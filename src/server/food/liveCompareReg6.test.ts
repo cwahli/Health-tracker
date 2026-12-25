@@ -658,4 +658,52 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(out[0].box_2d).toEqual([400, 100, 800, 560]);
   });
 
+  it('prefers specific product names over vague longer descriptions in dedupeReg6Items (#974)', () => {
+    const out = dedupeReg6Items([
+      {
+        name: 'snack bag with peanut/nut graphic',
+        confidence: 0.72,
+        region: 'whole',
+        frame_id: 'audit',
+        box_2d: [120, 220, 520, 820],
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: 'Spicy Chickpeas',
+        confidence: 0.92,
+        region: 'r0c1',
+        frame_id: 'audit',
+        box_2d: [140, 240, 500, 800],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toBe('Spicy Chickpeas');
+
+    const out2 = dedupeReg6Items([
+      {
+        name: 'green packaged snack (partially visible)',
+        confidence: 0.65,
+        region: 'whole',
+        frame_id: 'audit',
+        box_2d: [400, 80, 960, 820],
+        fromWhole: true,
+        hasTightBox: true,
+      },
+      {
+        name: "Pom'Lisse Chips Paysannes",
+        confidence: 0.94,
+        region: 'r1c0',
+        frame_id: 'audit',
+        box_2d: [420, 100, 940, 800],
+        fromWhole: false,
+        hasTightBox: true,
+      },
+    ]);
+    expect(out2).toHaveLength(1);
+    expect(out2[0].name).toBe("Pom'Lisse Chips Paysannes");
+  });
+
 });
