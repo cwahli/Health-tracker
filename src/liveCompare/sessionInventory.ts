@@ -144,6 +144,11 @@ export const MIN_CONFIRMED_FRAME_QUALITY = 0.55;
 export const MIN_CONFIRMED_QUALITY_SCORE = 0.72;
 /** Local id used for an in-flight scanning placeholder row. */
 export const SCANNING_PLACEHOLDER_LOCAL_ID = 'scanning';
+/** Contract #934 R2: the only 10 patient allowance nutrient keys. */
+const REG6_CLINICAL_NUTRIENT_KEYS = [
+  'calories', 'saturatedFat', 'sodium', 'protein', 'carbohydrates',
+  'totalFibre', 'potassium', 'solubleFibre', 'addedSugar', 'transFat',
+] as const;
 
 // Generic packaging/state words stripped only when comparing labels, so panning
 // a few inches does not mint a new inventory row for the same jar/pack.
@@ -1085,6 +1090,73 @@ export class SessionInventory {
     }
 
     return touched;
+  }
+
+  /**
+   * #974 Step 2 — apply the text-only clinical ranking pass to reg_6 rows.
+   * Matches by itemId/localId or Unicode-safe semantic label, updates
+   * rank/level/approxNutrients/short_reason, and never touches temporalStatus
+   * (tentative/confirmed) or confidence. Returns the number of rows updated.
+   */
+  applyReg6ClinicalRanking(args: {
+    frameId: string;
+    ranked: Array<{
+      id?: string;
+      label?: string;
+      name?: string;
+      rank: number;
+      level: 'good' | 'neutral' | 'warning' | 'alert';
+      approxNutrients?: Record<string, number>;
+      short_reason?: string;
+    }>;
+    summary?: string;
+    recommendedId?: string;
+  }): number {
+    if (!args || !Array.isArray(args.ranked)) return 0;
+    const matched = new Set<string>();
+    let updated = 0;
+    for (const entry of args.ranked) {
+      if (!entry || typeof entry !== 'object') continue;
+      let target: SessionInventoryItem | null = null;
+      if (entry.id) {
+        const id = String(entry.id);
+        target = this.getItem(id)
+          || this.findItem(args.frameId, id)
+          || this.findItem(null, id);
+      }
+      if (!target) {
+        const candLabel = String(entry.label ?? entry.name ?? '').trim();
+        if (candLabel) {
+          const pool = this.list().filter((it) => it.confidence !== 'scanning' && !matched.has(it.itemId));
+          const framePool = pool.filter((it) =>
+            it.keyframeId === args.frameId || it.lastFrameId === args.frameId);
+          const matchIn = (list: SessionInventoryItem[]) => list.find((it) =>
+            labelsMatchSemanticUnicode(it.label, candLabel, { minJaccard: this.labelJaccardThreshold }));
+          target = matchIn(framePool) || matchIn(pool) || null;
+        }
+      }
+      if (!target || matched.has(target.itemId)) continue;
+      matched.add(target.itemId);
+      const rankNum = Math.trunc(Number(entry.rank));
+      if (Number.isFinite(rankNum)) target.rank = Math.max(1, Math.min(99, rankNum));
+      const level = String(entry.level || '').toLowerCase();
+      if (level === 'good' || level === 'neutral' || level === 'warning' || level === 'alert') {
+        target.level = level;
+      }
+      if (entry.approxNutrients && typeof entry.approxNutrients === 'object') {
+        const nutrients: Record<string, number> = {};
+        for (const key of REG6_CLINICAL_NUTRIENT_KEYS) {
+          const n = Number((entry.approxNutrients as any)[key]);
+          nutrients[key] = Number.isFinite(n) ? n : 0;
+        }
+        target.approxNutrients = nutrients;
+      }
+      if (typeof entry.short_reason === 'string') {
+        target.short_reason = entry.short_reason.trim().slice(0, 160);
+      }
+      updated += 1;
+    }
+    return updated;
   }
 
   /**

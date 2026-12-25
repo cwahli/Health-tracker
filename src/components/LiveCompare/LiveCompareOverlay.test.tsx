@@ -5,6 +5,7 @@ import LiveCompareOverlay, {
   buildTapIdentifyRequestBody,
   collectKnownLabels,
   isReg6CompletePayload,
+  isReg6RankedPayload,
   scanModelLabel,
   shortVoiceEngineLabel,
   summarizeInventoryItems,
@@ -218,6 +219,23 @@ describe('LiveCompareOverlay', () => {
     expect(isReg6CompletePayload({ route: 'reg_6' })).toBe(false);
     expect(isReg6CompletePayload(null)).toBe(false);
     expect(isReg6CompletePayload(undefined)).toBe(false);
+  });
+
+  it('recognizes reg_6 ranked stream events and JSON clinical payloads', () => {
+    expect(isReg6RankedPayload({ type: 'reg6_ranked', ranked: [] })).toBe(true);
+    expect(isReg6RankedPayload({ route: 'reg_6', ranked: [{ rank: 1, level: 'good' }] })).toBe(true);
+    expect(isReg6RankedPayload({
+      frame_id: 'f1',
+      ranked: [],
+      summary: '',
+      recommendedId: '',
+      meta: { degraded: false },
+    })).toBe(true);
+    expect(isReg6RankedPayload({ type: 'pass2_complete', ranked: [] })).toBe(false);
+    expect(isReg6RankedPayload({ type: 'reg6_ranked', ranked: 'not-an-array' })).toBe(false);
+    expect(isReg6RankedPayload({ type: 'reg6_ranked' })).toBe(false);
+    expect(isReg6RankedPayload(null)).toBe(false);
+    expect(isReg6RankedPayload(undefined)).toBe(false);
   });
 
   it('renders nothing when closed', () => {

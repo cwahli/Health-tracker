@@ -29,6 +29,7 @@ import { cleanEnvValue } from './src/utils/envKey.js';
 import {
   isLiveCompareReg6Enabled,
   runLiveCompareReg6Scan,
+  runLiveCompareReg6ClinicalRank,
   runLiveCompareTapIdentify,
 } from './src/server/food/liveCompareReg6.js';
 
@@ -494,14 +495,63 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       res.setHeader('X-Scan-Id', scanId);
       const wantsReg6Stream = body.stream === true || body.stream === 'true'
         || String(req.headers.accept || '').includes('application/x-ndjson');
+      const clinicalRankArgs = {
+        frameId,
+        userProfile: body.profile || body.userProfile || null,
+        foodLogs: body.foodLogs || null,
+        dailyNutrientTargets: body.dailyNutrientTargets || null,
+        biomarkersNeedingImprovement: body.biomarkersNeedingImprovement || null,
+        userMessage: typeof body.userMessage === 'string'
+          ? body.userMessage
+          : (typeof body.message === 'string' ? body.message : undefined),
+        todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
+      };
+      const degradedClinical = (err: any) => ({
+        frame_id: frameId,
+        ranked: [],
+        summary: '',
+        recommendedId: '',
+        meta: {
+          latencyMs: 0,
+          provider: 'none',
+          ttftMs: null,
+          hedged: false,
+          fallback: false,
+          degraded: true,
+          error: String(err?.message || err),
+        },
+      });
+      const runClinicalRank = async () => {
+        try {
+          return await runLiveCompareReg6ClinicalRank({
+            items: reg6Result.items,
+            ...clinicalRankArgs,
+          });
+        } catch (err: any) {
+          return degradedClinical(err);
+        }
+      };
       if (wantsReg6Stream) {
         res.status(200);
         res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
         res.setHeader('Cache-Control', 'no-cache, no-transform');
         res.setHeader('X-Accel-Buffering', 'no');
         res.flushHeaders?.();
+        // Write the vision result immediately so ranking adds zero vision latency.
         res.write(`${JSON.stringify({ type: 'reg6_complete', scanId, ...reg6Result })}\n`);
+        if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
+          const clinicalResult = await runClinicalRank();
+          if (!res.writableEnded) {
+            try {
+              res.write(`${JSON.stringify({ type: 'reg6_ranked', scanId, ...clinicalResult })}\n`);
+            } catch { /* client went away */ }
+          }
+        }
         return res.end();
+      }
+      if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
+        const clinical = await runClinicalRank();
+        return res.json({ ...reg6Result, clinical });
       }
       return res.json(reg6Result);
     }
