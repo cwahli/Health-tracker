@@ -139,12 +139,19 @@ export function shouldActivateScanResult(args: {
   currentPose: { camX: number; camY: number };
   hasActiveManifest?: boolean;
   activationDistance?: number;
+  incomingItemCount?: number;
+  activeItemCount?: number;
 }): boolean {
   if (!args.hasActiveManifest) return true;
   if (args.activeKeyframeId === args.scanKeyframeId) return true;
+  const hasMoreItems =
+    typeof args.incomingItemCount === 'number'
+    && typeof args.activeItemCount === 'number'
+    && args.incomingItemCount > args.activeItemCount;
   // Only paint a brand-new section's manifest over the live view when the
-  // camera is still near the snapshotted capture pose (or was untracked).
-  if (args.activeKeyframeId != null) return false;
+  // camera is still near the snapshotted capture pose (or was untracked),
+  // OR when a newer same-view scan discovered more items than the locked frame.
+  if (args.activeKeyframeId != null && !hasMoreItems) return false;
   const maxDist = Number(args.activationDistance) || 0.35;
   return Math.hypot(args.scanPose.camX - args.currentPose.camX, args.scanPose.camY - args.currentPose.camY) <= maxDist;
 }

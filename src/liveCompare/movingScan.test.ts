@@ -171,4 +171,36 @@ describe('shouldActivateScanResult — late scans never paint cross-section labe
       hasActiveManifest: true,
     })).toBe(false);
   });
+
+  it('upgrades a locked active keyframe when a same-view scan finds more items (#974)', () => {
+    expect(shouldActivateScanResult({
+      scanKeyframeId: 'kf_3',
+      activeKeyframeId: 'kf_2',
+      scanPose: { camX: 0.1, camY: 0 },
+      currentPose: { camX: 0.18, camY: 0.05 },
+      hasActiveManifest: true,
+      incomingItemCount: 2,
+      activeItemCount: 1,
+    })).toBe(true);
+    // Same or fewer items stays locked
+    expect(shouldActivateScanResult({
+      scanKeyframeId: 'kf_4',
+      activeKeyframeId: 'kf_2',
+      scanPose: { camX: 0.1, camY: 0 },
+      currentPose: { camX: 0.18, camY: 0.05 },
+      hasActiveManifest: true,
+      incomingItemCount: 1,
+      activeItemCount: 1,
+    })).toBe(false);
+    // More items far away from current pose stays locked
+    expect(shouldActivateScanResult({
+      scanKeyframeId: 'kf_5',
+      activeKeyframeId: 'kf_2',
+      scanPose: { camX: 0.1, camY: 0 },
+      currentPose: { camX: 1.5, camY: 0 },
+      hasActiveManifest: true,
+      incomingItemCount: 3,
+      activeItemCount: 1,
+    })).toBe(false);
+  });
 });

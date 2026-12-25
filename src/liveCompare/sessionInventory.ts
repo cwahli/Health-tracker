@@ -1286,9 +1286,15 @@ export class SessionInventory {
   addTapIdentifiedItem(
     obs: Reg6Observation,
     box2d: [number, number, number, number] = [0, 0, 1000, 1000],
+    options?: { keyframeId?: string; pose?: Pose2D },
   ): SessionInventoryItem {
     const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
     const frameId = String(obs?.frame_id || 'tap').trim();
+    const targetKeyframeId = String(options?.keyframeId || frameId).trim() || frameId;
+    const basePose = { camX: Number(options?.pose?.camX) || 0, camY: Number(options?.pose?.camY) || 0 };
+    const boxCenter = box2dCenter(box2d);
+    const camX = basePose.camX + boxCenter.x;
+    const camY = basePose.camY + boxCenter.y;
     const conf = Number.isFinite(Number(obs?.confidence))
       ? Math.max(0, Math.min(1, Number(obs.confidence)))
       : 0.9;
@@ -1297,13 +1303,16 @@ export class SessionInventory {
       const cand = this.items.get(id);
       if (!cand || cand.confidence === 'scanning') continue;
       if (labelsMatchSemanticUnicode(cand.label, cleanName, { minJaccard: this.labelJaccardThreshold })) {
-        if (cleanName.length > cand.label.length) cand.label = cleanName;
+        cand.label = pickBetterReg6Label(cand.label, cleanName, cand.rawConfidence, conf);
         cand.temporalStatus = 'confirmed';
         cand.confidence = 'confirmed';
         cand.rawConfidence = Math.max(cand.rawConfidence ?? 0, conf);
         cand.region = 'tap';
         cand.lastFrameId = frameId;
         cand.box_2d = [...box2d] as [number, number, number, number];
+        cand.camX = camX;
+        cand.camY = camY;
+        cand.pose = { camX, camY };
         const frames = this.itemFrames.get(cand.itemId) || new Set<string>();
         frames.add(frameId);
         this.itemFrames.set(cand.itemId, frames);
@@ -1315,11 +1324,11 @@ export class SessionInventory {
 
     this.reg6Seq += 1;
     const localId = `tap_${this.reg6Seq}`;
-    const itemId = inventoryItemId(frameId, localId);
+    const itemId = inventoryItemId(targetKeyframeId, localId);
     const created: SessionInventoryItem = {
       itemId,
       localId,
-      keyframeId: frameId,
+      keyframeId: targetKeyframeId,
       label: cleanName,
       section: 'tap',
       box_2d: [...box2d] as [number, number, number, number],
@@ -1327,9 +1336,9 @@ export class SessionInventory {
       level: 'neutral',
       approxNutrients: {},
       short_reason: '',
-      pose: { camX: 0, camY: 0 },
-      camX: 0,
-      camY: 0,
+      pose: { camX, camY },
+      camX,
+      camY,
       confidence: 'confirmed',
       bestQualityScore: conf,
       viewCount: 1,

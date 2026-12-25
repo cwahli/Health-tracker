@@ -172,7 +172,7 @@ const REG6_ANTI_LOOP = 'CRITICAL: Never repeat the same item name or JSON line. 
 
 export const REG6_IDENTIFY_PROMPT = [
   'You are scanning ONE cropped region of a food image (shelf, fridge, menu, brochure, poster, or plated dish).',
-  'List EVERY distinct edible food, beverage, or dish visible in this region, including small or distant printed text when legible, with confidence "c" (0.0 to 1.0).',
+  'List EVERY distinct edible food, beverage, or dish visible in this region, keeping exact printed packaging/menu language as-is (for unlabelled dishes use one plain name in the user\'s language; no invented foreign slash translations), including small or distant printed text when legible, with confidence "c" (0.0 to 1.0).',
   'FOOD ONLY: exclude shelves, appliances, empty containers, utensils, hands, prices alone, headers, addresses, and non-food products.',
   'ONLY list an entry in "unreadable" when NO characters or food identity are legible at all.',
   'Collapse identical adjacent retail facings.',
@@ -184,7 +184,7 @@ export const REG6_IDENTIFY_PROMPT = [
 
 export const REG6_TAP_IDENTIFY_PROMPT = [
   'You are inspecting a zoomed native-resolution crop centered on the single food item a user just tapped.',
-  'Identify the centered edible food, drink, or dish as specifically as legible text allows, ordered with the center item first.',
+  'Identify the centered edible food, drink, or dish as specifically as legible text allows, keeping exact printed packaging/menu language as-is (for unlabelled dishes use one plain name in the user\'s language; no invented foreign slash translations), ordered with the center item first.',
   'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9}]}',
   REG6_ANTI_LOOP,
 ].join('\n');
