@@ -9,8 +9,28 @@ import path from 'node:path';
 import {
   LOCK_SHA, IMAGES_DIR, GRID_DIR, OUT_DIR, TRACK1_FRAMES,
   loadManifest, sharp, call1214, parseJsonObject, sleep, clampBox, iou,
-  extractTightCrop, buildPackedGrid,
+  extractTightCrop, buildPackedGrid, providerConfig,
 } from './e15_lib.mjs';
+
+const FRAME_CONCURRENCY = Math.max(1, Number(process.env.BENCH_FRAME_CONCURRENCY || 2));
+const P2_CONCURRENCY = Math.max(0, Number(process.env.BENCH_P2_CONCURRENCY || 0));
+const ALL_P2 = process.env.BENCH_ALL_P2 === '1';
+const OUT_SUFFIX = process.env.BENCH_OUT_SUFFIX || '';
+const PROVIDER = providerConfig();
+let p2Active = 0;
+const p2Waiters = [];
+async function acquireP2() {
+  if (P2_CONCURRENCY <= 0) return;
+  if (p2Active < P2_CONCURRENCY) { p2Active += 1; return; }
+  await new Promise((resolve) => p2Waiters.push(resolve));
+  p2Active += 1;
+}
+function releaseP2() {
+  if (P2_CONCURRENCY <= 0) return;
+  p2Active -= 1;
+  const next = p2Waiters.shift();
+  if (next) next();
+}
 
 const P1_SYSTEM = [
   'You are a Vision Scout localizing distinct visible food/beverage products in one grocery/fridge frame.',
@@ -130,7 +150,7 @@ async function main() {
     const p1Ms = Date.now() - p1Started;
     const rawBoxes = p1Rec.parsed.items.map((it, i) => ({ id: `b${i + 1}`, label: it.label, box_2d: it.box_2d }));
     const deduped = dedupeBoxes(rawBoxes, 0.6);
-    const capped = deduped.slice(0, 12); // max 2 grids x 6 crops
+    const capped = ALL_P2 ? deduped : deduped.slice(0, 12); // default: max 2 grids x 6 crops
     const pass1 = {
       frameId,
       frame_1024: { width: frameMeta.width, height: frameMeta.height },
@@ -148,6 +168,7 @@ async function main() {
       ttft_ms: p1Rec.ttftMs,
       output_tokens: p1Rec.outputTokens ?? null,
       http_status: p1Rec.httpStatus ?? 200,
+      provider: p1Rec.provider || PROVIDER.provider, served_model: p1Rec.servedModel || null,
       error: p1Rec.error || null,
     };
 
@@ -175,7 +196,11 @@ async function main() {
         let rec = null;
         for (let attempt = 0; attempt < 3; attempt += 1) {
           try {
-            const r = await call1214({ system: P2_SYSTEM, user: P2_USER, imageB64: grid.b64, maxTokens: 8192 });
+            await acquireP2();
+            let r;
+            try {
+              r = await call1214({ system: P2_SYSTEM, user: P2_USER, imageB64: grid.b64, maxTokens: 8192 });
+            } finally { releaseP2(); }
             let byCell = {}, valid = false, err = null;
             try { byCell = parseP2(r.raw); valid = true; } catch (e) { err = String(e.message); }
             rec = { ...r, byCell, valid_json: valid, parse_error: err };
@@ -203,7 +228,9 @@ async function main() {
           valid_json: rec.valid_json, parse_error: rec.parse_error || null,
           raw: String(rec.raw || '').slice(0, 8000),
           latency_ms: rec.totalMs, ttft_ms: rec.ttftMs, output_tokens: rec.outputTokens ?? null,
-          http_status: rec.httpStatus ?? 200, error: rec.error || null,
+          http_status: rec.httpStatus ?? 200,
+          provider: rec.provider || PROVIDER.provider, served_model: rec.servedModel || null,
+          error: rec.error || null,
         });
       }));
     }
@@ -241,7 +268,7 @@ async function main() {
     return rec;
   };
 
-  await Promise.all(Array.from({ length: 2 }, async () => {
+  await Promise.all(Array.from({ length: FRAME_CONCURRENCY }, async () => {
     while (true) {
       const my = nextIdx++;
       if (my >= TRACK1_FRAMES.length) return;
@@ -253,15 +280,18 @@ async function main() {
     benchmark_sha256: LOCK_SHA,
     experiment: 'E16a',
     model: 'deepseek-v4.1-flash-1214',
-    input_spec: 'Pass-1: single full frame resized 1024px long edge JPEG q85, lean grounding-only schema (scene_type + label/box_2d), max_tokens 8192; Pass-2 conditional 1-2 E15 aspect-preserving packed-grid calls per frame (<=6 tight native crops, 0% padding, header #cell, 12px gutter, 28px bar, long edge <=1280, q88) upgrading labels and dropping is_food:false',
+    provider: PROVIDER.provider,
+    requested_model: PROVIDER.model,
+    input_spec: `Pass-1: single full frame resized 1024px long edge JPEG q85, lean grounding-only schema (scene_type + label/box_2d), max_tokens 8192; Pass-2 conditional E15 aspect-preserving packed-grid calls per frame (<=6 tight native crops, 0% padding, header #cell, 12px gutter, 28px bar, long edge <=1280, q88) upgrading labels and dropping is_food:false${ALL_P2 ? '; ALL deduped Pass-1 boxes on rerun, no 12-box cap' : '; Pass-1 boxes deduped IoU>0.6 and capped to 12 (2 grids)'}`,
     prompts: { pass1: { system: P1_SYSTEM, user: P1_USER }, pass2: { system: P2_SYSTEM, user: P2_USER } },
     frames: TRACK1_FRAMES,
-    concurrency: 2,
+    concurrency: FRAME_CONCURRENCY,
+    pass2_concurrency: P2_CONCURRENCY || null,
     wall_ms: Date.now() - t0,
     results,
   };
-  fs.writeFileSync(path.join(OUT_DIR, 'e16a_raw.json'), JSON.stringify(out, null, 2) + '\n');
-  console.log('E16a DONE wall', out.wall_ms, 'ms');
+  fs.writeFileSync(path.join(OUT_DIR, `e16a_raw${OUT_SUFFIX}.json`), JSON.stringify(out, null, 2) + '\n');
+  console.log('E16a DONE', OUT_SUFFIX || '(default)', 'provider', PROVIDER.provider, 'wall', out.wall_ms, 'ms');
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

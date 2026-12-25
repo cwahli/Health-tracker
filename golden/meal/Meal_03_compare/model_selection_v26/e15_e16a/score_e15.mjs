@@ -10,7 +10,9 @@ import {
   LOCK_SHA, OUT_DIR, buildGt, aliasMatch, norm, r4, median, pct, iou,
 } from './e15_lib.mjs';
 
-const raw = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'e15_raw.json'), 'utf8'));
+const RAW_FILE = process.argv[2] || 'e15_raw.json';
+const SCORE_FILE = process.argv[3] || 'e15_scores.json';
+const raw = JSON.parse(fs.readFileSync(path.join(OUT_DIR, RAW_FILE), 'utf8'));
 const { gtRows } = buildGt();
 
 // grid/cell lookup per GT key
@@ -38,7 +40,7 @@ function scoreSet({ overlay = false, cleanedOnly = true, filter = () => true }) 
     const ex = overlay ? r.v27.exact : r.exact;
     const ty = overlay ? r.v27.type : r.type;
     const okE = p ? aliasMatch(label, ex) : false;
-    const okT = p ? aliasMatch(label, ty) : false;
+    const okT = okE || (p ? aliasMatch(label, ty) : false);
     if (okE) acc.exact += 1;
     if (okT) acc.type += 1;
     for (const [name, bucket] of [[r.group, acc.groups[r.group] ||= { total: 0, exact: 0, type: 0 }]]) {
@@ -88,9 +90,9 @@ const bleed = BLEED_KEYS.map((key) => {
     label, valid_json: !!p,
     duplicate_label_in_grid: duplicateInGrid, duplicate_with_cell: duplicateWithCell,
     v26_exact: p ? aliasMatch(label, r.exact) : false,
-    v26_strict_type: p ? aliasMatch(label, r.type) : false,
+    v26_strict_type: p ? (aliasMatch(label, r.exact) || aliasMatch(label, r.type)) : false,
     v27_exact: p ? aliasMatch(label, r.v27.exact) : false,
-    v27_strict_type: p ? aliasMatch(label, r.v27.type) : false,
+    v27_strict_type: p ? (aliasMatch(label, r.v27.exact) || aliasMatch(label, r.v27.type)) : false,
   };
 });
 const collapseRepeats = bleed.filter((b) => b.duplicate_label_in_grid).length;
@@ -101,12 +103,21 @@ const bleedTypeV26 = bleed.filter((b) => b.v26_strict_type).length;
 const lat = raw.calls.map((c) => c.latency_ms).filter((x) => Number.isFinite(x) && x > 0);
 const ttft = raw.calls.map((c) => c.ttft_ms).filter((x) => Number.isFinite(x) && x > 0);
 const valid = raw.calls.filter((c) => c.valid_json).length;
+const STALL_TTFT_MS = 10000;
+const stalledCalls = raw.calls.filter((c) => Number.isFinite(c.ttft_ms) && c.ttft_ms > STALL_TTFT_MS);
+const nonStalledLat = raw.calls.filter((c) => Number.isFinite(c.ttft_ms) && c.ttft_ms <= STALL_TTFT_MS).map((c) => c.latency_ms).filter((x) => Number.isFinite(x) && x > 0);
 const latency = {
   ok_calls: raw.calls.length,
   valid_json: valid,
   json_valid_rate: r4(raw.calls.length ? valid / raw.calls.length : 0),
   latency_ms: { p50: median(lat), p95: pct(lat, 0.95), mean: lat.length ? Math.round(lat.reduce((a, b) => a + b, 0) / lat.length) : null, min: Math.min(...lat), max: Math.max(...lat) },
   ttft_ms: { p50: median(ttft), p95: pct(ttft, 0.95) },
+  stalled_ttft_gt_10s: {
+    threshold_ms: STALL_TTFT_MS,
+    count: stalledCalls.length,
+    calls: stalledCalls.map((c) => ({ gridId: c.gridId, frameId: c.frameId, ttft_ms: c.ttft_ms, latency_ms: c.latency_ms })),
+    non_stalled_latency_ms: { calls: nonStalledLat.length, p50: median(nonStalledLat), p95: pct(nonStalledLat, 0.95), mean: nonStalledLat.length ? Math.round(nonStalledLat.reduce((a, b) => a + b, 0) / nonStalledLat.length) : null },
+  },
   grid_count: raw.calls.length,
   total_wall_ms_including_warmup: raw.wall_ms,
 };
@@ -135,5 +146,5 @@ const out = {
   latency,
   gates,
 };
-fs.writeFileSync(path.join(OUT_DIR, 'e15_scores.json'), JSON.stringify(out, null, 2) + '\n');
+fs.writeFileSync(path.join(OUT_DIR, SCORE_FILE), JSON.stringify(out, null, 2) + '\n');
 console.log(JSON.stringify(out, null, 2));

@@ -11,7 +11,9 @@ import {
   LOCK_SHA, OUT_DIR, TRACK1_FRAMES, buildGt, aliasMatch, r4, median, pct, iou,
 } from './e15_lib.mjs';
 
-const raw = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'e16a_raw.json'), 'utf8'));
+const RAW_FILE = process.argv[2] || 'e16a_raw.json';
+const SCORE_FILE = process.argv[3] || 'e16a_scores.json';
+const raw = JSON.parse(fs.readFileSync(path.join(OUT_DIR, RAW_FILE), 'utf8'));
 const { gtRows } = buildGt();
 const frameSet = new Set(TRACK1_FRAMES);
 const rows = gtRows.filter((r) => frameSet.has(r.image_id));
@@ -87,7 +89,7 @@ function e2eBucket(gtSubset, overlay) {
       const exAliases = overlay ? r.v27.exact : r.exact;
       const tyAliases = overlay ? r.v27.type : r.type;
       const okE = !!label && aliasMatch(label, exAliases);
-      const okT = !!label && aliasMatch(label, tyAliases);
+      const okT = okE || (!!label && aliasMatch(label, tyAliases));
       if (okE) ex += 1;
       if (okT) ty += 1;
       const g = byGroup[r.group] ||= { total: 0, exact: 0, type: 0 };
@@ -115,7 +117,29 @@ const controls = {
   FRG_11: { gt_count: rows.filter((r) => r.image_id === 'FRG_11').length, scene_type: byFrame.get('FRG_11').pass1.scene_type, pass1_fp_raw: byFrame.get('FRG_11').pass1.raw_box_count, pass1_fp_pipeline: byFrame.get('FRG_11').pass1.items.length, pass2_calls: byFrame.get('FRG_11').pass2.grid_count },
 };
 
+const STALL_TTFT_MS = 10000;
+const p1Calls = raw.results.map((r) => ({ frameId: r.frameId, ttft_ms: r.pass1.ttft_ms, latency_ms: r.pass1.latency_ms }));
+const p2CallRecs = [];
+for (const r of raw.results) for (const c of (r.pass2.calls || [])) p2CallRecs.push({ frameId: r.frameId, gridId: c.gridId, ttft_ms: c.ttft_ms, latency_ms: c.latency_ms });
+function latStats(list, thrCheck = true) {
+  const lats = list.map((x) => x.latency_ms).filter((x) => Number.isFinite(x) && x > 0);
+  const tts = list.map((x) => x.ttft_ms).filter((x) => Number.isFinite(x) && x > 0);
+  const stalled = list.filter((x) => Number.isFinite(x.ttft_ms) && x.ttft_ms > STALL_TTFT_MS);
+  const ns = list.filter((x) => Number.isFinite(x.ttft_ms) && x.ttft_ms <= STALL_TTFT_MS).map((x) => x.latency_ms).filter((x) => Number.isFinite(x) && x > 0);
+  return {
+    calls: list.length,
+    raw_latency_ms: { p50: median(lats), p95: pct(lats, 0.95), mean: lats.length ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) : null },
+    ttft_ms: { p50: median(tts), p95: pct(tts, 0.95) },
+    stalled_ttft_gt_10s: { threshold_ms: STALL_TTFT_MS, count: stalled.length, calls: stalled },
+    non_stalled_latency_ms: { calls: ns.length, p50: median(ns), p95: pct(ns, 0.95), mean: ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) / ns.length) : null },
+  };
+}
 const latency = {
+  stall_breakdown: {
+    pass1: latStats(p1Calls),
+    pass2: latStats(p2CallRecs),
+    all_calls: latStats([...p1Calls, ...p2CallRecs]),
+  },
   per_frame: Object.fromEntries(TRACK1_FRAMES.map((id) => {
     const r = byFrame.get(id);
     return [id, { pass1_ms: r.timing.pass1_ms, pass2_ms: r.timing.pass2_ms, total_ms: r.timing.total_ms, pass1_boxes: r.pass1.raw_box_count, pass2_grids: r.pass2.grid_count, pass1_attempts: r.pass1.attempts ?? null }];
@@ -154,8 +178,11 @@ const pivotSignal = !gates.closeup_medium_box_recall_ge_80_at_iou025 || !gates.f
 const out = {
   benchmark_sha256: LOCK_SHA,
   experiment: 'E16a',
-  model: 'deepseek-v4.1-flash-1214',
+  model: raw.model || 'deepseek-v4.1-flash-1214',
+  provider: raw.provider || 'openkodo',
+  requested_model: raw.requested_model || raw.model || null,
   frames: TRACK1_FRAMES,
+  pass2_rerun_wall_ms: raw.pass2_rerun_wall_ms || null,
   closeup_medium_frame_ids: [...mediumFrames],
   json_validity: { pass1_calls: raw.results.length, pass1_valid_json: boxJsonValid, pass1_valid_rate: r4(boxJsonValid / raw.results.length), pass2_calls: p2Calls.length, pass2_valid_json: p2Valid, pass2_valid_rate: r4(p2Calls.length ? p2Valid / p2Calls.length : 0) },
   detection,
@@ -171,5 +198,5 @@ const out = {
   pivot_signal: pivotSignal ? 'TRIGGER E16b (retail-pack shelf detector)' : null,
   total_wall_ms: raw.wall_ms,
 };
-fs.writeFileSync(path.join(OUT_DIR, 'e16a_scores.json'), JSON.stringify(out, null, 2) + '\n');
+fs.writeFileSync(path.join(OUT_DIR, SCORE_FILE), JSON.stringify(out, null, 2) + '\n');
 console.log(JSON.stringify(out, null, 2));

@@ -9,8 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   LOCK_SHA, MANIFEST_PATH, IMAGES_DIR, GRID_DIR, OUT_DIR, WT,
-  loadManifest, sharp, call1214, parseJsonObject, sleep, extractTightCrop, buildPackedGrid,
+  loadManifest, sharp, call1214, parseJsonObject, sleep, extractTightCrop, buildPackedGrid, providerConfig,
 } from './e15_lib.mjs';
+
+const CONCURRENCY = Math.max(1, Number(process.env.BENCH_CONCURRENCY || 3));
+const OUT_SUFFIX = process.env.BENCH_OUT_SUFFIX || '';
+const PROVIDER = providerConfig();
 
 const SYSTEM = [
   'You are a Vision Scout identifying distinct packaged food/beverage products in numbered crop cells.',
@@ -90,7 +94,7 @@ async function main() {
           labels_by_cell: byCell, valid_json: valid, parse_error: err,
           raw: String(r.raw || '').slice(0, 8000),
           latency_ms: r.totalMs, ttft_ms: r.ttftMs, output_tokens: r.outputTokens,
-          http_status: r.httpStatus, error: null,
+          http_status: r.httpStatus, provider: r.provider, served_model: r.servedModel || null, error: null,
         };
         if (valid) return rec;
         if (attempt === 3) return rec;
@@ -123,11 +127,11 @@ async function main() {
   const warmup = await callGrid(grids[0]);
   console.log(`warm-up ${warmup.gridId} json=${warmup.valid_json} ${warmup.latency_ms}ms (discarded)`);
 
-  // 1 full pass, concurrency 3
+  // 1 full pass, concurrency BENCH_CONCURRENCY (default 3)
   const results = new Array(grids.length);
   let idx = 0;
   let doneCount = 0;
-  await Promise.all(Array.from({ length: 3 }, async () => {
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     while (true) {
       const my = idx++;
       if (my >= grids.length) return;
@@ -143,11 +147,13 @@ async function main() {
     benchmark_sha256: LOCK_SHA,
     experiment: 'E15',
     model: 'deepseek-v4.1-flash-1214',
+    provider: PROVIDER.provider,
+    requested_model: PROVIDER.model,
     input_spec: 'tight native crops 0% padding from /var/tmp/benchmark-v26/images, <=6 crops/grid, aspect-preserving 2-row shelf layout target row height 400px, 28px high-contrast header ABOVE each crop labelled #1..#N, 12px dark gutter, canvas long edge <=1280px, JPEG q88',
     prompt: promptMeta,
     repeat: 1,
     warmup_discarded: { gridId: warmup.gridId, valid_json: warmup.valid_json, latency_ms: warmup.latency_ms, ttft_ms: warmup.ttft_ms, raw: warmup.raw, error: warmup.error },
-    concurrency: 3,
+    concurrency: CONCURRENCY,
     wall_ms: Date.now() - t0,
     call_wall_ms: Date.now() - t0,
     grid_count: grids.length,
@@ -159,8 +165,8 @@ async function main() {
     grid_dir: GRID_DIR,
     grids: grids.map(({ b64, ...rest }) => rest),
   }, null, 2) + '\n');
-  fs.writeFileSync(path.join(OUT_DIR, 'e15_raw.json'), JSON.stringify(out, null, 2) + '\n');
-  console.log('E15 DONE walls', out.wall_ms, 'ms calls', results.length, 'valid', results.filter((r) => r.valid_json).length);
+  fs.writeFileSync(path.join(OUT_DIR, `e15_raw${OUT_SUFFIX}.json`), JSON.stringify(out, null, 2) + '\n');
+  console.log('E15 DONE', OUT_SUFFIX || '(default)', 'provider', PROVIDER.provider, 'walls', out.wall_ms, 'ms calls', results.length, 'valid', results.filter((r) => r.valid_json).length);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

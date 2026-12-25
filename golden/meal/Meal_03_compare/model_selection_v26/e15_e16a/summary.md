@@ -1,148 +1,208 @@
-# #974 E15 (Aspect-Preserving Tight Packed Grid) + E16a (Lean Pass-1 → E15 Pass-2)
+# #974 E15 / E16a Follow-up + E16b Retail-Pack Detector
 
-Branch `task/974-model-selection-bench` · artifacts under `golden/meal/Meal_03_compare/model_selection_v26/e15_e16a/` · **0 production files changed** · PR #979 kept on hold · model `deepseek-v4.1-flash-1214` only (OpenKodo, `thinking:{type:"disabled"}`, `reasoning_effort:"none"`, `response_format:{type:"json_object"}`, `max_tokens:8192`, `temperature:0.1`, `stream:true`).
+Branch `task/974-model-selection-bench` · artifacts under `golden/meal/Meal_03_compare/model_selection_v26/e15_e16a/` and `e16b/` · **0 production files changed** · PR #979 kept on hold.
 
-Locked manifest `/var/tmp/benchmark-v26/benchmark_manifest.json` **not mutated**, SHA-256 verified before scoring: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c`.
+Locked manifest `/var/tmp/benchmark-v26/benchmark_manifest.json` **not mutated**, SHA-256 verified before every scorer: `220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c`.
 
-Scoring overlays: `path_to_90/product_type_aliases_strict.json` + `audit_v26_ceiling/unidentifiable_gt.json` (`N_clean = 116`) + `path_to_90/gt_corrections_v27.json` (overlay only: 12 GT label corrections + 8 Exact-SKU alias additions; applied in-memory, never to the locked manifest). Both **v2.6 cleaned N=116** (apples-to-apples with `d99527ee`) and **v2.7 overlay** are reported.
+Scoring overlays: `path_to_90/product_type_aliases_strict.json` + `audit_v26_ceiling/unidentifiable_gt.json` (`N_clean = 116` all-26 / `48` Track-1) + `path_to_90/gt_corrections_v27.json` (overlay only: 12 GT label corrections + 8 Exact-SKU alias additions; applied in-memory, never to the locked manifest). All tables report **hit counts next to every percentage**; any difference of **<5 items** is explicitly flagged **within noise** (noise = item hit-count difference, not latency).
+
+Primary canonical provider: **OpenKodo** (`deepseek-v4.1-flash-1214`, locked params `thinking:{type:"disabled"}`, `reasoning_effort:"none"`, `response_format:{type:"json_object"}`, `max_tokens:8192`, `temperature:0.1`, `stream:true`). Vercel gateway (`https://ai-gateway.vercel.sh/v1`, model `deepseek/deepseek-v4.1-flash-1214`) is reported as the explicit stalling comparison only; no locked decision was changed.
 
 ---
 
-## Task 1 — E15: Aspect-Preserving Tight Packed Grid
+## 1. Scorer fix — Strict Type ≥ Exact everywhere
 
-### Configuration
-- All 26 frames / 184 GT items; `FRG_11` is empty (0 items → no grid). Frames with >6 items split into batches of ≤6 → **41 grids** (25 non-empty frames), **1 discarded warm-up** (`BRD_01_g1`, 6024 ms) + **1 full pass**, concurrency 3.
-- Input: tight native crops cut directly from `/var/tmp/benchmark-v26/images/` with **0% padding**; ≤6 crops/grid; aspect-preserving 2-row shelf layout (target row height 400px, tall items stay tall), canvas long edge ≤1280px, JPEG q88; **28px high-contrast header bar ABOVE each crop** labelled `#1..#N`; **12px dark gutter** between cells. Test grids kept only in `/var/tmp/e15_e16a_grids/` (not committed).
-- Prompt: identify-only JSON `{"items":[{"cell":1,"name":"..."}]}`; inspect each numbered cell independently; never repeat a neighbour's label.
-- Raw: `e15_raw.json`; grids metadata: `e15_grids.json`; scores: `e15_scores.json`.
+`strict_type_hit = exact_hit || aliasMatch(label, type)` is now applied in `e15_e16a/score_e15.mjs` and `e15_e16a/score_e16a.mjs` (including grid-bleed strict flags and E16a end-to-end). Both were rescored from existing raw JSON; **no run was repeated for the scorer fix**.
 
-### Accuracy (E15 single pass vs `d99527ee` 3×3 grid baseline)
+| Experiment / set | Exact hits | Exact % | Strict Type hits | Strict Type % | Strict ≥ Exact? |
+|---|---:|---:|---:|---:|---|
+| E15 v2.6 cleaned N=116 | 88/116 | 75.86% | 95/116 | 81.90% | ✓ |
+| E15 v2.6 all 184 | 100/184 | 54.35% | 113/184 | 61.41% | ✓ |
+| E15 v2.7 cleaned N=116 | 90/116 | 77.59% | 95/116 | 81.90% | ✓ |
+| E15 v2.7 all 184 | 105/184 | 57.07% | 116/184 | 63.04% | ✓ |
+| E16a capped v2.6 cleaned N=48 @0.25 | 14/48 | 29.17% | 15/48 | 31.25% | ✓ |
+| E16a capped v2.6 cleaned N=48 @0.50 | 5/48 | 10.42% | 6/48 | 12.50% | ✓ |
+| E16a capped v2.6 all N=77 @0.25 | 14/77 | 18.18% | 16/77 | 20.78% | ✓ |
+| E16a capped v2.6 all N=77 @0.50 | 5/77 | 6.49% | 6/77 | 7.79% | ✓ |
+| E16a capped v2.7 cleaned N=48 @0.25 / @0.50 | 14/48 / 5/48 | 29.17% / 10.42% | 15/48 / 6/48 | 31.25% / 12.50% | ✓ |
+| E16a capped v2.7 all N=77 @0.25 | 15/77 | 19.48% | 17/77 | 22.08% | ✓ |
+| E16a capped v2.7 all N=77 @0.50 | 5/77 | 6.49% | 7/77 | 9.09% | ✓ |
 
-| GT set / overlay | Exact-SKU recall | Strict Product-Type recall |
-|---|---:|---:|
-| **v2.6 cleaned N=116** | **0.7586 (88/116)** | **0.7500 (87/116)** |
-| v2.6 all 184 | 0.5435 (100/184) | 0.5543 (102/184) |
-| v2.7 overlay cleaned N=116 | 0.7759 (90/116) | 0.7500 (87/116) |
-| v2.7 overlay all 184 | 0.5707 (105/184) | 0.5598 (103/184) |
-| `d99527ee` 3×3 baseline (v2.6 cleaned, 2 repeats) | 0.7931 | 0.8362 |
+The all-Pass2 and Vercel reruns below were scored with the same fixed scorer; every row has Strict Type ≥ Exact.
 
-### Breakdown by group (v2.6 cleaned / v2.7 overlay cleaned)
+---
 
-| Group | GT | Exact (v2.6 / v2.7) | Strict Type (v2.6 / v2.7) |
-|---|---:|---:|---:|
-| Home | 31 | 0.4194 / 0.4516 | 0.4194 / 0.4194 |
-| Close-up | 10 | 0.9000 / 0.9000 | 0.9000 / 0.9000 |
-| Wide-dense | 75 | 0.8800 / 0.8933 | 0.8667 / 0.8667 |
-| **Supermarket (non-Home)** | 85 | 0.8824 / 0.8941 | **0.8706 / 0.8706** |
+## 2. E15 — corrected results + stall-aware latency
 
-All-184 groups (v2.6 exact/strict): Home 17/64 (0.2656/0.3125), Close-up 10/16 (0.6250/0.6875), Wide-dense 73/104 (0.7019/0.6827).
+### Accuracy (all 26 frames / 184 items; 41 grids; primary OpenKodo run)
+
+| GT set / overlay | Exact hits | Exact % | Strict Type hits | Strict Type % | Supermarket Strict Type |
+|---|---:|---:|---:|---:|---:|
+| **v2.6 cleaned N=116** | **88/116** | **75.86%** | **95/116** | **81.90%** | **80/85 = 94.12%** |
+| v2.6 all 184 | 100/184 | 54.35% | 113/184 | 61.41% | 91/120 = 75.83% |
+| v2.7 cleaned N=116 | 90/116 | 77.59% | 95/116 | 81.90% | 80/85 = 94.12% |
+| v2.7 all 184 | 105/184 | 57.07% | 116/184 | 63.04% | 93/120 = 77.50% |
+| `d99527ee` 3×3 baseline (v2.6 cleaned, 2 repeats) | ~92/116 | 79.31% | ~97/116 | 83.62% | — |
+
+- **vs baseline:** Exact 88 vs ~92 = **Δ−4 hits → within noise**; Strict 95 vs ~97 = **Δ−2 hits → within noise**. E15 is numerically lower but not distinguishable under the <5-item noise rule; it still misses the absolute gate.
+
+### By group (v2.6 cleaned / v2.7 overlay cleaned)
+
+| Group | GT | Exact hits (v2.6 / v2.7) | Exact % (v2.6 / v2.7) | Strict hits (v2.6 / v2.7) | Strict % (v2.6 / v2.7) |
+|---|---:|---:|---:|---:|---:|
+| Home | 31 | 13 / 14 | 41.94% / 45.16% | 15 / 15 | 48.39% / 48.39% |
+| Close-up | 10 | 9 / 9 | 90.00% / 90.00% | 9 / 9 | 90.00% / 90.00% |
+| Wide-dense | 75 | 66 / 67 | 88.00% / 89.33% | 71 / 71 | 94.67% / 94.67% |
+| Supermarket (env) | 85 | 75 / 76 | 88.24% / 89.41% | 80 / 80 | 94.12% / 94.12% |
+
+All-184 groups (v2.6 exact/strict hits): Home 17/64 (26.56%) / 22/64 (34.38%); Close-up 10/16 (62.50%) / 11/16 (68.75%); Wide-dense 73/104 (70.19%) / 80/104 (76.92%).
 
 ### Grid-bleed check (7 previously collapsed items)
 
-| Item | Grid / cell | Prediction | Repeat in grid? | v2.6 Exact / Type | v2.7 Exact / Type |
-|---|---|---|---|---|---|
-| FRG_07#1 Frozen white fish fillets | FRG_07_g1 / #1 | *(empty — model returned `items:[]`)* | No | ✗ / ✗ | ✗ / ✗ |
-| FRG_07#2 Delhaize Poivrons | FRG_07_g1 / #2 | *(empty — model returned `items:[]`)* | No | ✗ / ✗ | ✗ / ✗ |
-| FRG_09#5 Légumes anciens | FRG_09_g1 / #5 | Frozen whole shrimp | No | ✗ / ✗ | ✗ / ✗ |
-| FRG_09#6 Frozen vegetable pack 1 kg | FRG_09_g1 / #6 | Frozen green vegetables 1 kg | No | ✓ / ✓ | ✓ / ✓ |
-| FRZ_01#18 Magnum Mini x10 | FRZ_01_g3 / #6 | Milka Chocolate | No | ✗ / ✗ | ✗ / ✗ |
-| FRZ_04#1 McCain Noisette | FRZ_04_g1 / #1 | McCain Hofstette Potato Croquettes | No | ✓ / ✓ | ✓ / ✓ |
-| FRZ_04#4 Findus Gratin Dauphinois | FRZ_04_g1 / #4 | Harvest Morn Cornmeal Porridge | No | ✗ / ✗ | ✗ / ✗ |
+- **Grid-collapse repeats: 0/7.** Labels per cell: `FRG_07_g1` returned `items:[]` for cells #1–#2; `FRZ_04_g1` #1 `McCain Hofstette Potato Croquettes` (Exact + Strict v2.6/v2.7), #4 `Harvest Morn Cornmeal Porridge` (miss); `FRG_09_g1` #5 `Frozen whole shrimp` (miss), #6 `Frozen green vegetables 1 kg` (Exact + Strict v2.6/v2.7); `FRZ_01_g3` #6 `Milka Chocolate` (miss). Bleed-hit counts: **2/7 Exact and 2/7 Strict Type** (both the same two hits).
 
-- **Grid-collapse repeats: 0/7** (no cell repeated another cell's label in its grid). Previously collapsed items still mostly missed for semantic reasons; `FRG_07_g1` returned 0 items for its 3-cell grid.
-- `FRG_09#6` and `FRZ_04#1` are now identified correctly (2/7 Exact & Type hits).
+### E15 latency (41 calls, TTFT>10s stall threshold)
 
-### Latency / JSON
-- JSON validity **41/41 = 100%**.
-- Per-grid latency: **p50 4077 ms**, p95 26151 ms, mean 10516 ms (min 940, max 37550).
-- TTFT: p50 2980 ms / p95 23719 ms.
-- Total wall including warm-up: 157.7 s.
+| Run / concurrency | Calls | Stalled TTFT>10s | Raw p50 | Raw p95 | Non-stalled calls | Non-stalled p50 | Non-stalled p95 | JSON valid | Wall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| OpenKodo concurrency 3 (primary) | 41 | **15/41** | **4077 ms** | **26151 ms** | 26 | 2000.5 ms | 4922 ms | 41/41 | 157.7 s |
+| OpenKodo **sequential concurrency 1** (`e15_raw_seq.json`) | 41 | **11/41** | **6832 ms** | **23376 ms** | 30 | 4542 ms | 10049 ms | 41/41 | 404.6 s |
+| Vercel concurrency 3 (`e15_raw_vercel.json`) | 41 | **0/41** | **765 ms** | **1361 ms** | 41 | 765 ms | 1361 ms | 41/41 | 20.9 s |
 
-### E15 PASS GATE verdict
+- Sequential concurrency 1 **still stalled 11/41 calls** (p50 6.83 s, p95 23.38 s; non-stalled p50 4.54 s) — stalls are **provider-side, not local queueing**; serializing also made total wall 404.6 s vs 157.7 s concurrent.
+- Sequential accuracy: v2.6 cleaned Exact 84/116 = 72.41%, Strict 99/116 = 85.34%; supermarket Strict 81/85 = 95.29%. vs concurrent Exact Δ−4 (**within noise**), Strict Δ+4 (**within noise**), supermarket Δ+1 (**within noise**).
+
+### E15 PASS GATE verdict (primary OpenKodo, corrected scoring)
+
 | Gate | Result |
 |---|---|
-| Strict Type ≥88% | **FAIL** — 75.0% v2.6 / 75.0% v2.7 (vs 83.62% 3×3 baseline) |
-| Supermarket ≥92% | **FAIL** — 87.06% v2.6 / 87.06% v2.7 |
-| p50 ≤3.0 s | **FAIL** — 4.08 s p50 (p95 26.2 s) |
+| Strict Type ≥88% | **FAIL** — 95/116 = 81.90% (needs ≥103/116) v2.6 & v2.7 |
+| Supermarket ≥92% | **PASS** — 80/85 = 94.12% (fixed scorer raised this vs prior report) |
+| p50 ≤3.0 s | **FAIL** — raw p50 4.08 s (non-stalled p50 2.00 s ≤3 s; 15/41 stalled) |
 | 0 grid-collapse repeats | **PASS** — 0/7 |
 
-**E15 verdict: FAIL / NO-GO.** Aspect-preserving tight 0%-padding packing eliminated grid-bleed repeats but did **not** beat the 3×3 baseline (`-4.4 pts` Exact / `-8.6 pts` Strict Type on v2.6 cleaned), and splitting 184 items into 41 grids worsened latency (p50 4.08 s vs 2.80 s). v2.7 overlay moves Exact +1.7 pts and leaves Strict Type unchanged.
+**E15 verdict: FAIL / NO-GO.** Tight packed grid does not reach Strict Type 88% or raw p50 ≤3 s on OpenKodo; the failure is a latency-stall + Strict-Type gap, not grid collapse (0/7).
 
 ---
 
-## Task 2 — E16a: Lean Full-Frame Pass-1 → E15 Packed-Grid Pass-2 (10 Track-1 frames)
+## 3. E16a — uncapped all-Pass2 rerun + latency
 
-Frames: `FRG_02, FRG_05, FRG_06, BRD_04, BSC_04, FRZ_04, BRD_01, BSC_03, FRZ_01, FRG_11`.
-- **Pass 1:** 1 full-frame call/frame, 1024px long edge JPEG q85, lean grounding-only schema `{"scene_type", "items":[{"label","box_2d"}]}`; no macros/ranking/summaries.
-- **Pass 2:** conditional E15 packed-grid calls (≤6 tight native 0%-padding crops per grid, max 2 grids/frame, upgrade to exact SKU + `is_food:false` drop). Skipped when Pass 1 returns 0 items (`FRG_11`). Pass-1 output was deduped at IoU>0.6 and capped to 12 boxes (2 grids × 6) for Pass 2; full raw Pass-1 boxes are retained for box-recall scoring.
-- Raw: `e16a_raw.json`; scores: `e16a_scores.json`.
-- JSON validity: Pass 1 **10/10 = 100%**, Pass 2 **17/17 = 100%** (a degenerate repetition loop on `FRG_05` in an earlier run hit `max_tokens` and was retried per the same invalid-JSON retry policy used by E15; final recorded run has `attempts=1` on all 10 frames).
+Pass-1 reused from `e16a_raw.json` (10 frames, 10/10 valid JSON, 3/10 stalled TTFT>10 s). Pass-2 rerun from **all 277 deduped Pass-1 boxes** (IoU>0.6 dedupe, no 12-box cap; capped run sent 96 boxes and dropped 181: BRD_04 −25, BSC_04 −1, BRD_01 −50, BSC_03 −78, FRZ_01 −27). Split into **50 grids** (≤6 crops/grid), run at concurrency 3; **50/50 valid JSON**; all-Pass2 rerun wall **261.5 s** (`e16a_raw_allp2.json`). Pass-1 box recall is unchanged: all 77 GT **50/77 = 64.94% @0.25 / 18/77 = 23.38% @0.50**; cleaned 48 GT **34/48 = 70.83% @0.25 / 11/48 = 22.92% @0.50**; Close-up/Medium all 35 GT **26/35 = 74.29% @0.25** (still <80% gate).
 
-### Pass-1 box recall (raw Pass-1 boxes, `@IoU≥0.25 / @IoU≥0.50`)
+### End-to-end Pass-1 → Pass-2 recall: capped (before) vs all-Pass2 (after)
 
-| Set | GT | @IoU≥0.25 | @IoU≥0.50 |
-|---|---:|---:|---:|
-| All GT | 77 | **0.6494 (50)** | **0.2338 (18)** |
-| Cleaned GT | 48 | 0.7083 (34) | 0.2292 (11) |
-| Home (all / cleaned) | 21 / 9 | 0.7143 / 0.8889 | 0.4762 / 0.6667 |
-| Close-up (all / cleaned) | 16 / 10 | 0.5625 / 0.5000 | 0.1875 / 0.0000 |
-| Wide-dense (all / cleaned) | 40 / 29 | 0.6500 / 0.7241 | 0.1250 / 0.1724 |
-| **Close-up/Medium (4–10 items, all)** | 35 | **0.7429 (26)** | **0.3143 (11)** |
-| Close-up/Medium (4–10 items, cleaned) | 21 | 0.7143 (15) | 0.2857 (6) |
+| GT set / overlay | @0.25 Exact before → after | @0.25 Strict before → after | @0.50 Exact before → after | @0.50 Strict before → after |
+|---|---|---|---|---|
+| v2.6 cleaned N=48 | 14/48 29.17% → 17/48 35.42% (**Δ+3, within noise**) | 15/48 31.25% → 20/48 41.67% (**Δ+5**) | 5/48 10.42% → 4/48 8.33% (**Δ−1, within noise**) | 6/48 12.50% → 5/48 10.42% (**Δ−1, within noise**) |
+| v2.6 all GT N=77 | 14/77 18.18% → 21/77 27.27% (**Δ+7**) | 16/77 20.78% → 26/77 33.77% (**Δ+10**) | 5/77 6.49% → 7/77 9.09% (**Δ+2, within noise**) | 6/77 7.79% → 9/77 11.69% (**Δ+3, within noise**) |
+| v2.7 cleaned N=48 | 14/48 29.17% → 17/48 35.42% (**Δ+3, within noise**) | 15/48 31.25% → 20/48 41.67% (**Δ+5**) | 5/48 10.42% → 4/48 8.33% (**Δ−1, within noise**) | 6/48 12.50% → 5/48 10.42% (**Δ−1, within noise**) |
+| v2.7 all GT N=77 | 15/77 19.48% → 21/77 27.27% (**Δ+6**) | 17/77 22.08% → 26/77 33.77% (**Δ+9**) | 5/77 6.49% → 6/77 7.79% (**Δ+1, within noise**) | 7/77 9.09% → 9/77 11.69% (**Δ+2, within noise**) |
 
-Per-frame Pass-1 boxes (raw) and recall @0.25: `BRD_01` 8/9 (0.889), `BRD_04` 4/6 (0.667), `BSC_03` 7/12 (0.583), `BSC_04` 4/5 (0.800), `FRG_02` 6/6 (1.000), `FRG_05` 6/11 (0.545), `FRG_06` 3/4 (0.750), `FRZ_01` 11/19 (0.579), `FRZ_04` 1/5 (0.200), `FRG_11` 0 GT / 0 boxes.
+- Removing the cap materially improves **@0.25 all-GT** recall (+7 Exact / +10 Strict hits) but **@0.50 recall does not improve** (within-noise −1 to +3 hits); `@0.50` is limited by Pass-1 localization quality, not the box cap.
+- Pass-2 call latency: capped **17 calls / 4 stalled** raw p50 6353 ms, p95 26324 ms, mean 7100 ms; non-stalled 13 calls p50 2362 ms, p95 7174 ms. All-Pass2 **50 calls / 25 stalled** raw p50 10382 ms, p95 35087 ms, mean 13405 ms; non-stalled 25 calls p50 1875 ms, p95 9386 ms, mean 3328 ms.
+- All-calls E16a (all-Pass2): Pass-1 10 calls **3 stalled** raw p50 7901 ms / p95 26219 ms; non-stalled 7 calls p50 4453 ms / p95 14085 ms. Combined Pass-1+Pass-2 60 calls **28 stalled**. Per-frame total (Pass-1 + max concurrent Pass-2 latency): mean 34.1 s, p50 34.2 s, p95 64.5 s; 0/10 frames ≤6 s. Measured all-Pass2 wall at concurrency 3: 261.5 s total (~26.1 s/frame averaged across the 10 frames).
+- Controls unchanged: `FRG_06` 5 raw Pass-1 boxes (3/4 @0.25), `FRG_11` scene `empty`, 0 raw Pass-1 FP, 0 Pass-2 calls.
 
-Post-dedupe/cap pipeline boxes (`items` actually sent to Pass 2) were much worse for box recall: all GT 0.3896 @0.25 / 0.1818 @0.50; cleaned 0.3958 / 0.1875; Close-up/Medium all 0.4571 / 0.2286 (raw Pass-1 emitted 13–90 overlapping boxes on dense shelves, so the 12-box cap dropped many distinct items).
+**E16a verdict: FAIL → PIVOT E16b.** The all-Pass2 fix improves @0.25 recall but does not clear the Close-up/Medium Pass-1 box-recall gate (26/35 = 74.29% @0.25) or the ≤6 s/frame wall gate (mean 34.1 s / measured ~26.1 s per frame). E16b is triggered.
 
-### Controls
-- **FRG_06:** 5 Pass-1 boxes (raw & pipeline), 4 GT → 3/4 @IoU≥0.25, 1/4 @IoU≥0.50; 1 Pass-2 grid. **Boxes > 0 PASS.**
-- **FRG_11:** `scene_type = "empty"`, **0 Pass-1 FP** (raw & pipeline), **0 Pass-2 calls** (skipped). **0 FP PASS.**
+---
 
-### End-to-end Pass-1 → Pass-2 recall (`@IoU≥0.25` / `@IoU≥0.50`)
+## 4. Vercel DeepSeek 1214 comparison (stalling test)
 
-| Set | Exact @0.25 | Strict Type @0.25 | Exact @0.50 | Strict Type @0.50 |
+Gateway `https://ai-gateway.vercel.sh/v1`, key read from `/home/administrator/src/work/.env` `Vercel=` (never printed), requested & served model `deepseek/deepseek-v4.1-flash-1214`. Same locked request params and prompts; provider selection via `BENCH_PROVIDER=vercel` in `e15_lib.mjs`. Artifacts: `e15_raw_vercel.json`, `e15_scores_vercel.json`, `e16a_raw_vercel.json`, `e16a_scores_vercel.json`.
+
+| Experiment / provider | Calls | Stalled TTFT>10s | Raw p50 | Raw p95 | Non-stalled p50 | JSON valid | Wall |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| E15 OpenKodo concurrency 3 | 41 | 15/41 | 4077 ms | 26151 ms | 2000.5 ms | 41/41 | 157.7 s |
+| E15 **Vercel** concurrency 3 | 41 | **0/41** | **765 ms** | **1361 ms** | 765 ms | 41/41 | 20.9 s |
+| E16a OpenKodo Pass-1 | 10 | 3/10 | 7901 ms | 26219 ms | 4453 ms | 10/10 | — |
+| E16a **Vercel** Pass-1 | 10 | **0/10** | 2732.5 ms | 9626 ms | 2732.5 ms | 10/10 | — |
+| E16a OpenKodo all-Pass2 | 50 | 25/50 | 10382 ms | 35087 ms | 1875 ms | 50/50 | 261.5 s rerun |
+| E16a **Vercel** all-Pass2 | 55 | **0/55** | 923 ms | 1341 ms | 923 ms | 55/55 | 76.8 s total pipeline |
+
+### Vercel accuracy (same fixed scorer)
+
+| Run / set | Exact hits | Exact % | Strict Type hits | Strict Type % | Difference vs OpenKodo |
+|---|---:|---:|---:|---:|---|
+| E15 Vercel v2.6 cleaned N=116 | 89/116 | 76.72% | 101/116 | 87.07% | Exact Δ+1 (**within noise**); Strict Δ+6 (**not noise**) |
+| E15 Vercel v2.6 all 184 | 104/184 | 56.52% | 122/184 | 66.30% | Exact Δ+4 (**within noise**); Strict Δ+9 (**not noise**) |
+| E15 Vercel v2.7 cleaned N=116 | 91/116 | 78.45% | 101/116 | 87.07% | Exact Δ+1 (**within noise**); Strict Δ+6 (**not noise**) |
+| E15 Vercel supermarket Strict Type v2.6 cleaned | — | — | 83/85 | 97.65% | Δ+3 hits (**within noise**) vs 80/85 |
+| E16a Vercel v2.6 cleaned N=48 @0.25 | 23/48 | 47.92% | 27/48 | 56.25% | Exact Δ+6; Strict Δ+7 (**not noise**) |
+| E16a Vercel v2.6 cleaned N=48 @0.50 | 11/48 | 22.92% | 14/48 | 29.17% | Exact Δ+7; Strict Δ+9 (**not noise**) |
+| E16a Vercel v2.6 all N=77 @0.25 | 26/77 | 33.77% | 31/77 | 40.26% | Exact Δ+5; Strict Δ+5 (**not noise**) |
+| E16a Vercel v2.6 all N=77 @0.50 | 13/77 | 16.88% | 16/77 | 20.78% | Exact Δ+6; Strict Δ+7 (**not noise**) |
+| E16a Vercel v2.7 cleaned N=48 @0.25 / @0.50 | 23/48 / 11/48 | 47.92% / 22.92% | 27/48 / 14/48 | 56.25% / 29.17% | same as v2.6 on Track-1 |
+| E16a Vercel v2.7 all N=77 @0.25 / @0.50 | 27/77 / 13/77 | 35.06% / 16.88% | 31/77 / 16/77 | 40.26% / 20.78% | Exact Δ+6/+7; Strict Δ+5/+7 (**not noise**) |
+
+- Vercel E15 gates: Strict 101/116 = 87.07% (<88 **FAIL** by 1.07 pts), Supermarket 83/85 = 97.65% (**PASS**), p50 765 ms (**PASS**), grid-collapse repeats **2/7 (FAIL; Δ2 repeats is <5 count but the gate requires exactly 0)**.
+- Vercel E16a gates: Close-up/Medium raw Pass-1 box recall @0.25 23/35 = 65.71% (**FAIL**; cleaned 14/21 = 66.67%); `FRG_06` 5 boxes (**PASS**), `FRG_11` 0 FP (**PASS**), mean wall 7.68 s/frame **FAIL** (p50 5.42 s passes), 5/10 frames ≤6 s.
+- **Provider takeaway:** Vercel eliminates the 10-s TTFT stalls (0/41 and 0/65 vs 15/41 and 28/60 on OpenKodo), cuts E15 raw p50 4077→765 ms and E16a all-calls p50 9633→951 ms, and shows better E16a end-to-end accuracy (differences ≥5 hits not noise). It does **not** clear the E15 Strict-Type gate or E16a Close-up/Medium box-recall gate; E16b remains the required pivot.
+
+---
+
+## 5. E16b — SKU-110K retail-pack shelf detector → existing 3×3 identify step
+
+**Scope (bounded, one sprint):** retail-pack shelf detector strictly for `packaged_shelf`; SKU-110K-trained YOLO11 ONNX from HuggingFace `chistopat/sku110k-yolo11-object-detector` (not generic YOLOE). Weights kept outside the repo under `/var/tmp/e16b/models/`:
+- `sku110k-yolo11-n640.onnx` 10.6 MB, SHA-256 `5810269bf9687ca93b0d4e1bc91cb83ac4311cd48d91c4f6091777721ba083c5`
+- `sku110k-yolo11-s640.onnx` 37.9 MB, SHA-256 `e8bc019d4241cf9486c4b6aaf50d51b652b3a0d641fce1189fbba12136794cd1`
+
+Runtime: isolated uv venv `/var/tmp/e16b/venv` (`onnxruntime 1.32.0`, `numpy 2.5.5`, `pillow 13.0.0`); no production deps changed. Harness `e16b/detect_sku110k.py` takes `--model --out --manifest --images --frames <list|all> --conf --iou --threads`, so the same script works on future v2.7 captures (`--frames all`). Decode/pre/post timing includes PIL decode + ONNX inference + NMS/serialization; warm-up discarded.
+
+### Detector box recall (conf 0.05, NMS IoU 0.50)
+
+| Model / threads | Supermarket cleaned GT @0.25 | @0.50 | Supermarket all 56 GT @0.25 | @0.50 | Median ms/frame | p95 ms/frame | FRZ_04 clean @0.50 | FRG_11 FP |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **YOLO11n, 2 threads (selected)** | **38/39 = 97.44%** | **32/39 = 82.05%** | 48/56 = 85.71% | **33/56 = 58.93%** | **104.0** | **106.5** | **3/3 = 100%** | **0 boxes / 0 FP** |
+| YOLO11s, 3 threads (comparison) | 38/39 = 97.44% | 32/39 = 82.05% | 49/56 = 87.50% | 35/56 = 62.50% | 250.4 | 292.5 | 3/3 = 100% | 0 boxes / 0 FP |
+
+- **Gate reading:** supermarket **cleaned** box recall @0.50 **PASSES** (32/39 = 82.05%, gate ≥80%); supermarket **all 56 GT** box recall = 33/56 = **58.93% → FAILS** the literal all-GT ≥80% gate (s model only 35/56 = 62.50%). The gap is the 17 audited unidentifiable/wrong-GT rows plus detector domain misses; report both, do not hide the all-GT miss.
+- **`FRZ_04` fixed:** clean items 1 McCain Noisette 0.74, 2 McCain Rösti 0.85, 3 McCain Frites 0.86 IoU @0.50 (all 3/3, **PASS**); flagged item 4 Findus 0.46 and explicit-unidentified item 5 0.39 are below 0.50 (see `e16b/det_scores_yolo11n.json` trace). Prior E16a Pass-1 had only 1/5 @0.25 on FRZ_04.
+- **`FRG_11` 0 FP:** 0 detector boxes, 0 identify grids/calls (**PASS**).
+- **Latency:** YOLO11n median 104.0 ms, p95 106.5 ms per frame (**PASS** <200 ms/frame); YOLO11s median 250.4 ms fails the <200 ms gate. Selected **YOLO11n, conf 0.05, IoU 0.50, threads 2**.
+- Per-frame counts (YOLO11n): `BRD_04` 90 boxes, `BSC_04` 173, `FRZ_04` 99, `BRD_01` 75, `BSC_03` 231, `FRZ_01` 82, `FRG_11` 0 (supermarket total 750 boxes → 86 3×3 grids).
+
+### Existing 3×3 grid identify step
+
+`e16b/run_e16b_identify.mjs` crops every detector box from the native frame and builds the **existing 3×3 numbered crop grid** (`320 px` cells, 304×304 contain fit, top-left badge 1..9, 3×3 960×960 JPEG q85) with the exact `ORACLE_SYSTEM`/`ORACLE_USER` prompt from `followup_track2_all26/bench_track2_all26.mjs`. Scope: 6 supermarket frames + empty `FRG_11`; **750 detector boxes → 86 grids**; run OpenKodo `deepseek-v4.1-flash-1214`, concurrency 3. Raw: `e16b_identify_raw.json`; score: `e16b_scores.json`.
+
+- **Identification run (OpenKodo, concurrency 3):** 86 grids / 750 cells (per-frame grids: `BRD_04` 10, `BSC_04` 20, `FRZ_04` 11, `BRD_01` 9, `BSC_03` 26, `FRZ_01` 10); **86/86 valid JSON**, served model `deepseek-v4.1-flash-1214`, identify wall **556.7 s** (~92.8 s per supermarket frame averaged over 6 frames). Latency: raw p50 **15.0 s**, p95 **29.9 s**, mean 15.6 s; **50/86 calls stalled (TTFT >10 s)**; non-stalled 36 calls p50 **4.41 s**, p95 **10.0 s**, mean 5.4 s.
+
+### End-to-end detector → identify recall (supermarket 6 frames: cleaned N=39, all GT N=56)
+
+| GT set / overlay | @0.25 Exact | @0.25 Strict Type | @0.50 Exact | @0.50 Strict Type |
 |---|---:|---:|---:|---:|
-| v2.6 cleaned (48) | 0.2917 (14) | 0.2917 (14) | 0.1042 (5) | 0.1042 (5) |
-| v2.6 all GT (77) | 0.1818 (14) | 0.1948 (15) | 0.0649 (5) | 0.0649 (5) |
-| v2.7 overlay cleaned (48) | 0.2917 (14) | 0.2917 (14) | 0.1042 (5) | 0.1042 (5) |
-| v2.7 overlay all GT (77) | 0.1948 (15) | 0.2078 (16) | 0.0649 (5) | 0.0779 (6) |
+| **v2.6 cleaned N=39** | **27/39 = 69.23%** | **31/39 = 79.49%** | **24/39 = 61.54%** | **27/39 = 69.23%** |
+| v2.6 all GT N=56 | 28/56 = 50.00% | 35/56 = 62.50% | 25/56 = 44.64% | 28/56 = 50.00% |
+| v2.7 cleaned N=39 | 27/39 = 69.23% | 31/39 = 79.49% | 24/39 = 61.54% | 27/39 = 69.23% |
+| v2.7 all GT N=56 | 29/56 = 51.79% | 35/56 = 62.50% | 25/56 = 44.64% | 28/56 = 50.00% |
 
-v2.7 overlay / all GT breakdown @0.25 exact / strict: Home 0.1905 / 0.1905, Close-up 0.1875 / 0.1875, Wide-dense 0.2000 / 0.2250; Close-up/Medium 0.2000 / 0.2571.
-v2.6 cleaned breakdown @0.25 exact / strict: Home 0.4444 / 0.3333, Close-up 0.3000 / 0.3000, Wide-dense 0.2414 / 0.2759; Close-up/Medium 0.3333 / 0.3810.
-Prior `d99527ee` E14 pipeline (2×2 tile localization) was cleaned Exact 0.3333 / Type 0.3333 @0.50 and 0.5000 / 0.5000 @0.25; E16a is lower end-to-end.
+**Apples-to-apples vs E16a Pass-1 → all-Pass-2 on the same 6 supermarket frames (both OpenKodo; E16a N=39 cleaned / 56 all = its Wide-dense+Close-up rows, excluding Home):**
 
-### Wall latency per frame
+| Run (OpenKodo) | @0.25 cleaned Exact / Strict | @0.50 cleaned Exact / Strict | @0.25 all-56 Exact / Strict | @0.50 all-56 Exact / Strict |
+|---|---:|---:|---:|---:|
+| E16a all-Pass2 supermarket-only | 15/39 38.46% / 18/39 46.15% | 2/39 5.13% / 3/39 7.69% | 18/56 32.14% / 22/56 39.29% | 4/56 7.14% / 5/56 8.93% |
+| **E16b detector → identify** | **27/39 69.23% / 31/39 79.49%** | **24/39 61.54% / 27/39 69.23%** | **28/56 50.00% / 35/56 62.50%** | **25/56 44.64% / 28/56 50.00%** |
+| Δ hits | +12 / +13 (**not noise**) | +22 / +24 (**not noise**) | +10 / +13 (**not noise**) | +21 / +23 (**not noise**) |
 
-| Frame | Pass 1 ms | Pass 2 ms | Total ms | Pass-1 boxes | Pass-2 grids |
-|---|---:|---:|---:|---:|---:|
-| FRG_02 | 4453 | 13419 | 18009 | 9 | 2 |
-| FRG_05 | 2801 | 7488 | 10355 | 11 | 2 |
-| FRG_06 | 23481 | 21664 | 45177 | 5 | 1 |
-| BRD_04 | 3670 | 26692 | 30412 | 38 | 2 |
-| BSC_04 | 2538 | 7472 | 10043 | 13 | 2 |
-| FRZ_04 | 16793 | 7401 | 24230 | 11 | 2 |
-| BRD_01 | 14085 | 6820 | 20947 | 62 | 2 |
-| BSC_03 | 6443 | 7580 | 14062 | 90 | 2 |
-| FRZ_01 | 26219 | 12188 | 38442 | 45 | 2 |
-| FRG_11 | 9359 | 0 | 9398 | 0 | 0 |
-
-- Mean total **22.1 s/frame**, p50 **19.5 s**, p95 **45.2 s**, max **45.2 s**; **0/10 frames ≤6 s**.
-- Pass-1 per-call latency p50 7.90 s / p95 26.22 s; Pass-2 per-grid p50 6.35 s / p95 26.32 s.
-
-### E16a PASS GATE verdict
-| Gate | Result |
-|---|---|
-| Close-up/Medium (4–10 items) Pass-1 box recall ≥80% @0.25 | **FAIL** — 74.29% raw Pass-1 (45.71% post-cap); cleaned 71.43% |
-| `FRG_06` > 0 boxes | **PASS** — 5 boxes (3/4 GT @0.25) |
-| `FRG_11` = 0 FP | **PASS** — 0 FP, `scene_type:"empty"`, Pass 2 skipped |
-| Total wall ≤6 s/frame | **FAIL** — mean 22.1 s/frame, 0/10 frames ≤6 s |
-
-**E16a verdict: FAIL → PIVOT SIGNAL TRIGGERED: `TRIGGER E16b (retail-pack shelf detector)`.** Per brief, stop here. A single lean full-frame 1214 Pass-1 improved over E10 whole-frame bloated prompt (FRG_06 now localizes 5 boxes; FRG_11 stays 0 FP) but still misses the Close-up/Medium ≥80% box-recall gate and is ~3.7× over the 6 s/frame wall budget once Pass-2 grids run. Proceed to E16b (retail-pack shelf detector strictly for `packaged_shelf` → E15 1214 grid) rather than further VLM-only localization tuning.
+- Cleaned by group (v2.6): Wide-dense 29 → @0.25 18/29 Exact (62.07%) / 22/29 Strict (75.86%), @0.50 16/29 (55.17%) / 19/29 (65.52%); Close-up 10 → @0.25 9/10 (90.00%) / 9/10 (90.00%), @0.50 8/10 (80.00%) / 8/10 (80.00%).
+- Cleaned by frame @0.50 Exact/Strict: `BRD_04` 4/4, `BRD_01` 3/5, `BSC_04` 2/3, `BSC_03` 5/10 / 7/10, `FRZ_01` 8/14 / 9/14, `FRZ_04` 2/3.
+- **`FRZ_04` fixed — detector yes, identify partial:** all 3 cleaned boxes localized @0.50 (IoU .74/.85/.86) and identify returned labels for cells 1–3, but exact/strict hits are **2/3** (items 1 `Noisette croissant pastry` and 2 `Rösti potato patty` match; item 3 `McCain Frites` mislabeled `Breaded chicken nuggets`). All 5 GT rows: 2 Exact/Strict @0.25 and @0.50; items 4–5 not box-localized @0.50. Detector gate `FRZ_04_clean_items_all_localized_at_iou050` PASS; end-to-end identification not fully fixed.
+- **`FRG_11`:** 0 detector boxes, 0 grids, 0 calls, **0 FP** (PASS).
+- **E16b verdict (bounded, one sprint):** detector meets the cleaned supermarket ≥80% @0.50 box-recall gate (32/39 = 82.05%), FRZ_04 localization (3/3), FRG_11 0 FP, and <200 ms/frame (median 104.0 ms); it **fails** the literal all-56-GT ≥80% @0.50 box-recall gate (33/56 = 58.93%). End-to-end recall rises sharply vs E16a (all Δ deltas ≥10 hits, not noise) but sending all 750 boxes at conf 0.05 creates **86 grids and 556.7 s wall** with 50/86 stalled — far above the ≤6 s/frame target, so this is **not** a production-ready switch and E16b stops here as scoped. The harness is reusable for future v2.7 captures (`--frames all`).
 
 ---
 
-## Files in this directory
-- `e15_lib.mjs` — shared OpenKodo 1214 caller, tight-crop extractor, E15 aspect-preserving packed-grid builder, v2.6/v2.7-overlay GT builder.
-- `run_e15.mjs`, `score_e15.mjs`, `e15_grids.json`, `e15_raw.json`, `e15_scores.json`.
-- `run_e16a.mjs`, `score_e16a.mjs`, `e16a_raw.json`, `e16a_scores.json`.
-- `summary.md` (this report).
+## 6. Files added/changed
+
+Under `golden/meal/Meal_03_compare/model_selection_v26/`:
+- `e15_e16a/e15_lib.mjs` — provider switch (`BENCH_PROVIDER=openkodo|vercel`), Vercel key read from work env, `served_model` capture.
+- `e15_e16a/run_e15.mjs`, `run_e16a.mjs` — env-configurable concurrency/suffix/all-Pass2/provider; all-Pass2 rerun raw.
+- `e15_e16a/score_e15.mjs`, `score_e16a.mjs` — fixed strict-type hits, argv raw/score paths, TTFT>10 s stall breakdowns.
+- `e15_e16a/e15_raw.json`, `e15_grids.json`, `e15_scores.json`; `e15_raw_seq.json`, `e15_scores_seq.json`; `e15_raw_vercel.json`, `e15_scores_vercel.json`.
+- `e15_e16a/e16a_raw.json`, `e16a_scores.json`; `e16a_raw_allp2.json`, `e16a_scores_allp2.json`; `rerun_e16a_pass2_all.mjs`; `e16a_raw_vercel.json`, `e16a_scores_vercel.json`.
+- `e16b/detect_sku110k.py` — reusable SKU-110K YOLO11 ONNX detector harness (`--frames all`, custom manifest/images).
+- `e16b/evaluate_e16b.py`, `det_raw_yolo11n_c005.json`, `det_scores_yolo11n.json`, `det_raw_yolo11s_c005.json`, `det_scores_yolo11s.json`.
+- `e16b/run_e16b_identify.mjs`, `e16b_identify_raw.json`, `e16b/score_e16b.mjs`, `e16b_scores.json` — detector-box → existing 3×3 identify step + scorer.
+- `e15_e16a/summary.md` (this report).
+- `golden/meal/Meal_03_compare/EXPERIMENTS_LEDGER.md` — updated E15/E16a corrections + E16b + Vercel comparison.

@@ -39,6 +39,42 @@ export function okKey() {
   return key;
 }
 
+/** Read a single KEY=value entry from /home/administrator/src/work/.env without logging secrets. */
+export function workEnvKey(name) {
+  const envPath = '/home/administrator/src/work/.env';
+  const line = fs.readFileSync(envPath, 'utf8').split(/\r?\n/).find((l) => new RegExp(`^${name}\\s*=`).test(l));
+  if (!line) throw new Error(`${name} key missing from ${envPath}`);
+  const val = line.slice(line.indexOf('=') + 1).trim().replace(/^['"]|['"]$/g, '');
+  if (!val) throw new Error(`${name} key empty in ${envPath}`);
+  return val;
+}
+
+/**
+ * Active provider from BENCH_PROVIDER (default openkodo). Both serve the same
+ * locked model deepseek-v4.1-flash-1214; Vercel gateway is used only for the
+ * explicit stalling comparison (BENCH_PROVIDER=vercel).
+ */
+export function providerConfig() {
+  const provider = (process.env.BENCH_PROVIDER || 'openkodo').toLowerCase();
+  if (provider === 'vercel') {
+    return {
+      provider: 'vercel',
+      baseUrl: process.env.BENCH_BASE_URL || 'https://ai-gateway.vercel.sh/v1',
+      model: process.env.BENCH_MODEL || 'deepseek/deepseek-v4.1-flash-1214',
+      key: workEnvKey('Vercel'),
+    };
+  }
+  if (provider === 'openkodo') {
+    return {
+      provider: 'openkodo',
+      baseUrl: process.env.BENCH_BASE_URL || OK_BASE,
+      model: process.env.BENCH_MODEL || MODEL,
+      key: okKey(),
+    };
+  }
+  throw new Error(`unsupported BENCH_PROVIDER=${provider}`);
+}
+
 export function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 export function norm(s) {
@@ -92,10 +128,11 @@ export function parseJsonObject(raw) {
   try { return JSON.parse(body); } catch { return JSON.parse(body.replace(/,\s*([}\]])/g, '$1')); }
 }
 
-/** Call deepseek-v4.1-flash-1214 on OpenKodo with locked params. */
+/** Call deepseek-v4.1-flash-1214 via active provider with locked params. */
 export async function call1214({ system, user, imageB64, maxTokens = 8192, timeoutMs = 90000 }) {
+  const cfg = providerConfig();
   const body = {
-    model: MODEL,
+    model: cfg.model,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: [
@@ -115,9 +152,9 @@ export async function call1214({ system, user, imageB64, maxTokens = 8192, timeo
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(`${OK_BASE}/chat/completions`, {
+    const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${okKey()}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.key}` },
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
@@ -129,7 +166,7 @@ export async function call1214({ system, user, imageB64, maxTokens = 8192, timeo
     }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buf = '', content = '', usage = null, ttftMs = null, chunks = 0;
+    let buf = '', content = '', usage = null, ttftMs = null, chunks = 0, servedModel = null;
     const handle = (line) => {
       const s = line.trim();
       if (!s.startsWith('data:')) return;
@@ -137,6 +174,7 @@ export async function call1214({ system, user, imageB64, maxTokens = 8192, timeo
       if (!p || p === '[DONE]') return;
       let ev; try { ev = JSON.parse(p); } catch { return; }
       if (ev.error) { const e = new Error(JSON.stringify(ev.error)); e.status = 400; throw e; }
+      if (ev.model) servedModel = ev.model;
       if (ev.usage) usage = ev.usage;
       const d = ev.choices?.[0]?.delta?.content;
       if (typeof d === 'string' && d) {
@@ -153,6 +191,7 @@ export async function call1214({ system, user, imageB64, maxTokens = 8192, timeo
     }
     if (buf.trim()) handle(buf);
     return {
+      provider: cfg.provider, requestedModel: cfg.model, servedModel,
       httpStatus: res.status, raw: content, ttftMs,
       totalMs: Date.now() - started, chunks,
       outputTokens: Number(usage?.completion_tokens) || null,

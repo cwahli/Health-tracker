@@ -1,0 +1,384 @@
+{
+  "benchmark_sha256": "220b9e1e56b7ffbd4da86b80f7b9aebf6055888338bf9d94c88278b517bf3e7c",
+  "experiment": "E15",
+  "baseline": {
+    "description": "d99527ee 3x3 grid baseline (1214, Track 2, 2 repeats) v2.6 cleaned N=116",
+    "exact_recall": 0.7931,
+    "strict_type_recall": 0.8362,
+    "p50_ms": 2800
+  },
+  "metrics": {
+    "v26": {
+      "cleaned_n116": {
+        "total": 116,
+        "exact_hits": 84,
+        "exact_recall": 0.7241,
+        "strict_type_hits": 99,
+        "strict_type_recall": 0.8534,
+        "by_group": {
+          "Wide-dense": {
+            "total": 75,
+            "exact_hits": 64,
+            "exact_recall": 0.8533,
+            "strict_type_hits": 71,
+            "strict_type_recall": 0.9467
+          },
+          "Close-up": {
+            "total": 10,
+            "exact_hits": 8,
+            "exact_recall": 0.8,
+            "strict_type_hits": 10,
+            "strict_type_recall": 1
+          },
+          "Home": {
+            "total": 31,
+            "exact_hits": 12,
+            "exact_recall": 0.3871,
+            "strict_type_hits": 18,
+            "strict_type_recall": 0.5806
+          }
+        },
+        "supermarket": {
+          "total": 85,
+          "exact_hits": 72,
+          "exact_recall": 0.8471,
+          "strict_type_hits": 81,
+          "strict_type_recall": 0.9529
+        }
+      },
+      "all184": {
+        "total": 184,
+        "exact_hits": 99,
+        "exact_recall": 0.538,
+        "strict_type_hits": 118,
+        "strict_type_recall": 0.6413,
+        "by_group": {
+          "Wide-dense": {
+            "total": 104,
+            "exact_hits": 70,
+            "exact_recall": 0.6731,
+            "strict_type_hits": 79,
+            "strict_type_recall": 0.7596
+          },
+          "Close-up": {
+            "total": 16,
+            "exact_hits": 11,
+            "exact_recall": 0.6875,
+            "strict_type_hits": 13,
+            "strict_type_recall": 0.8125
+          },
+          "Home": {
+            "total": 64,
+            "exact_hits": 18,
+            "exact_recall": 0.2813,
+            "strict_type_hits": 26,
+            "strict_type_recall": 0.4063
+          }
+        },
+        "supermarket": {
+          "total": 120,
+          "exact_hits": 81,
+          "exact_recall": 0.675,
+          "strict_type_hits": 92,
+          "strict_type_recall": 0.7667
+        }
+      }
+    },
+    "v27_overlay": {
+      "cleaned_n116": {
+        "total": 116,
+        "exact_hits": 86,
+        "exact_recall": 0.7414,
+        "strict_type_hits": 99,
+        "strict_type_recall": 0.8534,
+        "by_group": {
+          "Wide-dense": {
+            "total": 75,
+            "exact_hits": 65,
+            "exact_recall": 0.8667,
+            "strict_type_hits": 71,
+            "strict_type_recall": 0.9467
+          },
+          "Close-up": {
+            "total": 10,
+            "exact_hits": 8,
+            "exact_recall": 0.8,
+            "strict_type_hits": 10,
+            "strict_type_recall": 1
+          },
+          "Home": {
+            "total": 31,
+            "exact_hits": 13,
+            "exact_recall": 0.4194,
+            "strict_type_hits": 18,
+            "strict_type_recall": 0.5806
+          }
+        },
+        "supermarket": {
+          "total": 85,
+          "exact_hits": 73,
+          "exact_recall": 0.8588,
+          "strict_type_hits": 81,
+          "strict_type_recall": 0.9529
+        }
+      },
+      "all184": {
+        "total": 184,
+        "exact_hits": 105,
+        "exact_recall": 0.5707,
+        "strict_type_hits": 122,
+        "strict_type_recall": 0.663,
+        "by_group": {
+          "Wide-dense": {
+            "total": 104,
+            "exact_hits": 74,
+            "exact_recall": 0.7115,
+            "strict_type_hits": 82,
+            "strict_type_recall": 0.7885
+          },
+          "Close-up": {
+            "total": 16,
+            "exact_hits": 11,
+            "exact_recall": 0.6875,
+            "strict_type_hits": 13,
+            "strict_type_recall": 0.8125
+          },
+          "Home": {
+            "total": 64,
+            "exact_hits": 20,
+            "exact_recall": 0.3125,
+            "strict_type_hits": 27,
+            "strict_type_recall": 0.4219
+          }
+        },
+        "supermarket": {
+          "total": 120,
+          "exact_hits": 85,
+          "exact_recall": 0.7083,
+          "strict_type_hits": 95,
+          "strict_type_recall": 0.7917
+        }
+      }
+    }
+  },
+  "grid_bleed_check": {
+    "keys": [
+      "FRG_07|1",
+      "FRG_07|2",
+      "FRG_09|5",
+      "FRG_09|6",
+      "FRZ_01|18",
+      "FRZ_04|1",
+      "FRZ_04|4"
+    ],
+    "collapse_repeats": 1,
+    "exact_hits_v26": 2,
+    "strict_type_hits_v26": 5,
+    "items": [
+      {
+        "key": "FRG_07|1",
+        "food_name": "Frozen white fish fillets (bulk bag)",
+        "gridId": "FRG_07_g1",
+        "cell": 1,
+        "label": "Frozen white fish fillets in clear plastic bag",
+        "valid_json": true,
+        "duplicate_label_in_grid": false,
+        "duplicate_with_cell": null,
+        "v26_exact": true,
+        "v26_strict_type": true,
+        "v27_exact": true,
+        "v27_strict_type": true
+      },
+      {
+        "key": "FRG_07|2",
+        "food_name": "Delhaize Poivrons en lanières",
+        "gridId": "FRG_07_g1",
+        "cell": 2,
+        "label": "Frozen fish fillets in red and white plastic bag",
+        "valid_json": true,
+        "duplicate_label_in_grid": false,
+        "duplicate_with_cell": null,
+        "v26_exact": false,
+        "v26_strict_type": false,
+        "v27_exact": false,
+        "v27_strict_type": false
+      },
+      {
+        "key": "FRG_09|5",
+        "food_name": "Légumes anciens (ENTIÈRES bag)",
+        "gridId": "FRG_09_g1",
+        "cell": 5,
+        "label": "Frozen whole green beans (haricots verts) in brown and green bag",
+        "valid_json": true,
+        "duplicate_label_in_grid": false,
+        "duplicate_with_cell": null,
+        "v26_exact": false,
+        "v26_strict_type": true,
+        "v27_exact": false,
+        "v27_strict_type": true
+      },
+      {
+        "key": "FRG_09|6",
+        "food_name": "Frozen vegetable pack 1 kg (left)",
+        "gridId": "FRG_09_g1",
+        "cell": 6,
+        "label": "Frozen green vegetables 1kg in light green bag",
+        "valid_json": true,
+        "duplicate_label_in_grid": false,
+        "duplicate_with_cell": null,
+        "v26_exact": true,
+        "v26_strict_type": true,
+        "v27_exact": true,
+        "v27_strict_type": true
+      },
+      {
+        "key": "FRZ_01|18",
+        "food_name": "Magnum Mini x10",
+        "gridId": "FRZ_01_g3",
+        "cell": 6,
+        "label": "Mint Chocolate Ice Cream",
+        "valid_json": true,
+        "duplicate_label_in_grid": false,
+        "duplicate_with_cell": null,
+        "v26_exact": false,
+        "v26_strict_type": true,
+        "v27_exact": false,
+        "v27_strict_type": true
+      },
+      {
+        "key": "FRZ_04|1",
+        "food_name": "McCain Noisette",
+        "gridId": "FRZ_04_g1",
+        "cell": 1,
+        "label": "K-Classic Kartoffelrösti",
+        "valid_json": true,
+        "duplicate_label_in_grid": false,
+        "duplicate_with_cell": null,
+        "v26_exact": false,
+        "v26_strict_type": true,
+        "v27_exact": false,
+        "v27_strict_type": true
+      },
+      {
+        "key": "FRZ_04|4",
+        "food_name": "Findus Gratin Dauphinois",
+        "gridId": "FRZ_04_g1",
+        "cell": 4,
+        "label": "Kartoffelrösti",
+        "valid_json": true,
+        "duplicate_label_in_grid": true,
+        "duplicate_with_cell": 3,
+        "v26_exact": false,
+        "v26_strict_type": false,
+        "v27_exact": false,
+        "v27_strict_type": false
+      }
+    ]
+  },
+  "latency": {
+    "ok_calls": 41,
+    "valid_json": 41,
+    "json_valid_rate": 1,
+    "latency_ms": {
+      "p50": 6832,
+      "p95": 23376,
+      "mean": 9344,
+      "min": 1427,
+      "max": 33898
+    },
+    "ttft_ms": {
+      "p50": 6420,
+      "p95": 22622
+    },
+    "stalled_ttft_gt_10s": {
+      "threshold_ms": 10000,
+      "count": 11,
+      "calls": [
+        {
+          "gridId": "BRD_01_g1",
+          "frameId": "BRD_01",
+          "ttft_ms": 11587,
+          "latency_ms": 12228
+        },
+        {
+          "gridId": "BSC_01_g1",
+          "frameId": "BSC_01",
+          "ttft_ms": 22622,
+          "latency_ms": 23376
+        },
+        {
+          "gridId": "BSC_02_g1",
+          "frameId": "BSC_02",
+          "ttft_ms": 21055,
+          "latency_ms": 21515
+        },
+        {
+          "gridId": "BSC_04_g1",
+          "frameId": "BSC_04",
+          "ttft_ms": 33299,
+          "latency_ms": 33898
+        },
+        {
+          "gridId": "BSC_05_g1",
+          "frameId": "BSC_05",
+          "ttft_ms": 10267,
+          "latency_ms": 11236
+        },
+        {
+          "gridId": "FRG_01_g1",
+          "frameId": "FRG_01",
+          "ttft_ms": 22064,
+          "latency_ms": 22579
+        },
+        {
+          "gridId": "FRG_04_g1",
+          "frameId": "FRG_04",
+          "ttft_ms": 20415,
+          "latency_ms": 21413
+        },
+        {
+          "gridId": "FRG_05_g2",
+          "frameId": "FRG_05",
+          "ttft_ms": 20883,
+          "latency_ms": 21494
+        },
+        {
+          "gridId": "FRG_10_g1",
+          "frameId": "FRG_10",
+          "ttft_ms": 26778,
+          "latency_ms": 27798
+        },
+        {
+          "gridId": "FRZ_04_g1",
+          "frameId": "FRZ_04",
+          "ttft_ms": 10663,
+          "latency_ms": 11380
+        },
+        {
+          "gridId": "FRZ_05_g2",
+          "frameId": "FRZ_05",
+          "ttft_ms": 14029,
+          "latency_ms": 14479
+        }
+      ],
+      "non_stalled_latency_ms": {
+        "calls": 30,
+        "p50": 4542,
+        "p95": 10049,
+        "mean": 5390
+      }
+    },
+    "grid_count": 41,
+    "total_wall_ms_including_warmup": 404611
+  },
+  "gates": {
+    "strict_type_ge_88_v26_cleaned": false,
+    "strict_type_ge_88_v27_cleaned": false,
+    "supermarket_ge_92_v26_cleaned": true,
+    "supermarket_ge_92_v27_cleaned": true,
+    "p50_le_3s": false,
+    "zero_grid_collapse_repeats": false,
+    "all_pass_v26": false,
+    "all_pass_v27": false
+  }
+}

@@ -1,0 +1,1443 @@
+{
+  "experiment": "E16b-detector",
+  "det_file": "golden/meal/Meal_03_compare/model_selection_v26/e16b/det_raw_yolo11s_c005.json",
+  "model_path": "/var/tmp/e16b/models/sku110k-yolo11-s640.onnx",
+  "model_sha256": "e8bc019d4241cf9486c4b6aaf50d51b652b3a0d641fce1189fbba12136794cd1",
+  "conf_threshold": 0.05,
+  "iou_threshold": 0.5,
+  "threads": 3,
+  "frames": [
+    "FRG_02",
+    "FRG_05",
+    "FRG_06",
+    "BRD_04",
+    "BSC_04",
+    "FRZ_04",
+    "BRD_01",
+    "BSC_03",
+    "FRZ_01",
+    "FRG_11"
+  ],
+  "supermarket_frames": [
+    "BRD_04",
+    "BSC_04",
+    "FRZ_04",
+    "BRD_01",
+    "BSC_03",
+    "FRZ_01"
+  ],
+  "overall_all_track1": {
+    "all_gt": {
+      "frames": 10,
+      "gt_total": 77,
+      "hits_iou025": 58,
+      "recall_iou025": 0.7532,
+      "hits_iou050": 40,
+      "recall_iou050": 0.5195
+    },
+    "cleaned_gt": {
+      "frames": 10,
+      "gt_total": 48,
+      "hits_iou025": 43,
+      "recall_iou025": 0.8958,
+      "hits_iou050": 35,
+      "recall_iou050": 0.7292
+    }
+  },
+  "supermarket": {
+    "all_gt": {
+      "frames": 6,
+      "gt_total": 56,
+      "hits_iou025": 49,
+      "recall_iou025": 0.875,
+      "hits_iou050": 35,
+      "recall_iou050": 0.625
+    },
+    "cleaned_gt": {
+      "frames": 6,
+      "gt_total": 39,
+      "hits_iou025": 38,
+      "recall_iou025": 0.9744,
+      "hits_iou050": 32,
+      "recall_iou050": 0.8205
+    }
+  },
+  "per_frame": {
+    "FRG_02": {
+      "environment": "home_fridge",
+      "density_class": "medium_5_10",
+      "gt_count": 6,
+      "box_count": 11,
+      "hit_025": 5,
+      "hit_050": 3,
+      "cleaned_gt_count": 4,
+      "cleaned_hit_025": 3,
+      "cleaned_hit_050": 2,
+      "timing_ms": {
+        "preprocess_ms": 42.15,
+        "infer_ms": 233.82,
+        "postprocess_ms": 1.14,
+        "total_ms": 277.11,
+        "raw_candidates": 64
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Moutarde de Dijon 525 g",
+          "box_2d": [
+            255.0,
+            9.0,
+            500.0,
+            333.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.5655,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "Bocal confiture (couvercle quadrill\u00e9)",
+          "box_2d": [
+            284.0,
+            356.0,
+            510.0,
+            611.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.3019,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 3,
+          "food_name": "P\u00e2te / confiture jar (couvercle rouge)",
+          "box_2d": [
+            281.0,
+            593.0,
+            510.0,
+            861.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.5292,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Lee Kum Kee sauce bottle",
+          "box_2d": [
+            104.0,
+            833.0,
+            510.0,
+            1000.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.0964,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 5,
+          "food_name": "Miel de Fleurs (petit bocal)",
+          "box_2d": [
+            375.0,
+            389.0,
+            521.0,
+            648.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.3621,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 6,
+          "food_name": "Saucisson sec emball\u00e9",
+          "box_2d": [
+            469.0,
+            676.0,
+            833.0,
+            935.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.5077,
+          "hit_025": true,
+          "hit_050": true
+        }
+      ]
+    },
+    "FRG_05": {
+      "environment": "home_fridge",
+      "density_class": "dense_11_plus",
+      "gt_count": 11,
+      "box_count": 18,
+      "hit_025": 4,
+      "hit_050": 2,
+      "cleaned_gt_count": 3,
+      "cleaned_hit_025": 2,
+      "cleaned_hit_050": 1,
+      "timing_ms": {
+        "preprocess_ms": 28.08,
+        "infer_ms": 203.73,
+        "postprocess_ms": 1.4,
+        "total_ms": 233.21,
+        "raw_candidates": 129
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Miel de Fleurs 500 g",
+          "box_2d": [
+            78.0,
+            0.0,
+            292.0,
+            208.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.6564,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "Prepared food container (yellow lid)",
+          "box_2d": [
+            39.0,
+            347.0,
+            141.0,
+            741.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.7604,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "Basque burnt cheesecake",
+          "box_2d": [
+            138.0,
+            287.0,
+            271.0,
+            880.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.3697,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 4,
+          "food_name": "SUNQUEEN salad / produce bag",
+          "box_2d": [
+            38.0,
+            830.0,
+            265.0,
+            940.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.0887,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 5,
+          "food_name": "Bocal confiture (couvercle quadrill\u00e9)",
+          "box_2d": [
+            453.0,
+            0.0,
+            604.0,
+            199.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.0,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 6,
+          "food_name": "Miel de Fleurs (petit bocal)",
+          "box_2d": [
+            526.0,
+            37.0,
+            651.0,
+            222.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.0176,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 7,
+          "food_name": "P\u00e2te / confiture jar (couvercle rouge)",
+          "box_2d": [
+            453.0,
+            208.0,
+            620.0,
+            389.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.141,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 8,
+          "food_name": "Sauce soja bottle",
+          "box_2d": [
+            313.0,
+            394.0,
+            641.0,
+            556.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.1941,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 9,
+          "food_name": "Par Amour du Go\u00fbt jar",
+          "box_2d": [
+            432.0,
+            556.0,
+            578.0,
+            731.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.2021,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 10,
+          "food_name": "Cr\u00e8me / dessert tub",
+          "box_2d": [
+            700.0,
+            560.0,
+            880.0,
+            720.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.4916,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 11,
+          "food_name": "Saucisson sec emball\u00e9",
+          "box_2d": [
+            599.0,
+            306.0,
+            833.0,
+            481.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.2164,
+          "hit_025": false,
+          "hit_050": false
+        }
+      ]
+    },
+    "FRG_06": {
+      "environment": "home_freezer",
+      "density_class": "low_1_4",
+      "gt_count": 4,
+      "box_count": 1,
+      "hit_025": 0,
+      "hit_050": 0,
+      "cleaned_gt_count": 2,
+      "cleaned_hit_025": 0,
+      "cleaned_hit_050": 0,
+      "timing_ms": {
+        "preprocess_ms": 26.87,
+        "infer_ms": 196.19,
+        "postprocess_ms": 0.37,
+        "total_ms": 223.43,
+        "raw_candidates": 11
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Frozen chicken pieces (bulk bag)",
+          "box_2d": [
+            455.0,
+            150.0,
+            760.0,
+            720.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.069,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 2,
+          "food_name": "Frozen white fish fillets (bulk bag)",
+          "box_2d": [
+            245.0,
+            790.0,
+            480.0,
+            1000.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.0,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 3,
+          "food_name": "Unidentified frozen bundle",
+          "box_2d": [
+            560,
+            187,
+            855,
+            625
+          ],
+          "cleaned": false,
+          "best_iou": 0.0,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 4,
+          "food_name": "Unidentified pale frozen bundle",
+          "box_2d": [
+            632,
+            21,
+            937,
+            479
+          ],
+          "cleaned": false,
+          "best_iou": 0.0,
+          "hit_025": false,
+          "hit_050": false
+        }
+      ]
+    },
+    "BRD_04": {
+      "environment": "supermarket_bread",
+      "density_class": "medium_5_10",
+      "gt_count": 6,
+      "box_count": 104,
+      "hit_025": 4,
+      "hit_050": 4,
+      "cleaned_gt_count": 4,
+      "cleaned_hit_025": 4,
+      "cleaned_hit_050": 4,
+      "timing_ms": {
+        "preprocess_ms": 39.33,
+        "infer_ms": 220.92,
+        "postprocess_ms": 7.98,
+        "total_ms": 268.23,
+        "raw_candidates": 821
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Harrys American Sandwich Nature",
+          "box_2d": [
+            217.0,
+            39.0,
+            344.0,
+            185.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.739,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "Auchan Pain de Mie Complet Sp\u00e9cial Sandwich",
+          "box_2d": [
+            174.0,
+            381.0,
+            335.0,
+            574.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8902,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "Auchan Carr\u00e9 de Mie Complet",
+          "box_2d": [
+            378.0,
+            259.0,
+            507.0,
+            403.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.5495,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Jacquet Classic Nature",
+          "box_2d": [
+            576.0,
+            91.0,
+            642.0,
+            246.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7403,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 5,
+          "food_name": "Harrys 100% Mie (purple pack)",
+          "box_2d": [
+            540,
+            160,
+            720,
+            480
+          ],
+          "cleaned": false,
+          "best_iou": 0.1573,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 6,
+          "food_name": "Unidentified small brioche packs",
+          "box_2d": [
+            540,
+            0,
+            700,
+            180
+          ],
+          "cleaned": false,
+          "best_iou": 0.156,
+          "hit_025": false,
+          "hit_050": false
+        }
+      ]
+    },
+    "BSC_04": {
+      "environment": "supermarket_biscuit",
+      "density_class": "medium_5_10",
+      "gt_count": 5,
+      "box_count": 182,
+      "hit_025": 4,
+      "hit_050": 4,
+      "cleaned_gt_count": 3,
+      "cleaned_hit_025": 3,
+      "cleaned_hit_050": 3,
+      "timing_ms": {
+        "preprocess_ms": 36.83,
+        "infer_ms": 240.42,
+        "postprocess_ms": 15.22,
+        "total_ms": 292.47,
+        "raw_candidates": 1149
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Granola Biscuits \u00c9clats Chocolat",
+          "box_2d": [
+            882.0,
+            0.0,
+            992.0,
+            222.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.6603,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "Granola L'Original Lait",
+          "box_2d": [
+            233.0,
+            0.0,
+            329.0,
+            137.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7092,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "Auchan Cookies Chocolat",
+          "box_2d": [
+            256.0,
+            297.0,
+            342.0,
+            396.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.6325,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Granola Cookies",
+          "box_2d": [
+            105.0,
+            0.0,
+            203.0,
+            131.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8031,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 5,
+          "food_name": "Unidentified yellow cookie boxes",
+          "box_2d": [
+            502,
+            632,
+            638,
+            768
+          ],
+          "cleaned": false,
+          "best_iou": 0.1101,
+          "hit_025": false,
+          "hit_050": false
+        }
+      ]
+    },
+    "FRZ_04": {
+      "environment": "supermarket_frozen",
+      "density_class": "medium_5_10",
+      "gt_count": 5,
+      "box_count": 87,
+      "hit_025": 5,
+      "hit_050": 3,
+      "cleaned_gt_count": 3,
+      "cleaned_hit_025": 3,
+      "cleaned_hit_050": 3,
+      "timing_ms": {
+        "preprocess_ms": 31.19,
+        "infer_ms": 187.26,
+        "postprocess_ms": 6.58,
+        "total_ms": 225.04,
+        "raw_candidates": 563
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "McCain Noisette",
+          "box_2d": [
+            599.0,
+            273.0,
+            655.0,
+            417.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7342,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "McCain R\u00f6sti",
+          "box_2d": [
+            529.0,
+            23.0,
+            608.0,
+            203.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8456,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "McCain Frites",
+          "box_2d": [
+            626.0,
+            114.0,
+            690.0,
+            272.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.838,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Findus Gratin Dauphinois",
+          "box_2d": [
+            632.0,
+            545.0,
+            710.0,
+            663.0
+          ],
+          "cleaned": false,
+          "best_iou": 0.2581,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 5,
+          "food_name": "Unidentified frozen pastry bags",
+          "box_2d": [
+            190,
+            17,
+            250,
+            123
+          ],
+          "cleaned": false,
+          "best_iou": 0.4346,
+          "hit_025": true,
+          "hit_050": false
+        }
+      ]
+    },
+    "BRD_01": {
+      "environment": "supermarket_bread",
+      "density_class": "medium_5_10",
+      "gt_count": 9,
+      "box_count": 66,
+      "hit_025": 9,
+      "hit_050": 5,
+      "cleaned_gt_count": 5,
+      "cleaned_hit_025": 5,
+      "cleaned_hit_050": 4,
+      "timing_ms": {
+        "preprocess_ms": 34.81,
+        "infer_ms": 178.58,
+        "postprocess_ms": 4.64,
+        "total_ms": 218.03,
+        "raw_candidates": 651
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Harrys Rustique Seigle et Graines",
+          "box_2d": [
+            187.0,
+            414.0,
+            333.0,
+            591.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.4565,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 2,
+          "food_name": "Jacquet Pain de Mie Rustique Complet",
+          "box_2d": [
+            268.0,
+            138.0,
+            342.0,
+            312.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7617,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "La Boulang\u00e8re Complet Graines",
+          "box_2d": [
+            600.0,
+            561.0,
+            711.0,
+            723.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8188,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "La Boulang\u00e8re Avoine & Graines",
+          "box_2d": [
+            783.0,
+            467.0,
+            915.0,
+            638.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.6787,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 5,
+          "food_name": "La Boulang\u00e8re Bio Complet",
+          "box_2d": [
+            851.0,
+            867.0,
+            981.0,
+            999.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8056,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 6,
+          "food_name": "La Boulang\u00e8re Toustique",
+          "box_2d": [
+            568,
+            0,
+            677,
+            213
+          ],
+          "cleaned": false,
+          "best_iou": 0.2673,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 7,
+          "food_name": "Unidentified burger buns pack",
+          "box_2d": [
+            488,
+            290,
+            602,
+            350
+          ],
+          "cleaned": false,
+          "best_iou": 0.2914,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 8,
+          "food_name": "Unidentified clear-wrapped loaf",
+          "box_2d": [
+            790,
+            619,
+            855,
+            723
+          ],
+          "cleaned": false,
+          "best_iou": 0.3333,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 9,
+          "food_name": "Unidentified green-pack La Boulang\u00e8re loaf",
+          "box_2d": [
+            443,
+            778,
+            526,
+            907
+          ],
+          "cleaned": false,
+          "best_iou": 0.6934,
+          "hit_025": true,
+          "hit_050": true
+        }
+      ]
+    },
+    "BSC_03": {
+      "environment": "supermarket_biscuit",
+      "density_class": "dense_11_plus",
+      "gt_count": 12,
+      "box_count": 223,
+      "hit_025": 10,
+      "hit_050": 8,
+      "cleaned_gt_count": 10,
+      "cleaned_hit_025": 9,
+      "cleaned_hit_050": 8,
+      "timing_ms": {
+        "preprocess_ms": 32.68,
+        "infer_ms": 186.35,
+        "postprocess_ms": 17.83,
+        "total_ms": 236.86,
+        "raw_candidates": 1294
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Cadbury Fingers Mini",
+          "box_2d": [
+            215.0,
+            410.0,
+            274.0,
+            497.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8502,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "Cadbury Fingers",
+          "box_2d": [
+            321.0,
+            695.0,
+            359.0,
+            839.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.9128,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "Bis Cr\u00eapes",
+          "box_2d": [
+            291.0,
+            393.0,
+            359.0,
+            483.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.85,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Choco Stick",
+          "box_2d": [
+            412.0,
+            694.0,
+            447.0,
+            836.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.5439,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 5,
+          "food_name": "BN Biscuits",
+          "box_2d": [
+            416.0,
+            59.0,
+            441.0,
+            148.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8137,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 6,
+          "food_name": "LU P'tit Choco",
+          "box_2d": [
+            471.0,
+            847.0,
+            517.0,
+            959.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7054,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 7,
+          "food_name": "Choco Twizz Lait",
+          "box_2d": [
+            529.0,
+            508.0,
+            580.0,
+            613.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.3535,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 8,
+          "food_name": "Caprice",
+          "box_2d": [
+            606.0,
+            549.0,
+            663.0,
+            608.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.656,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 9,
+          "food_name": "LU Mikado",
+          "box_2d": [
+            684.0,
+            385.0,
+            750.0,
+            521.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.1949,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 10,
+          "food_name": "Knoppers Family Pack",
+          "box_2d": [
+            755.0,
+            908.0,
+            819.0,
+            1000.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7646,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 11,
+          "food_name": "Unidentified purple chips packs",
+          "box_2d": [
+            186,
+            163,
+            254,
+            217
+          ],
+          "cleaned": false,
+          "best_iou": 0.1908,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 12,
+          "food_name": "Unidentified cookie chips pack",
+          "box_2d": [
+            224,
+            324,
+            281,
+            381
+          ],
+          "cleaned": false,
+          "best_iou": 0.4717,
+          "hit_025": true,
+          "hit_050": false
+        }
+      ]
+    },
+    "FRZ_01": {
+      "environment": "supermarket_frozen",
+      "density_class": "dense_11_plus",
+      "gt_count": 19,
+      "box_count": 59,
+      "hit_025": 17,
+      "hit_050": 11,
+      "cleaned_gt_count": 14,
+      "cleaned_hit_025": 14,
+      "cleaned_hit_050": 10,
+      "timing_ms": {
+        "preprocess_ms": 30.54,
+        "infer_ms": 231.15,
+        "postprocess_ms": 9.76,
+        "total_ms": 271.45,
+        "raw_candidates": 525
+      },
+      "items": [
+        {
+          "item_no": 1,
+          "food_name": "Magnum Mini Double Caramel",
+          "box_2d": [
+            206.0,
+            52.0,
+            276.0,
+            203.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.876,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "Magnum Golden Toffee",
+          "box_2d": [
+            198.0,
+            192.0,
+            277.0,
+            349.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.9315,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "Magnum Caramel & Almond Waffle",
+          "box_2d": [
+            202.0,
+            348.0,
+            279.0,
+            535.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.9423,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Auchan Chocolat",
+          "box_2d": [
+            199.0,
+            663.0,
+            281.0,
+            826.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8035,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 5,
+          "food_name": "Extr\u00eame Vanille",
+          "box_2d": [
+            197.0,
+            829.0,
+            281.0,
+            999.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.9271,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 6,
+          "food_name": "Auchan Caf\u00e9",
+          "box_2d": [
+            460.0,
+            105.0,
+            538.0,
+            290.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8384,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 7,
+          "food_name": "Auchan Chocolat Pistache",
+          "box_2d": [
+            553.0,
+            260.0,
+            642.0,
+            412.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.757,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 8,
+          "food_name": "Extr\u00eame Peanut & Caramel",
+          "box_2d": [
+            334.0,
+            683.0,
+            403.0,
+            823.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.936,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 9,
+          "food_name": "Magnum White Chocolate",
+          "box_2d": [
+            669.0,
+            13.0,
+            742.0,
+            203.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.7563,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 10,
+          "food_name": "Extr\u00eame Vanille Pralin\u00e9",
+          "box_2d": [
+            444.0,
+            663.0,
+            513.0,
+            830.0
+          ],
+          "cleaned": true,
+          "best_iou": 0.8138,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 11,
+          "food_name": "Unidentified white box gold M",
+          "box_2d": [
+            590,
+            0,
+            660,
+            80
+          ],
+          "cleaned": false,
+          "best_iou": 0.7624,
+          "hit_025": true,
+          "hit_050": true
+        },
+        {
+          "item_no": 12,
+          "food_name": "L'Angelys Chocolat",
+          "box_2d": [
+            211,
+            230,
+            253,
+            395
+          ],
+          "cleaned": false,
+          "best_iou": 0.3567,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 13,
+          "food_name": "L'Angelys Vanille",
+          "box_2d": [
+            329,
+            235,
+            386,
+            350
+          ],
+          "cleaned": true,
+          "best_iou": 0.4492,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 14,
+          "food_name": "Ferrero Collection",
+          "box_2d": [
+            743,
+            265,
+            816,
+            425
+          ],
+          "cleaned": true,
+          "best_iou": 0.4752,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 15,
+          "food_name": "Auchan Cr\u00e8me Br\u00fbl\u00e9e",
+          "box_2d": [
+            470,
+            720,
+            533,
+            880
+          ],
+          "cleaned": false,
+          "best_iou": 0.2507,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 16,
+          "food_name": "Extr\u00eame Caf\u00e9",
+          "box_2d": [
+            467,
+            880,
+            533,
+            1000
+          ],
+          "cleaned": false,
+          "best_iou": 0.1883,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 17,
+          "food_name": "Extr\u00eame Menthe Chocolat",
+          "box_2d": [
+            390,
+            770,
+            416,
+            940
+          ],
+          "cleaned": false,
+          "best_iou": 0.0702,
+          "hit_025": false,
+          "hit_050": false
+        },
+        {
+          "item_no": 18,
+          "food_name": "Magnum Mini x10",
+          "box_2d": [
+            780,
+            0,
+            845,
+            200
+          ],
+          "cleaned": true,
+          "best_iou": 0.4542,
+          "hit_025": true,
+          "hit_050": false
+        },
+        {
+          "item_no": 19,
+          "food_name": "Auchan Vanille Chocolat",
+          "box_2d": [
+            758,
+            400,
+            816,
+            590
+          ],
+          "cleaned": true,
+          "best_iou": 0.4078,
+          "hit_025": true,
+          "hit_050": false
+        }
+      ]
+    },
+    "FRG_11": {
+      "environment": "home_fridge",
+      "density_class": "empty_0",
+      "gt_count": 0,
+      "box_count": 0,
+      "hit_025": 0,
+      "hit_050": 0,
+      "cleaned_gt_count": 0,
+      "cleaned_hit_025": 0,
+      "cleaned_hit_050": 0,
+      "timing_ms": {
+        "preprocess_ms": 37.11,
+        "infer_ms": 226.7,
+        "postprocess_ms": 0.19,
+        "total_ms": 264.0,
+        "raw_candidates": 0
+      },
+      "items": []
+    }
+  },
+  "timing_ms": {
+    "all_frames_total": {
+      "n": 10,
+      "median": 250.4,
+      "p95": 292.5,
+      "mean": 251.0,
+      "max": 292.5
+    },
+    "all_frames_infer": {
+      "n": 10,
+      "median": 212.3,
+      "p95": 240.4,
+      "mean": 210.5,
+      "max": 240.4
+    },
+    "supermarket_total": {
+      "n": 6,
+      "median": 252.5,
+      "p95": 292.5,
+      "mean": 252.0,
+      "max": 292.5
+    }
+  },
+  "controls": {
+    "FRZ_04": {
+      "box_count": 87,
+      "gt_count": 5,
+      "cleaned_items": [
+        {
+          "item_no": 1,
+          "food_name": "McCain Noisette",
+          "best_iou": 0.7342,
+          "hit_050": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "McCain R\u00f6sti",
+          "best_iou": 0.8456,
+          "hit_050": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "McCain Frites",
+          "best_iou": 0.838,
+          "hit_050": true
+        }
+      ],
+      "all_items": [
+        {
+          "item_no": 1,
+          "food_name": "McCain Noisette",
+          "best_iou": 0.7342,
+          "hit_050": true,
+          "cleaned": true
+        },
+        {
+          "item_no": 2,
+          "food_name": "McCain R\u00f6sti",
+          "best_iou": 0.8456,
+          "hit_050": true,
+          "cleaned": true
+        },
+        {
+          "item_no": 3,
+          "food_name": "McCain Frites",
+          "best_iou": 0.838,
+          "hit_050": true,
+          "cleaned": true
+        },
+        {
+          "item_no": 4,
+          "food_name": "Findus Gratin Dauphinois",
+          "best_iou": 0.2581,
+          "hit_050": false,
+          "cleaned": false
+        },
+        {
+          "item_no": 5,
+          "food_name": "Unidentified frozen pastry bags",
+          "best_iou": 0.4346,
+          "hit_050": false,
+          "cleaned": false
+        }
+      ]
+    },
+    "FRG_11": {
+      "box_count": 0,
+      "gt_count": 0
+    }
+  },
+  "gates": {
+    "supermarket_box_recall_ge_80_at_iou050_cleaned": true,
+    "supermarket_box_recall_ge_80_at_iou050_all_gt": false,
+    "FRZ_04_clean_items_all_localized_at_iou050": true,
+    "FRZ_04_clean_box_recall_at_iou050": 1.0,
+    "FRG_11_zero_fp": true,
+    "detector_median_lt_200ms_per_frame": false,
+    "detector_p95_lt_200ms_per_frame": false
+  }
+}
