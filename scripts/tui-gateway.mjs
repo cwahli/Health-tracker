@@ -1360,6 +1360,166 @@ export function authenticateFleetTelemetry({ req, url, env = {}, secret = '' } =
   return { ok: false, reason: 'invalid telemetry secret' };
 }
 
+// #1005: a Mac-only partial snapshot carries local Mac metrics (and sometimes
+// Mac cron jobs) but never the VPS2-authoritative fleet state. Merging it must
+// never blank VPS2's machines, agent_pool, pipeline, cron, watches or needs_you.
+export const MAC_STANDDOWN_MS = 90 * 1000;
+const MAC_PARTIAL_EMPTY_FIELDS = ['agent_pool', 'watches', 'needs_you', 'agents'];
+const VPS2_AUTHORITATIVE_FIELDS = [
+  'agent_pool', 'pipeline', 'watches', 'needs_you', 'projects', 'heals',
+  'error_log', 'unlabelled', 'allowance', 'capacity', 'scorecard',
+  'blocked_causes', 'awaiting_unset',
+];
+
+function isNonEmptyDocField(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === 'object') return Object.keys(value).length > 0;
+  return value !== undefined && value !== null && value !== '';
+}
+
+export function isMacOnlyUnified(doc) {
+  if (!doc || typeof doc !== 'object') return false;
+  const machines = Array.isArray(doc.machines) ? doc.machines : [];
+  if (machines.some((m) => String(m?.host || '').toLowerCase() !== 'mac')) return false;
+  const source = String(doc.source_machine || '').trim().toLowerCase();
+  if (source === 'mac') return true;
+  const authority = Array.isArray(doc.authoritative_machines) ? doc.authoritative_machines : [];
+  if (authority.length && authority.every((h) => String(h || '').trim().toLowerCase() === 'mac')) return true;
+  // Mac's pusher attaches only Mac cron jobs (authoritative_machines: ['mac']).
+  const cron = doc.cron && typeof doc.cron === 'object' ? doc.cron : null;
+  const cronAuthority = cron && Array.isArray(cron.authoritative_machines) ? cron.authoritative_machines : [];
+  const cronMacOnly = cron && String(cron.source_machine || '').toLowerCase() === 'mac'
+    && cronAuthority.length && cronAuthority.every((h) => String(h || '').trim().toLowerCase() === 'mac');
+  if (cronMacOnly && !MAC_PARTIAL_EMPTY_FIELDS.some((key) => isNonEmptyDocField(doc[key]))) return true;
+  return !MAC_PARTIAL_EMPTY_FIELDS.some((key) => isNonEmptyDocField(doc[key]))
+    && !isNonEmptyDocField(cron);
+}
+
+export function hasVps2Authority(doc) {
+  if (!doc || typeof doc !== 'object') return false;
+  if (String(doc.source_machine || '').toLowerCase() === 'vps2') return true;
+  if (Array.isArray(doc.authoritative_machines)
+      && doc.authoritative_machines.some((h) => /^vps[234]$/i.test(String(h || '').trim()))) return true;
+  return Array.isArray(doc.machines)
+    && doc.machines.some((m) => /^vps[234]$/i.test(String(m?.host || '').trim()));
+}
+
+export function mergeCronDocs(base, extra) {
+  const baseDoc = base && typeof base === 'object' ? base : {};
+  const extraDoc = extra && typeof extra === 'object' ? extra : {};
+  const jobs = new Map();
+  const extraMachines = new Set();
+  for (const key of ['source_machine', 'machine']) {
+    const machine = String(extraDoc[key] || '').trim().toLowerCase();
+    if (machine) extraMachines.add(machine);
+  }
+  if (Array.isArray(extraDoc.authoritative_machines)) {
+    for (const machine of extraDoc.authoritative_machines) {
+      const normalized = String(machine || '').trim().toLowerCase();
+      if (normalized) extraMachines.add(normalized);
+    }
+  }
+  for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
+    if (!job || typeof job !== 'object') continue;
+    const machine = String(job.machine || '').trim().toLowerCase();
+    if (machine) extraMachines.add(machine);
+  }
+  for (const job of Array.isArray(baseDoc.jobs) ? baseDoc.jobs : []) {
+    if (!job || typeof job !== 'object') continue;
+    const machine = String(job.machine || '').trim().toLowerCase();
+    const name = String(job.id || job.name || '').trim();
+    const scope = String(job.scope || '').trim().toLowerCase();
+    if (!machine || !name || extraMachines.has(machine)) continue;
+    jobs.set([machine, scope, name].join('|'), job);
+  }
+  for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
+    if (!job || typeof job !== 'object') continue;
+    const machine = String(job.machine || '').trim().toLowerCase();
+    const name = String(job.id || job.name || '').trim();
+    const scope = String(job.scope || '').trim().toLowerCase();
+    if (!machine || !name) continue;
+    jobs.set([machine, scope, name].join('|'), job);
+  }
+  const history = [];
+  const seen = new Set();
+  for (const doc of [extraDoc, baseDoc]) {
+    const rows = Array.isArray(doc.history) ? doc.history : [];
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue;
+      const key = [row.at, row.machine, row.scope, row.job, row.action, row.result].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      history.push(row);
+    }
+  }
+  history.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  const outJobs = [...jobs.values()];
+  outJobs.sort((a, b) => {
+    const tone = (j) => j.stale || j.overdue || /failed|failure|error/i.test(String(j.last_result || '')) ? 0 : 1;
+    return tone(a) - tone(b) || String(a.machine || '').localeCompare(String(b.machine || ''))
+      || String(a.name || '').localeCompare(String(b.name || ''));
+  });
+  const sourceMachine = String(extraDoc.source_machine || baseDoc.source_machine || '').trim().toLowerCase();
+  const authoritativeMachines = new Set();
+  for (const doc of [baseDoc, extraDoc]) {
+    if (Array.isArray(doc.authoritative_machines)) {
+      for (const machine of doc.authoritative_machines) {
+        const normalized = String(machine || '').trim().toLowerCase();
+        if (normalized) authoritativeMachines.add(normalized);
+      }
+    }
+    if (doc.source_machine) authoritativeMachines.add(String(doc.source_machine).trim().toLowerCase());
+  }
+  return {
+    schema: 'fleet-cron/v1',
+    generated_at: String(extraDoc.generated_at || baseDoc.generated_at || ''),
+    enabled_count: outJobs.filter((job) => job.enabled === true).length,
+    jobs: outJobs,
+    history: history.slice(0, 100),
+    ...(sourceMachine ? { source_machine: sourceMachine } : {}),
+    ...(authoritativeMachines.size ? { authoritative_machines: [...authoritativeMachines].sort() } : {}),
+  };
+}
+
+/**
+ * #1005: merge a Mac-only partial unified document into the VPS2 authoritative
+ * document. Returns { standDown: true } when VPS2 pushed recently so a Macbeat
+ * cannot even update the Mac row during the stand-down window.
+ */
+export function mergeMacPartialUnified(existing, incoming, { now = Date.now(), standDownMs = MAC_STANDDOWN_MS } = {}) {
+  const base = existing && typeof existing === 'object' ? { ...existing } : null;
+  if (base) {
+    delete base.ageSec;
+    delete base.stale;
+    delete base.receivedAt;
+  }
+  const vps2Fresh = base && hasVps2Authority(base)
+    && typeof existing.ageSec === 'number'
+    && existing.ageSec * 1000 <= standDownMs;
+  if (vps2Fresh) {
+    return { standDown: true, merged: false, unified: base };
+  }
+  if (!base || !isMacOnlyUnified(incoming)) {
+    return { standDown: false, merged: false, unified: { ...incoming } };
+  }
+  const merged = { ...base, ...incoming };
+  for (const key of VPS2_AUTHORITATIVE_FIELDS) {
+    if (base[key] !== undefined) merged[key] = base[key];
+    else delete merged[key];
+  }
+  const nonMac = (Array.isArray(base.machines) ? base.machines : [])
+    .filter((m) => String(m?.host || '').toLowerCase() !== 'mac');
+  const macRows = (Array.isArray(incoming.machines) ? incoming.machines : [])
+    .filter((m) => String(m?.host || '').toLowerCase() === 'mac');
+  merged.machines = nonMac.concat(macRows);
+  if (incoming.cron) merged.cron = mergeCronDocs(base.cron, incoming.cron);
+  else if (base.cron) merged.cron = base.cron;
+  merged.source_machine = String(base.source_machine || 'vps2').toLowerCase();
+  if (base.generated_at) merged.generated_at = base.generated_at;
+  merged.mac_updated_at = String(incoming.generated_at || '');
+  return { standDown: false, merged: true, unified: merged };
+}
+
 export const reviewSseClients = new Set();
 
 export function broadcastReviewEvent(event, data) {
@@ -2615,83 +2775,6 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       return out;
     }
 
-    function mergeCronDocs(base, extra) {
-      const baseDoc = base && typeof base === 'object' ? base : {};
-      const extraDoc = extra && typeof extra === 'object' ? extra : {};
-      const jobs = new Map();
-      const extraMachines = new Set();
-      for (const key of ['source_machine', 'machine']) {
-        const machine = String(extraDoc[key] || '').trim().toLowerCase();
-        if (machine) extraMachines.add(machine);
-      }
-      if (Array.isArray(extraDoc.authoritative_machines)) {
-        for (const machine of extraDoc.authoritative_machines) {
-          const normalized = String(machine || '').trim().toLowerCase();
-          if (normalized) extraMachines.add(normalized);
-        }
-      }
-      for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
-        if (!job || typeof job !== 'object') continue;
-        const machine = String(job.machine || '').trim().toLowerCase();
-        if (machine) extraMachines.add(machine);
-      }
-      for (const job of Array.isArray(baseDoc.jobs) ? baseDoc.jobs : []) {
-        if (!job || typeof job !== 'object') continue;
-        const machine = String(job.machine || '').trim().toLowerCase();
-        const name = String(job.id || job.name || '').trim();
-        const scope = String(job.scope || '').trim().toLowerCase();
-        if (!machine || !name || extraMachines.has(machine)) continue;
-        jobs.set([machine, scope, name].join('|'), job);
-      }
-      for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
-        if (!job || typeof job !== 'object') continue;
-        const machine = String(job.machine || '').trim().toLowerCase();
-        const name = String(job.id || job.name || '').trim();
-        const scope = String(job.scope || '').trim().toLowerCase();
-        if (!machine || !name) continue;
-        jobs.set([machine, scope, name].join('|'), job);
-      }
-      const history = [];
-      const seen = new Set();
-      for (const doc of [extraDoc, baseDoc]) {
-        const rows = Array.isArray(doc.history) ? doc.history : [];
-        for (const row of rows) {
-          if (!row || typeof row !== 'object') continue;
-          const key = [row.at, row.machine, row.scope, row.job, row.action, row.result].join('|');
-          if (seen.has(key)) continue;
-          seen.add(key);
-          history.push(row);
-        }
-      }
-      history.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-      const outJobs = [...jobs.values()];
-      outJobs.sort((a, b) => {
-        const tone = (j) => j.stale || j.overdue || /failed|failure|error/i.test(String(j.last_result || '')) ? 0 : 1;
-        return tone(a) - tone(b) || String(a.machine || '').localeCompare(String(b.machine || ''))
-          || String(a.name || '').localeCompare(String(b.name || ''));
-      });
-      const sourceMachine = String(extraDoc.source_machine || baseDoc.source_machine || '').trim().toLowerCase();
-      const authoritativeMachines = new Set();
-      for (const doc of [baseDoc, extraDoc]) {
-        if (Array.isArray(doc.authoritative_machines)) {
-          for (const machine of doc.authoritative_machines) {
-            const normalized = String(machine || '').trim().toLowerCase();
-            if (normalized) authoritativeMachines.add(normalized);
-          }
-        }
-        if (doc.source_machine) authoritativeMachines.add(String(doc.source_machine).trim().toLowerCase());
-      }
-      return {
-        schema: 'fleet-cron/v1',
-        generated_at: String(extraDoc.generated_at || baseDoc.generated_at || ''),
-        enabled_count: outJobs.filter((job) => job.enabled === true).length,
-        jobs: outJobs,
-        history: history.slice(0, 100),
-        ...(sourceMachine ? { source_machine: sourceMachine } : {}),
-        ...(authoritativeMachines.size ? { authoritative_machines: [...authoritativeMachines].sort() } : {}),
-      };
-    }
-
     if (url.pathname === '/fleet/api/state') {
       const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
       const authHeader = req.headers['x-telegram-init-data'] || '';
@@ -3108,7 +3191,11 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           // alongside the legacy rows. Optional and evidence-only: a push
           // without it (or with a non-v1 payload) leaves the unified cache
           // untouched rather than recording a fake.
+          // #1005: a Mac-only partial snapshot must never clobber VPS2's
+          // authoritative machines/agent_pool/pipeline/cron/watches/needs_you.
           let unifiedOk = false;
+          let standDown = false;
+          let macMerged = false;
           if (parsed && parsed.unified) {
             const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
               || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
@@ -3116,13 +3203,29 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             const incoming = parsed.unified && typeof parsed.unified === 'object'
               ? { ...parsed.unified }
               : parsed.unified;
-            if (incoming && typeof incoming === 'object' && incoming.cron) {
+            const macPartial = auth.host === 'mac' || isMacOnlyUnified(incoming);
+            let next = incoming;
+            if (macPartial) {
+              const merged = mergeMacPartialUnified(existing, incoming, { now: Date.now() });
+              standDown = merged.standDown;
+              macMerged = merged.merged;
+              if (standDown) {
+                next = null;
+              } else {
+                next = merged.unified;
+                if (next && typeof next === 'object' && next.cron && incoming && incoming.cron) {
+                  next.cron = mergeCronDocs(existing?.cron, incoming.cron);
+                }
+              }
+            } else if (incoming && typeof incoming === 'object' && incoming.cron) {
               incoming.cron = mergeCronDocs(existing?.cron, incoming.cron);
             }
-            const recorded = recordFleetUnifiedStatus(incoming, { persistPath: unifiedPersist });
-            unifiedOk = recorded.ok;
-            if (recorded.ok) {
-              broadcastFleetEvent('unified', recorded.unified);
+            if (next) {
+              const recorded = recordFleetUnifiedStatus(next, { persistPath: unifiedPersist });
+              unifiedOk = recorded.ok;
+              if (recorded.ok) {
+                broadcastFleetEvent('unified', recorded.unified);
+              }
             }
           }
           const actionResult = saved.snapshot?.mac?.lastActionResult;
@@ -3142,6 +3245,8 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             receivedAt: saved.snapshot ? saved.snapshot.receivedAt : null,
             stale: saved.snapshot ? saved.snapshot.stale : null,
             unifiedOnly: Boolean(unifiedOnly),
+            standDown,
+            macMerged,
             pendingActions,
             pendingActionIds,
           }));

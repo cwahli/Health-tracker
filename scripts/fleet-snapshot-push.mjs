@@ -1092,6 +1092,41 @@ export function readMacCronSnapshot() {
   return null;
 }
 
+// #1005: Mac's local fleet-snapshot.json is a partial (machines: [mac], no
+// agent_pool/cron/watches). VPS2 is the authoritative 4-machine producer.
+// When VPS2 has pushed recently, the Mac stands down from pushing `unified`
+// and sends only its own host telemetry / action acks.
+export const MAC_STANDDOWN_MS = 90 * 1000;
+const MAC_PARTIAL_EMPTY_FIELDS = ['agent_pool', 'watches', 'needs_you', 'agents'];
+let macStandDownUntil = 0;
+
+function isNonEmptyDocField(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === 'object') return Object.keys(value).length > 0;
+  return value !== undefined && value !== null && value !== '';
+}
+
+export function isMacOnlyUnified(doc) {
+  if (!doc || typeof doc !== 'object') return false;
+  const machines = Array.isArray(doc.machines) ? doc.machines : [];
+  if (machines.some((m) => String(m?.host || '').toLowerCase() !== 'mac')) return false;
+  const source = String(doc.source_machine || '').trim().toLowerCase();
+  if (source === 'mac') return true;
+  const authority = Array.isArray(doc.authoritative_machines) ? doc.authoritative_machines : [];
+  if (authority.length && authority.every((h) => String(h || '').trim().toLowerCase() === 'mac')) return true;
+  const cron = doc.cron && typeof doc.cron === 'object' ? doc.cron : null;
+  const cronAuthority = cron && Array.isArray(cron.authoritative_machines) ? cron.authoritative_machines : [];
+  const cronMacOnly = cron && String(cron.source_machine || '').toLowerCase() === 'mac'
+    && cronAuthority.length && cronAuthority.every((h) => String(h || '').trim().toLowerCase() === 'mac');
+  if (cronMacOnly && !MAC_PARTIAL_EMPTY_FIELDS.some((key) => isNonEmptyDocField(doc[key]))) return true;
+  return !MAC_PARTIAL_EMPTY_FIELDS.some((key) => isNonEmptyDocField(doc[key]))
+    && !isNonEmptyDocField(cron);
+}
+
+export function setMacStandDownUntil(until) {
+  macStandDownUntil = Number(until) || 0;
+}
+
 export async function pushSnapshot({
   sourceUrl = 'http://127.0.0.1:8765/status.json',
   gatewayUrl = 'https://app.health-tracker.co.uk',
@@ -1178,12 +1213,28 @@ export async function pushSnapshot({
     unified = base;
   }
 
+  // #1005: mark Mac-only partials explicitly and stand down while VPS2 is fresh.
+  const macPartial = isMacOnlyUnified(unified);
+  if (macPartial && unified && typeof unified === 'object') {
+    unified = { ...unified, source_machine: 'mac', authoritative_machines: ['mac'] };
+  }
+  const standingDown = macPartial && Date.now() < macStandDownUntil;
+  const unifiedToSend = standingDown ? null : unified;
+  const noteStandDown = (data) => {
+    if (data?.standDown === true || data?.vps2Fresh === true) {
+      macStandDownUntil = Date.now() + MAC_STANDDOWN_MS;
+    }
+  };
+
   // #1555: a host with no legacy status.json (the VPS2 producer) sends the
   // unified document ONLY. It must not send an empty `channels: []`, which
   // would blank the rows cache the 7-tab view reads.
   const hasLegacy = status && Array.isArray(status.channels);
-  if (!hasLegacy && unified && typeof unified === 'object') {
-    const payload = { source: 'fleet-snapshot.py', unified };
+  if (!hasLegacy && standingDown) {
+    return { ok: true, standDown: true, skipped: true, rows: null };
+  }
+  if (!hasLegacy && unifiedToSend && typeof unifiedToSend === 'object') {
+    const payload = { source: 'fleet-snapshot.py', unified: unifiedToSend };
     const resU = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {
       method: 'POST',
       headers: {
@@ -1195,6 +1246,7 @@ export async function pushSnapshot({
     const textU = await resU.text();
     let dataU = null;
     try { dataU = JSON.parse(textU); } catch { dataU = null; }
+    noteStandDown(dataU);
     if (!resU.ok || !dataU?.ok) {
       return { ok: false, stage: 'gateway', status: resU.status, error: dataU?.error || textU.slice(0, 200) };
     }
@@ -1204,6 +1256,7 @@ export async function pushSnapshot({
       receivedAt: dataU.receivedAt,
       stale: dataU.stale,
       unifiedOnly: true,
+      standDown: Boolean(dataU.standDown) || standingDown,
       pendingActions: Array.isArray(dataU.pendingActions) ? dataU.pendingActions : [],
       pendingActionIds: Array.isArray(dataU.pendingActionIds) ? dataU.pendingActionIds : null,
     };
@@ -1223,7 +1276,7 @@ export async function pushSnapshot({
   const payload = { source: 'fleet-status.py', status };
   if (mac) payload.mac = mac;
   if (agentwatch && typeof agentwatch === 'object') payload.agentwatch = agentwatch;
-  if (unified && typeof unified === 'object') payload.unified = unified;
+  if (unifiedToSend && typeof unifiedToSend === 'object') payload.unified = unifiedToSend;
 
   const res = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {
     method: 'POST',
@@ -1236,6 +1289,7 @@ export async function pushSnapshot({
   const text = await res.text();
   let data = null;
   try { data = JSON.parse(text); } catch { data = null; }
+  noteStandDown(data);
   if (!res.ok || !data?.ok) {
     return { ok: false, stage: 'gateway', status: res.status, error: data?.error || text.slice(0, 200) };
   }
@@ -1244,6 +1298,7 @@ export async function pushSnapshot({
     rows: data.rows,
     receivedAt: data.receivedAt,
     stale: data.stale,
+    standDown: Boolean(data.standDown) || standingDown,
     pendingActions: Array.isArray(data.pendingActions) ? data.pendingActions : [],
     pendingActionIds: Array.isArray(data.pendingActionIds) ? data.pendingActionIds : null,
   };

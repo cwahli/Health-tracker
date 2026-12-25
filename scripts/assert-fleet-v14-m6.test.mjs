@@ -140,19 +140,23 @@ if (chromium) {
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
       await page.goto(`${base}/fleet/v14`);
-      await page.waitForFunction(() => document.querySelectorAll('#projBody .proj').length === 3);
+      // #1005: the landing page shows ACTIVE projects only; idle/paused sit
+      // behind the compact "Idle & paused projects · N ›" row.
+      await page.waitForFunction(() => document.querySelectorAll('#projBody .proj').length === 2);
 
       // --- projects: order, DoD bar, due pill ---
       const proj = await page.evaluate(() => ({
         slugs: [...document.querySelectorAll('#projBody .proj')].map((el) => el.getAttribute('data-slug')),
+        dormantRow: document.querySelector('#projBody [data-dormant-projects]')?.textContent || '',
         foundationSegs: document.querySelectorAll('#projBody .proj[data-slug="foundation"] .dod-seg').length,
         foundationOn: document.querySelectorAll('#projBody .proj[data-slug="foundation"] .dod-seg.on').length,
         foundationDodText: document.querySelector('#projBody .proj[data-slug="foundation"] .dod-text')?.textContent || '',
         fleetBar: document.querySelectorAll('#projBody .proj[data-slug="fleet"] .dod-bar').length,
         due: document.querySelector('#projBody .proj[data-slug="foundation"] .due')?.textContent || '',
       }));
-      check('projects render most urgent first (foundation, fleet, paused fr-tv last)',
-        proj.slugs.join(',') === 'foundation,fleet,fr-tv', proj.slugs.join(','));
+      check('active projects render most urgent first (foundation, fleet) with paused behind a row',
+        proj.slugs.join(',') === 'foundation,fleet' && proj.dormantRow.includes('Idle & paused projects · 1'),
+        JSON.stringify(proj.slugs) + ' ' + proj.dormantRow);
       check('a project with a DoD bar renders one segment per item (4) with 1 done',
         proj.foundationSegs === 4 && proj.foundationOn === 1,
         JSON.stringify([proj.foundationSegs, proj.foundationOn]));
@@ -163,6 +167,20 @@ if (chromium) {
         /Overdue|Due/.test(proj.due) &&
         /[A-Z][a-z]{2}/.test(proj.due) &&
         !proj.due.includes('2026-12-22'), proj.due);
+
+      const dormantDrawer = await (async () => {
+        await page.click('#projBody [data-dormant-projects]');
+        const out = await page.evaluate(() => ({
+          title: document.getElementById('dr-title')?.textContent || '',
+          rows: [...document.querySelectorAll('#dr-body .dr-item')].map((el) => el.textContent),
+        }));
+        await page.keyboard.press('Escape');
+        return out;
+      })();
+      check('Idle & paused row opens the drawer listing the paused project',
+        dormantDrawer.title.includes('Idle & paused projects · 1')
+        && dormantDrawer.rows.join(' ').includes('FR TV')
+        && dormantDrawer.rows.join(' ').includes('paused'), JSON.stringify(dormantDrawer));
 
       // --- unlabelled row sits inside the projects card, above idle/paused ---
       const unl = await page.evaluate(() => {

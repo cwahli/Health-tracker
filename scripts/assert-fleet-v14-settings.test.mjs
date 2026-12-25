@@ -362,8 +362,10 @@ if (chromium) {
         JSON.stringify(posted));
 
       // Cron delete: user jobs only, with a confirm step.
+      // #1005: orphan-old.timer is paused, so switch to the Paused filter pill.
       await page.keyboard.press('Escape');
       await page.click('[data-cron]');
+      await page.click('#dr-body [data-cron-filter="paused"]');
       await page.waitForFunction(() => !!document.querySelector('#dr-body [data-cron-delete="orphan-old.timer"]'));
       const deleteBtns = await page.evaluate(() => ({
         user: document.querySelectorAll('#dr-body [data-cron-delete="orphan-old.timer"]').length,
