@@ -39,6 +39,7 @@ export interface WorldDirection {
 }
 
 export const DEFAULT_WORLD_DIR_MATCH_DEG = 5.0;
+export const DEFAULT_WORLD_DIR_SAME_LABEL_MATCH_DEG = 10.0;
 export const DEFAULT_WORLD_DIR_TIE_DEG = 1.5;
 
 /**
@@ -1205,6 +1206,7 @@ export class SessionInventory {
     captureAim?: WorldDirection | null;
     captureFov?: { hDeg: number; vDeg: number };
     worldDirMatchDeg?: number;
+    worldDirSameLabelMatchDeg?: number;
     nameSourceTier?: number;
     stage?: 'progress' | 'complete';
   }): SessionInventoryItem[] {
@@ -1221,6 +1223,13 @@ export class SessionInventory {
       && Number.isFinite(args.captureAim.pitch),
     );
     const matchDeg = Math.max(1, Number(args.worldDirMatchDeg) || DEFAULT_WORLD_DIR_MATCH_DEG);
+    const sameLabelMatchDeg = Math.max(
+      matchDeg,
+      Number(args.worldDirSameLabelMatchDeg) || DEFAULT_WORLD_DIR_SAME_LABEL_MATCH_DEG,
+    );
+    const isSameSemanticLabel = (a: string, b: string): boolean =>
+      labelsMatchSemanticUnicode(a, b, { textHeavy: args.textHeavy, minJaccard: 0.60 })
+      || (canonicalLabelText(a) !== '' && canonicalLabelText(a) === canonicalLabelText(b));
 
     const findGeometricMatch = (
       box2d: [number, number, number, number],
@@ -1251,9 +1260,12 @@ export class SessionInventory {
       }
       if (best) return best;
 
-      // Pass 2a (#998 PR 3): world direction matching within ~3-5 deg when no projected box exists; name only breaks ties.
+      // Pass 2a (#998 PR 3 + two-tier return-pan drift): world direction matching
+      // within <= 5 deg label-agnostically (name only breaks ties), plus a <= 10 deg
+      // same-label fallback for return-pan gyro drift when no tight candidate exists.
       if (incomingWorldDir) {
         const dirCands: Array<{ cand: SessionInventoryItem; deg: number }> = [];
+        const sameLabelCands: Array<{ cand: SessionInventoryItem; deg: number }> = [];
         for (const id of this.order) {
           if (excludedIds.has(id)) continue;
           const cand = this.items.get(id);
@@ -1261,7 +1273,11 @@ export class SessionInventory {
           if (projMap && projMap[id]) continue;
           if (!cand.worldDir) continue;
           const deg = angularDistanceDeg(cand.worldDir, incomingWorldDir);
-          if (deg <= matchDeg) dirCands.push({ cand, deg });
+          if (deg <= matchDeg) {
+            dirCands.push({ cand, deg });
+          } else if (deg <= sameLabelMatchDeg && isSameSemanticLabel(cand.label, cleanName)) {
+            sameLabelCands.push({ cand, deg });
+          }
         }
         if (dirCands.length > 0) {
           dirCands.sort((a, b) => a.deg - b.deg);
@@ -1274,6 +1290,10 @@ export class SessionInventory {
             return (nameTie || tied[0]).cand;
           }
           return tied[0].cand;
+        }
+        if (sameLabelCands.length > 0) {
+          sameLabelCands.sort((a, b) => a.deg - b.deg);
+          return sameLabelCands[0].cand;
         }
         return null;
       }
@@ -1372,10 +1392,11 @@ export class SessionInventory {
         let promotedFrames: Set<string> | null = null;
         if (obs.source === 'tile') {
           if (!newIsTight) continue;
-          // #998 PR 3: pendingTileItems matches strictly geometrically (no name-match leak).
+          // #998 PR 3: pendingTileItems matches strictly geometrically (<= 5 deg blind, or <= 10 deg with same semantic label).
           let pt = this.pendingTileItems.find((p) => {
             if (p.worldDir && incomingWorldDir) {
-              return angularDistanceDeg(p.worldDir, incomingWorldDir) <= matchDeg;
+              const deg = angularDistanceDeg(p.worldDir, incomingWorldDir);
+              return deg <= matchDeg || (deg <= sameLabelMatchDeg && isSameSemanticLabel(p.name, cleanName));
             }
             return reg6BoxIoU(p.box_2d, box2d) >= 0.35;
           });
@@ -1576,7 +1597,8 @@ export class SessionInventory {
           if (removed.has(idB)) continue;
           const b = this.items.get(idB);
           if (!b || b.confidence === 'scanning' || b.nutrition?.status === 'unclear' || !b.worldDir) continue;
-          if (angularDistanceDeg(a.worldDir, b.worldDir) > matchDeg) continue;
+          const deg = angularDistanceDeg(a.worldDir, b.worldDir);
+          if (deg > matchDeg && !(deg <= sameLabelMatchDeg && isSameSemanticLabel(a.label, b.label))) continue;
           const framesB = this.itemFrames.get(idB) || new Set<string>(b.lastFrameId ? [b.lastFrameId] : []);
           let sharedFrame = false;
           for (const f of framesB) {
@@ -1636,6 +1658,7 @@ export class SessionInventory {
       id?: string;
       label?: string;
       name?: string;
+      edible?: boolean;
       rank: number;
       level: 'good' | 'neutral' | 'warning' | 'alert';
       approxNutrients?: Record<string, number>;
@@ -1644,25 +1667,28 @@ export class SessionInventory {
       form?: FoodForm;
       short_reason?: string;
     }>;
+    nonFoodIds?: string[];
+    nonFoodLabels?: string[];
     summary?: string;
     recommendedId?: string;
   }): number {
     if (!args || !Array.isArray(args.ranked)) return 0;
-    const matched = new Set<string>();
-    let updated = 0;
-    for (const entry of args.ranked) {
-      if (!entry || typeof entry !== 'object') continue;
+    const findTarget = (
+      idRaw: string | undefined,
+      labelRaw: string | undefined,
+      exclude: Set<string>,
+    ): SessionInventoryItem | null => {
       let target: SessionInventoryItem | null = null;
-      if (entry.id) {
-        const id = String(entry.id);
+      if (idRaw) {
+        const id = String(idRaw);
         target = this.getItem(id)
           || this.findItem(args.frameId, id)
           || this.findItem(null, id);
       }
       if (!target) {
-        const candLabel = String(entry.label ?? entry.name ?? '').trim();
+        const candLabel = String(labelRaw ?? '').trim();
         if (candLabel) {
-          const pool = this.list().filter((it) => it.confidence !== 'scanning' && !matched.has(it.itemId));
+          const pool = this.list().filter((it) => it.confidence !== 'scanning' && !exclude.has(it.itemId));
           const framePool = pool.filter((it) =>
             it.keyframeId === args.frameId || it.lastFrameId === args.frameId);
           const matchIn = (list: SessionInventoryItem[]) => list.find((it) =>
@@ -1670,6 +1696,34 @@ export class SessionInventory {
           target = matchIn(framePool) || matchIn(pool) || null;
         }
       }
+      return target && !exclude.has(target.itemId) ? target : null;
+    };
+
+    const removed = new Set<string>();
+    const purgeNonFood = (idRaw?: string, labelRaw?: string) => {
+      const target = findTarget(idRaw, labelRaw, removed);
+      if (target) {
+        this.removeItem(target.itemId);
+        removed.add(target.itemId);
+      }
+    };
+    for (const nfId of args.nonFoodIds || []) {
+      if (typeof nfId === 'string' && nfId.trim()) purgeNonFood(nfId.trim(), undefined);
+    }
+    for (const nfLabel of args.nonFoodLabels || []) {
+      if (typeof nfLabel === 'string' && nfLabel.trim()) purgeNonFood(undefined, nfLabel.trim());
+    }
+
+    const matched = new Set<string>(removed);
+    let updated = 0;
+    for (const entry of args.ranked) {
+      if (!entry || typeof entry !== 'object') continue;
+      if (entry.edible === false) {
+        purgeNonFood(entry.id, entry.label ?? entry.name);
+        matched.add(String(entry.id || ''));
+        continue;
+      }
+      const target = findTarget(entry.id, entry.label ?? entry.name, matched);
       if (!target || matched.has(target.itemId)) continue;
       matched.add(target.itemId);
       const rankNum = Math.trunc(Number(entry.rank));

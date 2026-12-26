@@ -768,17 +768,23 @@ export function mergeTapItemIntoManifest(args: {
 export function buildReg6LiveManifest(args: {
   items: Reg6Observation[];
   ranked?: any[];
+  nonFoodIds?: string[];
+  nonFoodLabels?: string[];
   summary?: string;
   recommendedId?: string;
 }): LiveCompareManifestData {
   const obs = Array.isArray(args.items) ? args.items : [];
   const validObs = obs.filter((it) => it && typeof it.name === 'string' && it.name.trim().length > 0);
-  const manifestItems = validObs.map((it, idx) => ({
-    id: `i${idx + 1}`,
-    label: it.name.trim(),
-    box_2d: (Array.isArray(it.box_2d) && it.box_2d.length === 4 ? it.box_2d : [0, 0, 1000, 1000]) as [number, number, number, number],
-    sourceImageIndex: 0,
-  }));
+  const nonFoodIdSet = new Set((args.nonFoodIds || []).map((id) => String(id).trim()).filter(Boolean));
+  const nonFoodLabelSet = new Set((args.nonFoodLabels || []).map((l) => String(l).trim().toLowerCase()).filter(Boolean));
+  const manifestItems = validObs
+    .map((it, idx) => ({
+      id: `i${idx + 1}`,
+      label: it.name.trim(),
+      box_2d: (Array.isArray(it.box_2d) && it.box_2d.length === 4 ? it.box_2d : [0, 0, 1000, 1000]) as [number, number, number, number],
+      sourceImageIndex: 0,
+    }))
+    .filter((it) => !nonFoodIdSet.has(it.id) && !nonFoodLabelSet.has(it.label.toLowerCase()));
   const byId = new Set(manifestItems.map((it) => it.id));
   const rawRanked = Array.isArray(args.ranked) ? args.ranked : [];
   const ranked = rawRanked
@@ -1941,9 +1947,13 @@ export default function LiveCompareOverlay({
             finishCommon();
           } else if (reg6Enabled && isReg6RankedPayload(ev)) {
             const rankedEv = ev as any;
+            const nonFoodIds = Array.isArray(rankedEv.nonFoodIds) ? rankedEv.nonFoodIds : undefined;
+            const nonFoodLabels = Array.isArray(rankedEv.nonFoodLabels) ? rankedEv.nonFoodLabels : undefined;
             inv?.applyReg6ClinicalRanking({
               frameId: kfId,
               ranked: Array.isArray(rankedEv.ranked) ? rankedEv.ranked : [],
+              nonFoodIds,
+              nonFoodLabels,
               summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
               recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
             });
@@ -1952,6 +1962,8 @@ export default function LiveCompareOverlay({
               const rankedManifest = buildReg6LiveManifest({
                 items: lastReg6Items,
                 ranked: Array.isArray(rankedEv.ranked) ? rankedEv.ranked : [],
+                nonFoodIds,
+                nonFoodLabels,
                 summary: typeof rankedEv.summary === 'string' ? rankedEv.summary : undefined,
                 recommendedId: typeof rankedEv.recommendedId === 'string' ? rankedEv.recommendedId : undefined,
               });
@@ -2144,10 +2156,14 @@ export default function LiveCompareOverlay({
         });
         const clinical = reg6Json.clinical;
         const hasClinical = isReg6RankedPayload(clinical);
+        const clinicalNonFoodIds = hasClinical && Array.isArray(clinical.nonFoodIds) ? clinical.nonFoodIds : undefined;
+        const clinicalNonFoodLabels = hasClinical && Array.isArray(clinical.nonFoodLabels) ? clinical.nonFoodLabels : undefined;
         if (hasClinical) {
           inv?.applyReg6ClinicalRanking({
             frameId: String(clinical.frame_id || reg6Json.frame_id || kfId),
             ranked: Array.isArray(clinical.ranked) ? clinical.ranked : [],
+            nonFoodIds: clinicalNonFoodIds,
+            nonFoodLabels: clinicalNonFoodLabels,
             summary: typeof clinical.summary === 'string' ? clinical.summary : undefined,
             recommendedId: typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
           });
@@ -2155,6 +2171,8 @@ export default function LiveCompareOverlay({
         const reg6Manifest = buildReg6LiveManifest({
           items: reg6Items,
           ranked: hasClinical && Array.isArray(clinical.ranked) ? clinical.ranked : undefined,
+          nonFoodIds: clinicalNonFoodIds,
+          nonFoodLabels: clinicalNonFoodLabels,
           summary: hasClinical && typeof clinical.summary === 'string' ? clinical.summary : undefined,
           recommendedId: hasClinical && typeof clinical.recommendedId === 'string' ? clinical.recommendedId : undefined,
         });

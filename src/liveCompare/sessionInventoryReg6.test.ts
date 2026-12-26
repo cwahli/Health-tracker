@@ -622,4 +622,70 @@ describe('#998 PR 3 world-direction identity & pendingTileItems leak', () => {
     });
     expect(invSame.list()).toHaveLength(2);
   });
+
+  it('merges same-label items across 5.1-7.0 deg return-pan drift without merging different labels or >10 deg items', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [
+        { name: 'dried yellow split peas', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [300, 400, 700, 600], source: 'whole' },
+        { name: 'dried green herbs', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [100, 100, 250, 250], source: 'whole' },
+      ],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    // Return pan with +7.0 deg drift for split peas and +5.1 deg drift for green herbs
+    inv.addReg6Frame({
+      frameId: 'kf_4',
+      items: [
+        { name: 'dried yellow split peas', confidence: 0.92, region: 'whole', frame_id: 'kf_4', box_2d: [300, 400, 700, 600], source: 'whole' },
+        { name: 'dried green herbs', confidence: 0.91, region: 'whole', frame_id: 'kf_4', box_2d: [100, 100, 250, 250], source: 'whole' },
+      ],
+      captureAim: { yaw: 7.0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(2);
+
+    // Different-label item at 6.5 deg must NOT merge
+    inv.addReg6Frame({
+      frameId: 'kf_5',
+      items: [{ name: 'red kidney beans', confidence: 0.9, region: 'whole', frame_id: 'kf_5', box_2d: [300, 400, 700, 600], source: 'whole' }],
+      captureAim: { yaw: 13.5, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(3);
+
+    // Same-label item >10 deg away (14 deg from kf_4) must NOT merge
+    inv.addReg6Frame({
+      frameId: 'kf_6',
+      items: [{ name: 'dried yellow split peas', confidence: 0.9, region: 'whole', frame_id: 'kf_6', box_2d: [300, 400, 700, 600], source: 'whole' }],
+      captureAim: { yaw: 21.0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(4);
+  });
+
+  it('purges non-food items vetoed by Pass 2 nonFoodIds, nonFoodLabels, or edible:false', () => {
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'kf_4',
+      items: [
+        { name: 'Spaghetti', confidence: 0.95, region: 'whole', frame_id: 'kf_4', box_2d: [200, 200, 800, 500], source: 'whole' },
+        { name: 'Biseptine', confidence: 0.88, region: 'whole', frame_id: 'kf_4', box_2d: [500, 600, 850, 800], source: 'whole' },
+        { name: 'Hand Sanitizer', confidence: 0.85, region: 'whole', frame_id: 'kf_4', box_2d: [100, 650, 350, 850], source: 'whole' },
+      ],
+    });
+    expect(inv.list()).toHaveLength(3);
+
+    inv.applyReg6ClinicalRanking({
+      frameId: 'kf_4',
+      ranked: [
+        { id: inv.list()[0].itemId, label: 'Spaghetti', rank: 1, level: 'good', per100: { calories: 350, saturatedFat: 0.3, sodium: 5 }, portionG: 80, form: 'packaged' },
+        { label: 'Hand Sanitizer', edible: false, rank: 2, level: 'neutral' },
+      ],
+      nonFoodLabels: ['Biseptine'],
+    });
+    expect(inv.list().map((it) => it.label)).toEqual(['Spaghetti']);
+  });
 });

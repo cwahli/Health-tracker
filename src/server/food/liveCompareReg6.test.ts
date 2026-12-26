@@ -13,6 +13,8 @@ import {
   runLiveCompareTapIdentify,
   runLiveCompareReg6ClinicalRank,
   runLiveCompareReadLabel,
+  REG6_IDENTIFY_PROMPT,
+  REG6_TAP_IDENTIFY_PROMPT,
   projectTileBoxToFrame,
   box2dContainment,
   type Reg6FetchFn,
@@ -1050,5 +1052,62 @@ describe('#998 PR 4 incremental per-item streaming', () => {
       { name: 'Spaghetti', incremental: true },
       { name: 'Chickpeas', incremental: true },
     ]);
+  });
+});
+
+describe('#998 positive food contract & Pass 2 nonFoodIds veto', () => {
+  it('instructs vision prompts to omit non-food objects even with legible labels', () => {
+    expect(REG6_IDENTIFY_PROMPT).toContain('antiseptics');
+    expect(REG6_IDENTIFY_PROMPT).toContain('Never emit a non-food item');
+    expect(REG6_TAP_IDENTIFY_PROMPT).toContain('antiseptics');
+  });
+
+  it('omits non-food items reported via nonFoodIds or edible:false from ranked[] and recommendedId', async () => {
+    const fetchFn: Reg6FetchFn = async () =>
+      sseResponse([
+        JSON.stringify({
+          ranked: [
+            {
+              id: 'i1',
+              label: 'Spaghetti',
+              rank: 1,
+              level: 'good',
+              approxNutrients: { calories: 280, saturatedFat: 0.3, sodium: 5 },
+              per100: { calories: 350, saturatedFat: 0.4, sodium: 6 },
+              portionG: 80,
+              form: 'packaged',
+              short_reason: 'Low sat fat and sodium',
+            },
+            {
+              id: 'i3',
+              label: 'Hand Sanitizer',
+              edible: false,
+              rank: 2,
+              level: 'neutral',
+              approxNutrients: { calories: 0, saturatedFat: 0, sodium: 0 },
+              short_reason: 'Not food',
+            },
+          ],
+          nonFoodIds: ['i2'],
+          summary: 'Spaghetti is the only edible option.',
+          recommendedId: 'i2',
+        }),
+      ]);
+
+    const res = await runLiveCompareReg6ClinicalRank({
+      frameId: 'kf_4',
+      items: [
+        { name: 'Spaghetti', confidence: 0.95, region: 'whole', frame_id: 'kf_4' },
+        { name: 'Biseptine', confidence: 0.9, region: 'r1c1', frame_id: 'kf_4' },
+        { name: 'Hand Sanitizer', confidence: 0.85, region: 'r0c1', frame_id: 'kf_4' },
+      ],
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn,
+    });
+
+    expect(res.ranked.map((r) => r.label)).toEqual(['Spaghetti']);
+    expect(res.nonFoodIds).toEqual(['i2', 'i3']);
+    expect(res.nonFoodLabels).toEqual(['Biseptine', 'Hand Sanitizer']);
+    expect(res.recommendedId).toBe('i1');
   });
 });
