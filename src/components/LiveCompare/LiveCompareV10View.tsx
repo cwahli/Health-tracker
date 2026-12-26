@@ -147,7 +147,7 @@ export function LiveCompareV10View({
       h: i.boxNorm!.h,
       unclear: i.unclear,
     }));
-    const placements = resolveV10VisibleLabels(candidates, viewportW, viewportH, { dockHeightPx, maxDenseLabels: 6, denseThreshold: items.length >= 20 ? 0 : 6 });
+    const placements = resolveV10VisibleLabels(candidates, viewportW, viewportH, { dockHeightPx, maxDenseLabels: 6, denseThreshold: 20 });
     const dimOthers = selectedItemId !== null && (cardItemId !== null || expandedItemId !== null || voiceLive);
     const edge: EdgeLabelItem[] = inViewWithBox.map((i) => ({
       itemId: i.itemId,
