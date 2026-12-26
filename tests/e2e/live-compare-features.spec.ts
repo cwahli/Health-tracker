@@ -163,8 +163,40 @@ async function mockV10Routes(page: Page, opts?: {
       }),
     }),
   );
-  await page.route('**/api/gemini/food-compare-live/estimate-item', (route) =>
-    route.fulfill({
+  await page.route('**/api/gemini/food-compare-live/estimate-item', (route) => {
+    let reqBody: any = {};
+    try { reqBody = JSON.parse(route.request().postData() || '{}'); } catch {}
+    if (reqBody.mode === 'explain') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: reqBody.item?.id || 'e1',
+          short_reason: 'Moderate calories per 100 g',
+          summary: 'Check portion size for daily balance.',
+          meta: { latencyMs: 30, provider: 'vercel', model: 'deepseek/deepseek-v4.1-flash-1214', ttftMs: 15, hedged: false, fallback: false, degraded: false },
+        }),
+      });
+    }
+    if (reqBody.mode === 'nutrition') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          frame_id: 'nut_1',
+          estimates: (reqBody.items || []).map((it: any) => ({
+            id: it.id,
+            per100: { calories: 520, saturatedFat: 3.1, sodium: 600, salt: 1.5, addedSugar: 2.0 },
+            portionG: 120,
+            form: 'packaged',
+          })),
+          nonFoodIds: [],
+          calls: [{ callId: 'nut_1_0', role: 'nutrition', region: '1 items', triggerReason: reqBody.triggerReason || 'whole-new', provider: 'token-pass', model: 'deepseek/deepseek-v4.1-flash-1214', state: 'ok', startedAtMs: Date.now() - 40, finishedAtMs: Date.now(), ttftMs: 15, totalMs: 40, usage: { inputTokens: 120, cachedInputTokens: 0, outputTokens: 50, reasoningTokens: 0, totalTokens: 170, costUsd: 0.000005, costSource: 'gateway' } }],
+          meta: { latencyMs: 40, chunkCount: 1, provider: 'token-pass', model: 'deepseek/deepseek-v4.1-flash-1214', ttftMs: 15, hedged: false, fallback: false, degraded: false },
+        }),
+      });
+    }
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -184,8 +216,8 @@ async function mockV10Routes(page: Page, opts?: {
         recommendedId: 'e1',
         meta: { latencyMs: 40, provider: 'vercel', ttftMs: 20, hedged: false, fallback: false, degraded: false },
       }),
-    }),
-  );
+    });
+  });
   await page.route('**/api/gemini/food-compare-live/read-label', (route) =>
     route.fulfill({
       status: 200,

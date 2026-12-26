@@ -939,7 +939,11 @@ export default function LiveCompareOverlay({
     return () => { unsubTrace(); };
   }, []);
   const [v10PreviousValues, setV10PreviousValues] = useState<Record<string, Partial<Record<NutrientKey, number>>>>({});
+  const [v10ExplainLoadingId, setV10ExplainLoadingId] = useState<string | null>(null);
   const v10LockedAtRef = useRef<Map<string, number>>(new Map());
+  const nutritionInFlightIdsRef = useRef<Set<string>>(new Set());
+  const nutritionDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const v10ExplainAbortRef = useRef<AbortController | null>(null);
   const v10FlashUntilRef = useRef<Map<string, number>>(new Map());
   const v10CanvasStateRef = useRef<{
     selectedItemId: string | null;
@@ -1660,7 +1664,7 @@ export default function LiveCompareOverlay({
           'Content-Type': 'application/json',
           Accept: 'application/x-ndjson, application/json',
         },
-        body: JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', frameId: kfId, triggerReason: reason } : { ...payload, stream: true }),
+        body: JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', skipClinicalRank: true, frameId: kfId, triggerReason: reason } : { ...payload, stream: true }),
         signal: watchdog.signal,
       }), watchdog.signal);
       const scanId = String(res.headers?.get?.('x-scan-id') || '');
@@ -1916,6 +1920,7 @@ export default function LiveCompareOverlay({
                   setScanPhase('coarse');
                   setRefining(true);
                 }
+                scheduleNutritionForNewItems('whole-new', false);
               }
             }
           } else if (reg6Enabled && isReg6CompletePayload(ev)) {
@@ -1974,16 +1979,16 @@ export default function LiveCompareOverlay({
             reg6RankingPendingRef.current = hasItems;
             pass1Seen = true;
             pass2Seen = true;
+            inv?.clearIdentifyingForFrame(kfId);
             setScanPhase('complete');
             syncInventoryState();
             releaseSlot();
             setScanState('ready');
             setRefining(false);
-            if (hasItems) {
-              setScanPhase('refining');
-              setRefining(true);
-            }
             finishCommon();
+            if (hasItems) {
+              scheduleNutritionForNewItems('tiles-new', true);
+            }
           } else if (reg6Enabled && isReg6RankedPayload(ev)) {
             const rankedEv = ev as any;
             const nonFoodIds = Array.isArray(rankedEv.nonFoodIds) ? rankedEv.nonFoodIds : undefined;
@@ -2729,6 +2734,10 @@ export default function LiveCompareOverlay({
     inFlightScansRef.current = 0;
     lastScanStartedAtRef.current = null;
     lastScanCompletedAtRef.current = null;
+    nutritionInFlightIdsRef.current.clear();
+    if (nutritionDebounceRef.current) { clearTimeout(nutritionDebounceRef.current); nutritionDebounceRef.current = null; }
+    v10ExplainAbortRef.current?.abort();
+    v10ExplainAbortRef.current = null;
     activeBgScanRef.current = null;
     needsNewScanRef.current = false;
     needsNewScanSinceRef.current = null;
@@ -3678,6 +3687,150 @@ export default function LiveCompareOverlay({
     };
   }, [inventoryItems, targetItemId, poseSnapshot, activeKeyframeId, displayBoxes, t, gyroSensor, gyroPosition, reg6Enabled]);
 
+  const flushNutritionForNewItems = useCallback(async (triggerReason: string) => {
+    const inv = inventoryRef.current;
+    if (!inv || !reg6EnabledRef.current) return;
+    const needed = inv.getItemsNeedingNutrition().filter((r) => !nutritionInFlightIdsRef.current.has(r.itemId));
+    if (needed.length === 0) return;
+    const reqItems = needed.map((r) => ({
+      id: r.itemId,
+      label: r.label,
+      ...(r.category ? { category: r.category } : {}),
+    }));
+    for (const r of reqItems) nutritionInFlightIdsRef.current.add(r.id);
+    const frameId = `nut_${Date.now()}`;
+    try {
+      const res = await fetch('/api/gemini/food-compare-live/estimate-item', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'nutrition',
+          frameId,
+          triggerReason,
+          items: reqItems,
+        }),
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (Array.isArray(json?.calls)) {
+        for (const c of json.calls) {
+          recordLiveDebug('scan', 'agent_call', {
+            callId: String(c.callId || `${frameId}_${c.region || 'nut'}`),
+            role: 'nutrition',
+            region: String(c.region || `${reqItems.length} items`),
+            triggerReason: String(c.triggerReason || triggerReason),
+            provider: String(c.provider || 'vercel'),
+            model: String(c.model || DEFAULT_REG6_SCAN_MODEL),
+            state: String(c.state || 'ok'),
+            startedAtMs: c.startedAtMs,
+            finishedAtMs: c.finishedAtMs,
+            ttftMs: c.ttftMs ?? null,
+            totalMs: c.totalMs ?? null,
+            usage: c.usage ?? null,
+            ...(c.error ? { error: String(c.error) } : {}),
+          });
+        }
+      }
+      if (Array.isArray(json?.estimates) || Array.isArray(json?.nonFoodIds)) {
+        inv.applyReg6NutritionEstimates({
+          estimates: Array.isArray(json.estimates) ? json.estimates : [],
+          nonFoodIds: Array.isArray(json.nonFoodIds) ? json.nonFoodIds : [],
+        });
+        syncInventoryState();
+        setV10Revision((v) => v + 1);
+      }
+    } catch {
+      /* fail-soft: items stay uncolored and may retry on next scan if not marked estimated */
+    } finally {
+      for (const r of reqItems) nutritionInFlightIdsRef.current.delete(r.id);
+    }
+  }, []);
+
+  const scheduleNutritionForNewItems = useCallback((triggerReason: string, immediate = false) => {
+    if (nutritionDebounceRef.current) {
+      clearTimeout(nutritionDebounceRef.current);
+      nutritionDebounceRef.current = null;
+    }
+    if (immediate) {
+      void flushNutritionForNewItems(triggerReason);
+      return;
+    }
+    nutritionDebounceRef.current = setTimeout(() => {
+      nutritionDebounceRef.current = null;
+      void flushNutritionForNewItems(triggerReason);
+    }, 150);
+  }, [flushNutritionForNewItems]);
+
+  // #998 PR 6: lazy single-item explanation fetched ONLY when the detail card opens.
+  useEffect(() => {
+    v10ExplainAbortRef.current?.abort();
+    v10ExplainAbortRef.current = null;
+    setV10ExplainLoadingId(null);
+    if (!isOpen || !v10CardItemId || !reg6EnabledRef.current) return;
+    const inv = inventoryRef.current;
+    const item = inv?.getItem(v10CardItemId);
+    if (!item || item.shortReasonLoaded || item.nutrition?.status === 'unclear' || !item.nutrition?.per100) return;
+    const ac = new AbortController();
+    v10ExplainAbortRef.current = ac;
+    setV10ExplainLoadingId(item.itemId);
+    const t0 = Date.now();
+    const callId = `exp_${t0}_${item.itemId}`;
+    recordLiveDebug('scan', 'agent_call', {
+      callId,
+      role: 'explain',
+      region: item.label.slice(0, 18),
+      triggerReason: 'detail-card',
+      provider: 'vercel',
+      state: 'running',
+      startedAtMs: t0,
+    });
+    fetch('/api/gemini/food-compare-live/estimate-item', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: ac.signal,
+      body: JSON.stringify({
+        mode: 'explain',
+        item: {
+          id: item.itemId,
+          label: item.label,
+          per100: item.nutrition.per100,
+          portionG: item.nutrition.weightG,
+          form: item.nutrition.form,
+        },
+        profile: compactProfileForLiveCompare(profileRef.current),
+        dailyNutrientTargets: profileRef.current?.dailyNutrientTargets || null,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const json = await res.json();
+        if (ac.signal.aborted) return;
+        recordLiveDebug('scan', 'agent_call', {
+          callId,
+          role: 'explain',
+          region: item.label.slice(0, 18),
+          triggerReason: 'detail-card',
+          provider: String(json?.meta?.provider || 'vercel'),
+          model: String(json?.meta?.model || DEFAULT_REG6_SCAN_MODEL),
+          state: json?.meta?.degraded ? 'error' : 'ok',
+          startedAtMs: t0,
+          ttftMs: json?.meta?.ttftMs ?? null,
+          totalMs: json?.meta?.latencyMs ?? (Date.now() - t0),
+          usage: json?.meta?.usage ?? null,
+        });
+        inv?.applyItemExplanation(item.itemId, {
+          short_reason: json?.short_reason,
+          summary: json?.summary,
+        });
+        setV10Revision((v) => v + 1);
+      })
+      .catch(() => { /* aborted or offline */ })
+      .finally(() => {
+        if (v10ExplainAbortRef.current === ac) setV10ExplainLoadingId(null);
+      });
+    return () => { ac.abort(); };
+  }, [isOpen, v10CardItemId]);
+
   if (!isOpen) return null;
 
   const freezeButtonText = frozen ? (t.liveCompareBackToLive || 'Back to live') : (t.liveCompareFreeze || 'Freeze & Compare');
@@ -4320,6 +4473,9 @@ export default function LiveCompareOverlay({
         nutrition: nut,
         color,
         driverIcon,
+        shortReason: row.short_reason,
+        detailSummary: row.detailSummary,
+        shortReasonLoaded: Boolean(row.shortReasonLoaded),
         unclear: nut.status === 'unclear',
         identifying: Boolean(row.identifying),
         inView,
@@ -4478,6 +4634,7 @@ export default function LiveCompareOverlay({
             selectedItemId={v10SelectedItemId}
             expandedItemId={v10ExpandedItemId}
             cardItemId={v10CardItemId}
+            explainLoadingItemId={v10ExplainLoadingId}
             settingsOpen={v10SettingsOpen}
             labelScanMode={v10LabelScanMode}
             labelScanBoxNorm={v10LabelBoxNorm}

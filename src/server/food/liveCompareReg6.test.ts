@@ -13,6 +13,7 @@ import {
   runLiveCompareTapIdentify,
   runLiveCompareReg6ClinicalRank,
   extractReg6Usage,
+  runLiveCompareReg6NutritionEstimate,
   runLiveCompareReadLabel,
   REG6_IDENTIFY_PROMPT,
   REG6_TAP_IDENTIFY_PROMPT,
@@ -1153,5 +1154,56 @@ describe('extractReg6Usage (#998 PR 5)', () => {
     expect(u?.costSource).toBe('computed');
     expect(u?.inputTokens).toBe(600);
     expect(u?.costUsd).toBeCloseTo(600 * 0.015 / 1e6 + 400 * 0.0003 / 1e6 + 100 * 0.06 / 1e6, 12);
+  });
+});
+
+describe('runLiveCompareReg6NutritionEstimate (#998 PR 6)', () => {
+  it('splits items into parallel chunks of 4-5 and returns compact per100/portionG/form keyed by itemId', async () => {
+    const chunkSizes: number[] = [];
+    const fetchFn = async (_url: string, init?: RequestInit) => {
+      const parsedBody = JSON.parse(String(init?.body || '{}'));
+      const rawContent = parsedBody.messages?.[1]?.content;
+      const userText = typeof rawContent === 'string' ? rawContent : String(rawContent?.[0]?.text || '');
+      const m = userText.match(/Items JSON:\n(\[.*?\])\n/s);
+      const batch = m ? JSON.parse(m[1]) : [];
+      chunkSizes.push(batch.length);
+      const payload = {
+        items: batch
+          .filter((b: any) => b.id !== 'it_bad')
+          .map((b: any) => ({
+            id: b.id,
+            per100: { calories: 42, saturatedFat: 0, sodium: 4, addedSugar: 10.6, transFat: 0 },
+            portionG: 330,
+            form: 'drink',
+          })),
+        nonFoodIds: batch.some((b: any) => b.id === 'it_bad') ? ['it_bad'] : [],
+      };
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify(payload) } }],
+        usage: { prompt_tokens: 180, completion_tokens: 90, total_tokens: 270, cost: 0.0000081 },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+
+    const items = [
+      { id: 'it_1', label: 'Coca-Cola' },
+      { id: 'it_2', label: 'Sprite' },
+      { id: 'it_3', label: 'Fanta' },
+      { id: 'it_4', label: 'Pepsi' },
+      { id: 'it_5', label: 'Oasis' },
+      { id: 'it_bad', label: 'Biseptine' },
+    ];
+    const res = await runLiveCompareReg6NutritionEstimate({
+      frameId: 'nut_t1',
+      items,
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn: fetchFn as any,
+    });
+    expect(chunkSizes).toEqual([4, 2]);
+    expect(res.meta.chunkCount).toBe(2);
+    expect(res.nonFoodIds).toEqual(['it_bad']);
+    expect(res.estimates).toHaveLength(5);
+    expect(res.estimates[0].per100.addedSugar).toBe(10.6);
+    expect(res.estimates[0].per100.salt).toBeCloseTo(0.01, 3);
+    expect(res.calls).toHaveLength(2);
   });
 });

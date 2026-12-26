@@ -30,6 +30,8 @@ import {
   isLiveCompareReg6Enabled,
   runLiveCompareReg6Scan,
   runLiveCompareReg6ClinicalRank,
+  runLiveCompareReg6NutritionEstimate,
+  runLiveCompareItemExplain,
   runLiveCompareReadLabel,
   runLiveCompareTapIdentify,
 } from './src/server/food/liveCompareReg6.js';
@@ -719,7 +721,55 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/estimate-item", async (req
   }
   try {
     const body = req.body || {};
+    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
+      ? body.frameId.trim()
+      : `est_${randomUUID()}`;
+    const triggerReason = typeof body.triggerReason === 'string' && body.triggerReason.trim()
+      ? body.triggerReason.trim().slice(0, 64)
+      : 'nutrition';
+
+    // #998 PR 6: lazy single-item explanation loaded only when detail card opens.
+    if (body.mode === 'explain') {
+      const it = body.item || (Array.isArray(body.items) ? body.items[0] : null);
+      const label = String(it?.label ?? it?.name ?? '').trim();
+      const id = String(it?.id ?? '').trim();
+      if (!id || !label) return res.status(400).json({ error: 'Missing item id or label' });
+      const explain = await runLiveCompareItemExplain({
+        item: {
+          id,
+          label,
+          per100: it?.per100 || null,
+          portionG: Number.isFinite(Number(it?.portionG)) ? Number(it.portionG) : undefined,
+          form: it?.form,
+        },
+        userProfile: body.profile || body.userProfile || null,
+        foodLogs: body.foodLogs || null,
+        dailyNutrientTargets: body.dailyNutrientTargets || null,
+        biomarkersNeedingImprovement: body.biomarkersNeedingImprovement || null,
+        todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
+      });
+      return res.json(explain);
+    }
+
     const rawItems = Array.isArray(body.items) ? body.items : (body.label ? [{ id: body.id || 'e1', label: body.label }] : []);
+
+    // #998 PR 6: compact parallel nutrition estimate keyed strictly by itemId.
+    if (body.mode === 'nutrition') {
+      const nutItems = rawItems
+        .map((it: any, idx: number) => ({
+          id: String(it?.id || `e${idx + 1}`),
+          label: String(it?.label ?? it?.name ?? '').trim(),
+          ...(it?.category ? { category: String(it.category) } : {}),
+        }))
+        .filter((it: any) => it.label.length > 0);
+      if (nutItems.length === 0) return res.status(400).json({ error: 'Missing item label(s)' });
+      const nutRes = await runLiveCompareReg6NutritionEstimate({
+        frameId,
+        triggerReason,
+        items: nutItems,
+      });
+      return res.json(nutRes);
+    }
     const items = rawItems
       .map((it: any, idx: number) => ({
         id: String(it?.id || `e${idx + 1}`),
@@ -732,9 +782,6 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/estimate-item", async (req
     if (items.length === 0) {
       return res.status(400).json({ error: 'Missing item label(s)' });
     }
-    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
-      ? body.frameId.trim()
-      : `est_${randomUUID()}`;
     const result = await runLiveCompareReg6ClinicalRank({
       frameId,
       items,
