@@ -973,4 +973,36 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(recLoop.items).toHaveLength(2);
     expect(recLoop.items[0].cat).toBe('drink');
   });
+
+  it('#998 PR 4/5: dedupeReg6Items keeps whole-frame Coca-Cola over tile "orange beverage can"', () => {
+    const out = dedupeReg6Items([
+      { name: 'Coca-Cola', confidence: 0.96, region: 'whole', frame_id: 'f1', box_2d: [150, 200, 850, 750], edible: true, category: 'drink', source: 'whole', fromWhole: true, hasTightBox: true },
+      { name: 'orange beverage can', confidence: 0.92, region: 'r1c0', frame_id: 'f1', box_2d: [170, 210, 840, 740], edible: true, category: 'drink', source: 'tile', fromWhole: false, hasTightBox: true },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toBe('Coca-Cola');
+  });
+
+  it('#998 PR 4/5: drops cropped-tile unreadable bokeh entries on single dominant close-up hero scenes', async () => {
+    const img = await makeSyntheticJpeg(900, 1200);
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const prompt = String(body.messages?.[1]?.content?.[0]?.text || '');
+      if (prompt.includes('FULL frame')) {
+        return sseResponse(['{"items":[{"n":"Coca-Cola","c":0.96,"edible":true,"cat":"drink","b":[190,200,760,800]}],"unreadable":[{"r":"side label","reason":"blurry","edible":true,"b":[200,200,320,300]}]}']);
+      }
+      return sseResponse(['{"items":[],"unreadable":[{"r":"blurred shelf items","reason":"blurry","edible":true,"b":[0,0,200,300]}]}']);
+    };
+    const res = await runLiveCompareReg6Scan({
+      imagePayload: img,
+      frameId: 'HERO_CLOSE',
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn,
+      tilesDelayMs: 0,
+    });
+    expect(res.items).toHaveLength(1);
+    expect(res.items[0].name).toBe('Coca-Cola');
+    expect(res.unreadable).toHaveLength(1);
+    expect(res.unreadable[0].region).toBe('whole');
+  });
 });

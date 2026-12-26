@@ -584,7 +584,7 @@ export const NAME_TIER_SCAN: NameSpecificityTier = 1;
 export const NAME_TIER_LOOK_CLOSER: NameSpecificityTier = 2;
 export const NAME_TIER_LABEL_READ: NameSpecificityTier = 3;
 
-const GENERIC_BEVERAGE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|dark|light|small|large|big|tall|short)\s+)*(canned\s+|bottled\s+|packaged\s+)?(beverage|drink|soda|soft\s+drink|liquid|can|bottle|jar|box|bag|pouch|pack|package|container|food|snack|item|product)(\s+(in|inside|with)\s+(a\s+)?[a-z0-9\s-]+)?$/i;
+const GENERIC_BEVERAGE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|dark|light|small|large|big|tall|short|canned|bottled|packaged|opened|open|empty|full|unlabelled|unlabeled)\s+)*(?:(beverage|drink|soda|soft\s+drink|cola|juice|liquid)(?:\s+(can|bottle|jar|box|bag|pouch|pack|package|cup|glass|carton|tin|container|food|snack|item|product))?|(can|bottle|jar|box|bag|pouch|pack|package|cup|glass|carton|tin|container|food|snack|item|product))(\s+(in|inside|with)\s+(a\s+)?[a-z0-9\s-]+)?$/i;
 
 /** #998 PR 2/5: Structural generic-descriptor detector (never treats brand names as generic). */
 export function isGenericFoodLabel(label: string): boolean {
@@ -1357,6 +1357,15 @@ export class SessionInventory {
       if (!uBox) continue;
       const uArea = ((uBox[2] - uBox[0]) * (uBox[3] - uBox[1])) / 1_000_000;
       if (uArea > 0.25) continue;
+
+      // #998 PR 4/5: never spawn an Unclear item on top of an already-identified product's box.
+      const overlapsIdentified = this.list().some((it) => {
+        if (it.confidence === 'scanning' || it.nutrition?.status === 'unclear') return false;
+        const refBox = (projMap && projMap[it.itemId]) || it.box_2d;
+        if (!refBox || isFullFrameFallbackBox(refBox)) return false;
+        return reg6BoxIoU(refBox, uBox) >= 0.25 || reg6BoxContainment(uBox, refBox) >= 0.50;
+      });
+      if (overlapsIdentified) continue;
 
       const existingUnclear = this.list().find((it) =>
         it.nutrition?.status === 'unclear'

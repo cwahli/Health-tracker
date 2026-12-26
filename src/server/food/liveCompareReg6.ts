@@ -1005,6 +1005,7 @@ const GENERIC_SINGLE_WORDS = new Set([
 const VAGUE_LABEL_PHRASING_RE = /\b(with\s+[a-z0-9/]+\s+graphic|graphic|partially\s+visible|partly\s+visible|behind\s+\w+|in\s+clear\s+plastic|clear\s+plastic|unidentif\w*|unknown\s+\w+|second\s+(bag|pack|item|box)|duplicate)\b/i;
 const VAGUE_LABEL_PAREN_RE = /\((second|partial|partially\s+visible|duplicate|behind|blurry|unreadable|unclear)\b/i;
 const VAGUE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|small|large|big)\s+)*(packaged\s+)?(snack\s+bag|snack\s+pack|food\s+bag|food\s+package|food\s+item|packaged\s+snack|packaged\s+food|bagged\s+snack|plastic\s+bag|foil\s+bag|pouch|bag|package|wrapper|container)(\s*\([^)]*\)|\s+with\b.*)?$/i;
+const GENERIC_BEVERAGE_CONTAINER_RE = /^(a\s+|an\s+|the\s+)?((red|green|blue|orange|yellow|white|black|brown|pink|purple|silver|gold|clear|transparent|dark|light|small|large|big|tall|short|canned|bottled|packaged|opened|open|empty|full|unlabelled|unlabeled)\s+)*(?:(beverage|drink|soda|soft\s+drink|cola|juice|liquid)(?:\s+(can|bottle|jar|box|bag|pouch|pack|package|cup|glass|carton|tin|container|food|snack|item|product))?|(can|bottle|jar|box|bag|pouch|pack|package|cup|glass|carton|tin|container|food|snack|item|product))(\s+(in|inside|with)\s+(a\s+)?[a-z0-9\s-]+)?$/i;
 
 function isVagueDescriptiveName(label: string): boolean {
   const trimmed = String(label || '').replace(/\s+/g, ' ').trim();
@@ -1014,6 +1015,7 @@ function isVagueDescriptiveName(label: string): boolean {
   if (VAGUE_LABEL_PHRASING_RE.test(trimmed)) return true;
   if (VAGUE_LABEL_PAREN_RE.test(trimmed)) return true;
   if (VAGUE_CONTAINER_RE.test(trimmed)) return true;
+  if (GENERIC_BEVERAGE_CONTAINER_RE.test(trimmed)) return true;
   return false;
 }
 
@@ -1312,12 +1314,19 @@ export async function runLiveCompareReg6Scan(args: {
   await Promise.all([wholeTask, tilesTask]);
 
   const items = dedupeReg6Items(rawItems, denseTextRegions >= 2);
+  // #998 PR 4/5: when whole-frame identifies 1 dominant close-up foreground food item (area >= 0.25),
+  // drop cropped-tile unreadable entries (bokeh closet/background clutter); keep whole-frame unreadable.
+  const wholeItems = rawItems.filter((it) => it.fromWhole && it.box_2d);
+  const isSingleHeroCloseUp = wholeItems.length === 1 && box2dArea(wholeItems[0].box_2d!) >= 0.25;
+  const filteredUnreadable = isSingleHeroCloseUp
+    ? unreadable.filter((u) => u.region === 'whole')
+    : unreadable;
   const winningModel = [...modelsUsed][0] || REG6_DEFAULT_PRIMARY_MODEL;
   return {
     frame_id: args.frameId,
     route: 'reg_6',
     items,
-    unreadable,
+    unreadable: filteredUnreadable,
     meta: {
       latencyMs: Date.now() - t0,
       regionCount,
