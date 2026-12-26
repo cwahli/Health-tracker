@@ -391,7 +391,7 @@ export function computeNutrientPct(
 }
 
 export function computeNutrientLevel(pct: number): NutrientLevel {
-  if (pct > DAILY_TARGET_CUTOFFS.redPct) return 'red';
+  if (pct >= DAILY_TARGET_CUTOFFS.redPct) return 'red';
   if (pct > DAILY_TARGET_CUTOFFS.amberPct) return 'amber';
   return 'low';
 }

@@ -472,4 +472,33 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     inv.clearIdentifyingForFrame('f1');
     expect(inv.list()[0].identifying).toBe(false);
   });
+
+  it('#998 PR 4/5: treats compound generic drink/can phrases as generic and ignores unreadable inside identified box', () => {
+    expect(isGenericFoodLabel('orange beverage can')).toBe(true);
+    expect(isGenericFoodLabel('orange soda can')).toBe(true);
+    expect(isGenericFoodLabel('canned beverage')).toBe(true);
+    expect(isGenericFoodLabel('canned drink')).toBe(true);
+    expect(isGenericFoodLabel('Coca-Cola Original')).toBe(false);
+
+    const inv = new SessionInventory();
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [{ name: 'orange beverage can', confidence: 0.9, region: 'whole', frame_id: 'f1', box_2d: [150, 200, 850, 750], category: 'drink', source: 'whole' }],
+    });
+    const cokeId = inv.list()[0].itemId;
+    inv.addReg6Frame({
+      frameId: 'f2',
+      items: [{ name: 'Coca-Cola', confidence: 0.9, region: 'whole', frame_id: 'f2', box_2d: [160, 210, 840, 740], category: 'drink', source: 'whole' }],
+      unreadable: [{ region: 'r1c0', reason: 'blurry', box_2d: [300, 300, 500, 500] }],
+      projectedBoxesByItemId: { [cokeId]: [155, 205, 845, 745] },
+    });
+    inv.addReg6Frame({
+      frameId: 'f3',
+      items: [{ name: 'orange soda can', confidence: 0.9, region: 'whole', frame_id: 'f3', box_2d: [160, 210, 840, 740], category: 'drink', source: 'whole' }],
+      unreadable: [{ region: 'r1c0', reason: 'blurry', box_2d: [300, 300, 500, 500] }],
+      projectedBoxesByItemId: { [cokeId]: [160, 210, 840, 740] },
+    });
+    expect(inv.list()).toHaveLength(1);
+    expect(inv.list()[0].label).toBe('Coca-Cola');
+  });
 });
