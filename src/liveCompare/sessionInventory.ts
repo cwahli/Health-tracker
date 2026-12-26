@@ -18,6 +18,7 @@ import {
   applyUserNutrientEdit,
   applyUserWeightEdit,
   createEmptyNutrition,
+  createNutritionFromEstimate,
   derivePer100FromApprox,
   mergeEstimateIntoNutrition,
   normalizeFoodForm,
@@ -141,6 +142,12 @@ export interface SessionInventoryItem {
   worldDir?: WorldDirection;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
+  /** #998 PR 6: true once nutrition was estimated for this itemId (never re-estimated automatically). */
+  nutritionEstimated?: boolean;
+  /** #998 PR 6: true once lazy short_reason/summary was loaded on detail card open. */
+  shortReasonLoaded?: boolean;
+  /** #998 PR 6: lazy 1-sentence summary shown in detail card. */
+  detailSummary?: string;
 }
 
 export interface KeyframeInventoryRecord {
@@ -1652,6 +1659,85 @@ export class SessionInventory {
    * rank/level/approxNutrients/short_reason, and never touches temporalStatus
    * (tentative/confirmed) or confidence. Returns the number of rows updated.
    */
+  /** #998 PR 6: items that have never had nutrition estimated (keyed by itemId, not name). */
+  getItemsNeedingNutrition(): SessionInventoryItem[] {
+    return this.list().filter(
+      (it) =>
+        it.confidence !== 'scanning'
+        && it.nutrition?.status !== 'unclear'
+        && it.label !== 'Unclear item'
+        && !it.nutritionEstimated
+        && !it.nutrition?.per100,
+    );
+  }
+
+  /**
+   * #998 PR 6: apply compact nutrition estimates strictly by `itemId` (NEVER by name).
+   * Removes non-food IDs, merges per100/portionG/form, clears `identifying`, and marks `nutritionEstimated`.
+   */
+  applyReg6NutritionEstimates(args: {
+    estimates: Array<{
+      id: string;
+      per100: { calories: number; saturatedFat: number; sodium?: number; salt: number; addedSugar?: number; transFat?: number };
+      portionG?: number;
+      form?: FoodForm;
+    }>;
+    nonFoodIds?: string[];
+  }): number {
+    let updated = 0;
+    for (const nfId of args.nonFoodIds || []) {
+      const id = String(nfId || '').trim();
+      if (id && this.items.has(id)) {
+        this.removeItem(id);
+      }
+    }
+    for (const est of args.estimates || []) {
+      const id = String(est?.id || '').trim();
+      if (!id) continue;
+      const target = this.items.get(id);
+      if (!target) continue;
+      const derived = derivePer100FromApprox({
+        per100: est.per100,
+        portionG: est.portionG ?? null,
+      });
+      if (!derived.per100) continue;
+      const form = normalizeFoodForm(est.form, target.nutrition?.form || 'packaged');
+      if (target.nutrition) {
+        target.nutrition = mergeEstimateIntoNutrition(target.nutrition, {
+          per100: derived.per100,
+          weightG: derived.weightG,
+          form,
+          status: 'identified',
+        });
+      } else {
+        target.nutrition = createNutritionFromEstimate({
+          per100: derived.per100,
+          weightG: derived.weightG,
+          form,
+          status: 'identified',
+        });
+      }
+      target.identifying = false;
+      target.nutritionEstimated = true;
+      updated += 1;
+    }
+    return updated;
+  }
+
+  /** #998 PR 6: cache lazy detail-card explanation strictly by `itemId`. */
+  applyItemExplanation(itemId: string, payload: { short_reason?: string; summary?: string }): boolean {
+    const target = this.items.get(itemId);
+    if (!target) return false;
+    if (typeof payload.short_reason === 'string' && payload.short_reason.trim()) {
+      target.short_reason = payload.short_reason.trim().slice(0, 160);
+    }
+    if (typeof payload.summary === 'string' && payload.summary.trim()) {
+      target.detailSummary = payload.summary.trim().slice(0, 240);
+    }
+    target.shortReasonLoaded = true;
+    return true;
+  }
+
   applyReg6ClinicalRanking(args: {
     frameId: string;
     ranked: Array<{

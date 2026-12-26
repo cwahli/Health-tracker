@@ -27,6 +27,9 @@ export function LiveCompareDetailCard({
   nutrition,
   color,
   driverIcon,
+  shortReason,
+  detailSummary,
+  explainLoading = false,
   basis,
   targets,
   boxPx,
@@ -42,6 +45,9 @@ export function LiveCompareDetailCard({
   nutrition: SessionItemNutrition;
   color: NutritionColorLevel;
   driverIcon?: ExtraDriverIcon | null;
+  shortReason?: string;
+  detailSummary?: string;
+  explainLoading?: boolean;
   basis: NutritionBasis;
   targets: Per100Values;
   boxPx: { x: number; y: number; w: number; h: number };
@@ -173,6 +179,19 @@ export function LiveCompareDetailCard({
           </div>
         )}
       </div>
+
+      {(explainLoading || shortReason || detailSummary) && (
+        <div
+          data-testid="live-compare-card-reason"
+          className="mt-2 pt-1.5 border-t border-white/10 text-[12px] leading-snug text-slate-200"
+        >
+          {explainLoading ? (
+            <span className="text-slate-400">Loading note…</span>
+          ) : (
+            <span>{detailSummary || shortReason}</span>
+          )}
+        </div>
+      )}
 
       <div className="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between text-[12px] text-slate-300">
         <span>{footerBasis} · ▏= {labels.highTick}</span>

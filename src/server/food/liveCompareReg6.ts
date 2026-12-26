@@ -2350,3 +2350,394 @@ export async function runLiveCompareReadLabel(args: {
     },
   };
 }
+
+export interface Reg6NutritionItemInput {
+  id: string;
+  label: string;
+  category?: string;
+}
+
+export interface Reg6NutritionEstimate {
+  id: string;
+  per100: {
+    calories: number;
+    saturatedFat: number;
+    sodium: number;
+    salt: number;
+    addedSugar?: number;
+    transFat?: number;
+  };
+  portionG: number;
+  form: FoodForm;
+}
+
+export interface Reg6NutritionEstimateResult {
+  frame_id: string;
+  estimates: Reg6NutritionEstimate[];
+  nonFoodIds: string[];
+  calls: Reg6CallTelemetryEvent[];
+  meta: {
+    latencyMs: number;
+    chunkCount: number;
+    provider: string;
+    model: string;
+    ttftMs: number | null;
+    hedged: boolean;
+    fallback: boolean;
+    degraded: boolean;
+    usage?: Reg6CallUsage | null;
+    error?: string;
+  };
+}
+
+export const REG6_NUTRITION_MAX_TOKENS = 1024;
+export const REG6_NUTRITION_TIMEOUT_MS = 12000;
+
+const REG6_NUTRITION_SYSTEM_PROMPT = `You estimate compact nutrition values per 100 g (or per 100 ml for drinks) for the listed items.
+Return ONLY minified valid JSON on one line (no markdown, no explanation):
+{"items":[{"id":"<exact input id>","per100":{"calories":number,"saturatedFat":number,"sodium":number,"addedSugar":number,"transFat":number},"portionG":number,"form":"packaged|drink|plated|menu_line|loose"}],"nonFoodIds":[]}
+Rules:
+- Copy every item's exact input "id". Do NOT include approxNutrients, rank, level, short_reason, or summary.
+- Units in per100: calories (kcal), saturatedFat (g), sodium (mg), addedSugar (g), transFat (g).
+- portionG: realistic single pack, can, serving, or dish size in g (or ml for drinks).
+- NON-FOOD VETO: if an input item is clearly NOT edible human food or drink (medicine, antiseptic, cosmetic, toiletry, cleaner, pet food, utensil), omit it from items[] and put its exact input id in nonFoodIds[].`;
+
+/**
+ * #998 PR 6 — Compact parallel nutrition estimator (chunks of 4-5 items),
+ * keyed strictly by session itemId. No rank, level, approxNutrients,
+ * short_reason, or summary is requested.
+ */
+export async function runLiveCompareReg6NutritionEstimate(args: {
+  items: Reg6NutritionItemInput[];
+  frameId: string;
+  triggerReason?: string;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  fetchFn?: Reg6FetchFn;
+  onCallEvent?: (ev: Reg6CallTelemetryEvent) => void;
+}): Promise<Reg6NutritionEstimateResult> {
+  const t0 = Date.now();
+  const cleanItems = (Array.isArray(args.items) ? args.items : [])
+    .map((it) => ({
+      id: String(it?.id || '').trim(),
+      label: String(it?.label || '').replace(/\s+/g, ' ').trim(),
+      ...(it?.category ? { category: String(it.category).trim() } : {}),
+    }))
+    .filter((it) => it.id.length > 0 && it.label.length > 0);
+
+  if (cleanItems.length === 0) {
+    return {
+      frame_id: args.frameId,
+      estimates: [],
+      nonFoodIds: [],
+      calls: [],
+      meta: {
+        latencyMs: 0,
+        chunkCount: 0,
+        provider: 'none',
+        model: REG6_DEFAULT_PRIMARY_MODEL,
+        ttftMs: null,
+        hedged: false,
+        fallback: false,
+        degraded: false,
+      },
+    };
+  }
+
+  const allowedIds = new Set(cleanItems.map((i) => i.id));
+  const chunkSize = cleanItems.length <= 8 ? 4 : 5;
+  const chunks: Reg6NutritionItemInput[][] = [];
+  for (let i = 0; i < cleanItems.length; i += chunkSize) {
+    chunks.push(cleanItems.slice(i, i + chunkSize));
+  }
+
+  const trig = String(args.triggerReason || 'nutrition');
+  const calls: Reg6CallTelemetryEvent[] = [];
+
+  const runChunk = async (chunk: Reg6NutritionItemInput[], chunkIdx: number) => {
+    const ct0 = Date.now();
+    const callId = `${args.frameId}_nut_${chunkIdx}`;
+    const userPrompt = `Items JSON:\n${JSON.stringify(chunk)}\nReturn ONLY minified JSON with items[] and nonFoodIds[].`;
+    try {
+      args.onCallEvent?.({
+        callId,
+        role: 'nutrition',
+        region: `${chunk.length} items`,
+        triggerReason: trig,
+        provider: args.providers?.primary?.name || 'vercel',
+        model: args.providers?.primary?.model || REG6_DEFAULT_PRIMARY_MODEL,
+        state: 'running',
+        startedAtMs: ct0,
+        ttftMs: null,
+        totalMs: null,
+        usage: null,
+      });
+    } catch { /* non-fatal */ }
+
+    try {
+      const call = await callReg6ProviderWithHedge({
+        systemPrompt: REG6_NUTRITION_SYSTEM_PROMPT,
+        userPrompt,
+        imageB64: '',
+        env: args.env,
+        providers: args.providers,
+        hedgeTtftMs: args.hedgeTtftMs,
+        timeoutMs: args.timeoutMs ?? REG6_NUTRITION_TIMEOUT_MS,
+        maxTokens: REG6_NUTRITION_MAX_TOKENS,
+        enableLoopGuard: false,
+        parseMode: 'raw',
+        fetchFn: args.fetchFn,
+      });
+      const ev: Reg6CallTelemetryEvent = {
+        callId,
+        role: 'nutrition',
+        region: `${chunk.length} items`,
+        triggerReason: trig,
+        provider: call.provider,
+        model: call.model || REG6_DEFAULT_PRIMARY_MODEL,
+        state: call.loopGuarded ? 'loop_guarded' : 'ok',
+        startedAtMs: ct0,
+        finishedAtMs: Date.now(),
+        ttftMs: call.ttftMs,
+        totalMs: call.totalMs,
+        usage: call.usage ?? null,
+      };
+      calls.push(ev);
+      try { args.onCallEvent?.(ev); } catch { /* non-fatal */ }
+
+      const parsed = parseClinicalRankJson(String(call.text ?? ''));
+      const rawArr = Array.isArray(parsed?.items) ? parsed.items : (Array.isArray(parsed?.ranked) ? parsed.ranked : []);
+      const rawNonFood = Array.isArray(parsed?.nonFoodIds)
+        ? parsed.nonFoodIds
+        : (Array.isArray(parsed?.non_food_ids) ? parsed.non_food_ids : []);
+      return { call, rawArr, rawNonFood };
+    } catch (err: any) {
+      const ev: Reg6CallTelemetryEvent = {
+        callId,
+        role: 'nutrition',
+        region: `${chunk.length} items`,
+        triggerReason: trig,
+        provider: 'none',
+        model: REG6_DEFAULT_PRIMARY_MODEL,
+        state: classifyReg6CallErrorState(err),
+        startedAtMs: ct0,
+        finishedAtMs: Date.now(),
+        ttftMs: null,
+        totalMs: Date.now() - ct0,
+        usage: null,
+        error: String(err?.message || err).slice(0, 160),
+      };
+      calls.push(ev);
+      try { args.onCallEvent?.(ev); } catch { /* non-fatal */ }
+      throw err;
+    }
+  };
+
+  const settled = await Promise.allSettled(chunks.map((c, idx) => runChunk(c, idx)));
+  const succeeded = settled
+    .filter((r): r is PromiseFulfilledResult<{ call: Reg6CallResult; rawArr: any[]; rawNonFood: any[] }> => r.status === 'fulfilled')
+    .map((r) => r.value);
+
+  if (succeeded.length === 0) {
+    const firstErr = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    return {
+      frame_id: args.frameId,
+      estimates: [],
+      nonFoodIds: [],
+      calls,
+      meta: {
+        latencyMs: Date.now() - t0,
+        chunkCount: chunks.length,
+        provider: 'none',
+        model: REG6_DEFAULT_PRIMARY_MODEL,
+        ttftMs: null,
+        hedged: false,
+        fallback: false,
+        degraded: true,
+        error: String(firstErr?.reason?.message || firstErr?.reason || 'nutrition estimate failed'),
+      },
+    };
+  }
+
+  const nonFoodSet = new Set<string>();
+  const estimates: Reg6NutritionEstimate[] = [];
+  const seenIds = new Set<string>();
+
+  for (const { rawArr, rawNonFood } of succeeded) {
+    for (const nf of rawNonFood) {
+      const nfId = String(nf ?? '').trim();
+      if (allowedIds.has(nfId)) nonFoodSet.add(nfId);
+    }
+    for (const raw of rawArr) {
+      if (!raw || typeof raw !== 'object') continue;
+      const id = String(raw.id ?? '').trim();
+      if (!allowedIds.has(id) || seenIds.has(id) || nonFoodSet.has(id)) continue;
+      if (raw.edible === false) {
+        nonFoodSet.add(id);
+        continue;
+      }
+      const rawPer100 = raw.per100 && typeof raw.per100 === 'object' ? raw.per100 : null;
+      const rawPortion = Number(raw.portionG ?? raw.portion_g);
+      const derived = derivePer100FromApprox({
+        per100: rawPer100 ? {
+          calories: Number(rawPer100.calories),
+          saturatedFat: Number(rawPer100.saturatedFat ?? rawPer100.saturated_fat),
+          ...(rawPer100.sodium !== undefined ? { sodium: Number(rawPer100.sodium) } : {}),
+          ...(rawPer100.salt !== undefined ? { salt: Number(rawPer100.salt) } : {}),
+          ...(rawPer100.addedSugar !== undefined || rawPer100.added_sugar !== undefined
+            ? { addedSugar: Number(rawPer100.addedSugar ?? rawPer100.added_sugar) }
+            : {}),
+          ...(rawPer100.transFat !== undefined || rawPer100.trans_fat !== undefined
+            ? { transFat: Number(rawPer100.transFat ?? rawPer100.trans_fat) }
+            : {}),
+        } : null,
+        portionG: Number.isFinite(rawPortion) ? rawPortion : null,
+      });
+      if (!derived.per100) continue;
+      seenIds.add(id);
+      const sodiumMg = rawPer100 && Number.isFinite(Number(rawPer100.sodium))
+        ? Math.max(0, Math.round(Number(rawPer100.sodium)))
+        : Math.max(0, Math.round(derived.per100.salt * 400));
+      estimates.push({
+        id,
+        per100: {
+          calories: derived.per100.calories,
+          saturatedFat: derived.per100.saturatedFat,
+          sodium: sodiumMg,
+          salt: derived.per100.salt,
+          ...(derived.per100.addedSugar !== undefined ? { addedSugar: derived.per100.addedSugar } : {}),
+          ...(derived.per100.transFat !== undefined ? { transFat: derived.per100.transFat } : {}),
+        },
+        portionG: derived.weightG,
+        form: normalizeFoodForm(raw.form, 'packaged'),
+      });
+    }
+  }
+
+  const lead = succeeded[0].call;
+  return {
+    frame_id: args.frameId,
+    estimates,
+    nonFoodIds: [...nonFoodSet],
+    calls,
+    meta: {
+      latencyMs: Date.now() - t0,
+      chunkCount: chunks.length,
+      provider: lead.provider,
+      model: lead.model,
+      ttftMs: lead.ttftMs,
+      hedged: succeeded.some((s) => s.call.hedged),
+      fallback: succeeded.some((s) => s.call.fallback),
+      degraded: false,
+      usage: lead.usage ?? null,
+    },
+  };
+}
+
+export interface Reg6ItemExplainResult {
+  id: string;
+  short_reason: string;
+  summary: string;
+  meta: {
+    latencyMs: number;
+    provider: string;
+    model: string;
+    ttftMs: number | null;
+    hedged: boolean;
+    fallback: boolean;
+    degraded: boolean;
+    usage?: Reg6CallUsage | null;
+    error?: string;
+  };
+}
+
+/**
+ * #998 PR 6 — Lazy single-item explanation loaded only when the detail card opens.
+ */
+export async function runLiveCompareItemExplain(args: {
+  item: {
+    id: string;
+    label: string;
+    per100?: { calories?: number; saturatedFat?: number; salt?: number; addedSugar?: number } | null;
+    portionG?: number;
+    form?: FoodForm;
+  };
+  userProfile?: any;
+  biomarkersNeedingImprovement?: any[] | null;
+  dailyNutrientTargets?: Record<string, any> | null;
+  foodLogs?: any[] | null;
+  todayStr?: string;
+  env?: NodeJS.ProcessEnv;
+  providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
+  hedgeTtftMs?: number;
+  timeoutMs?: number;
+  fetchFn?: Reg6FetchFn;
+}): Promise<Reg6ItemExplainResult> {
+  const t0 = Date.now();
+  const todayStr = args.todayStr || getCurrentDateInTimezone(args.userProfile?.timezone);
+  const targetStatus = buildNutritionTargetStatus({
+    logs: args.foodLogs,
+    targets: pickExplicitTargets(args.dailyNutrientTargets),
+    todayStr,
+  });
+  const rawBiomarkers = args.biomarkersNeedingImprovement ?? args.userProfile?.topNutrientsToMonitor;
+  const personalization = buildScoutPersonalizationBlock({
+    biomarkersNeedingImprovement: Array.isArray(rawBiomarkers) ? rawBiomarkers : [],
+  });
+  const systemPrompt = withScoutLanguage(
+    'You write a concise, practical nutrition note for one food item using the provided user targets. Return ONLY minified JSON: {"short_reason":"<= 14 words","summary":"1 short sentence <= 25 words"}.',
+    args.userProfile?.language,
+  )
+    + (personalization ? `\n${personalization}` : '')
+    + (targetStatus ? `\n${targetStatus}` : '');
+
+  try {
+    const call = await callReg6ProviderWithHedge({
+      systemPrompt,
+      userPrompt: JSON.stringify(args.item),
+      imageB64: '',
+      env: args.env,
+      providers: args.providers,
+      hedgeTtftMs: args.hedgeTtftMs,
+      timeoutMs: args.timeoutMs ?? 8000,
+      maxTokens: 160,
+      enableLoopGuard: false,
+      parseMode: 'raw',
+      fetchFn: args.fetchFn,
+    });
+    const parsed = parseClinicalRankJson(String(call.text ?? ''));
+    return {
+      id: args.item.id,
+      short_reason: String(parsed?.short_reason || '').trim().slice(0, 160),
+      summary: String(parsed?.summary || '').trim().slice(0, 240),
+      meta: {
+        latencyMs: Date.now() - t0,
+        provider: call.provider,
+        model: call.model,
+        ttftMs: call.ttftMs,
+        hedged: call.hedged,
+        fallback: call.fallback,
+        degraded: false,
+        usage: call.usage ?? null,
+      },
+    };
+  } catch (err: any) {
+    return {
+      id: args.item.id,
+      short_reason: '',
+      summary: '',
+      meta: {
+        latencyMs: Date.now() - t0,
+        provider: 'none',
+        model: REG6_DEFAULT_PRIMARY_MODEL,
+        ttftMs: null,
+        hedged: false,
+        fallback: false,
+        degraded: true,
+        error: String(err?.message || err).slice(0, 160),
+      },
+    };
+  }
+}

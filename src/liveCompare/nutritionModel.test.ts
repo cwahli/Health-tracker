@@ -185,7 +185,7 @@ describe('#998 UX-0 nutritionModel', () => {
     expect(computeItemColor(coke, 'per100', targets, 'alert')).toBe('bad');
   });
 
-  it('#998 PR 2: ranker alert floor raises low-kcal/satFat/salt item to red with clinical driver icon', () => {
+  it('#998 PR 6: ranker level NEVER overrides numeric TS colour (missing per100 stays unknown)', () => {
     const mystery = createNutritionFromEstimate({
       per100: { calories: 40, saturatedFat: 0, salt: 0 },
       weightG: 200,
@@ -193,12 +193,15 @@ describe('#998 UX-0 nutritionModel', () => {
     });
     const { targets } = resolveDailyTargets(null);
     const ev = evaluateItemColor(mystery, 'per100', targets, 'alert');
-    expect(ev.color).toBe('bad');
-    expect(ev.driverIcon?.key).toBe('clinical');
+    expect(ev.color).toBe('good');
+    expect(ev.driverIcon).toBeNull();
 
     const warn = evaluateItemColor(mystery, 'per100', targets, 'warning');
-    expect(warn.color).toBe('neutral');
-    expect(warn.driverIcon?.key).toBe('clinical');
+    expect(warn.color).toBe('good');
+    expect(warn.driverIcon).toBeNull();
+
+    const empty = createEmptyNutrition('identified');
+    expect(evaluateItemColor(empty, 'per100', targets, 'alert').color).toBe('unknown');
   });
 
   it('#998 PR 2: when base 3 (salt) drives red, NO 4th driver icon is shown', () => {

@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 
 import {
   runLiveCompareReg6Scan,
-  runLiveCompareReg6ClinicalRank,
+  runLiveCompareReg6NutritionEstimate,
 } from '../src/server/food/liveCompareReg6.ts';
 import {
   SessionInventory,
@@ -98,6 +98,9 @@ async function main() {
   let sawCoke = false;
   let labelDowngraded = false;
   let downgradeDetail = null;
+  let firstBoxMsGlobal = null;
+  let firstColourMsGlobal = null;
+  let nutritionCallCount = 0;
   const frameLogs = [];
 
   console.log(`\n=== SESSION-REPLAY GATE (${framePaths.length} frames from ${FRAMES_DIR}) ===`);
@@ -144,30 +147,29 @@ async function main() {
       stage: 'complete',
     });
 
-    const afterScanRows = inv.list();
-    if (afterScanRows.length > 0) {
-      const rankItems = afterScanRows.map((it) => ({
-        name: it.label,
-        confidence: it.rawConfidence ?? 0.9,
-        region: it.region || 'whole',
-        frame_id: frameId,
-        edible: true,
-        category: it.category,
-        source: 'whole',
-      }));
-      const rankRes = await runLiveCompareReg6ClinicalRank({
-        items: rankItems,
-        frameId: `${frameId}_rank`,
+    if (firstBoxMsGlobal === null && scan.items.length > 0) {
+      firstBoxMsGlobal = wholeMs ?? completeMs;
+    }
+    // #998 PR 6: compact nutrition estimated ONCE per session itemId, only for NEW items.
+    const needNut = inv.getItemsNeedingNutrition();
+    let nutMs = 0;
+    if (needNut.length > 0) {
+      nutritionCallCount += 1;
+      const nutT0 = Date.now();
+      const nutRes = await runLiveCompareReg6NutritionEstimate({
+        items: needNut.map((it) => ({ id: it.itemId, label: it.label, category: it.category })),
+        frameId: `${frameId}_nut`,
+        triggerReason: i === 0 ? 'initial' : 'new-item',
         env: process.env,
-        timeoutMs: 30000,
+        timeoutMs: 15000,
       });
-      if (rankRes.ranked.length > 0) {
-        inv.applyReg6ClinicalRanking({
-          frameId,
-          ranked: rankRes.ranked,
-          summary: rankRes.summary,
-          recommendedId: rankRes.recommendedId,
-        });
+      nutMs = Date.now() - nutT0;
+      inv.applyReg6NutritionEstimates({
+        estimates: nutRes.estimates,
+        nonFoodIds: nutRes.nonFoodIds,
+      });
+      if (firstColourMsGlobal === null && inv.list().some((it) => Boolean(it.nutrition?.per100))) {
+        firstColourMsGlobal = (wholeMs ?? completeMs) + nutMs;
       }
     }
     inv.clearIdentifyingForFrame(frameId);
@@ -217,7 +219,7 @@ async function main() {
 
     const nut = firstRow?.nutrition || null;
     const ev = nut
-      ? evaluateItemColor(nut, 'per100', targets, firstRow?.level ?? null)
+      ? evaluateItemColor(nut, 'per100', targets)
       : { color: 'unknown', driverIcon: null };
 
     const rowSummary = {
@@ -244,7 +246,7 @@ async function main() {
   const finalRows = inv.list();
   const finalItem = finalRows[0] || null;
   const finalEval = finalItem?.nutrition
-    ? evaluateItemColor(finalItem.nutrition, 'per100', targets, finalItem.level ?? null)
+    ? evaluateItemColor(finalItem.nutrition, 'per100', targets)
     : { color: 'unknown', driverIcon: null };
 
   const firstNamedMs = firstCokeWholeMs ?? firstCokeCompleteMs;
@@ -284,6 +286,20 @@ async function main() {
       driverIcon: finalEval.driverIcon?.key ?? null,
       form: finalItem?.nutrition?.form ?? null,
       addedSugar: finalItem?.nutrition?.per100?.addedSugar ?? null,
+    },
+    estimated_once_per_item_id: {
+      passed: nutritionCallCount === 1,
+      nutritionCallCount,
+    },
+    first_box_under_2s: {
+      passed: firstBoxMsGlobal !== null && firstBoxMsGlobal < 2000,
+      firstBoxMs: firstBoxMsGlobal,
+      limitMs: 2000,
+    },
+    colour_under_3s: {
+      passed: firstColourMsGlobal !== null && firstColourMsGlobal < 3000,
+      colourMs: firstColourMsGlobal,
+      limitMs: 3000,
     },
   };
 

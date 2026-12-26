@@ -26,6 +26,9 @@ export interface V10ViewItem {
   nutrition: SessionItemNutrition;
   color: NutritionColorLevel;
   driverIcon?: ExtraDriverIcon | null;
+  shortReason?: string;
+  detailSummary?: string;
+  shortReasonLoaded?: boolean;
   unclear: boolean;
   identifying?: boolean;
   inView: boolean;
@@ -48,6 +51,7 @@ export function LiveCompareV10View({
   selectedItemId,
   expandedItemId,
   cardItemId,
+  explainLoadingItemId = null,
   settingsOpen,
   labelScanMode,
   labelScanBoxNorm,
@@ -91,6 +95,7 @@ export function LiveCompareV10View({
   selectedItemId: string | null;
   expandedItemId: string | null;
   cardItemId: string | null;
+  explainLoadingItemId?: string | null;
   settingsOpen: boolean;
   labelScanMode: 'off' | 'targeted' | 'free';
   labelScanBoxNorm?: [number, number, number, number] | null;
@@ -251,6 +256,9 @@ export function LiveCompareV10View({
             nutrition={cardItem.nutrition}
             color={cardItem.color}
             driverIcon={cardItem.driverIcon || null}
+            shortReason={cardItem.shortReason}
+            detailSummary={cardItem.detailSummary}
+            explainLoading={explainLoadingItemId === cardItem.itemId}
             basis={basis}
             targets={targets}
             boxPx={{
