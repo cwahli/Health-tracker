@@ -196,13 +196,22 @@ interface ProjectedNorm {
   visible: boolean;
 }
 
+interface KeyframeAddedInfo {
+  id: string;
+  keyframes: number;
+  keyframeEpoch: number;
+}
+
 interface TrackerBridge {
   addKeyframe(kf: KeyframeInput): void;
-  sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number): void;
+  sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number, gyroAim?: YawPitch): void;
   dispose(): void;
 }
 
-function createTrackerBridge(onResult: (result: RelockFrameResult) => void): TrackerBridge {
+function createTrackerBridge(
+  onResult: (result: RelockFrameResult) => void,
+  onKeyframeAdded?: (info: KeyframeAddedInfo) => void,
+): TrackerBridge {
   const refs: KeyframeInput[] = [];
   let worker: Worker | null = null;
   let direct: ((msg: RelockWorkerRequest) => RelockWorkerResponse) | null = null;
@@ -213,13 +222,19 @@ function createTrackerBridge(onResult: (result: RelockFrameResult) => void): Tra
     return direct;
   };
 
+  const emitAdded = (res: RelockWorkerResponse) => {
+    if (res?.type === 'keyframeAdded' && onKeyframeAdded) {
+      onKeyframeAdded({ id: res.id, keyframes: res.keyframes, keyframeEpoch: res.keyframeEpoch });
+    }
+  };
+
   const fallbackToDirect = () => {
     if (disposed) return;
     try { worker?.terminate(); } catch { /* ignore */ }
     worker = null;
     const handler = getDirect();
     for (const kf of refs) {
-      try { handler({ type: 'addKeyframe', keyframe: kf }); } catch { /* ignore */ }
+      try { emitAdded(handler({ type: 'addKeyframe', keyframe: kf })); } catch { /* ignore */ }
     }
   };
 
@@ -231,6 +246,7 @@ function createTrackerBridge(onResult: (result: RelockFrameResult) => void): Tra
       worker.onmessage = (ev: MessageEvent) => {
         const msg = ev.data as RelockWorkerResponse;
         if (msg?.type === 'result') onResult(msg.result);
+        else if (msg?.type === 'keyframeAdded') emitAdded(msg);
         else if (msg?.type === 'error') fallbackToDirect();
       };
       worker.onerror = () => fallbackToDirect();
@@ -242,7 +258,11 @@ function createTrackerBridge(onResult: (result: RelockFrameResult) => void): Tra
   return {
     addKeyframe(kf: KeyframeInput) {
       if (disposed) return;
-      if (kf.replaceSameSection) {
+      if (kf.replaceSameId) {
+        for (let i = refs.length - 1; i >= 0; i--) {
+          if (refs[i].id === kf.id) refs.splice(i, 1);
+        }
+      } else if (kf.replaceSameSection) {
         const targetSection = kf.section || kf.id;
         for (let i = refs.length - 1; i >= 0; i--) {
           const existing = refs[i];
@@ -254,21 +274,21 @@ function createTrackerBridge(onResult: (result: RelockFrameResult) => void): Tra
       refs.push(kf);
       try {
         if (worker) worker.postMessage({ type: 'addKeyframe', keyframe: kf } satisfies RelockWorkerRequest);
-        else getDirect()({ type: 'addKeyframe', keyframe: kf });
+        else emitAdded(getDirect()({ type: 'addKeyframe', keyframe: kf }));
       } catch {
         fallbackToDirect();
       }
     },
-    sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number) {
+    sendFrame(gray: Uint8Array, width: number, height: number, timestampMs: number, gyroAim?: YawPitch) {
       if (disposed) return;
       try {
         if (worker) {
           worker.postMessage(
-            { type: 'frame', gray, width, height, timestampMs } satisfies RelockWorkerRequest,
+            { type: 'frame', gray, width, height, timestampMs, ...(gyroAim ? { gyroAim } : {}) } satisfies RelockWorkerRequest,
             [gray.buffer],
           );
         } else {
-          const res = getDirect()({ type: 'frame', gray, width, height, timestampMs });
+          const res = getDirect()({ type: 'frame', gray, width, height, timestampMs, ...(gyroAim ? { gyroAim } : {}) });
           if (res.type === 'result') onResult(res.result);
         }
       } catch {
@@ -1037,6 +1057,7 @@ export default function LiveCompareOverlay({
   const needsNewScanRef = useRef(false);
   const needsNewScanSinceRef = useRef<number | null>(null);
   const trackerKeyframeCountRef = useRef(0);
+  const latestKeyframeEpochRef = useRef(0);
   const voiceManifestSignatureRef = useRef('');
   const gyroArbiterRef = useRef<GyroCaptureArbiter | null>(null);
   if (!gyroArbiterRef.current) {
@@ -1210,6 +1231,7 @@ export default function LiveCompareOverlay({
     if (!tracker) return;
     const dims = lastProcDimsRef.current;
     const usable = !!(result.tracked && result.keyframeId && result.homography);
+    const curAim = gyroArbiterRef.current?.hasSensor() ? gyroArbiterRef.current.position() : null;
     const pose = tracker.update({
       keyframeId: usable ? result.keyframeId : null,
       tracked: usable,
@@ -1217,6 +1239,7 @@ export default function LiveCompareOverlay({
       homography: result.homography,
       refWidth: dims.width || 480,
       refHeight: dims.height || 270,
+      gyroAim: curAim,
     });
     setPoseSnapshot(pose);
   }, []);
@@ -1672,11 +1695,11 @@ export default function LiveCompareOverlay({
           });
           return reg6ResolvedSection;
         };
-        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData, opts: { allowUpdate?: boolean } = {}) => {
+        const registerTrackerKeyframe = (nextManifest: LiveCompareManifestData, opts: { allowUpdate?: boolean; activate?: boolean } = {}) => {
           if (trackerRegistered && !opts.allowUpdate) return;
-          const firstForScan = !trackerRegistered;
           trackerRegistered = true;
           const section = opts.allowUpdate ? getReg6Section(nextManifest) : shelfSectionKey(nextManifest);
+          latestKeyframeEpochRef.current += 1;
           trackerRef.current?.addKeyframe({
             id: kfId,
             section,
@@ -1694,12 +1717,10 @@ export default function LiveCompareOverlay({
                     : nextManifest.items.map(box2dToTrackedBox);
                 })()
               : nextManifest.items.map(box2dToTrackedBox),
+            ...(captureAim ? { gyroAim: { yaw: captureAim.yaw, pitch: captureAim.pitch } } : {}),
+            ...(opts.activate ? { activate: true } : {}),
             ...buildReg6KeyframeReplaceOptions(Boolean(opts.allowUpdate)),
           });
-          if (firstForScan) {
-            trackerKeyframeCountRef.current += 1;
-            setKeyframeCount(trackerKeyframeCountRef.current);
-          }
           needsNewScanRef.current = false;
           needsNewScanSinceRef.current = null;
         };
@@ -1735,7 +1756,10 @@ export default function LiveCompareOverlay({
             activateKeyframeManifest(kfId);
           }
           if ((stage === 'progress' || stage === 'complete') && nextManifest.items.length > 0) {
-            registerTrackerKeyframe(nextManifest, { allowUpdate: true });
+            registerTrackerKeyframe(nextManifest, {
+              allowUpdate: true,
+              activate: action === 'activate_new' || action === 'update_active',
+            });
           }
           return action;
         };
@@ -2173,6 +2197,7 @@ export default function LiveCompareOverlay({
       // Register this scan frame as a multi-keyframe tracker reference (with
       // One-Euro smoothing). Stable manifest labels group rescans of the same
       // shelf into one section while a different shelf becomes a new section.
+      latestKeyframeEpochRef.current += 1;
       trackerRef.current?.addKeyframe({
         id: kfId,
         section,
@@ -2181,9 +2206,8 @@ export default function LiveCompareOverlay({
         width: pw,
         height: ph,
         boxes: next.items.map(box2dToTrackedBox),
+        ...(captureAim ? { gyroAim: { yaw: captureAim.yaw, pitch: captureAim.pitch } } : {}),
       });
-      trackerKeyframeCountRef.current += 1;
-      setKeyframeCount(trackerKeyframeCountRef.current);
       needsNewScanRef.current = false;
       needsNewScanSinceRef.current = null;
 
@@ -2550,6 +2574,7 @@ export default function LiveCompareOverlay({
     setVoiceState(voiceEnabled && !reg6EnabledRef.current ? 'connecting' : 'off');
     scanCountRef.current = 0;
     trackerKeyframeCountRef.current = 0;
+    latestKeyframeEpochRef.current = 0;
     cameraReadyRef.current = false;
     initialScanDoneRef.current = false;
     busyRef.current = false;
@@ -2685,8 +2710,11 @@ export default function LiveCompareOverlay({
       // tracker can match yet: never latch a spurious needsNewScan prompt (it
       // would trigger a duplicate scan of the same held frame). Also never
       // latch while actively tracked onto a valid keyframe.
+      // #998 PR 2: ignore stale tracker needsNewScan signals computed before the latest keyframe was added.
+      const isStaleEpoch = typeof result.keyframeEpoch === 'number' && result.keyframeEpoch < latestKeyframeEpochRef.current;
       if (
-        !result.tracked
+        !isStaleEpoch
+        && !result.tracked
         && result.needsNewScan
         && trackerKeyframeCountRef.current > 0
         && manifestRef.current !== null
@@ -2784,6 +2812,13 @@ export default function LiveCompareOverlay({
       });
       if (result.tracked && result.keyframeId) {
         sendCompareManifest(manifestRef.current, activeKeyframeIdRef.current);
+      }
+    }, (info) => {
+      if (cancelled) return;
+      trackerKeyframeCountRef.current = info.keyframes;
+      setKeyframeCount(info.keyframes);
+      if (info.keyframeEpoch > latestKeyframeEpochRef.current) {
+        latestKeyframeEpochRef.current = info.keyframeEpoch;
       }
     });
 
@@ -2887,6 +2922,9 @@ export default function LiveCompareOverlay({
         }
         const pos = gyroArbiter.position();
         if (!pos) return;
+        if (trackedKeyframeIdRef.current === null) {
+          poseTrackerRef.current?.updateFromGyro(pos);
+        }
         const last = lastGyroRenderedRef.current;
         if (!last || shiftDegrees(last, pos) >= 1.5) {
           lastGyroRenderedRef.current = { ...pos };
@@ -3079,7 +3117,7 @@ export default function LiveCompareOverlay({
 
         if (!busyRef.current && manifestRef.current !== null && trackerKeyframeCountRef.current > 0) {
           busyRef.current = true;
-          trackerRef.current?.sendFrame(gray, pw, ph, now);
+          trackerRef.current?.sendFrame(gray, pw, ph, now, gyroArbiterRef.current?.hasSensor() ? (gyroArbiterRef.current.position() || undefined) : undefined);
         }
 
         // Moving-video background auto-scan: needsNewScan OR significant

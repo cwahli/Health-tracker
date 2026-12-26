@@ -53,7 +53,7 @@ describe('#998 PR 1 panReplayGate helpers', () => {
   });
 
   it('exposes current baseline runtime helpers unchanged', () => {
-    expect(buildReg6KeyframeReplaceOptions(true)).toEqual({ replaceSameSection: true });
+    expect(buildReg6KeyframeReplaceOptions(true)).toEqual({ replaceSameId: true });
     expect(buildReg6KeyframeReplaceOptions(false)).toEqual({});
     const rows = [{ confidence: 'scanning', unclear: false }, { confidence: 'confirmed', unclear: false }];
     expect(filterV10OverlayRows(rows)).toHaveLength(2);

@@ -16,7 +16,7 @@ export interface KeyframeReplaceOptions {
  * PR 1 baseline preserves current main behavior (replaceSameSection: true).
  */
 export function buildReg6KeyframeReplaceOptions(allowUpdate: boolean): KeyframeReplaceOptions {
-  return allowUpdate ? { replaceSameSection: true } : {};
+  return allowUpdate ? { replaceSameId: true } : {};
 }
 
 /**

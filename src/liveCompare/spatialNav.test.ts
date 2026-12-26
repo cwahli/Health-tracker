@@ -131,3 +131,47 @@ describe('spatialNav — directional guidance to target items', () => {
     expect(locked).toBeNull();
   });
 });
+
+describe('#998 PR 2 spatialNav centre displacement & untracked gyro pose', () => {
+  it('measures near-zero displacement for pure rotation around the image centre', () => {
+    const w = 480;
+    const h = 640;
+    const cx = w / 2;
+    const cy = h / 2;
+    const theta = (20 * Math.PI) / 180;
+    const c = Math.cos(theta);
+    const s = Math.sin(theta);
+    // Rotation around (cx, cy) moves (0,0) far away but leaves (cx,cy) fixed.
+    const H = [
+      c, -s, cx - c * cx + s * cy,
+      s, c, cy - s * cx - c * cy,
+      0, 0, 1,
+    ];
+    const delta = cameraDeltaFromHomography(H, w, h);
+    expect(Math.abs(delta.dx)).toBeLessThan(1e-6);
+    expect(Math.abs(delta.dy)).toBeLessThan(1e-6);
+  });
+
+  it('updates pose from gyroscope deltas while untracked', () => {
+    const tracker = new SpatialPoseTracker();
+    tracker.anchorKeyframe('kf_1', { camX: 0, camY: 0 });
+    tracker.update({
+      keyframeId: 'kf_1',
+      tracked: true,
+      homography: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      refWidth: 480,
+      refHeight: 640,
+      gyroAim: { yaw: 0, pitch: 0 },
+    });
+    const moved = tracker.update({
+      keyframeId: null,
+      tracked: false,
+      homography: null,
+      refWidth: 480,
+      refHeight: 640,
+      gyroAim: { yaw: -52, pitch: 0 },
+    });
+    expect(moved.camX).toBeCloseTo(-1, 2);
+    expect(moved.camY).toBeCloseTo(0, 2);
+  });
+});

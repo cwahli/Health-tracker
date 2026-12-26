@@ -378,3 +378,31 @@ describe('handleFlakyNetworkScanRetry', () => {
     expect(manager.stats.rejectedAmbiguous).toBe(0);
   });
 });
+
+describe('#998 PR 2 relockManager replaceSameId & keyframeEpoch', () => {
+  it('replaces only the matching keyframeId without evicting other keyframes sharing the same section', () => {
+    const mgr = new MultiKeyframeRelockManager();
+    const grayA = new Uint8Array(64 * 64);
+    const grayB = new Uint8Array(64 * 64);
+    for (let i = 0; i < grayA.length; i += 1) {
+      grayA[i] = (i * 37) & 255;
+      grayB[i] = (i * 91 + 17) & 255;
+    }
+    const m1 = mgr.registerKeyframe({ id: 'kf_1', section: 'same', gray: grayA, width: 64, height: 64, boxes: [], replaceSameId: true });
+    expect(m1.id).toBe('kf_1');
+    expect(mgr.keyframeCount).toBe(1);
+    expect(mgr.keyframeEpoch).toBe(1);
+
+    mgr.registerKeyframe({ id: 'kf_2', section: 'same', gray: grayB, width: 64, height: 64, boxes: [], replaceSameId: true });
+    expect(mgr.keyframeCount).toBe(2);
+    expect(mgr.keyframeEpoch).toBe(2);
+
+    mgr.registerKeyframe({ id: 'kf_1', section: 'same', gray: grayA, width: 64, height: 64, boxes: [{ id: 'x', x: 0.1, y: 0.1, w: 0.2, h: 0.2 }], replaceSameId: true });
+    expect(mgr.keyframeCount).toBe(2);
+    expect(mgr.keyframes.map((k) => k.id).sort()).toEqual(['kf_1', 'kf_2']);
+    expect(mgr.keyframeEpoch).toBe(3);
+
+    const res = mgr.processFrame(grayA, 64, 64, 100);
+    expect(res.keyframeEpoch).toBe(3);
+  });
+});
