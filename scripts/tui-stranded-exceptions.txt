@@ -96,3 +96,25 @@ befe83e9  tui-lifecycle session/workspace binding: fully upstream in evolved for
 # lines with the branch.
 117f20dc  origin/task/1555-m8-a11y-cutover: M8 WCAG parity/cutover landed as PR #931 squash 7caa649d; pre-squash sha is unreachable by design, waived 2026-12-23
 45fe1b37  origin/task/1555-m8-a11y-cutover: M8 route-comment chore landed as PR #931 squash 7caa649d; pre-squash sha is unreachable by design, waived 2026-12-23
+
+# origin/agent/perf-gateway-streaming, origin/agent/perf-gateway-sync and
+# origin/migrate-bothost-fr-20261017 — three 2026-10/11 lanes that all sat
+# behind main and were never landed. Checked one by one on 2026-12-26, then the
+# missing fix was landed:
+# - 7094baed / 0f669763 "stream request bodies" was NOT on main; main's three
+#   proxy paths still buffered the whole request. Ported onto main as 5f4910ac
+#   (Readable.toWeb(req)), which is why 7094baed now reads as upstream.
+# - 8b60d0ba "strip Expect/Transfer-Encoding" IS on main (tui-gateway.mjs strips
+#   'expect' and 'transfer-encoding' in proxyPass and proxyWebUi), re-derived
+#   there, so the sha is stranded but the work is not.
+# - 9f81cdc7 "model-cc three live bugs" IS on main: commandcode-sessions.json in
+#   bot-host.mjs, tui-attach.sh and tui-gateway.mjs, COMMANDCODE_SESSION_ID_RE
+#   moved to agent-commandcode.mjs, the provider-aware sameRoute in bot-host,
+#   parseModelRef in formatFreemodelWithDepletion.
+# - ae0ac669 "merge origin/main" is a history-sync merge, unlandable by nature.
+# The branches are not deleted here (not this lane's refs to delete); delete
+# these lines with them.
+8b60d0ba  origin/agent/perf-gateway-streaming + origin/migrate-bothost-fr-20261017: the Expect/Transfer-Encoding strip is on main, re-derived; only the sha is stranded, waived 2026-12-26
+9f81cdc7  origin/agent/perf-gateway-streaming + origin/agent/perf-gateway-sync + origin/migrate-bothost-fr-20261017: the model-cc session-id, route-collision and dup-bare-id fixes are all on main; only the sha is stranded, waived 2026-12-26
+ae0ac669  origin/agent/perf-gateway-streaming + origin/migrate-bothost-fr-20261017: history-sync merge of origin/main into a stale branch, unlandable by nature, waived 2026-12-26
+0f669763  origin/agent/perf-gateway-sync: its off-loop VM session reads are on main (readVmSessionRowsFresh) and its streaming part landed as 5f4910ac; only the sha is stranded, waived 2026-12-26
