@@ -669,7 +669,11 @@ if (chromium) {
       const shotResults = [];
       for (const width of [390, 768, 1024, 1440]) {
         for (const theme of ['light', 'dark']) {
-          const shotPage = await browser.newPage({ viewport: { width, height: 900 } });
+          // #1027: the agent drawer content is taller than 900px; at 900 the
+          // measured-cost row sits below the fold, so its $/run line never
+          // appears in the evidence PNGs. A taller viewport keeps every
+          // width accurate while fitting all three cost states in frame.
+          const shotPage = await browser.newPage({ viewport: { width, height: 1600 } });
           await shotPage.addInitScript((t) => {
             try { localStorage.setItem('fleetTheme', t); } catch { /* storage blocked */ }
           }, theme);
@@ -682,16 +686,19 @@ if (chromium) {
           await shotPage.evaluate(() => {
             document.querySelectorAll('#dr-body details').forEach((d) => { d.open = true; });
           });
+          const hasMeasuredCost = await shotPage.evaluate(() =>
+            [...document.querySelectorAll('#dr-body .cron-cost')]
+              .some((c) => c.textContent.trim() === '$0.1234/run · $12.34 total · 100 runs'));
           const file = path.join(agentShotDir, `cron-agent-${width}-${theme}.png`);
           await shotPage.screenshot({ path: file, fullPage: true });
           const actualTheme = await shotPage.evaluate(() => document.documentElement.dataset.theme);
           const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
-          shotResults.push({ width, theme, actualTheme, size });
+          shotResults.push({ width, theme, actualTheme, size, hasMeasuredCost });
           await shotPage.close();
         }
       }
       check('#1027 evidence screenshots exist for 390/768/1024/1440 light+dark',
-        shotResults.length === 8 && shotResults.every((r) => r.size > 1000 && r.actualTheme === r.theme),
+        shotResults.length === 8 && shotResults.every((r) => r.size > 1000 && r.actualTheme === r.theme && r.hasMeasuredCost),
         JSON.stringify(shotResults));
     } finally {
       await browser.close();
