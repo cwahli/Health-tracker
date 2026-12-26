@@ -3118,6 +3118,15 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
             machine: parsed.machine || '',
             actor: parsed.actor || 'fleet-v14',
           };
+        } else if (kind === 'cron_set_agent') {
+          action = {
+            type: 'cron_set_agent',
+            machine: parsed.machine,
+            job: parsed.job,
+            scope: parsed.scope,
+            agent: parsed.agent,
+            actor: parsed.actor || 'fleet-v14',
+          };
         } else {
           res.writeHead(400, { 'content-type': 'application/json' });
           return res.end(JSON.stringify({ ok: false, error: 'unknown settings kind' }));

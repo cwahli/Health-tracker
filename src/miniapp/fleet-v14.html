@@ -450,6 +450,7 @@
   /* #1555 M9: the group chip's coloured dot (prototype). */
   .chip-btn .gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     background: var(--bad); margin-right: 5px; vertical-align: middle; }
+  .chip-btn .gdot.ok { background: var(--ok); }
   .chip-btn.zero .gdot { background: var(--muted); }
   .cron-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .cron-refresh { min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
@@ -465,6 +466,31 @@
                                       border-color: var(--accent); }
   .cron-filter:focus-visible, .cron-btn:focus-visible { outline: 3px solid var(--accent);
                                                         outline-offset: 2px; }
+  /* #1027: agent badges, ticket pills, honest cost telemetry & agent dropdown. */
+  .cron-agent-badge { display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    overflow-wrap: anywhere; }
+  .cron-ticket { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 8px;
+    border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ok);
+    border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent);
+    text-decoration: none; }
+  .cron-ticket:hover, .cron-ticket:focus-visible { text-decoration: underline; }
+  .cron-agent-summary { font-size: 13px; color: var(--muted); margin: 0 0 8px;
+    padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .cron-agent-summary b { color: var(--ink); }
+  .cron-cost { margin: 4px 0; font-size: 13px; color: var(--muted); }
+  .cron-cost strong { color: var(--ink); }
+  .cron-agent-control { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+  .cron-agent-select { min-height: 44px; max-width: 100%; border: 1px solid var(--line);
+    border-radius: 10px; background: transparent; color: var(--ink); font: inherit;
+    padding: 6px 8px; }
+  .cron-agent-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cron-agent-msg { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .cron-agent-msg.saving { color: var(--warn); }
+  .cron-agent-msg.ok { color: var(--ok); }
+  .cron-agent-msg.err { color: var(--bad); }
   .cron-group { margin-top: 10px; border-top: 1px solid var(--line); }
   .cron-group:first-of-type { border-top: 0; }
   .cron-group > summary, .cron-group h3 { margin: 8px 0 4px; font-size: 13px;
@@ -2081,6 +2107,82 @@
         || String(a.name || '').localeCompare(String(b.name || ''));
     });
 
+    var availableAgents = Array.isArray(cron.available_agents) ? cron.available_agents : [];
+    function jobUsesAgent(job) { return !!(job && job.uses_agent === true); }
+    function agentBadgeHtml(job) {
+      if (!jobUsesAgent(job)) return '';
+      var tool = String(job.agent_tool || 'unknown');
+      var model = job.agent_model ? String(job.agent_model) : 'unknown';
+      return '<span class="cron-agent-badge" data-agent-badge="1">' +
+        esc('Agent \u00b7 ' + tool + '/' + model) + '</span>';
+    }
+    function ticketRefsHtml(job) {
+      var refs = Array.isArray(job && job.ticket_refs) ? job.ticket_refs : [];
+      return refs.map(function (ref) {
+        var text = String(ref || '');
+        var match = text.match(/^#(\d{2,6})$/);
+        if (!match) return '<span class="cron-ticket">' + esc(text) + '</span>';
+        return '<a class="cron-ticket" href="https://github.com/cwah123/sage-prototypes/issues/' +
+          match[1] + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>';
+      }).join(' ');
+    }
+    function costHtml(job) {
+      if (!jobUsesAgent(job)) return '';
+      var runs = (job.run_count !== null && job.run_count !== undefined && Number.isFinite(Number(job.run_count)))
+        ? Number(job.run_count) : 0;
+      if (job.cost_source === 'opencode_db' && job.cost_per_run_usd !== null
+          && job.cost_per_run_usd !== undefined && job.total_cost_usd !== null
+          && job.total_cost_usd !== undefined) {
+        var per = Number(job.cost_per_run_usd);
+        var tot = Number(job.total_cost_usd);
+        if (Number.isFinite(per) && Number.isFinite(tot)) {
+          var usdText = '$' + per.toFixed(4) + '/run \u00b7 $' + tot.toFixed(2) +
+            ' total \u00b7 ' + runs + ' runs';
+          return '<div class="cron-cost" data-cost-source="opencode_db">' + esc(usdText) + '</div>';
+        }
+      }
+      if (job.cost_source === 'plan_included') {
+        var hasIn = job.tokens_in !== null && job.tokens_in !== undefined;
+        var hasOut = job.tokens_out !== null && job.tokens_out !== undefined;
+        if (hasIn || hasOut) {
+          var tokens = (Number.isFinite(Number(job.tokens_in)) ? Number(job.tokens_in) : 0) +
+            (Number.isFinite(Number(job.tokens_out)) ? Number(job.tokens_out) : 0);
+          var planText = 'Plan/free ($0 \u00b7 ' + tokens + ' tok \u00b7 ' + runs + ' runs)';
+          return '<div class="cron-cost" data-cost-source="plan_included">' + esc(planText) + '</div>';
+        }
+      }
+      return '<div class="cron-cost" data-cost-source="unmeasured">Unmeasured</div>';
+    }
+    function agentSelectHtml(job, cronKey) {
+      if (!jobUsesAgent(job) || job.agent_configurable !== true) return '';
+      var current = (job.agent_tool && job.agent_model)
+        ? String(job.agent_tool) + ':' + String(job.agent_model) : '';
+      var hasCurrent = false;
+      var options = [];
+      availableAgents.forEach(function (row) {
+        if (!row || typeof row !== 'object' || !row.value) return;
+        var value = String(row.value);
+        if (value === current) hasCurrent = true;
+        var label = String(row.label || value);
+        if (row.status && row.status !== 'available') label += ' (' + String(row.status) + ')';
+        options.push('<option value="' + esc(value) + '"' +
+          (value === current ? ' selected' : '') + '>' + esc(label) + '</option>');
+      });
+      if (current && !hasCurrent) {
+        options.unshift('<option value="' + esc(current) + '" selected>' +
+          esc(current + ' (current)') + '</option>');
+      }
+      if (!options.length) options.push('<option value="" selected>No agents available</option>');
+      var label = 'Agent/model for ' + String(job.name || job.id || 'job');
+      return '<div class="cron-agent-control">' +
+        '<select class="cron-agent-select" data-cron-agent="' + esc(cronKey) + '"' +
+        ' data-job="' + esc(job.id) + '" data-machine="' + esc(job.machine || '') + '"' +
+        ' data-scope="' + esc(job.scope || 'user') + '" data-current="' + esc(current) + '"' +
+        ' aria-label="' + esc(label) + '">' + options.join('') + '</select>' +
+        '<span class="cron-agent-msg" data-cron-agent-msg="' + esc(cronKey) +'"' +
+        ' role="status" aria-live="polite"></span></div>';
+    }
+
     function cronJobHtml(job) {
       var machine = String(job.machine || 'unknown');
       var stateInfo = cronStateLabel(job);
@@ -2105,6 +2207,7 @@
         '<div class="cron-row-head">' +
         '<details class="cron-details" data-cron-row="' + esc(job.id) + '">' +
         '<summary><span class="cron-name">' + esc(job.name || job.id) + '</span>' +
+        agentBadgeHtml(job) + ticketRefsHtml(job) +
         '<span class="cron-machine-tag">' + esc(machine) + '</span>' +
         '<span class="cron-frequency">' + esc(cronFrequencyLabel(job)) + '</span>' +
         '<span class="cron-state ' + esc(stateInfo.cls) + '">' + esc(stateInfo.text) + '</span></summary>' +
@@ -2113,7 +2216,7 @@
         '<p>Last run: ' + esc(job.last_run || 'unknown') +
         ' \u00b7 Last result: ' + esc(job.last_result || 'unknown') + '</p>' +
         '<p>Next run: ' + esc(job.next_run || 'unknown') + '</p>' +
-        rangeHtml +
+        costHtml(job) + agentSelectHtml(job, cronKey) + rangeHtml +
         '<div class="cron-actions">' +
         (job.changeable ? '<button type="button" class="cron-btn" data-cron-change="' +
           esc(job.id) + '" data-machine="' + esc(machine) + '" data-scope="' + esc(job.scope || 'system') + '">Change frequency</button>' : '') +
@@ -2131,12 +2234,32 @@
         '</div></div>';
     }
 
+    var agentJobs = jobs.filter(jobUsesAgent);
     var FILTERS = [
       ['active', 'Active'],
       ['paused', 'Paused'],
+      ['agent', 'Uses agent (' + agentJobs.length + ')'],
       ['os', 'OS / System'],
       ['all', 'All'],
     ];
+    function agentSummaryHtml() {
+      var measured = 0;
+      var runs = 0;
+      var planCount = 0;
+      var unmeasured = 0;
+      agentJobs.forEach(function (j) {
+        if (j.cost_source === 'opencode_db' && typeof j.total_cost_usd === 'number'
+            && Number.isFinite(j.total_cost_usd)) measured += j.total_cost_usd;
+        if (typeof j.run_count === 'number' && Number.isFinite(j.run_count)) runs += j.run_count;
+        if (j.cost_source === 'plan_included') planCount += 1;
+        if (j.cost_source !== 'opencode_db' && j.cost_source !== 'plan_included') unmeasured += 1;
+      });
+      return '<div class="cron-agent-summary" id="cron-agent-summary" data-agent-count="' +
+        agentJobs.length + '">Agent-backed <b>' + agentJobs.length + '</b> \u00b7 measured <b>$' +
+        measured.toFixed(2) + '</b> \u00b7 <b>' + runs + '</b> runs' +
+        (planCount ? ' \u00b7 plan/free ' + planCount : '') +
+        (unmeasured ? ' \u00b7 unmeasured ' + unmeasured : '') + '</div>';
+    }
     // #1005: default is Active Apps + Fleet; OS / System is collapsed by
     // default so stock OS timers do not drown out real jobs.
     function cronHtmlForFilter(filter) {
@@ -2149,12 +2272,13 @@
         FILTERS.map(function (f) {
           return '<button type="button" class="cron-filter" data-cron-filter="' + f[0] +
             '" aria-pressed="' + (filter === f[0] ? 'true' : 'false') + '">' + esc(f[1]) + '</button>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' + agentSummaryHtml();
       var shown = 0;
       CRON_CATEGORIES.forEach(function (pair) {
         var cat = pair[0];
         var groupJobs = jobs.filter(function (j) {
           if (cronCategory(j) !== cat) return false;
+          if (filter === 'agent') return jobUsesAgent(j);
           if (filter === 'os') return cat === 'system';
           if (filter === 'all') return true;
           if (cat === 'system') return true; // always available, collapsed by default
@@ -2164,7 +2288,7 @@
         shown += groupJobs.length;
         var rows = groupJobs.map(cronJobHtml).join('');
         if (cat === 'system') {
-          var open = filter === 'os' || filter === 'all' ? ' open' : '';
+          var open = filter === 'os' || filter === 'all' || filter === 'agent' ? ' open' : '';
           html += '<details class="cron-group cron-group-system" data-cron-category="system"' + open + '>' +
             '<summary>' + esc(pair[1]) + '<span class="cron-group-n">' + groupJobs.length + '</span></summary>' +
             rows + '</details>';
@@ -2174,7 +2298,9 @@
             rows + '</section>';
         }
       });
-      if (!shown && !jobs.length) {
+      if (!shown && filter === 'agent') {
+        html += '<div class="empty">No agent-backed scheduled jobs</div>';
+      } else if (!shown && !jobs.length) {
         html += '<div class="empty">No scheduled jobs reported yet</div>';
       }
       if (history.length) {
@@ -2247,6 +2373,39 @@
             postSetting({ kind: 'cron_pause', machine: machine, job: id, scope: scope, paused: paused, actor: 'fleet-v14' })
               .then(function (r) {
                 if (refreshMsg) refreshMsg.textContent = r.ok ? (paused ? 'Paused' : 'Resumed') : 'Refused: ' + r.error;
+              });
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('select[data-cron-agent]'), function (sel) {
+          sel.setAttribute('data-prev', sel.value);
+          sel.addEventListener('change', function () {
+            var id = sel.getAttribute('data-job') || '';
+            var machine = sel.getAttribute('data-machine') || '';
+            var scope = sel.getAttribute('data-scope') || 'user';
+            var next = sel.value;
+            var key = sel.getAttribute('data-cron-agent') || '';
+            var msg = body.querySelector('[data-cron-agent-msg="' + CSS.escape(key) + '"]');
+            var prev = sel.getAttribute('data-prev') || '';
+            if (!next || next === prev) return;
+            sel.disabled = true;
+            if (msg) { msg.textContent = 'Saving\u2026'; msg.className = 'cron-agent-msg saving'; }
+            postSetting({ kind: 'cron_set_agent', machine: machine, job: id, scope: scope,
+              agent: next, actor: 'fleet-v14' })
+              .then(function (r) {
+                if (r && r.ok) {
+                  sel.setAttribute('data-prev', next);
+                  sel.setAttribute('data-current', next);
+                  sel.disabled = false;
+                  if (msg) { msg.textContent = 'Saved'; msg.className = 'cron-agent-msg ok'; }
+                  if (typeof fetchState === 'function') fetchState(true);
+                } else {
+                  sel.value = prev;
+                  sel.disabled = false;
+                  if (msg) {
+                    msg.textContent = 'Refused: ' + ((r && r.error) || 'refused');
+                    msg.className = 'cron-agent-msg err';
+                  }
+                }
               });
           });
         });
