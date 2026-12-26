@@ -1,3 +1,4 @@
+import { selectV10CountedItems } from '../../liveCompare/reg6RuntimeHelpers';
 import React, { useMemo } from 'react';
 import { LiveCompareEdgeLabels, type EdgeLabelItem } from './LiveCompareEdgeLabels';
 import { LiveCompareDetailCard } from './LiveCompareDetailCard';
@@ -114,10 +115,7 @@ export function LiveCompareV10View({
   labels: any;
 }) {
   // #998 PR 5/5: status shows "N found" immediately once items exist (prefer identified items, fall back to all if only unclear exist).
-  const countedItems = useMemo(() => {
-    const identified = items.filter((i) => !i.unclear);
-    return identified.length > 0 ? identified : items;
-  }, [items]);
+  const countedItems = useMemo(() => selectV10CountedItems(items), [items]);
   const foundCount = countedItems.length;
   const outOfViewCount = useMemo(() => countedItems.filter((i) => !i.inView).length, [countedItems]);
   const dockHeightPx = compareOpen ? (expandedItemId ? 310 : 210) : 104;
