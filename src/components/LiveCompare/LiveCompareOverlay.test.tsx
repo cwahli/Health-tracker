@@ -828,6 +828,30 @@ describe('LiveCompareOverlay keyframe/projection & lifecycle invariants (#974)',
       scanPose: pose,
       currentPose: pose,
     })).toBe('activate_new');
+    // #998 PR 7: streaming progress updates boxes in-place while locked on the SAME keyframe
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_4',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'gyro-shift',
+      incomingItemCount: 3,
+      existingItemCount: 2,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('update_active');
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_4',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_5',
+      reason: 'gyro-shift',
+      incomingItemCount: 3,
+      existingItemCount: 2,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('update_active');
+    // Different keyframe stays ignored to prevent hijacking the locked view
     expect(decideReg6ManifestCommit({
       stage: 'progress',
       scanKeyframeId: 'kf_5',
