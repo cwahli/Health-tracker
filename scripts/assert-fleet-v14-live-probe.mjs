@@ -54,11 +54,15 @@ export function checkUnified(data) {
     return { ok: false, problems: ['unified document missing'], summary: null };
   }
   const problems = [];
+  const warnings = [];
   if (doc.schema !== 'fleet-snapshot/v1') problems.push(`schema ${doc.schema}`);
   const machines = Array.isArray(doc.machines) ? doc.machines : [];
   const hosts = machines.map((m) => String(m && m.host || '').toLowerCase());
   const nonMac = hosts.filter((h) => h && h !== 'mac');
-  if (nonMac.length < 3) problems.push(`only ${nonMac.length} non-mac machines (${hosts.join(',') || 'none'})`);
+  // A Mac-only partial has zero non-Mac machines; a VPS2 producer degraded by
+  // transient SSH reachability still has >=1 non-Mac machine plus pool/cron.
+  if (nonMac.length < 1) problems.push(`no non-mac machines (${hosts.join(',') || 'none'}) — Mac partial clobber?`);
+  else if (nonMac.length < 3) warnings.push(`only ${nonMac.length} non-mac machine(s) (${hosts.join(',')}) — producer host coverage degraded`);
   const pool = Array.isArray(doc.agent_pool) ? doc.agent_pool : [];
   if (pool.length === 0) problems.push('agent_pool empty (Mac partial clobber?)');
   const jobs = doc.cron && Array.isArray(doc.cron.jobs) ? doc.cron.jobs : [];
@@ -67,6 +71,7 @@ export function checkUnified(data) {
   return {
     ok: problems.length === 0,
     problems,
+    warnings,
     summary: {
       generated_at: doc.generated_at || '',
       machines: hosts,
@@ -114,6 +119,15 @@ function selftest() {
       watches: [],
     },
   });
+  const degraded = checkUnified({
+    data: {
+      schema: 'fleet-snapshot/v1',
+      machines: [{ host: 'vps2' }],
+      agent_pool: [{ model: 'a' }],
+      cron: { jobs: [{ id: 'a' }] },
+      pipeline: { stages: [] },
+    },
+  });
   const macPartial = checkUnified({
     data: {
       schema: 'fleet-snapshot/v1',
@@ -127,6 +141,8 @@ function selftest() {
     ['current fleet-v14.html carries all #1005 markers', htmlOk.ok, htmlOk.missing.join(',')],
     ['current tui-gateway.mjs carries Mac merge/stand-down', gatewayOk.ok, gatewayOk.missing.join(',')],
     ['VPS2-shaped unified document passes', good.ok, good.problems.join(',')],
+    ['VPS2 with degraded host coverage passes with a warning', degraded.ok && degraded.warnings.length === 1,
+      JSON.stringify(degraded.warnings)],
     ['Mac-only partial unified document fails', macPartial.ok === false, 'expected non-mac/agent_pool/cron problems'],
     ['pre-#1005 HTML fails', legacyHtml.ok === false, 'expected missing markers'],
   ];
