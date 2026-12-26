@@ -146,6 +146,9 @@ export function LiveCompareCompareTable({
 
   if (!open) return null;
 
+  const hasDrinks = items.some((it) => !it.unclear && it.nutrition.form === 'drink');
+  const hasSolids = items.some((it) => !it.unclear && it.nutrition.form !== 'drink');
+  const per100ToggleLabel = hasDrinks && !hasSolids ? 'per 100 ml' : (hasDrinks && hasSolids ? 'per 100 g/ml' : labels.per100);
   const inViewIdentified = items.filter((it) => it.inView && !it.unclear);
   const inViewUnclear = items.filter((it) => it.inView && it.unclear);
   const outOfView = items.filter((it) => !it.inView);
@@ -195,6 +198,11 @@ export function LiveCompareCompareTable({
           <div className="flex items-start justify-between gap-1">
             <div className={`flex-1 min-w-0 text-[12px] font-semibold text-white leading-[15px] ${ex ? 'line-clamp-3' : 'line-clamp-2'}`}>
               {it.unclear ? labels.unclearItem : it.label}
+              {!it.unclear && basis === 'per100' && hasDrinks && hasSolids && (
+                <span className="ml-1 text-[10px] font-medium text-slate-300">
+                  {it.nutrition.form === 'drink' ? '100 ml' : '100 g'}
+                </span>
+              )}
             </div>
             <button
               type="button"
@@ -453,7 +461,7 @@ export function LiveCompareCompareTable({
             }}
             className="min-h-[44px] min-w-[64px] px-2 rounded-full border border-white/40 bg-white/10 text-white text-[12px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
           >
-            {basis === 'per100' ? labels.per100 : labels.total}
+            {basis === 'per100' ? per100ToggleLabel : labels.total}
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 4v16M8 4L4.5 7.5M8 4l3.5 3.5M16 20V4M16 20l-3.5-3.5M16 20l3.5-3.5" />
             </svg>

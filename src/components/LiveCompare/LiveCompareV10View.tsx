@@ -113,9 +113,13 @@ export function LiveCompareV10View({
   onPhotoCompare: () => void;
   labels: any;
 }) {
-  const confirmedItems = useMemo(() => items.filter((i) => i.confirmed !== false), [items]);
-  const foundCount = confirmedItems.length;
-  const outOfViewCount = useMemo(() => confirmedItems.filter((i) => !i.inView).length, [confirmedItems]);
+  // #998 PR 5/5: status shows "N found" immediately once items exist (prefer identified items, fall back to all if only unclear exist).
+  const countedItems = useMemo(() => {
+    const identified = items.filter((i) => !i.unclear);
+    return identified.length > 0 ? identified : items;
+  }, [items]);
+  const foundCount = countedItems.length;
+  const outOfViewCount = useMemo(() => countedItems.filter((i) => !i.inView).length, [countedItems]);
   const dockHeightPx = compareOpen ? (expandedItemId ? 310 : 210) : 104;
 
   const { edgeItems, labelPlacements } = useMemo(() => {

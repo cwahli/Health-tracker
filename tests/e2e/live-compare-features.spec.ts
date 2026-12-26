@@ -238,8 +238,9 @@ test('UX-1 shell, dock, settings & safe-area @F1 @F2 @F18 @F20 @F21 @F22 @F23 @F
     const dock = page.locator('[data-testid="live-compare-v10-dock"]');
     await expect(dock).toBeVisible();
     try { await page.locator('[data-testid="live-compare-edge-labels"]').waitFor({ state: 'visible', timeout: 15000 }); } catch (e) { const ov = page.locator('[data-testid="live-compare-overlay"]'); console.log('DEBUG OV:', await ov.getAttribute('data-camera-state'), await ov.getAttribute('data-scan-state'), await ov.getAttribute('data-inventory-count'), await page.locator('[data-testid="live-compare-message-line"]').textContent().catch(()=>'')); throw e; }
-    // #998 PR 3/5: whole-frame items show immediately and count as found on frame 1 (2-frame rule is only for tile-only & unclear).
+    // #998 PR 3/5 & PR 5/5: whole-frame items show immediately as "3 found"; mic button starts non-purple (voice off).
     await expect(page.locator('[data-testid="live-compare-status-toggle"]')).toContainText('3 found', { timeout: 10000 });
+    await expect(page.locator('[data-testid="live-compare-mic-btn"]')).toHaveAttribute('aria-pressed', 'false');
 
     await page.screenshot({ path: path.join(SHOT_DIR, '01-shelf-390x844.png') });
 

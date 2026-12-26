@@ -71,7 +71,7 @@ export function LiveCompareDetailCard({
     || nutrition.source.saturatedFat === 'label'
     || nutrition.source.salt === 'label';
   const isDish = (f: FoodForm) => f === 'plated' || f === 'menu_line';
-  const per100Label = nutrition.form === 'drink' ? getPer100Unit('drink') : labels.per100;
+  const per100Label = nutrition.form === 'drink' ? 'per 100 ml' : labels.per100;
   const footerBasis = basis === 'total'
     ? (isDish(nutrition.form) ? labels.wholeDish : labels.wholePack)
     : per100Label;
