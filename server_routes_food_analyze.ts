@@ -492,8 +492,12 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       res.setHeader('X-Scan-Id', scanId);
       const wantsReg6Stream = body.stream === true || body.stream === 'true'
         || String(req.headers.accept || '').includes('application/x-ndjson');
+      const triggerReason = typeof body.triggerReason === 'string' && body.triggerReason.trim()
+        ? body.triggerReason.trim().slice(0, 64)
+        : 'auto';
       const clinicalRankArgs = {
         frameId,
+        triggerReason,
         userProfile: body.profile || body.userProfile || null,
         foodLogs: body.foodLogs || null,
         dailyNutrientTargets: body.dailyNutrientTargets || null,
@@ -518,11 +522,12 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
           error: String(err?.message || err),
         },
       });
-      const runClinicalRank = async (items: any[]) => {
+      const runClinicalRank = async (items: any[], onCallEvent?: (ev: any) => void) => {
         try {
           return await runLiveCompareReg6ClinicalRank({
             items,
             ...clinicalRankArgs,
+            ...(onCallEvent ? { onCallEvent } : {}),
           });
         } catch (err: any) {
           return degradedClinical(err);
@@ -540,17 +545,22 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         };
         writeReg6({ type: 'reg6_ack', scanId, frame_id: frameId, serverStartMs: Date.now() });
         try {
+          const emitCall = (ev: any) => {
+            writeReg6({ type: 'reg6_call', scanId, frame_id: frameId, ...ev });
+          };
           const reg6Result = await runLiveCompareReg6Scan({
             imagePayload: imagePayloads[0],
             frameId,
+            triggerReason,
             onProgress: (ev) => {
               writeReg6({ type: 'reg6_progress', scanId, frame_id: frameId, ...ev });
             },
+            onCallEvent: emitCall,
           });
           // Write the vision result immediately so ranking adds zero vision latency.
           writeReg6({ type: 'reg6_complete', scanId, ...reg6Result });
           if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
-            const clinicalResult = await runClinicalRank(reg6Result.items);
+            const clinicalResult = await runClinicalRank(reg6Result.items, emitCall);
             writeReg6({ type: 'reg6_ranked', scanId, ...clinicalResult });
           }
         } catch (err: any) {

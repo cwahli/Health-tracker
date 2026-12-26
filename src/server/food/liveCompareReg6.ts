@@ -134,10 +134,12 @@ export interface Reg6TapIdentifyResult {
   meta: {
     latencyMs: number;
     provider: string;
+    model?: string;
     ttftMs: number | null;
     hedged: boolean;
     fallback: boolean;
     loopGuarded: boolean;
+    usage?: Reg6CallUsage | null;
     cropBox2d: [number, number, number, number];
   };
 }
@@ -171,6 +173,7 @@ export interface Reg6ReadLabelResult {
     ttftMs: number | null;
     hedged: boolean;
     fallback: boolean;
+    usage?: Reg6CallUsage | null;
     error?: string;
   };
 }
@@ -189,6 +192,8 @@ export interface Reg6ClinicalRankResult {
     hedged: boolean;
     fallback: boolean;
     degraded: boolean;
+    usage?: Reg6CallUsage | null;
+    model?: string;
     error?: string;
   };
 }
@@ -216,6 +221,34 @@ export interface Reg6ParsedResponse {
   unreadable: Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number]; edible?: boolean }>;
 }
 
+export interface Reg6CallUsage {
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  totalTokens: number;
+  costUsd: number | null;
+  costSource: 'gateway' | 'computed' | 'unknown';
+}
+
+export type Reg6CallState = 'running' | 'ok' | 'timeout' | 'aborted' | 'loop_guarded' | 'error';
+
+export interface Reg6CallTelemetryEvent {
+  callId: string;
+  role: 'vision' | 'clinical_rank' | 'nutrition' | 'explain' | 'tap' | 'label';
+  region: string;
+  triggerReason: string;
+  provider: string;
+  model: string;
+  state: Reg6CallState;
+  startedAtMs: number;
+  finishedAtMs?: number;
+  ttftMs: number | null;
+  totalMs: number | null;
+  usage: Reg6CallUsage | null;
+  error?: string;
+}
+
 export interface Reg6CallResult {
   provider: string;
   model: string;
@@ -224,9 +257,92 @@ export interface Reg6CallResult {
   hedged: boolean;
   fallback: boolean;
   loopGuarded: boolean;
+  usage?: Reg6CallUsage | null;
   parsed: Reg6ParsedResponse;
   /** Raw model text (clinical ranking pass parses this directly). */
   text?: string;
+}
+
+// Verified token-pass pricing for deepseek/deepseek-v4.1-flash-1214 (used ONLY if gateway omits cost).
+const TOKEN_PASS_RATES = {
+  uncachedInPerM: 0.015,
+  cachedInPerM: 0.0003,
+  outPerM: 0.06,
+} as const;
+
+export function extractReg6Usage(
+  rawUsage: any,
+  gatewayMeta?: any,
+  model?: string,
+): Reg6CallUsage | null {
+  if (!rawUsage || typeof rawUsage !== 'object') {
+    const gwCost = Number(gatewayMeta?.cost ?? gatewayMeta?.gatewayCost);
+    if (Number.isFinite(gwCost) && gwCost >= 0) {
+      return {
+        inputTokens: 0,
+        cachedInputTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: 0,
+        totalTokens: 0,
+        costUsd: gwCost,
+        costSource: 'gateway',
+      };
+    }
+    return null;
+  }
+  const promptTokens = Math.max(0, Math.round(Number(rawUsage.prompt_tokens ?? rawUsage.input_tokens) || 0));
+  const cachedTokens = Math.max(
+    0,
+    Math.round(Number(rawUsage.prompt_tokens_details?.cached_tokens ?? rawUsage.cache_read_input_tokens ?? rawUsage.cached_tokens) || 0),
+  );
+  const uncachedIn = Math.max(0, promptTokens - cachedTokens);
+  const outputTokens = Math.max(0, Math.round(Number(rawUsage.completion_tokens ?? rawUsage.output_tokens) || 0));
+  const reasoningTokens = Math.max(
+    0,
+    Math.round(Number(rawUsage.completion_tokens_details?.reasoning_tokens ?? rawUsage.reasoning_tokens) || 0),
+  );
+  const totalTokens = Math.max(0, Math.round(Number(rawUsage.total_tokens) || (promptTokens + outputTokens)));
+  const rawCostCandidates = [
+    rawUsage.gateway_cost,
+    rawUsage.cost,
+    gatewayMeta?.gatewayCost,
+    gatewayMeta?.cost,
+  ];
+  let costUsd: number | null = null;
+  let costSource: Reg6CallUsage['costSource'] = 'unknown';
+  for (const c of rawCostCandidates) {
+    if (c === null || c === undefined || c === '') continue;
+    const n = Number(c);
+    if (Number.isFinite(n) && n >= 0) {
+      costUsd = n;
+      costSource = 'gateway';
+      break;
+    }
+  }
+  if (costUsd === null && String(model || '').includes('1214') && totalTokens > 0) {
+    costUsd = (
+      uncachedIn * TOKEN_PASS_RATES.uncachedInPerM
+      + cachedTokens * TOKEN_PASS_RATES.cachedInPerM
+      + outputTokens * TOKEN_PASS_RATES.outPerM
+    ) / 1_000_000;
+    costSource = 'computed';
+  }
+  return {
+    inputTokens: uncachedIn,
+    cachedInputTokens: cachedTokens,
+    outputTokens,
+    reasoningTokens,
+    totalTokens,
+    costUsd,
+    costSource,
+  };
+}
+
+function classifyReg6CallErrorState(err: unknown): Reg6CallState {
+  const msg = String((err as any)?.message || err || '').toLowerCase();
+  if (msg.includes('timeout') || msg.includes('timed out')) return 'timeout';
+  if (msg.includes('abort') || msg.includes('loser_aborted') || msg.includes('stale_pan')) return 'aborted';
+  return 'error';
 }
 
 export type Reg6FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -626,6 +742,7 @@ async function runSingleStreamCall(args: {
   ttftMs: number | null;
   totalMs: number;
   loopGuarded: boolean;
+  usage: Reg6CallUsage | null;
   parsed: Reg6ParsedResponse;
   text: string;
 }> {
@@ -636,6 +753,7 @@ async function runSingleStreamCall(args: {
     max_tokens: args.maxTokens,
     temperature: 0,
     stream: true,
+    stream_options: { include_usage: true },
     response_format: { type: 'json_object' },
     thinking: { type: 'disabled' },
     reasoning_effort: 'none',
@@ -680,14 +798,18 @@ async function runSingleStreamCall(args: {
   if (!contentType.includes('text/event-stream') || !res.body) {
     const json = await res.json();
     const content = String(json?.choices?.[0]?.message?.content ?? '');
+    const gwMeta = json?.choices?.[0]?.message?.provider_metadata?.gateway ?? json?.provider_metadata?.gateway;
+    const resolvedProvider = String(gwMeta?.finalProvider || gwMeta?.routing?.finalProvider || args.endpoint.name);
+    const usage = extractReg6Usage(json?.usage, gwMeta, args.endpoint.model);
     const ttftMs = Date.now() - t0;
     args.onFirstToken?.(ttftMs);
     return {
-      provider: args.endpoint.name,
+      provider: resolvedProvider,
       model: args.endpoint.model,
       ttftMs,
       totalMs: ttftMs,
       loopGuarded: false,
+      usage,
       parsed: args.parseMode === 'raw'
         ? (parseClinicalRankJson(content), { items: [], unreadable: [] })
         : parseReg6Json(content, false),
@@ -702,6 +824,8 @@ async function runSingleStreamCall(args: {
   let ttftMs: number | null = null;
   let loopGuarded = false;
   let streamedItemCursor = 0;
+  let rawUsage: any = null;
+  let gatewayMeta: any = null;
 
   try {
     while (true) {
@@ -717,6 +841,9 @@ async function runSingleStreamCall(args: {
         if (!payload || payload === '[DONE]') continue;
         let chunk: any;
         try { chunk = JSON.parse(payload); } catch { continue; }
+        if (chunk?.usage) rawUsage = chunk.usage;
+        const chunkGw = chunk?.choices?.[0]?.delta?.provider_metadata?.gateway;
+        if (chunkGw) gatewayMeta = chunkGw;
         const delta = chunk?.choices?.[0]?.delta?.content;
         if (typeof delta === 'string' && delta.length > 0) {
           if (ttftMs === null) {
@@ -750,12 +877,15 @@ async function runSingleStreamCall(args: {
     try { reader.releaseLock(); } catch { /* ignore */ }
   }
 
+  const resolvedProvider = String(gatewayMeta?.finalProvider || gatewayMeta?.routing?.finalProvider || args.endpoint.name);
+  const usage = extractReg6Usage(rawUsage, gatewayMeta, args.endpoint.model);
   return {
-    provider: args.endpoint.name,
+    provider: resolvedProvider,
     model: args.endpoint.model,
     ttftMs,
     totalMs: Date.now() - t0,
     loopGuarded,
+    usage,
     parsed: args.parseMode === 'raw'
       ? (parseClinicalRankJson(content), { items: [], unreadable: [] })
       : parseReg6Json(content, loopGuarded),
@@ -1250,6 +1380,7 @@ export interface Reg6ScanProgressEvent {
 export async function runLiveCompareReg6Scan(args: {
   imagePayload: string;
   frameId: string;
+  triggerReason?: string;
   env?: NodeJS.ProcessEnv;
   providers?: { primary: Reg6ProviderEndpoint | null; fallback: Reg6ProviderEndpoint | null };
   hedgeTtftMs?: number;
@@ -1257,6 +1388,7 @@ export async function runLiveCompareReg6Scan(args: {
   tilesDelayMs?: number;
   fetchFn?: Reg6FetchFn;
   onProgress?: (ev: Reg6ScanProgressEvent) => void;
+  onCallEvent?: (ev: Reg6CallTelemetryEvent) => void;
 }): Promise<Reg6ScanResult> {
   const t0 = Date.now();
   const input = decodeImageBase64(args.imagePayload);
@@ -1281,7 +1413,24 @@ export async function runLiveCompareReg6Scan(args: {
     jpegBase64: string;
   }) => {
     const rt0 = Date.now();
+    const callId = `${args.frameId}_${job.region}`;
+    const trig = String(args.triggerReason || 'auto');
     const emittedWholeNames = new Set<string>();
+    try {
+      args.onCallEvent?.({
+        callId,
+        role: 'vision',
+        region: job.region,
+        triggerReason: trig,
+        provider: args.providers?.primary?.name || 'vercel',
+        model: args.providers?.primary?.model || REG6_DEFAULT_PRIMARY_MODEL,
+        state: 'running',
+        startedAtMs: rt0,
+        ttftMs: null,
+        totalMs: null,
+        usage: null,
+      });
+    } catch { /* non-fatal */ }
     try {
       const res = await callReg6ProviderWithHedge({
         systemPrompt: REG6_IDENTIFY_PROMPT,
@@ -1324,6 +1473,22 @@ export async function runLiveCompareReg6Scan(args: {
       if (res.hedged) hedgedCount += 1;
       if (res.fallback) fallbackCount += 1;
       if (res.loopGuarded) loopGuardedCount += 1;
+      try {
+        args.onCallEvent?.({
+          callId,
+          role: 'vision',
+          region: job.region,
+          triggerReason: trig,
+          provider: res.provider,
+          model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
+          state: res.loopGuarded ? 'loop_guarded' : 'ok',
+          startedAtMs: rt0,
+          finishedAtMs: Date.now(),
+          ttftMs: res.ttftMs,
+          totalMs: res.totalMs,
+          usage: res.usage ?? null,
+        });
+      } catch { /* non-fatal */ }
       if (res.parsed.items.length >= 8) denseTextRegions += 1;
 
       const jobItems: Reg6DedupeCandidate[] = [];
@@ -1391,6 +1556,23 @@ export async function runLiveCompareReg6Scan(args: {
         }
       } catch { /* non-fatal progress hook */ }
     } catch (err: any) {
+      try {
+        args.onCallEvent?.({
+          callId,
+          role: 'vision',
+          region: job.region,
+          triggerReason: trig,
+          provider: 'none',
+          model: REG6_DEFAULT_PRIMARY_MODEL,
+          state: classifyReg6CallErrorState(err),
+          startedAtMs: rt0,
+          finishedAtMs: Date.now(),
+          ttftMs: null,
+          totalMs: Date.now() - rt0,
+          usage: null,
+          error: String(err?.message || err).slice(0, 160),
+        });
+      } catch { /* non-fatal */ }
       perRegion.push({
         region: job.region,
         provider: 'none',
@@ -1595,10 +1777,12 @@ export async function runLiveCompareTapIdentify(args: {
     meta: {
       latencyMs: Date.now() - t0,
       provider: call.provider,
+      model: call.model,
       ttftMs: call.ttftMs,
       hedged: call.hedged,
       fallback: call.fallback,
       loopGuarded: call.loopGuarded,
+      usage: call.usage ?? null,
       cropBox2d,
     },
   };
@@ -1636,6 +1820,7 @@ function parseClinicalRankJson(raw: string): any {
 export async function runLiveCompareReg6ClinicalRank(args: {
   items: Reg6DetectedItem[];
   frameId: string;
+  triggerReason?: string;
   userProfile?: any;
   foodLogs?: any[] | null;
   dailyNutrientTargets?: Record<string, any> | null;
@@ -1647,6 +1832,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   hedgeTtftMs?: number;
   timeoutMs?: number;
   fetchFn?: Reg6FetchFn;
+  onCallEvent?: (ev: Reg6CallTelemetryEvent) => void;
 }): Promise<Reg6ClinicalRankResult> {
   const t0 = Date.now();
   const items = (Array.isArray(args.items) ? args.items : [])
@@ -1702,7 +1888,25 @@ export async function runLiveCompareReg6ClinicalRank(args: {
     + '\nNON-FOOD VETO: If any input item is clearly NOT edible human food or drink (e.g. medicine, antiseptic, cosmetic, toiletry, household cleaner, pet food, utensil), OMIT it from ranked[] and list its id in "nonFoodIds" (e.g. "nonFoodIds":["i3"]). Never fabricate nutrition for a non-food product.'
     + '\nOutput compact minified JSON on a single line (no indentation) and keep short_reason concise (<= 14 words).';
 
-  const runChunk = async (chunkItems: LiveCompareItem[]) => {
+  const runChunk = async (chunkItems: LiveCompareItem[], chunkIdx: number) => {
+    const ct0 = Date.now();
+    const callId = `${args.frameId}_rank_${chunkIdx}`;
+    const trig = String(args.triggerReason || 'rank');
+    try {
+      args.onCallEvent?.({
+        callId,
+        role: 'clinical_rank',
+        region: `chunk_${chunkIdx + 1}`,
+        triggerReason: trig,
+        provider: args.providers?.primary?.name || 'vercel',
+        model: args.providers?.primary?.model || REG6_DEFAULT_PRIMARY_MODEL,
+        state: 'running',
+        startedAtMs: ct0,
+        ttftMs: null,
+        totalMs: null,
+        usage: null,
+      });
+    } catch { /* non-fatal */ }
     const chunkPrompt = buildLiveComparePass2Prompt({
       items: chunkItems.map((it) => ({ id: it.id, label: it.label })),
       userMessage: args.userMessage,
@@ -1721,6 +1925,22 @@ export async function runLiveCompareReg6ClinicalRank(args: {
       parseMode: 'raw',
       fetchFn: args.fetchFn,
     });
+    try {
+      args.onCallEvent?.({
+        callId,
+        role: 'clinical_rank',
+        region: `chunk_${chunkIdx + 1}`,
+        triggerReason: trig,
+        provider: call.provider,
+        model: call.model || REG6_DEFAULT_PRIMARY_MODEL,
+        state: call.loopGuarded ? 'loop_guarded' : 'ok',
+        startedAtMs: ct0,
+        finishedAtMs: Date.now(),
+        ttftMs: call.ttftMs,
+        totalMs: call.totalMs,
+        usage: call.usage ?? null,
+      });
+    } catch { /* non-fatal */ }
     const parsed = parseClinicalRankJson(String(call.text ?? ''));
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.ranked)) {
       throw new Error('Clinical rank response missing ranked[]');
@@ -1738,7 +1958,28 @@ export async function runLiveCompareReg6ClinicalRank(args: {
     chunks.push(itemModels);
   }
 
-  const chunkResults = await Promise.allSettled(chunks.map((c) => runChunk(c)));
+  const chunkResults = await Promise.allSettled(chunks.map((c, idx) =>
+    runChunk(c, idx).catch((err) => {
+      try {
+        args.onCallEvent?.({
+          callId: `${args.frameId}_rank_${idx}`,
+          role: 'clinical_rank',
+          region: `chunk_${idx + 1}`,
+          triggerReason: String(args.triggerReason || 'rank'),
+          provider: 'none',
+          model: REG6_DEFAULT_PRIMARY_MODEL,
+          state: classifyReg6CallErrorState(err),
+          startedAtMs: Date.now(),
+          finishedAtMs: Date.now(),
+          ttftMs: null,
+          totalMs: 0,
+          usage: null,
+          error: String((err as any)?.message || err).slice(0, 160),
+        });
+      } catch { /* non-fatal */ }
+      throw err;
+    }),
+  ));
   const succeeded = chunkResults
     .filter((r): r is PromiseFulfilledResult<{ call: Reg6CallResult; parsed: any }> => r.status === 'fulfilled')
     .map((r) => r.value);
@@ -1912,10 +2153,12 @@ export async function runLiveCompareReg6ClinicalRank(args: {
     meta: {
       latencyMs: Date.now() - t0,
       provider: leadCall.provider,
+      model: leadCall.model,
       ttftMs: leadCall.ttftMs,
       hedged: succeeded.some((s) => s.call.hedged),
       fallback: succeeded.some((s) => s.call.fallback),
       degraded: false,
+      usage: leadCall.usage ?? null,
     },
   };
 }
@@ -2102,6 +2345,7 @@ export async function runLiveCompareReadLabel(args: {
       ttftMs: call.ttftMs,
       hedged: call.hedged,
       fallback: call.fallback,
+      usage: call.usage ?? null,
       ...(check.ok ? {} : { error: check.reason }),
     },
   };

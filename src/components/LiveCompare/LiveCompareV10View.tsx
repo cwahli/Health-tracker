@@ -12,6 +12,7 @@ import {
   type V10LabelCandidate,
 } from './liveCompareCanvas';
 import type { ExtraDriverIcon, NutrientKey, NutritionBasis, NutritionColorLevel, Per100Values, SessionItemNutrition } from '../../liveCompare/nutritionModel';
+import type { AgentActivitySnapshot } from '../../liveCompare/agentActivityModel';
 
 export interface V10GuidanceChevron {
   direction: 'left' | 'right' | 'top' | 'bottom';
@@ -56,6 +57,11 @@ export function LiveCompareV10View({
   foodModel,
   voiceModel,
   message,
+  showAgentActivity = true,
+  agentActivitySnapshot,
+  agentActivityExpanded = false,
+  onToggleAgentActivityExpanded,
+  onToggleShowAgentActivity,
   onLabelTap,
   onToggleBasis,
   onOpenCompareForItem,
@@ -94,6 +100,11 @@ export function LiveCompareV10View({
   foodModel: string;
   voiceModel: string;
   message: DockMessageState | null;
+  showAgentActivity?: boolean;
+  agentActivitySnapshot?: AgentActivitySnapshot | null;
+  agentActivityExpanded?: boolean;
+  onToggleAgentActivityExpanded?: () => void;
+  onToggleShowAgentActivity?: () => void;
   onLabelTap: (item: V10ViewItem) => void;
   onToggleBasis: () => void;
   onOpenCompareForItem: (itemId: string) => void;
@@ -266,6 +277,10 @@ export function LiveCompareV10View({
           outOfViewCount={outOfViewCount}
           voiceLive={voiceLive}
           message={message}
+          showAgentActivity={showAgentActivity}
+          agentActivitySnapshot={agentActivitySnapshot}
+          agentActivityExpanded={agentActivityExpanded}
+          onToggleAgentActivityExpanded={onToggleAgentActivityExpanded}
           onToggleCompare={onToggleCompare}
           onToggleMic={onToggleMic}
           onOpenSettings={onOpenSettings}
@@ -298,6 +313,8 @@ export function LiveCompareV10View({
           open={settingsOpen}
           foodModel={foodModel}
           voiceModel={voiceModel}
+          showAgentActivity={showAgentActivity}
+          onToggleShowAgentActivity={onToggleShowAgentActivity}
           onClose={onCloseSettings}
           onRescan={onRescan}
           onFreeze={onFreeze}

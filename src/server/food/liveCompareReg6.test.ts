@@ -12,6 +12,7 @@ import {
   extractIncrementalReg6Items,
   runLiveCompareTapIdentify,
   runLiveCompareReg6ClinicalRank,
+  extractReg6Usage,
   runLiveCompareReadLabel,
   REG6_IDENTIFY_PROMPT,
   REG6_TAP_IDENTIFY_PROMPT,
@@ -1109,5 +1110,48 @@ describe('#998 positive food contract & Pass 2 nonFoodIds veto', () => {
     expect(res.nonFoodIds).toEqual(['i2', 'i3']);
     expect(res.nonFoodLabels).toEqual(['Biseptine', 'Hand Sanitizer']);
     expect(res.recommendedId).toBe('i1');
+  });
+});
+
+describe('extractReg6Usage (#998 PR 5)', () => {
+  it('prefers exact gateway cost and separates cached vs uncached input tokens', () => {
+    const u = extractReg6Usage(
+      {
+        prompt_tokens: 680,
+        completion_tokens: 150,
+        total_tokens: 830,
+        cost: 0.0000135552,
+        gateway_cost: 0.0000135552,
+        prompt_tokens_details: { cached_tokens: 384 },
+        completion_tokens_details: { reasoning_tokens: 0 },
+      },
+      { finalProvider: 'token-pass', gatewayCost: '0.0000135552' },
+      'deepseek/deepseek-v4.1-flash-1214',
+    );
+    expect(u).toEqual({
+      inputTokens: 296,
+      cachedInputTokens: 384,
+      outputTokens: 150,
+      reasoningTokens: 0,
+      totalTokens: 830,
+      costUsd: 0.0000135552,
+      costSource: 'gateway',
+    });
+  });
+
+  it('falls back to verified token-pass rates when gateway cost is omitted', () => {
+    const u = extractReg6Usage(
+      {
+        prompt_tokens: 1000,
+        completion_tokens: 100,
+        total_tokens: 1100,
+        prompt_tokens_details: { cached_tokens: 400 },
+      },
+      {},
+      'deepseek/deepseek-v4.1-flash-1214',
+    );
+    expect(u?.costSource).toBe('computed');
+    expect(u?.inputTokens).toBe(600);
+    expect(u?.costUsd).toBeCloseTo(600 * 0.015 / 1e6 + 400 * 0.0003 / 1e6 + 100 * 0.06 / 1e6, 12);
   });
 });
