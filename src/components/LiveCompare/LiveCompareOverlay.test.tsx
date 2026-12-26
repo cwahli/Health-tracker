@@ -1163,6 +1163,35 @@ describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
     expect(mapped.y).toBeCloseTo(0.25, 3);
   });
 
+  it('#998 PR 8: resolveV10VisibleLabels caps on on-screen count (20+), not session total', () => {
+    // 26 session items, only 8 on-screen non-overlapping boxes -> all 8 render
+    const session26 = Array.from({ length: 26 }, (_, idx) => ({
+      id: `s_${idx}`,
+      label: `Item ${idx}`,
+      inView: idx < 8,
+      x: (idx % 2) * 0.52 + 0.02,
+      y: Math.floor((idx % 8) / 2) * 0.22 + 0.08,
+      w: 0.42,
+      h: 0.14,
+      unclear: false,
+    }));
+    const onScreenOnly = session26.filter((i) => i.inView);
+    const placed8 = resolveV10VisibleLabels(onScreenOnly, 412, 915, { dockHeightPx: 104, maxDenseLabels: 6, denseThreshold: 20 });
+    expect(placed8).toHaveLength(8);
+    // 22 on-screen items -> caps at maxDenseLabels (6)
+    const onScreen22 = Array.from({ length: 22 }, (_, idx) => ({
+      id: `d_${idx}`,
+      label: `Dense ${idx}`,
+      x: (idx % 3) * 0.31 + 0.02,
+      y: Math.floor(idx / 3) * 0.1 + 0.04,
+      w: 0.24,
+      h: 0.08,
+      unclear: false,
+    }));
+    const placed22 = resolveV10VisibleLabels(onScreen22, 412, 915, { dockHeightPx: 104, maxDenseLabels: 6, denseThreshold: 20 });
+    expect(placed22.length).toBeLessThanOrEqual(6);
+  });
+
   it('caps rendered labels to <= 6 on 20+ item dense scenes and drops colliding outer labels', () => {
     const dense = Array.from({ length: 24 }, (_, i) => ({
       id: `item_${i}`,
