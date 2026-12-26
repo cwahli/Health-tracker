@@ -437,3 +437,17 @@ describe('tracker worker protocol', () => {
     expect(ref.features.descriptors.length).toBe(ref.features.keypoints.length * 8);
   });
 });
+
+describe('#998 PR 2 trackerWorker gyroAim disambiguation & replaceSameId', () => {
+  it('keeps sibling keyframes sharing the same section when replaceSameId is set', () => {
+    const tracker = new MultiKeyframeSceneTracker();
+    const g = new Uint8Array(64 * 64);
+    for (let i = 0; i < g.length; i += 1) g[i] = (i * 53) & 255;
+    tracker.addKeyframe({ id: 'kf_1', section: 'shared', gray: g, width: 64, height: 64, replaceSameId: true, gyroAim: { yaw: 0, pitch: 0 } });
+    tracker.addKeyframe({ id: 'kf_2', section: 'shared', gray: g, width: 64, height: 64, replaceSameId: true, gyroAim: { yaw: -60, pitch: 0 } });
+    expect(tracker.keyframes.map((k) => k.id)).toEqual(['kf_1', 'kf_2']);
+    tracker.addKeyframe({ id: 'kf_1', section: 'shared', gray: g, width: 64, height: 64, replaceSameId: true, gyroAim: { yaw: 2, pitch: 0 } });
+    expect(tracker.keyframes.map((k) => k.id).sort()).toEqual(['kf_1', 'kf_2']);
+    expect(tracker.keyframes.find((k) => k.id === 'kf_1')?.gyroAim?.yaw).toBe(2);
+  });
+});

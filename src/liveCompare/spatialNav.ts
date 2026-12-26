@@ -8,6 +8,7 @@
  * re-anchors from the keyframe's capture pose, resetting accumulated drift.
  */
 import type { Pose2D } from './sessionInventory.js';
+import { angleDeltaDeg } from './gyroCapture.js';
 
 export interface CameraDelta {
   /** Camera translation in viewport units (positive x = right). */
@@ -85,9 +86,17 @@ export function cameraDeltaFromHomography(
   ) {
     return { dx: 0, dy: 0 };
   }
-  const h8 = Number.isFinite(homography[8]) && homography[8] !== 0 ? homography[8] : 1;
-  const sceneDx = homography[2] / h8 / w;
-  const sceneDy = homography[5] / h8 / h;
+  // #998 PR 2: measure displacement at the image centre (w/2, h/2) so pure
+  // wrist roll/rotation around the centre does not trigger false displaced scans.
+  const cx = w / 2;
+  const cy = h / 2;
+  const z = homography[6] * cx + homography[7] * cy + homography[8];
+  if (!Number.isFinite(z) || Math.abs(z) < 1e-6) return { dx: 0, dy: 0 };
+  const px = (homography[0] * cx + homography[1] * cy + homography[2]) / z;
+  const py = (homography[3] * cx + homography[4] * cy + homography[5]) / z;
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return { dx: 0, dy: 0 };
+  const sceneDx = (px - cx) / w;
+  const sceneDy = (py - cy) / h;
   return { dx: -sceneDx, dy: -sceneDy };
 }
 
@@ -103,6 +112,7 @@ export class SpatialPoseTracker {
   private currentPose: Pose2D = { camX: 0, camY: 0 };
   private currentKeyframeId: string | null = null;
   private relockResets = 0;
+  private gyroAnchor: { aim: { yaw: number; pitch: number }; pose: Pose2D } | null = null;
 
   anchorKeyframe(keyframeId: string, pose: Pose2D): void {
     if (!keyframeId) return;
@@ -140,6 +150,29 @@ export class SpatialPoseTracker {
     return min;
   }
 
+  /** Keep pose updated from gyroscope deltas while visual tracking is lost. */
+  updateFromGyro(
+    aim: { yaw: number; pitch: number } | null | undefined,
+    fov?: { hDeg?: number; vDeg?: number },
+  ): Pose2D {
+    if (!aim || !Number.isFinite(aim.yaw) || !Number.isFinite(aim.pitch)) {
+      return this.getPose();
+    }
+    if (!this.gyroAnchor) {
+      this.gyroAnchor = { aim: { yaw: aim.yaw, pitch: aim.pitch }, pose: this.getPose() };
+      return this.getPose();
+    }
+    const hDeg = Math.max(10, Number(fov?.hDeg) || 52);
+    const vDeg = Math.max(10, Number(fov?.vDeg) || 68);
+    const dyaw = angleDeltaDeg(this.gyroAnchor.aim.yaw, aim.yaw);
+    const dpitch = aim.pitch - this.gyroAnchor.aim.pitch;
+    this.currentPose = {
+      camX: this.gyroAnchor.pose.camX + dyaw / hDeg,
+      camY: this.gyroAnchor.pose.camY - dpitch / vDeg,
+    };
+    return this.getPose();
+  }
+
   update(args: {
     keyframeId: string | null;
     tracked: boolean;
@@ -147,11 +180,14 @@ export class SpatialPoseTracker {
     homography: number[] | null;
     refWidth: number;
     refHeight: number;
+    gyroAim?: { yaw: number; pitch: number } | null;
+    fov?: { hDeg?: number; vDeg?: number };
   }): Pose2D {
-    const { keyframeId, tracked, homography, refWidth, refHeight } = args;
+    const { keyframeId, tracked, homography, refWidth, refHeight, gyroAim, fov } = args;
     if (!tracked || !keyframeId) {
-      // Lost/empty frame: keep the last known pose so directional guidance
-      // still points from where the user was last confidently located.
+      // Lost/empty frame: integrate gyro deltas when available so new keyframes
+      // captured while panning do not collapse onto the old keyframe's pose.
+      if (gyroAim) return this.updateFromGyro(gyroAim, fov);
       return this.getPose();
     }
     let anchor = this.anchors.get(keyframeId);
@@ -171,6 +207,9 @@ export class SpatialPoseTracker {
       camX: anchor.camX + delta.dx,
       camY: anchor.camY + delta.dy,
     };
+    if (gyroAim && Number.isFinite(gyroAim.yaw) && Number.isFinite(gyroAim.pitch)) {
+      this.gyroAnchor = { aim: { yaw: gyroAim.yaw, pitch: gyroAim.pitch }, pose: this.getPose() };
+    }
     return this.getPose();
   }
 
@@ -179,6 +218,7 @@ export class SpatialPoseTracker {
     this.currentPose = { camX: 0, camY: 0 };
     this.currentKeyframeId = null;
     this.relockResets = 0;
+    this.gyroAnchor = null;
   }
 }
 

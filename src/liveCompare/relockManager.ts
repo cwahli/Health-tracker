@@ -9,6 +9,7 @@
  */
 import {
   MultiKeyframeSceneTracker,
+  type KeyframeGyroAim,
   type KeyframeInput,
   type ProcessFrameResult,
   type ProjectedBox,
@@ -85,6 +86,8 @@ export interface RelockFrameResult {
   keyframeMeta: ShelfKeyframeMeta | null;
   /** Snapshot of manager counters (relocks accepted / rejected, prompts). */
   stats: RelockManagerStats;
+  /** Monotonic keyframe epoch at the time this frame was processed. */
+  keyframeEpoch: number;
 }
 
 const DEFAULT_STRICT = {
@@ -109,6 +112,7 @@ export class MultiKeyframeRelockManager {
   private lostSinceMs: number | null = null;
   private lostFrames = 0;
   private promptLatched = false;
+  private keyframeEpochCount = 0;
   private statsState: RelockManagerStats = createEmptyStats();
 
   constructor(options: RelockManagerOptions = {}) {
@@ -149,10 +153,16 @@ export class MultiKeyframeRelockManager {
     return this.tracker.activeKeyframeId;
   }
 
+  get keyframeEpoch(): number {
+    return this.keyframeEpochCount;
+  }
+
   registerKeyframe(input: KeyframeInput): ShelfKeyframeMeta {
     if (!input.id) throw new Error('keyframe id required');
     const section = input.section || input.id;
-    if (input.replaceSameSection) {
+    if (input.replaceSameId) {
+      this.metas.delete(input.id);
+    } else if (input.replaceSameSection) {
       for (const [existingId, existingMeta] of [...this.metas.entries()]) {
         if (existingId === input.id || existingMeta.section === section) {
           this.metas.delete(existingId);
@@ -177,8 +187,14 @@ export class MultiKeyframeRelockManager {
       boxCount: (input.boxes || []).length,
       createdAtMs: Number.isFinite((input as any).createdAtMs) ? Number((input as any).createdAtMs) : Date.now(),
     };
-    this.tracker.addKeyframe({ ...input, section: meta.section, replaceSameSection: !!input.replaceSameSection });
+    this.tracker.addKeyframe({
+      ...input,
+      section: meta.section,
+      replaceSameId: !!input.replaceSameId,
+      replaceSameSection: !!input.replaceSameSection && !input.replaceSameId,
+    });
     this.metas.set(meta.id, meta);
+    this.keyframeEpochCount += 1;
     // A new scan resolves the "never scanned" prompt.
     this.promptLatched = false;
     this.lostFrames = 0;
@@ -188,6 +204,7 @@ export class MultiKeyframeRelockManager {
 
   reset(): void {
     this.tracker.reset();
+    this.keyframeEpochCount += 1;
     this.lostSinceMs = null;
     this.lostFrames = 0;
     this.promptLatched = false;
@@ -197,6 +214,7 @@ export class MultiKeyframeRelockManager {
   clearKeyframes(): void {
     this.metas.clear();
     this.tracker.setKeyframes([]);
+    this.keyframeEpochCount += 1;
     this.lostSinceMs = null;
     this.lostFrames = 0;
     this.promptLatched = false;
@@ -228,9 +246,10 @@ export class MultiKeyframeRelockManager {
     width: number,
     height: number,
     timestampMs: number,
+    gyroAim?: KeyframeGyroAim,
   ): RelockFrameResult {
     this.statsState.frames++;
-    const res: ProcessFrameResult = this.tracker.processFrame(gray, width, height, timestampMs);
+    const res: ProcessFrameResult = this.tracker.processFrame(gray, width, height, timestampMs, gyroAim);
 
     if (res.tracked && res.keyframeId) {
       const meta = this.metas.get(res.keyframeId) || null;
@@ -263,6 +282,7 @@ export class MultiKeyframeRelockManager {
             promptNewScan: prompt,
             keyframeMeta: null,
             stats: this.stats,
+      keyframeEpoch: this.keyframeEpochCount,
           };
         }
         this.statsState.acceptedRelocks++;
@@ -291,6 +311,7 @@ export class MultiKeyframeRelockManager {
         promptNewScan: false,
         keyframeMeta: meta,
         stats: this.stats,
+      keyframeEpoch: this.keyframeEpochCount,
       };
     }
 
@@ -317,6 +338,7 @@ export class MultiKeyframeRelockManager {
         promptNewScan: false,
         keyframeMeta: null,
         stats: this.stats,
+      keyframeEpoch: this.keyframeEpochCount,
       };
     }
 
@@ -341,6 +363,7 @@ export class MultiKeyframeRelockManager {
         promptNewScan: false,
         keyframeMeta: null,
         stats: this.stats,
+      keyframeEpoch: this.keyframeEpochCount,
       };
     }
 
@@ -364,6 +387,7 @@ export class MultiKeyframeRelockManager {
       promptNewScan: prompt,
       keyframeMeta: null,
       stats: this.stats,
+      keyframeEpoch: this.keyframeEpochCount,
     };
   }
 }
@@ -505,11 +529,11 @@ export function handleFlakyNetworkScanRetry(
 
 export type RelockWorkerRequest =
   | { type: 'addKeyframe'; keyframe: KeyframeInput }
-  | { type: 'frame'; gray: Uint8Array; width: number; height: number; timestampMs?: number }
+  | { type: 'frame'; gray: Uint8Array; width: number; height: number; timestampMs?: number; gyroAim?: KeyframeGyroAim }
   | { type: 'reset' };
 
 export type RelockWorkerResponse =
-  | { type: 'keyframeAdded'; id: string; keyframes: number }
+  | { type: 'keyframeAdded'; id: string; keyframes: number; keyframeEpoch: number }
   | { type: 'result'; result: RelockFrameResult }
   | { type: 'reset'; frames: number }
   | { type: 'error'; message: string };
@@ -521,7 +545,7 @@ export function createRelockWorkerHandler(options: RelockManagerOptions = {}) {
       switch (msg.type) {
         case 'addKeyframe': {
           const meta = manager.registerKeyframe(msg.keyframe);
-          return { type: 'keyframeAdded', id: meta.id, keyframes: manager.keyframeCount };
+          return { type: 'keyframeAdded', id: meta.id, keyframes: manager.keyframeCount, keyframeEpoch: manager.keyframeEpoch };
         }
         case 'frame': {
           const result = manager.processFrame(
@@ -529,6 +553,7 @@ export function createRelockWorkerHandler(options: RelockManagerOptions = {}) {
             msg.width,
             msg.height,
             msg.timestampMs ?? 0,
+            msg.gyroAim,
           );
           return { type: 'result', result };
         }

@@ -13,6 +13,16 @@
  * is not ambiguous between two different scanned sections.
  */
 import { OneEuroQuadFilter, type FilteredPoint } from './oneEuroFilter.js';
+import { angleDeltaDeg } from './gyroCapture.js';
+
+export interface KeyframeGyroAim {
+  yaw: number;
+  pitch: number;
+}
+
+export function gyroAimDistanceDeg(a: KeyframeGyroAim, b: KeyframeGyroAim): number {
+  return Math.hypot(angleDeltaDeg(a.yaw, b.yaw), Number(a.pitch) - Number(b.pitch));
+}
 
 export interface TrackedBox {
   id: string;
@@ -60,6 +70,7 @@ export interface KeyframeReference {
   label?: string;
   features: SceneFeatures;
   boxes: TrackedBox[];
+  gyroAim?: KeyframeGyroAim;
 }
 
 export interface KeyframeInput {
@@ -70,7 +81,13 @@ export interface KeyframeInput {
   width: number;
   height: number;
   boxes?: TrackedBox[];
-  /** Replace any existing keyframe with the same id or section in place (no reset). */
+  /** Optional capture-time camera orientation (degrees) for shortlist & ambiguity resolution. */
+  gyroAim?: KeyframeGyroAim;
+  /** Replace only an existing keyframe with the exact same id (never evicts other keyframes). */
+  replaceSameId?: boolean;
+  /** Prefer this newly committed keyframe as activeId without evicting other keyframes. */
+  activate?: boolean;
+  /** Legacy: replace any existing keyframe with the same id or section in place (no reset). */
   replaceSameSection?: boolean;
 }
 
@@ -499,6 +516,9 @@ export function buildKeyframeReference(input: KeyframeInput, orbOpts: OrbOptions
     label: input.label,
     features,
     boxes: input.boxes || [],
+    ...(input.gyroAim && Number.isFinite(input.gyroAim.yaw) && Number.isFinite(input.gyroAim.pitch)
+      ? { gyroAim: { yaw: input.gyroAim.yaw, pitch: input.gyroAim.pitch } }
+      : {}),
   };
 }
 
@@ -968,7 +988,15 @@ export class MultiKeyframeSceneTracker {
 
   addKeyframe(input: KeyframeInput): KeyframeReference {
     const ref = buildKeyframeReference(input, this.orb);
-    if (input.replaceSameSection) {
+    if (input.replaceSameId) {
+      const removed = this.refs.some((existing) => existing.id === input.id);
+      if (removed) {
+        this.refs = this.refs.filter((existing) => existing.id !== input.id);
+        if (this.activeId === input.id) {
+          this.activeId = ref.id;
+        }
+      }
+    } else if (input.replaceSameSection) {
       const targetSection = input.section || input.id;
       const removedIds = new Set<string>();
       this.refs = this.refs.filter((existing) => {
@@ -981,6 +1009,11 @@ export class MultiKeyframeSceneTracker {
       }
     }
     this.refs.push(ref);
+    if (input.activate) {
+      this.activeId = ref.id;
+      this.missedFrames = 0;
+      this.coastFrames = 0;
+    }
     return ref;
   }
 
@@ -1007,14 +1040,32 @@ export class MultiKeyframeSceneTracker {
     return null;
   }
 
-  private candidateKeyframes(cur: SceneFeatures): KeyframeReference[] {
-    const maxCandidates = this.relockOpts.maxRelockCandidates ?? DEFAULT_RELOCK.maxRelockCandidates;
-    const scored = this.refs.map((ref) => ({
-      ref,
-      sim: coarseSimilarity(ref.features.coarse, cur.coarse),
-    }));
-    scored.sort((a, b) => b.sim - a.sim);
-    return scored.slice(0, Math.max(1, maxCandidates)).map((s) => s.ref);
+  private candidateKeyframes(cur: SceneFeatures, gyroAim?: KeyframeGyroAim): KeyframeReference[] {
+    const maxCandidates = Math.max(1, this.relockOpts.maxRelockCandidates ?? DEFAULT_RELOCK.maxRelockCandidates);
+    const hasGyro = Boolean(gyroAim && Number.isFinite(gyroAim.yaw) && Number.isFinite(gyroAim.pitch));
+    const scored = this.refs.map((ref) => {
+      const sim = coarseSimilarity(ref.features.coarse, cur.coarse);
+      const deg = hasGyro && ref.gyroAim ? gyroAimDistanceDeg(ref.gyroAim, gyroAim!) : Number.POSITIVE_INFINITY;
+      return { ref, sim, deg, nearGyro: deg <= 30 };
+    });
+    const out: KeyframeReference[] = [];
+    const seen = new Set<string>();
+    if (hasGyro) {
+      const near = scored.filter((s) => s.nearGyro).sort((a, b) => a.deg - b.deg || b.sim - a.sim);
+      for (const s of near) {
+        out.push(s.ref);
+        seen.add(s.ref.id);
+      }
+    }
+    const bySim = [...scored].sort((a, b) => b.sim - a.sim);
+    for (const s of bySim) {
+      if (out.length >= maxCandidates && !s.nearGyro) break;
+      if (!seen.has(s.ref.id)) {
+        out.push(s.ref);
+        seen.add(s.ref.id);
+      }
+    }
+    return out;
   }
 
   processFrame(
@@ -1022,6 +1073,7 @@ export class MultiKeyframeSceneTracker {
     width: number,
     height: number,
     timestampMs = this.prevTimeMs + 1000 / 30,
+    gyroAim?: KeyframeGyroAim,
   ): ProcessFrameResult {
     const prep = prepareGray(gray, width, height, this.orb.maxLongEdge ?? DEFAULT_ORB.maxLongEdge);
     const features = extractOrbFeatures(prep.data, prep.width, prep.height, {
@@ -1064,20 +1116,35 @@ export class MultiKeyframeSceneTracker {
     // frame-to-frame carrying so a newly visible reference keyframe wins over
     // a stale lock that is only being carried by incremental homographies.
     if (!chosen) {
-      const candidates = this.candidateKeyframes(features).filter((ref) => !activeRef || ref.id !== activeRef.id);
+      const candidates = this.candidateKeyframes(features, gyroAim).filter((ref) => !activeRef || ref.id !== activeRef.id);
       const tried = new Map<string, HomographyResult>();
       for (const ref of candidates) {
         tried.set(ref.id, computeSceneHomographyRelock(ref.features, features, { ...this.orb, ...opts }));
       }
-      const passing = [...tried.entries()]
+      const hasGyro = Boolean(gyroAim && Number.isFinite(gyroAim.yaw) && Number.isFinite(gyroAim.pitch));
+      let passing = [...tried.entries()]
         .filter(([, res]) => res.ok)
         .sort((a, b) => b[1].confidence - a[1].confidence);
+      // #998 PR 2: disambiguate competing passing keyframes by gyro direction before rejecting.
+      if (passing.length > 1 && hasGyro) {
+        const aligned = passing.filter(([id]) => {
+          const r = this.refs.find((x) => x.id === id);
+          return r?.gyroAim && gyroAimDistanceDeg(r.gyroAim, gyroAim!) <= 25;
+        });
+        if (aligned.length > 0 && aligned.length < passing.length) {
+          passing = aligned;
+        }
+      }
       if (passing.length) {
         const [bestId, bestRes] = passing[0];
         const bestRef = this.refs.find((r) => r.id === bestId)!;
         let ambiguous = false;
         for (const [otherId, otherRes] of passing.slice(1)) {
           const otherRef = this.refs.find((r) => r.id === otherId)!;
+          const sameGyroDirection = Boolean(
+            bestRef.gyroAim && otherRef.gyroAim && gyroAimDistanceDeg(bestRef.gyroAim, otherRef.gyroAim) <= 25,
+          );
+          if (sameGyroDirection) continue;
           const differentSection = (otherRef.section || otherRef.id) !== (bestRef.section || bestRef.id);
           const margin = this.relockOpts.ambiguityMargin ?? DEFAULT_RELOCK.ambiguityMargin;
           if (differentSection && otherRes.confidence * margin >= bestRes.confidence) {
@@ -1220,7 +1287,7 @@ export class MultiKeyframeSceneTracker {
 export type TrackerWorkerRequest =
   | { type: 'init'; refs: KeyframeInput[]; options?: TrackerOptions }
   | { type: 'addKeyframe'; keyframe: KeyframeInput }
-  | { type: 'frame'; gray: Uint8Array; width: number; height: number; timestampMs?: number }
+  | { type: 'frame'; gray: Uint8Array; width: number; height: number; timestampMs?: number; gyroAim?: KeyframeGyroAim }
   | { type: 'reset' };
 
 export type TrackerWorkerResponse =
@@ -1244,7 +1311,7 @@ export function createTrackerWorkerHandler(options: TrackerOptions = {}) {
           return { type: 'keyframeAdded', id: ref.id };
         }
         case 'frame': {
-          const result = tracker.processFrame(msg.gray, msg.width, msg.height, msg.timestampMs);
+          const result = tracker.processFrame(msg.gray, msg.width, msg.height, msg.timestampMs, msg.gyroAim);
           return { type: 'result', result };
         }
         case 'reset': {
