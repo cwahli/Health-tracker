@@ -84,6 +84,7 @@ import {
   filterV10OverlayRows,
   resolveShelfSectionKey,
   shelfSectionKey,
+  shouldCancelStalePanScan,
 } from '../../liveCompare/reg6RuntimeHelpers';
 export { resolveShelfSectionKey };
 import {
@@ -678,6 +679,11 @@ export function isOverlayClosedAbort(err: unknown, isOpen: boolean): boolean {
   return msg === 'overlay_closed' || msg.includes('overlay_closed');
 }
 
+export function isStalePanAbort(err: unknown): boolean {
+  const msg = String((err as any)?.message ?? err ?? '');
+  return msg === 'stale_pan_cancel' || msg.includes('stale_pan_cancel');
+}
+
 export function shouldSuppressReg6AutoScan(args: {
   reg6Enabled: boolean;
   reason: string;
@@ -1054,6 +1060,13 @@ export default function LiveCompareOverlay({
   if (!poseTrackerRef.current) poseTrackerRef.current = new SpatialPoseTracker();
   const inFlightScansRef = useRef(0);
   const lastScanStartedAtRef = useRef<number | null>(null);
+  const lastScanCompletedAtRef = useRef<number | null>(null);
+  const activeBgScanRef = useRef<{
+    reason: string;
+    captureAim: YawPitch | null;
+    pannedAwaySinceMs: number | null;
+    abort: () => void;
+  } | null>(null);
   const needsNewScanRef = useRef(false);
   const needsNewScanSinceRef = useRef<number | null>(null);
   const trackerKeyframeCountRef = useRef(0);
@@ -1599,6 +1612,18 @@ export default function LiveCompareOverlay({
       // fetch/stream releases the in-flight slot instead of wedging Scan.
       watchdog = createScanWatchdog();
       scanWatchdogsRef.current.add(watchdog);
+      const isAutoBgScan = reason !== 'manual' && reason !== 'initial' && reason !== 'initial-sharp' && reason !== 'voice';
+      const localWatchdog = watchdog;
+      if (isAutoBgScan) {
+        activeBgScanRef.current = {
+          reason,
+          captureAim: captureAim ? { ...captureAim } : null,
+          pannedAwaySinceMs: null,
+          abort: () => {
+            try { localWatchdog.controller.abort(new Error('stale_pan_cancel')); } catch { /* ignore */ }
+          },
+        };
+      }
       // Non-blocking background POST: the camera loop + tracker keep running.
       // Request NDJSON progressive streaming (Pass 1 items -> pass1_complete ->
       // background Pass 2 enrichment); JSON fallback stays byte-compatible.
@@ -1627,6 +1652,8 @@ export default function LiveCompareOverlay({
         const releaseSlot = () => {
           if (!heldSlot) return;
           heldSlot = false;
+          lastScanCompletedAtRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          if (activeBgScanRef.current?.reason === reason) activeBgScanRef.current = null;
           releaseInFlightScanSlot(inFlightScansRef);
           scanningRef.current = inFlightScansRef.current > 0;
           if (inFlightScansRef.current === 0 && manifestRef.current !== null) {
@@ -2258,6 +2285,12 @@ export default function LiveCompareOverlay({
         }
         return;
       }
+      if (isStalePanAbort(err)) {
+        recordLiveDebug('scan', 'stale_pan_cancel', { reason, keyframeId: kfId });
+        setRefining(false);
+        setScanState(manifestRef.current ? 'ready' : 'idle');
+        return;
+      }
       if (isScanTimeoutError(err) || watchdog?.timeoutReason) {
         const reason = watchdog?.timeoutReason || 'idle_timeout';
         recordLiveDebug('scan', 'timeout', {
@@ -2330,6 +2363,8 @@ export default function LiveCompareOverlay({
         scanWatchdogsRef.current.delete(watchdog);
       }
       reg6RankingPendingRef.current = false;
+      if (activeBgScanRef.current?.reason === reason) activeBgScanRef.current = null;
+      lastScanCompletedAtRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
       if (heldSlot) {
         releaseInFlightScanSlot(inFlightScansRef);
         scanningRef.current = inFlightScansRef.current > 0;
@@ -2636,6 +2671,8 @@ export default function LiveCompareOverlay({
     rollingRef.current?.clear();
     inFlightScansRef.current = 0;
     lastScanStartedAtRef.current = null;
+    lastScanCompletedAtRef.current = null;
+    activeBgScanRef.current = null;
     needsNewScanRef.current = false;
     needsNewScanSinceRef.current = null;
     voiceManifestSignatureRef.current = '';
@@ -3150,9 +3187,26 @@ export default function LiveCompareOverlay({
         let gyroTrigger = gyroHint.triggerScan;
         // One pause-capture per stationary spell per side of the shelf.
         if (gyroHint.reason === 'pause' && !pauseScanAllowedRef.current) gyroTrigger = false;
+        // #998 PR 4: cancel an in-flight background scan made stale by a settled pan.
+        const activeBg = activeBgScanRef.current;
+        if (activeBg && gyroArbiterRef.current?.hasSensor()) {
+          const curAim = gyroArbiterRef.current.position();
+          const cancelEval = shouldCancelStalePanScan({
+            reason: activeBg.reason,
+            captureAim: activeBg.captureAim,
+            currentAim: curAim,
+            nowMs: now,
+            pannedAwaySinceMs: activeBg.pannedAwaySinceMs,
+          });
+          activeBg.pannedAwaySinceMs = cancelEval.pannedAwaySinceMs;
+          if (cancelEval.cancel) {
+            activeBgScanRef.current = null;
+            activeBg.abort();
+          }
+        }
         const bgDecision = evaluateBackgroundScanPolicy({
           nowMs: now,
-          lastScanAtMs: lastScanStartedAtRef.current,
+          lastScanAtMs: lastScanCompletedAtRef.current,
           inFlight: inFlightScansRef.current,
           maxInFlight: reg6EnabledRef.current ? 1 : 2,
           // No sensor / no gyro trigger: 9s spacing keeps moving-video mapping

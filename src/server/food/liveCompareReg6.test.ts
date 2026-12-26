@@ -9,6 +9,7 @@ import {
   dedupeReg6Items,
   callReg6ProviderWithHedge,
   runLiveCompareReg6Scan,
+  extractIncrementalReg6Items,
   runLiveCompareTapIdentify,
   runLiveCompareReg6ClinicalRank,
   runLiveCompareReadLabel,
@@ -1004,5 +1005,50 @@ describe('liveCompareReg6 (#974 v0.3.2)', () => {
     expect(res.items[0].name).toBe('Coca-Cola');
     expect(res.unreadable).toHaveLength(1);
     expect(res.unreadable[0].region).toBe('whole');
+  });
+});
+
+describe('#998 PR 4 incremental per-item streaming', () => {
+  it('extracts each closed JSON item incrementally across chunk boundaries', () => {
+    const p1 = '{"items":[{"n":"Spaghetti","c":0.95,"edible":true,"cat":"pantry_ingredient","b":[200,300,800,600]}';
+    const r1 = extractIncrementalReg6Items(p1, 0);
+    expect(r1.items).toHaveLength(1);
+    expect(r1.items[0].n).toBe('Spaghetti');
+    const p2 = p1 + ',{"n":"St Hubert 41","c":0.9,"edible":true,"cat":"packaged_food","b":[650,650,950,980]}]}';
+    const r2 = extractIncrementalReg6Items(p2, r1.nextIndex);
+    expect(r2.items).toHaveLength(1);
+    expect(r2.items[0].n).toBe('St Hubert 41');
+  });
+
+  it('emits whole-frame items incrementally before the stream finishes', async () => {
+    const img = await makeSyntheticJpeg(900, 1200);
+    const seenEvents: Array<{ name: string; incremental?: boolean }> = [];
+    const fetchFn: Reg6FetchFn = async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const prompt = String(body.messages?.[1]?.content?.[0]?.text || '');
+      if (prompt.includes('FULL frame')) {
+        return sseResponse([
+          '{"items":[{"n":"Spaghetti","c":0.95,"edible":true,"cat":"pantry_ingredient","b":[200,300,800,600]}',
+          ',{"n":"Chickpeas","c":0.92,"edible":true,"cat":"pantry_ingredient","b":[400,50,800,300]}]}',
+        ]);
+      }
+      return sseResponse(['{"items":[],"unreadable":[]}']);
+    };
+    await runLiveCompareReg6Scan({
+      imagePayload: img,
+      frameId: 'STREAM_WHOLE',
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn,
+      tilesDelayMs: 0,
+      onProgress: (ev) => {
+        if (ev.stage === 'whole') {
+          for (const it of ev.items) seenEvents.push({ name: it.name, incremental: ev.incremental });
+        }
+      },
+    });
+    expect(seenEvents).toEqual([
+      { name: 'Spaghetti', incremental: true },
+      { name: 'Chickpeas', incremental: true },
+    ]);
   });
 });

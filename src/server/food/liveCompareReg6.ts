@@ -615,6 +615,7 @@ async function runSingleStreamCall(args: {
   enableLoopGuard?: boolean;
   parseMode?: 'items' | 'raw';
   onFirstToken?: (ttftMs: number) => void;
+  onItem?: (item: Reg6RawItem) => void;
 }): Promise<{
   provider: string;
   model: string;
@@ -696,6 +697,7 @@ async function runSingleStreamCall(args: {
   let content = '';
   let ttftMs: number | null = null;
   let loopGuarded = false;
+  let streamedItemCursor = 0;
 
   try {
     while (true) {
@@ -718,6 +720,13 @@ async function runSingleStreamCall(args: {
             args.onFirstToken?.(ttftMs);
           }
           content += delta;
+          if (args.onItem && args.parseMode !== 'raw') {
+            const extracted = extractIncrementalReg6Items(content, streamedItemCursor);
+            streamedItemCursor = extracted.nextIndex;
+            for (const it of extracted.items) {
+              try { args.onItem(it); } catch { /* non-fatal stream hook */ }
+            }
+          }
           if (args.enableLoopGuard !== false) {
             if (detectReg6Loop(content)) {
               loopGuarded = true;
@@ -767,6 +776,7 @@ export async function callReg6ProviderWithHedge(options: {
   enableLoopGuard?: boolean;
   parseMode?: 'items' | 'raw';
   fetchFn?: Reg6FetchFn;
+  onItem?: (item: Reg6RawItem, meta: { provider: string; model: string }) => void;
 }): Promise<Reg6CallResult> {
   const { primary, fallback } = options.providers ?? resolveReg6Providers(options.env);
   if (!primary && !fallback) {
@@ -794,6 +804,7 @@ export async function callReg6ProviderWithHedge(options: {
         maxTokens,
         enableLoopGuard: options.enableLoopGuard,
         parseMode: options.parseMode,
+        onItem: options.onItem ? (it) => options.onItem!(it, { provider: only.name, model: only.model }) : undefined,
       });
       return { ...r, hedged: false, fallback: !primary };
     } finally {
@@ -811,7 +822,14 @@ export async function callReg6ProviderWithHedge(options: {
     let fallbackReason = false;
     let primaryError: unknown = null;
     let fallbackError: unknown = null;
+    let streamingOwner: string | null = null;
     let hedgeTimer: ReturnType<typeof setTimeout> | null = null;
+    const emitOwnedItem = (owner: string, model: string, item: Reg6RawItem) => {
+      if (settled || !options.onItem) return;
+      if (streamingOwner === null) streamingOwner = owner;
+      if (streamingOwner !== owner) return;
+      options.onItem(item, { provider: owner, model });
+    };
     const hardTimer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -858,6 +876,7 @@ export async function callReg6ProviderWithHedge(options: {
         maxTokens,
         enableLoopGuard: options.enableLoopGuard,
         parseMode: options.parseMode,
+        onItem: options.onItem ? (it) => emitOwnedItem(fallback.name, fallback.model, it) : undefined,
       }).then(
         (r) => finishOk({ ...r, hedged, fallback: true }),
         (err) => {
@@ -881,6 +900,7 @@ export async function callReg6ProviderWithHedge(options: {
       maxTokens,
       enableLoopGuard: options.enableLoopGuard,
       parseMode: options.parseMode,
+      onItem: options.onItem ? (it) => emitOwnedItem(primary.name, primary.model, it) : undefined,
       onFirstToken: () => {
         firstTokenSeen = true;
         if (hedgeTimer) { clearTimeout(hedgeTimer); hedgeTimer = null; }
@@ -1127,12 +1147,94 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
   }));
 }
 
+export interface Reg6RawItem {
+  n: string;
+  c: number;
+  b?: [number, number, number, number];
+  edible?: boolean;
+  cat?: Reg6FoodCategory;
+}
+
+function normalizeRawReg6Item(raw: any): Reg6RawItem | null {
+  const n = String(
+    typeof raw === 'string' ? raw : (raw?.n ?? raw?.name ?? raw?.label ?? ''),
+  ).replace(/\s+/g, ' ').trim();
+  if (!n) return null;
+  const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
+  const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
+  const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+  return {
+    n,
+    c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
+    ...(b ? { b } : {}),
+    ...(edible !== undefined ? { edible } : {}),
+    ...(cat ? { cat } : {}),
+  };
+}
+
+/**
+ * #998 PR 4: Incrementally extract newly closed JSON item objects from a
+ * streaming `"items": [` array without waiting for the rest of the response.
+ */
+export function extractIncrementalReg6Items(
+  content: string,
+  fromIndex = 0,
+): { items: Reg6RawItem[]; nextIndex: number } {
+  const items: Reg6RawItem[] = [];
+  let start = fromIndex;
+  if (start <= 0) {
+    const itemsKeyIdx = content.indexOf('"items"');
+    if (itemsKeyIdx < 0) return { items, nextIndex: 0 };
+    const arrayStart = content.indexOf('[', itemsKeyIdx);
+    if (arrayStart < 0) return { items, nextIndex: 0 };
+    start = arrayStart + 1;
+  }
+  let depth = 0;
+  let inStr = false;
+  let escape = false;
+  let objStart = -1;
+  let nextIndex = start;
+  for (let i = start; i < content.length; i += 1) {
+    const ch = content[i];
+    if (escape) { escape = false; continue; }
+    if (inStr) {
+      if (ch === '\\') escape = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') {
+      if (depth === 0) objStart = i;
+      depth += 1;
+    } else if (ch === '}') {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0 && objStart >= 0) {
+          const slice = content.slice(objStart, i + 1);
+          try {
+            const parsed = JSON.parse(slice);
+            const norm = parsed ? normalizeRawReg6Item(parsed) : null;
+            if (norm) items.push(norm);
+          } catch { /* skip malformed object */ }
+          objStart = -1;
+          nextIndex = i + 1;
+        }
+      }
+    } else if (ch === ']' && depth === 0) {
+      nextIndex = i;
+      break;
+    }
+  }
+  return { items, nextIndex };
+}
+
 export interface Reg6ScanProgressEvent {
   stage: 'whole' | 'region';
   region: string;
   model: string;
   provider: string;
   items: Reg6DetectedItem[];
+  incremental?: boolean;
 }
 
 /**
@@ -1175,6 +1277,7 @@ export async function runLiveCompareReg6Scan(args: {
     jpegBase64: string;
   }) => {
     const rt0 = Date.now();
+    const emittedWholeNames = new Set<string>();
     try {
       const res = await callReg6ProviderWithHedge({
         systemPrompt: REG6_IDENTIFY_PROMPT,
@@ -1187,6 +1290,30 @@ export async function runLiveCompareReg6Scan(args: {
         hedgeTtftMs: args.hedgeTtftMs,
         timeoutMs: args.timeoutMs,
         fetchFn: args.fetchFn,
+        onItem: job.stage === 'whole' && args.onProgress
+          ? (it, meta) => {
+              if (it.edible !== true || !it.cat || !it.b) return;
+              const dedupeKey = it.n.toLowerCase();
+              if (emittedWholeNames.has(dedupeKey)) return;
+              emittedWholeNames.add(dedupeKey);
+              args.onProgress?.({
+                stage: 'whole',
+                region: 'whole',
+                model: meta.model || REG6_DEFAULT_PRIMARY_MODEL,
+                provider: meta.provider,
+                incremental: true,
+                items: [{
+                  name: it.n,
+                  confidence: it.c,
+                  region: 'whole',
+                  frame_id: args.frameId,
+                  box_2d: it.b,
+                  edible: true,
+                  category: it.cat,
+                }],
+              });
+            }
+          : undefined,
       });
       providersUsed.add(res.provider);
       if (res.model) modelsUsed.add(res.model);
@@ -1238,7 +1365,9 @@ export async function runLiveCompareReg6Scan(args: {
         itemCount: res.parsed.items.length,
       });
       try {
-        const filteredProgressItems = jobItems.map((it) => ({
+        const filteredProgressItems = jobItems
+          .filter((it) => job.stage !== 'whole' || !emittedWholeNames.has(it.name.toLowerCase()))
+          .map((it) => ({
             name: it.name,
             confidence: it.confidence,
             region: it.region,
@@ -1247,13 +1376,15 @@ export async function runLiveCompareReg6Scan(args: {
             ...(it.edible !== undefined ? { edible: it.edible } : {}),
             ...(it.category ? { category: it.category } : {}),
           }));
-        args.onProgress?.({
-          stage: job.stage,
-          region: job.region,
-          model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
-          provider: res.provider,
-          items: filteredProgressItems,
-        });
+        if (filteredProgressItems.length > 0 || job.stage !== 'whole') {
+          args.onProgress?.({
+            stage: job.stage,
+            region: job.region,
+            model: res.model || REG6_DEFAULT_PRIMARY_MODEL,
+            provider: res.provider,
+            items: filteredProgressItems,
+          });
+        }
       } catch { /* non-fatal progress hook */ }
     } catch (err: any) {
       perRegion.push({
