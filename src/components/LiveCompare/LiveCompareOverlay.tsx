@@ -647,6 +647,9 @@ export function decideReg6ManifestCommit(args: {
     if (args.existingItemCount === 0 || args.trackedKeyframeId === null || args.reason === 'manual') {
       return 'activate_new';
     }
+    if (args.trackedKeyframeId === args.scanKeyframeId || args.activeKeyframeId === args.scanKeyframeId) {
+      return 'update_active';
+    }
     return 'ignore';
   }
   if (args.stage === 'ranked') {

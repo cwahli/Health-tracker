@@ -450,4 +450,42 @@ describe('#998 PR 2 trackerWorker gyroAim disambiguation & replaceSameId', () =>
     expect(tracker.keyframes.map((k) => k.id).sort()).toEqual(['kf_1', 'kf_2']);
     expect(tracker.keyframes.find((k) => k.id === 'kf_1')?.gyroAim?.yaw).toBe(2);
   });
+  it('#998 PR 7: replaceSameId updates boxes in-place while preserving active lock & homography', () => {
+    const tracker = new MultiKeyframeSceneTracker();
+    const scene = makeScene(240, 240, 17);
+    tracker.addKeyframe({
+      id: 'kf_1',
+      section: 's1',
+      gray: scene.data,
+      width: 240,
+      height: 240,
+      boxes: [{ id: 'it_1', x: 0.1, y: 0.1, w: 0.2, h: 0.2 }],
+      replaceSameId: true,
+      activate: true,
+    });
+    const r1 = tracker.processFrame(scene.data, 240, 240, 100);
+    expect(r1.tracked).toBe(true);
+    expect(r1.keyframeId).toBe('kf_1');
+    expect(r1.boxes).toHaveLength(1);
+
+    tracker.addKeyframe({
+      id: 'kf_1',
+      section: 's1',
+      gray: scene.data,
+      width: 240,
+      height: 240,
+      boxes: [
+        { id: 'it_1', x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
+        { id: 'it_2', x: 0.5, y: 0.3, w: 0.2, h: 0.3 },
+      ],
+      replaceSameId: true,
+      activate: true,
+    });
+    expect(tracker.activeKeyframeId).toBe('kf_1');
+    const r2 = tracker.processFrame(scene.data, 240, 240, 150);
+    expect(r2.tracked).toBe(true);
+    expect(r2.keyframeId).toBe('kf_1');
+    expect(r2.boxes.map((b) => b.id)).toEqual(['it_1', 'it_2']);
+  });
+
 });
