@@ -1523,6 +1523,9 @@ export default function LiveCompareOverlay({
       const capturePose = poseTrackerRef.current
         ? poseTrackerRef.current.getPose()
         : { camX: 0, camY: 0 };
+      // #998 PR 3: snapshot projected boxes and FOV at capture time (not response time).
+      const captureProjectedBoxes = getCurrentProjectedBoxesByItemId();
+      const captureFov = vw >= vh ? { hDeg: 68, vDeg: 52 } : { hDeg: 52, vDeg: 68 };
       // Anchor the new keyframe's capture pose immediately so displacement is
       // measured from the frame that produced this scan.
       poseTrackerRef.current?.anchorKeyframe(kfId, capturePose);
@@ -1820,7 +1823,9 @@ export default function LiveCompareOverlay({
                   items: reg6ProgressItems.map((it) => ({ ...it, frame_id: kfId, source: 'whole' as const })),
                   pose: capturePose,
                   createdAtMs: Date.now(),
-                  projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
+                  projectedBoxesByItemId: captureProjectedBoxes,
+                  captureAim,
+                  captureFov,
                   stage: 'progress',
                 });
                 const coarseReg6 = buildReg6LiveManifest({ items: reg6ProgressItems });
@@ -1871,7 +1876,9 @@ export default function LiveCompareOverlay({
               unreadable: Array.isArray(reg6Ev.unreadable) ? reg6Ev.unreadable : [],
               pose: capturePose,
               createdAtMs: Date.now(),
-              projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
+              projectedBoxesByItemId: captureProjectedBoxes,
+              captureAim,
+              captureFov,
             });
             setV10FoodModel(answeredModel);
             const nowTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -2104,7 +2111,9 @@ export default function LiveCompareOverlay({
           unreadable: Array.isArray(reg6Json.unreadable) ? reg6Json.unreadable : [],
           pose: capturePose,
           createdAtMs: Date.now(),
-          projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
+          projectedBoxesByItemId: captureProjectedBoxes,
+          captureAim,
+          captureFov,
         });
         const clinical = reg6Json.clinical;
         const hasClinical = isReg6RankedPayload(clinical);

@@ -31,6 +31,38 @@ import {
   type Per100Values,
   type SessionItemNutrition,
 } from './nutritionModel.js';
+import { angleDeltaDeg, wrapDeg } from './gyroCapture.js';
+
+export interface WorldDirection {
+  yaw: number;
+  pitch: number;
+}
+
+export const DEFAULT_WORLD_DIR_MATCH_DEG = 5.0;
+export const DEFAULT_WORLD_DIR_TIE_DEG = 1.5;
+
+/**
+ * #998 PR 3: Compute an item's world direction from capture orientation + pixel offset * FOV.
+ */
+export function computeItemWorldDirection(
+  captureAim: WorldDirection,
+  box2d: [number, number, number, number],
+  fov: { hDeg: number; vDeg: number } = { hDeg: 52, vDeg: 68 },
+): WorldDirection {
+  const cx = (box2d[1] + box2d[3]) / 2000;
+  const cy = (box2d[0] + box2d[2]) / 2000;
+  const hDeg = Math.max(10, Number(fov?.hDeg) || 52);
+  const vDeg = Math.max(10, Number(fov?.vDeg) || 68);
+  return {
+    yaw: wrapDeg(captureAim.yaw + (cx - 0.5) * hDeg),
+    pitch: Math.max(-90, Math.min(90, captureAim.pitch - (cy - 0.5) * vDeg)),
+  };
+}
+
+/** Angular distance (degrees) between two world directions. */
+export function angularDistanceDeg(a: WorldDirection, b: WorldDirection): number {
+  return Math.hypot(angleDeltaDeg(a.yaw, b.yaw), Number(a.pitch) - Number(b.pitch));
+}
 
 export interface Pose2D {
   camX: number;
@@ -104,6 +136,8 @@ export interface SessionInventoryItem {
   nameSourceTier?: number;
   /** #998 PR 3/5: true while whole-frame bracket is displayed immediately before ranking completes. */
   identifying?: boolean;
+  /** #998 PR 3: world direction (yaw/pitch deg) derived from capture orientation + pixel offset * FOV. */
+  worldDir?: WorldDirection;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
 }
@@ -755,7 +789,7 @@ export class SessionInventory {
   /** Deduplicated needs_user queue capped at MAX_NEEDS_USER_PER_SESSION. */
   private needsUserPrompts: NeedsUserPrompt[] = [];
   private reg6Seq = 0;
-  private pendingTileItems: Array<{ name: string; confidence: number; box_2d: [number, number, number, number]; region: string; frames: Set<string>; pose: Pose2D }> = [];
+  private pendingTileItems: Array<{ name: string; confidence: number; box_2d: [number, number, number, number]; region: string; frames: Set<string>; pose: Pose2D; worldDir?: WorldDirection }> = [];
   private pendingUnclear: Array<{ box_2d: [number, number, number, number]; region: string; label: string; frames: Set<string>; pose: Pose2D }> = [];
   private order: string[] = [];
   private overlapRadius: number;
@@ -1168,6 +1202,9 @@ export class SessionInventory {
     createdAtMs?: number;
     textHeavy?: boolean;
     projectedBoxesByItemId?: Record<string, [number, number, number, number]>;
+    captureAim?: WorldDirection | null;
+    captureFov?: { hDeg: number; vDeg: number };
+    worldDirMatchDeg?: number;
     nameSourceTier?: number;
     stage?: 'progress' | 'complete';
   }): SessionInventoryItem[] {
@@ -1178,6 +1215,87 @@ export class SessionInventory {
     const incomingTier = args.nameSourceTier ?? NAME_TIER_SCAN;
     const projMap = args.projectedBoxesByItemId || null;
     const isProgressStage = args.stage === 'progress';
+    const hasCaptureAim = Boolean(
+      args.captureAim
+      && Number.isFinite(args.captureAim.yaw)
+      && Number.isFinite(args.captureAim.pitch),
+    );
+    const matchDeg = Math.max(1, Number(args.worldDirMatchDeg) || DEFAULT_WORLD_DIR_MATCH_DEG);
+
+    const findGeometricMatch = (
+      box2d: [number, number, number, number],
+      camX: number,
+      camY: number,
+      incomingWorldDir: WorldDirection | undefined,
+      cleanName: string,
+      excludedIds: Set<string>,
+    ): SessionInventoryItem | null => {
+      let best: SessionInventoryItem | null = null;
+      let bestScore = 0;
+      // Pass 1: capture-time tracker-projected boxes.
+      if (projMap) {
+        for (const id of this.order) {
+          if (excludedIds.has(id)) continue;
+          const cand = this.items.get(id);
+          if (!cand || cand.confidence === 'scanning') continue;
+          const projBox = projMap[id];
+          if (!projBox || isFullFrameFallbackBox(projBox)) continue;
+          const iou = reg6BoxIoU(projBox, box2d);
+          const cont = Math.max(reg6BoxContainment(box2d, projBox), reg6BoxContainment(projBox, box2d));
+          const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
+          if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
+            bestScore = score;
+            best = cand;
+          }
+        }
+      }
+      if (best) return best;
+
+      // Pass 2a (#998 PR 3): world direction matching within ~3-5 deg when no projected box exists; name only breaks ties.
+      if (incomingWorldDir) {
+        const dirCands: Array<{ cand: SessionInventoryItem; deg: number }> = [];
+        for (const id of this.order) {
+          if (excludedIds.has(id)) continue;
+          const cand = this.items.get(id);
+          if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
+          if (projMap && projMap[id]) continue;
+          if (!cand.worldDir) continue;
+          const deg = angularDistanceDeg(cand.worldDir, incomingWorldDir);
+          if (deg <= matchDeg) dirCands.push({ cand, deg });
+        }
+        if (dirCands.length > 0) {
+          dirCands.sort((a, b) => a.deg - b.deg);
+          const minDeg = dirCands[0].deg;
+          const tied = dirCands.filter((c) => c.deg - minDeg <= DEFAULT_WORLD_DIR_TIE_DEG);
+          if (tied.length > 1) {
+            const nameTie = tied.find((c) =>
+              labelsMatchSemanticUnicode(c.cand.label, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold }),
+            );
+            return (nameTie || tied[0]).cand;
+          }
+          return tied[0].cand;
+        }
+        return null;
+      }
+
+      // Pass 2b: same-pose spatial fallback when no gyro orientation is available.
+      for (const id of this.order) {
+        if (excludedIds.has(id)) continue;
+        const cand = this.items.get(id);
+        if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
+        if (projMap && projMap[id]) continue;
+        if (Math.hypot(cand.camX - camX, cand.camY - camY) > 0.65) continue;
+        const iou = reg6BoxIoU(cand.box_2d, box2d);
+        const cont = Math.max(reg6BoxContainment(box2d, cand.box_2d), reg6BoxContainment(cand.box_2d, box2d));
+        const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
+        if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
+          bestScore = score;
+          best = cand;
+        }
+      }
+      return best;
+    };
+
     for (const obs of args.items || []) {
       const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
       const frameId = String(obs?.frame_id || args.frameId || '').trim();
@@ -1191,45 +1309,13 @@ export class SessionInventory {
       const camX = pose.camX + boxCenter.x;
       const camY = pose.camY + boxCenter.y;
       const newIsTight = !isFullFrameFallbackBox(box2d);
+      const incomingWorldDir = hasCaptureAim && newIsTight
+        ? computeItemWorldDirection(args.captureAim!, box2d, args.captureFov)
+        : undefined;
 
       let existing: SessionInventoryItem | null = null;
       if (!args.textHeavy && newIsTight) {
-        // #998 PR 2/5: visual object identity attaches strictly by projected-box IoU in the current frame — NEVER by name.
-        let bestScore = 0;
-        // Pass 1: live tracker-projected boxes in the current frame.
-        if (projMap) {
-          for (const id of this.order) {
-            if (matchedIdsThisFrame.has(id)) continue;
-            const cand = this.items.get(id);
-            if (!cand || cand.confidence === 'scanning') continue;
-            const projBox = projMap[id];
-            if (!projBox || isFullFrameFallbackBox(projBox)) continue;
-            const iou = reg6BoxIoU(projBox, box2d);
-            const cont = Math.max(reg6BoxContainment(box2d, projBox), reg6BoxContainment(projBox, box2d));
-            const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
-            if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
-              bestScore = score;
-              existing = cand;
-            }
-          }
-        }
-        // Pass 2: same-pose spatial fallback when no live projection exists for an existing tight item.
-        if (!existing) {
-          for (const id of this.order) {
-            if (matchedIdsThisFrame.has(id)) continue;
-            const cand = this.items.get(id);
-            if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
-            if (projMap && projMap[id]) continue;
-            if (Math.hypot(cand.camX - camX, cand.camY - camY) > 0.65) continue;
-            const iou = reg6BoxIoU(cand.box_2d, box2d);
-            const cont = Math.max(reg6BoxContainment(box2d, cand.box_2d), reg6BoxContainment(cand.box_2d, box2d));
-            const score = Math.max(iou, cont >= 0.55 ? cont * 0.9 : 0);
-            if ((iou >= 0.25 || cont >= 0.55) && score > bestScore) {
-              bestScore = score;
-              existing = cand;
-            }
-          }
-        }
+        existing = findGeometricMatch(box2d, camX, camY, incomingWorldDir, cleanName, matchedIdsThisFrame);
       } else {
         // Text-heavy menu lines (or boxless observations) match semantically.
         for (const id of this.order) {
@@ -1267,6 +1353,7 @@ export class SessionInventory {
           existing.camY = camY;
           existing.pose = { camX, camY };
           existing.keyframeId = frameId;
+          if (incomingWorldDir) existing.worldDir = incomingWorldDir;
         }
         existing.rawConfidence = Math.max(existing.rawConfidence ?? 0, conf);
         existing.lastFrameId = frameId;
@@ -1285,10 +1372,13 @@ export class SessionInventory {
         let promotedFrames: Set<string> | null = null;
         if (obs.source === 'tile') {
           if (!newIsTight) continue;
-          let pt = this.pendingTileItems.find((p) =>
-            labelsMatchSemanticUnicode(p.name, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold })
-            || reg6BoxIoU(p.box_2d, box2d) >= 0.35,
-          );
+          // #998 PR 3: pendingTileItems matches strictly geometrically (no name-match leak).
+          let pt = this.pendingTileItems.find((p) => {
+            if (p.worldDir && incomingWorldDir) {
+              return angularDistanceDeg(p.worldDir, incomingWorldDir) <= matchDeg;
+            }
+            return reg6BoxIoU(p.box_2d, box2d) >= 0.35;
+          });
           if (!pt) {
             pt = {
               name: cleanName,
@@ -1297,6 +1387,7 @@ export class SessionInventory {
               region: obs.region || 'tile',
               frames: new Set<string>(),
               pose: { camX, camY },
+              ...(incomingWorldDir ? { worldDir: incomingWorldDir } : {}),
             };
             this.pendingTileItems.push(pt);
           } else {
@@ -1304,11 +1395,35 @@ export class SessionInventory {
             pt.confidence = Math.max(pt.confidence, conf);
             pt.box_2d = [...box2d] as [number, number, number, number];
             pt.region = obs.region || pt.region;
+            if (incomingWorldDir) pt.worldDir = incomingWorldDir;
           }
           pt.frames.add(frameId);
           if (pt.frames.size < 2) continue;
           promotedFrames = new Set(pt.frames);
           this.pendingTileItems = this.pendingTileItems.filter((p) => p !== pt);
+          // Re-check geometric overlap against existing inventory before creating a promoted tile item.
+          const overlapExisting = findGeometricMatch(box2d, camX, camY, incomingWorldDir, cleanName, new Set());
+          if (overlapExisting) {
+            const frames = this.itemFrames.get(overlapExisting.itemId) || new Set<string>();
+            for (const f of promotedFrames) frames.add(f);
+            this.itemFrames.set(overlapExisting.itemId, frames);
+            const mono = resolveMonotonicItemName(
+              overlapExisting.label,
+              overlapExisting.nameSourceTier,
+              cleanName,
+              incomingTier,
+              overlapExisting.rawConfidence,
+              conf,
+            );
+            overlapExisting.label = mono.label;
+            overlapExisting.nameSourceTier = mono.tier;
+            overlapExisting.temporalStatus = 'confirmed';
+            overlapExisting.confidence = 'confirmed';
+            if (incomingWorldDir) overlapExisting.worldDir = incomingWorldDir;
+            matchedIdsThisFrame.add(overlapExisting.itemId);
+            touched.push(overlapExisting);
+            continue;
+          }
         }
         this.reg6Seq += 1;
         const localId = `r6_${this.reg6Seq}`;
@@ -1336,6 +1451,7 @@ export class SessionInventory {
           ...(obs.category ? { category: obs.category } : {}),
           nameSourceTier: isGenericFoodLabel(cleanName) ? NAME_TIER_GENERIC : incomingTier,
           ...(isProgressStage ? { identifying: true } : {}),
+          ...(incomingWorldDir ? { worldDir: incomingWorldDir } : {}),
           lastFrameId: frameId,
           nutrition: createEmptyNutrition('identified', obs.category === 'drink' ? 'drink' : 'packaged'),
         };
@@ -1442,6 +1558,67 @@ export class SessionInventory {
         frame_id: args.frameId,
         priority: 1,
       });
+    }
+
+    // #998 PR 3: post-ingest geometric reconciliation when updating an item's
+    // worldDir brings it within <= matchDeg of an older item from disjoint frames.
+    if (!args.textHeavy) {
+      const removed = new Set<string>();
+      const ids = [...this.order];
+      for (let i = 0; i < ids.length; i += 1) {
+        const idA = ids[i];
+        if (removed.has(idA)) continue;
+        const a = this.items.get(idA);
+        if (!a || a.confidence === 'scanning' || a.nutrition?.status === 'unclear' || !a.worldDir) continue;
+        const framesA = this.itemFrames.get(idA) || new Set<string>(a.lastFrameId ? [a.lastFrameId] : []);
+        for (let j = i + 1; j < ids.length; j += 1) {
+          const idB = ids[j];
+          if (removed.has(idB)) continue;
+          const b = this.items.get(idB);
+          if (!b || b.confidence === 'scanning' || b.nutrition?.status === 'unclear' || !b.worldDir) continue;
+          if (angularDistanceDeg(a.worldDir, b.worldDir) > matchDeg) continue;
+          const framesB = this.itemFrames.get(idB) || new Set<string>(b.lastFrameId ? [b.lastFrameId] : []);
+          let sharedFrame = false;
+          for (const f of framesB) {
+            if (framesA.has(f)) { sharedFrame = true; break; }
+          }
+          if (sharedFrame) continue;
+          const mono = resolveMonotonicItemName(
+            a.label,
+            a.nameSourceTier,
+            b.label,
+            b.nameSourceTier,
+            a.rawConfidence,
+            b.rawConfidence,
+          );
+          a.label = mono.label;
+          a.nameSourceTier = mono.tier;
+          a.rawConfidence = Math.max(a.rawConfidence ?? 0, b.rawConfidence ?? 0);
+          for (const f of framesB) framesA.add(f);
+          this.itemFrames.set(idA, framesA);
+          const viewsA = this.itemViews.get(idA) || new Set<string>();
+          const viewsB = this.itemViews.get(idB) || new Set<string>();
+          for (const v of viewsB) viewsA.add(v);
+          this.itemViews.set(idA, viewsA);
+          a.viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(a.viewCount, framesA.size));
+          if (b.temporalStatus === 'confirmed' || b.confidence === 'confirmed' || framesA.size >= 2) {
+            a.temporalStatus = 'confirmed';
+            a.confidence = 'confirmed';
+          }
+          if (!isFullFrameFallbackBox(b.box_2d)) {
+            a.box_2d = [...b.box_2d] as [number, number, number, number];
+            a.pose = { ...b.pose };
+            a.camX = b.camX;
+            a.camY = b.camY;
+            a.worldDir = { ...b.worldDir };
+            a.keyframeId = b.keyframeId;
+            a.lastFrameId = b.lastFrameId;
+          }
+          this.removeItem(idB);
+          removed.add(idB);
+        }
+      }
+      return touched.filter((it) => !removed.has(it.itemId));
     }
 
     return touched;

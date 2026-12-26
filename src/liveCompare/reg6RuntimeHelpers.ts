@@ -21,19 +21,20 @@ export function buildReg6KeyframeReplaceOptions(allowUpdate: boolean): KeyframeR
 
 /**
  * Filter SessionInventory rows entering the v10 camera overlay.
- * PR 1 baseline preserves current main behavior (no filtering).
+ * #998 PR 3: exclude in-flight scanning placeholders so they never render or inflate counts.
  */
 export function filterV10OverlayRows<T extends { confidence?: string }>(rows: T[]): T[] {
-  return rows;
+  return rows.filter((r) => r.confidence !== 'scanning');
 }
 
 /**
  * Select items counted in the v10 dock "N found" / "M out of view" badge.
- * PR 1 baseline preserves current main behavior (identified, falling back to all).
+ * #998 PR 3: include confirmed items only (prefer identified; fall back to confirmed unclear only if none identified).
  */
 export function selectV10CountedItems<T extends { unclear: boolean; confirmed?: boolean }>(items: T[]): T[] {
-  const identified = items.filter((i) => !i.unclear);
-  return identified.length > 0 ? identified : items;
+  const confirmed = items.filter((i) => i.confirmed === true);
+  const identified = confirmed.filter((i) => !i.unclear);
+  return identified.length > 0 ? identified : confirmed;
 }
 
 /**

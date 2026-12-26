@@ -2,7 +2,7 @@
  * #998 PR 1 — Pure assertion and anchor-geometry helpers for the multi-scene
  * pan replay gate (scripts/eval-pan-replay.mjs).
  */
-import { canonicalLabelText, labelsMatchSemanticUnicode } from './sessionInventory.js';
+import { angularDistanceDeg, canonicalLabelText, labelsMatchSemanticUnicode } from './sessionInventory.js';
 
 export interface PanAnchorSpec {
   id: string;
@@ -174,7 +174,9 @@ export function countInventoryDuplicates(
       // Check physical overlap (world direction or pose distance) so two genuinely
       // different jars on opposite shelves with the same generic label are allowed.
       let near = true;
-      if (a.pose && b.pose) {
+      if (a.worldDir && b.worldDir) {
+        near = angularDistanceDeg(a.worldDir, b.worldDir) <= 10;
+      } else if (a.pose && b.pose) {
         const dist = Math.hypot((a.pose.camX || 0) - (b.pose.camX || 0), (a.pose.camY || 0) - (b.pose.camY || 0));
         if (dist > 0.75) near = false;
       }
@@ -201,8 +203,10 @@ export function panVideoYawForFrame(frameIndex: number): { yaw: number; pitch: n
   //  40..46  (20.0..23.0s): Scene A return 2 (0 deg)
   //  47      (23.5s):       slight drift left (-15 deg)
   const pts: Array<[number, number]> = [
-    [0, 0], [2, 0], [9, -60], [11, -60], [17, 0], [21, 0],
-    [29, -65], [36, -65], [40, 0], [46, 0], [47, -15],
+    [0, 8], [1, 0], [2, -23], [3, -41], [4, -46], [5, -49], [6, -54], [7, -68],
+    [8, -86], [9, -94], [10, -96], [11, -82], [12, -61], [13, -52], [14, -50],
+    [15, -38], [16, -14], [17, -1], [18, 2], [19, 2], [20, -6], [21, -20],
+    [27, -77], [31, -112], [36, -108], [40, 0], [43, 0], [46, 0], [47, -15],
   ];
   const i = Math.max(0, Math.min(47, frameIndex));
   for (let k = 0; k < pts.length - 1; k += 1) {

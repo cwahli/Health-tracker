@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   SessionInventory,
+  computeItemWorldDirection,
+  angularDistanceDeg,
   MAX_NEEDS_USER_PER_SESSION,
   labelsMatchSemanticUnicode,
   isGenericFoodLabel,
@@ -500,5 +502,124 @@ describe('SessionInventory reg_6 temporal & needs_user (#974 v0.3.2)', () => {
     });
     expect(inv.list()).toHaveLength(1);
     expect(inv.list()[0].label).toBe('Coca-Cola');
+  });
+});
+
+describe('#998 PR 3 world-direction identity & pendingTileItems leak', () => {
+  it('matches the same physical item across camera pan by world direction (~3-5 deg) when projected boxes are absent', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [{ name: 'dried chickpeas', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 600, 700, 800], source: 'whole' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [{ name: 'chickpeas jar', confidence: 0.95, region: 'whole', frame_id: 'kf_2', box_2d: [300, 215, 700, 415], source: 'whole' }],
+      captureAim: { yaw: 20, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(1);
+    const wd = computeItemWorldDirection({ yaw: 0, pitch: 0 }, [300, 600, 700, 800], fov);
+    expect(angularDistanceDeg(wd, inv.list()[0].worldDir!)).toBeLessThan(1.0);
+  });
+
+  it('does not merge two distinct items at different world directions even with the same label', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [{ name: 'dried lentils', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 700, 700, 900], source: 'whole' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [{ name: 'dried lentils', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [300, 700, 700, 900], source: 'whole' }],
+      captureAim: { yaw: -25, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(2);
+  });
+
+  it('breaks close world-direction ties by name without merging unrelated nearby items', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [
+        { name: 'dried spaghetti', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 440, 700, 520], source: 'whole' },
+        { name: 'green lentils', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 480, 700, 560], source: 'whole' },
+      ],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [{ name: 'spaghetti', confidence: 0.92, region: 'whole', frame_id: 'kf_2', box_2d: [300, 460, 700, 540], source: 'whole' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(2);
+    expect(inv.list()[0].label.toLowerCase()).toContain('spaghetti');
+    expect(inv.list()[0].lastFrameId).toBe('kf_2');
+  });
+
+  it('does not promote a duplicate tile item via name matching in pendingTileItems', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [{ name: 'corn kernels', confidence: 0.8, region: 'r0c0', frame_id: 'kf_1', box_2d: [100, 100, 280, 280], source: 'tile' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [{ name: 'corn kernels', confidence: 0.8, region: 'r2c1', frame_id: 'kf_2', box_2d: [700, 700, 880, 880], source: 'tile' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(0);
+  });
+
+  it('reconciles two disjoint-frame items brought within <= 5 deg without merging same-frame neighbors', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [{ name: 'dried chickpeas', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 400, 700, 600], source: 'whole' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [{ name: 'dried peas', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [300, 554, 700, 754], source: 'whole' }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(2);
+    const idA = inv.list()[0].itemId;
+    inv.addReg6Frame({
+      frameId: 'kf_3',
+      items: [{ name: 'dried chickpeas', confidence: 0.95, region: 'whole', frame_id: 'kf_3', box_2d: [300, 535, 700, 735], source: 'whole' }],
+      projectedBoxesByItemId: { [idA]: [300, 535, 700, 735] },
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(1);
+    const invSame = new SessionInventory();
+    invSame.addReg6Frame({
+      frameId: 'kf_1',
+      items: [
+        { name: 'dried chickpeas', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 420, 700, 520], source: 'whole' },
+        { name: 'dried lentils', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [300, 470, 700, 570], source: 'whole' },
+      ],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(invSame.list()).toHaveLength(2);
   });
 });
