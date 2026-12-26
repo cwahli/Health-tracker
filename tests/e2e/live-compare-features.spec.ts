@@ -385,12 +385,19 @@ test('UX-3/UX-4 detail card, compare edits, Name it, Look closer & guidance @F7 
     const nameInput = unclearCol.locator('[data-testid^="live-compare-name-input-"]');
     await nameInput.fill('Mixed nuts tin');
     await nameInput.press('Enter');
-    await expect(page.locator('[data-testid="live-compare-message-line"]')).toContainText('Mixed nuts tin');
+    await expect(page.locator('[data-testid="live-compare-v10-table"]')).toContainText('Mixed nuts tin');
 
     // Fold compare & tap empty camera area -> Look closer finds missed item (F12)
     await page.locator('[data-testid="live-compare-close-or-fold"]').click();
+    await page.locator('[data-testid="live-compare-edge-labels"]').waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('[data-testid="live-compare-canvas"]').click({ position: { x: 340, y: 660 } });
-    await expect(page.locator('[data-testid="live-compare-message-line"]')).toContainText('Blue snack pouch', { timeout: 10000 });
+    await expect(page.locator('[data-testid="live-compare-agent-activity-line"]')).toBeVisible({ timeout: 10000 });
+    // Verify tap call appears in the expanded "+" agent activity panel AND item landed in session compare table
+    await page.locator('[data-testid="live-compare-agent-activity-toggle"]').click();
+    await expect(page.locator('[data-testid="live-compare-agent-activity-rows"]')).toContainText('look-closer', { timeout: 10000 });
+    await page.locator('[data-testid="live-compare-agent-activity-toggle"]').click();
+    await page.locator('[data-testid="live-compare-status-toggle"]').click();
+    await expect(page.locator('[data-testid="live-compare-v10-table"]')).toContainText('Blue snack pouch', { timeout: 10000 });
   } finally {
     await context.close();
     await browser.close();
@@ -420,10 +427,17 @@ test('UX-5 label scan, auto-apply, Undo & UX-6 voice, network, a11y @F16 @F17 @F
     await expect(page.locator('[data-testid="live-compare-undo-btn"]')).toBeVisible();
     await page.screenshot({ path: path.join(SHOT_DIR, '05-label-scan-390x844.png') });
     await page.locator('[data-testid="live-compare-undo-btn"]').click();
-    await expect(msgLine).toContainText('Undone');
+    await expect(page.locator('[data-testid="live-compare-undo-btn"]')).toHaveCount(0);
 
-    // A11y checks (F24): message line has aria-live, bottom bar buttons >= 44px, text >= 12px
-    await expect(msgLine).toHaveAttribute('aria-live', 'polite');
+    // A11y checks (F24): agent activity line has aria-live, bottom bar buttons >= 44px, text >= 12px
+    const actLine = page.locator('[data-testid="live-compare-agent-activity-line"]');
+    await expect(actLine).toHaveAttribute('aria-live', 'polite');
+    // Toggle expanded "+" panel and verify tracker state + totals render
+    await page.locator('[data-testid="live-compare-agent-activity-toggle"]').click();
+    await expect(page.locator('[data-testid="live-compare-agent-activity-panel"]')).toBeVisible();
+    await expect(page.locator('[data-testid="live-compare-agent-activity-totals"]')).toBeVisible();
+    await expect(page.locator('[data-testid="live-compare-agent-activity-tracker"]')).toBeVisible();
+    await page.locator('[data-testid="live-compare-agent-activity-toggle"]').click();
     for (const tid of ['live-compare-mic-btn', 'live-compare-settings-btn', 'live-compare-close-or-fold']) {
       const box = await page.locator(`[data-testid="${tid}"]`).boundingBox();
       expect(box!.width, tid).toBeGreaterThanOrEqual(44);

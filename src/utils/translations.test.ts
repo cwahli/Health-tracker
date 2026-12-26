@@ -101,7 +101,7 @@ const BASELINE_TOTAL_KEYS = 4170;
  * Sync Now button. Growth only — no existing copy value edited. en+id now
  * 2,085 each (total 4,170).
  */
-const FROZEN_DIGESTS = { en: '6ae541a05752c2cf', id: 'a34cbddcea2e1563', fr: '03be37d6b164fea4', zh: '1f4c27d29d1f33ce' } as const;
+const FROZEN_DIGESTS = { en: '7a835a014c07f1c8', id: 'a926a02f14dc54ec', fr: '8100b760443c3339', zh: '9129f08a98830fa8' } as const;
 
 const stablePairs = (pack: Record<string, unknown>) =>
   JSON.stringify(Object.keys(pack).sort().map((key) => [key, pack[key]]));

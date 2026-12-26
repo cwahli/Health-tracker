@@ -127,6 +127,12 @@ import {
   type LiveDebugEvent,
 } from '../../liveCompare/liveDebugTrace';
 import {
+  AgentActivityStore,
+  readShowAgentActivityPreference,
+  writeShowAgentActivityPreference,
+  type AgentActivitySnapshot,
+} from '../../liveCompare/agentActivityModel';
+import {
   createScanWatchdog,
   isScanTimeoutError,
   raceWithAbort,
@@ -916,7 +922,22 @@ export default function LiveCompareOverlay({
   const [v10LabelBoxNorm, setV10LabelBoxNorm] = useState<[number, number, number, number] | null>(null);
   const [v10LookCloserRect, setV10LookCloserRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [v10MessageOverride, setV10MessageOverride] = useState<DockMessageState | null>(null);
+  const [v10ShowAgentActivity, setV10ShowAgentActivity] = useState<boolean>(() => readShowAgentActivityPreference());
+  const [v10AgentActivityExpanded, setV10AgentActivityExpanded] = useState(false);
+  const agentActivityStoreRef = useRef<AgentActivityStore | null>(null);
+  if (!agentActivityStoreRef.current) agentActivityStoreRef.current = new AgentActivityStore();
+  const [agentActivitySnapshot, setAgentActivitySnapshot] = useState<AgentActivitySnapshot>(() => agentActivityStoreRef.current!.snapshot());
   const [v10VoiceTranscript, setV10VoiceTranscript] = useState<{ speaker: 'you' | 'agent'; text: string } | null>(null);
+  useEffect(() => {
+    const store = agentActivityStoreRef.current!;
+    const sync = () => {
+      store.ingestEvents(liveDebugTrace.list());
+      setAgentActivitySnapshot(store.snapshot());
+    };
+    sync();
+    const unsubTrace = subscribeLiveDebugTrace(sync);
+    return () => { unsubTrace(); };
+  }, []);
   const [v10PreviousValues, setV10PreviousValues] = useState<Record<string, Partial<Record<NutrientKey, number>>>>({});
   const v10LockedAtRef = useRef<Map<string, number>>(new Map());
   const v10FlashUntilRef = useRef<Map<string, number>>(new Map());
@@ -1639,7 +1660,7 @@ export default function LiveCompareOverlay({
           'Content-Type': 'application/json',
           Accept: 'application/x-ndjson, application/json',
         },
-        body: JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', frameId: kfId } : { ...payload, stream: true }),
+        body: JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', frameId: kfId, triggerReason: reason } : { ...payload, stream: true }),
         signal: watchdog.signal,
       }), watchdog.signal);
       const scanId = String(res.headers?.get?.('x-scan-id') || '');
@@ -1820,6 +1841,24 @@ export default function LiveCompareOverlay({
                 setScanPhase('coarse');
               }
             }
+          } else if (reg6Enabled && (ev as any)?.type === 'reg6_call') {
+            const callEv = ev as any;
+            recordLiveDebug('scan', 'agent_call', {
+              callId: String(callEv.callId || ''),
+              scanId,
+              role: String(callEv.role || 'vision'),
+              region: String(callEv.region || 'whole'),
+              triggerReason: String(callEv.triggerReason || reason),
+              provider: String(callEv.provider || '—'),
+              model: String(callEv.model || DEFAULT_REG6_SCAN_MODEL),
+              state: String(callEv.state || 'ok'),
+              startedAtMs: callEv.startedAtMs,
+              finishedAtMs: callEv.finishedAtMs,
+              ttftMs: callEv.ttftMs ?? null,
+              totalMs: callEv.totalMs ?? null,
+              usage: callEv.usage ?? null,
+              ...(callEv.error ? { error: String(callEv.error) } : {}),
+            });
           } else if (reg6Enabled && (ev as any)?.type === 'reg6_ack') {
             const ackEv = ev as any;
             recordLiveDebug('scan', 'reg6_ack', {
@@ -3764,20 +3803,50 @@ export default function LiveCompareOverlay({
     v10FlashUntilRef.current.set(itemId, nowTs + 1800);
   };
 
-  const estimateItemsForV10 = async (names: Array<{ id: string; label: string }>) => {
+  const estimateItemsForV10 = async (names: Array<{ id: string; label: string }>, triggerReason = 'estimate') => {
+    const t0 = Date.now();
+    const callId = `est_${t0}_${Math.random().toString(36).slice(2, 6)}`;
+    recordLiveDebug('scan', 'agent_call', {
+      callId,
+      role: 'clinical_rank',
+      region: `${names.length} items`,
+      triggerReason,
+      provider: 'vercel',
+      state: 'running',
+      startedAtMs: t0,
+    });
     try {
       const res = await fetch('/api/gemini/food-compare-live/estimate-item', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: names,
+          triggerReason,
           profile: compactProfileForLiveCompare(profileRef.current),
           dailyNutrientTargets: profileRef.current?.dailyNutrientTargets || null,
         }),
       });
-      if (!res.ok) return null;
-      return await res.json();
-    } catch {
+      if (!res.ok) {
+        recordLiveDebug('scan', 'agent_call', { callId, role: 'clinical_rank', region: `${names.length} items`, triggerReason, provider: 'none', state: 'error', startedAtMs: t0, totalMs: Date.now() - t0, error: `HTTP ${res.status}` });
+        return null;
+      }
+      const json = await res.json();
+      recordLiveDebug('scan', 'agent_call', {
+        callId,
+        role: 'clinical_rank',
+        region: `${names.length} items`,
+        triggerReason,
+        provider: String(json?.meta?.provider || 'vercel'),
+        model: String(json?.meta?.model || DEFAULT_REG6_SCAN_MODEL),
+        state: json?.meta?.degraded ? 'error' : 'ok',
+        startedAtMs: t0,
+        ttftMs: json?.meta?.ttftMs ?? null,
+        totalMs: json?.meta?.latencyMs ?? (Date.now() - t0),
+        usage: json?.meta?.usage ?? null,
+      });
+      return json;
+    } catch (err: any) {
+      recordLiveDebug('scan', 'agent_call', { callId, role: 'clinical_rank', region: `${names.length} items`, triggerReason, provider: 'none', state: 'error', startedAtMs: t0, totalMs: Date.now() - t0, error: String(err?.message || err).slice(0, 120) });
       return null;
     }
   };
@@ -3852,13 +3921,37 @@ export default function LiveCompareOverlay({
       return;
     }
 
+    const tapCallStart = Date.now();
+    const tapCallId = `tap_${tapCallStart}`;
+    recordLiveDebug('scan', 'agent_call', {
+      callId: tapCallId,
+      role: 'tap',
+      region: 'look_closer',
+      triggerReason: 'look-closer',
+      provider: 'vercel',
+      state: 'running',
+      startedAtMs: tapCallStart,
+    });
     try {
       const res = await fetch(tapIdentifyEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: dataUrl, tapX: reqTapX, tapY: reqTapY, frameId: `tap_${Date.now()}` }),
+        body: JSON.stringify({ image: dataUrl, tapX: reqTapX, tapY: reqTapY, frameId: tapCallId }),
       });
       const json = res.ok ? await res.json() : null;
+      recordLiveDebug('scan', 'agent_call', {
+        callId: tapCallId,
+        role: 'tap',
+        region: 'look_closer',
+        triggerReason: 'look-closer',
+        provider: String(json?.meta?.provider || (res.ok ? 'vercel' : 'none')),
+        model: String(json?.meta?.model || DEFAULT_REG6_SCAN_MODEL),
+        state: res.ok ? (json?.meta?.loopGuarded ? 'loop_guarded' : 'ok') : 'error',
+        startedAtMs: tapCallStart,
+        ttftMs: json?.meta?.ttftMs ?? null,
+        totalMs: json?.meta?.latencyMs ?? (Date.now() - tapCallStart),
+        usage: json?.meta?.usage ?? null,
+      });
       const rawCand = json?.item || null;
       const isLowConf = Boolean(json?.lowConfidence || json?.suggestNameIt || (rawCand && Number(rawCand.confidence) < 0.72));
       if (isLowConf) {
@@ -3989,15 +4082,42 @@ export default function LiveCompareOverlay({
       setV10MessageOverride({ kind: 'info', text: t.lcV10NoMatchingItem || 'No matching item in view' });
       return;
     }
+    const lblStartMs = Date.now();
+    const lblCallId = `lbl_${lblStartMs}`;
+    recordLiveDebug('scan', 'agent_call', {
+      callId: lblCallId,
+      role: 'label',
+      region: 'label',
+      triggerReason: 'read-label',
+      provider: 'vercel',
+      state: 'running',
+      startedAtMs: lblStartMs,
+    });
     try {
       const res = await fetch('/api/gemini/food-compare-live/read-label', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: ac.signal,
-        body: JSON.stringify({ image: dataUrl, frameId: `lbl_${Date.now()}` }),
+        body: JSON.stringify({ image: dataUrl, frameId: lblCallId }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        recordLiveDebug('scan', 'agent_call', { callId: lblCallId, role: 'label', region: 'label', triggerReason: 'read-label', provider: 'none', state: 'error', startedAtMs: lblStartMs, totalMs: Date.now() - lblStartMs, error: `HTTP ${res.status}` });
+        throw new Error(`HTTP ${res.status}`);
+      }
       const lbl = await res.json();
+      recordLiveDebug('scan', 'agent_call', {
+        callId: lblCallId,
+        role: 'label',
+        region: 'label',
+        triggerReason: 'read-label',
+        provider: String(lbl?.meta?.provider || 'vercel'),
+        model: String(lbl?.meta?.model || DEFAULT_REG6_SCAN_MODEL),
+        state: 'ok',
+        startedAtMs: lblStartMs,
+        ttftMs: lbl?.meta?.ttftMs ?? null,
+        totalMs: lbl?.meta?.latencyMs ?? (Date.now() - lblStartMs),
+        usage: lbl?.meta?.usage ?? null,
+      });
       if (!lbl?.hasLabel || !lbl?.per100) {
         setV10LabelScanMode('off');
         setV10MessageOverride({ kind: 'info', text: t.lcV10NoMatchingItem || 'No matching item in view' });
@@ -4309,12 +4429,35 @@ export default function LiveCompareOverlay({
       closestValues: t.lcV10ClosestValues || 'closest values',
       fitLabelTip: t.lcV10FitLabelTip || 'Fit the nutrition table in the frame',
       nutritionLabelBadge: t.lcV10NutritionLabelBadge || 'Nutrition label',
+      agentActivity: {
+        active: t.lcV10ActActive || 'active',
+        idle: t.lcV10ActIdle || 'idle',
+        total: t.lcV10ActTotal || 'total',
+        timeouts: t.lcV10ActTimeouts || 'timeouts',
+        expandPanel: t.lcV10ActExpand || 'Show agent activity panel',
+        collapsePanel: t.lcV10ActCollapse || 'Hide agent activity panel',
+        tracker: t.lcV10ActTracker || 'Tracker',
+        tracked: t.lcV10ActTracked || 'tracked',
+        untracked: t.lcV10ActUntracked || 'untracked',
+        keyframes: t.lcV10ActKeyframes || 'kf',
+        relocks: t.lcV10ActRelocks || 'relocks',
+        calls: t.lcV10ActCalls || 'calls',
+        tokens: t.lcV10ActTokens || 'tokens',
+        cost: t.lcV10ActCost || 'cost',
+        trigger: t.lcV10ActTrigger || 'Trigger',
+        provider: t.lcV10ActProvider || 'Provider',
+        state: t.lcV10ActState || 'State',
+        ttft: t.lcV10ActTtft || 'TTFT',
+        time: t.lcV10ActTime || 'Time',
+        noCallsYet: t.lcV10ActNoCalls || 'No model calls yet',
+      },
       settingsSheet: {
         title: t.lcV10Settings || 'Settings',
         close: t.lcV10Close || 'Close',
         rescan: t.liveCompareRescan || 'Rescan',
         freezeAndCompare: t.liveCompareFreeze || 'Freeze & compare',
         photoCompare: t.liveComparePhotoFallback || 'Photo compare',
+        showAgentActivity: t.lcV10ShowAgentActivity || 'Show agent activity',
         modelsInUse: t.lcV10ModelsInUse || 'Models in use',
         foodDetection: t.lcV10FoodDetection || 'Food detection',
         voiceAgent: t.lcV10VoiceAgent || 'Voice agent',
@@ -4344,6 +4487,17 @@ export default function LiveCompareOverlay({
             foodModel={v10FoodModel || scanModel || DEFAULT_REG6_SCAN_MODEL}
             voiceModel={voiceModelLabel || '—'}
             message={activeMessage}
+            showAgentActivity={v10ShowAgentActivity}
+            agentActivitySnapshot={agentActivitySnapshot}
+            agentActivityExpanded={v10AgentActivityExpanded}
+            onToggleAgentActivityExpanded={() => setV10AgentActivityExpanded((v) => !v)}
+            onToggleShowAgentActivity={() => {
+              setV10ShowAgentActivity((prev) => {
+                const next = !prev;
+                writeShowAgentActivityPreference(next);
+                return next;
+              });
+            }}
             onLabelTap={(it) => {
               if (it.unclear) {
                 void handleV10LookCloser(it.itemId);
