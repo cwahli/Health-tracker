@@ -281,8 +281,8 @@ if (chromium) {
         && cron0.groups[2].title.includes('OS / System')
         && cron0.groups[2].open === false && cron0.systemVisible === false,
         JSON.stringify(cron0));
-      check('Cron filter pills are Active, Paused, OS / System, All (default Active)',
-        cron0.pills.join('|') === 'Active|Paused|OS / System|All' && cron0.activePill === 'active',
+      check('Cron filter pills are Active, Paused, Uses agent (N), OS / System, All (default Active)',
+        cron0.pills.join('|') === 'Active|Paused|Uses agent (0)|OS / System|All' && cron0.activePill === 'active',
         JSON.stringify(cron0.pills));
       check('active filters show visible Delete only on user-owned jobs',
         cron0.deleteOrphan.join(',') === 'co.health-tracker.fleet-snapshot,digest.timer'

@@ -592,6 +592,20 @@ function storedMacAction(action) {
       status: action.status, requestedAt: action.requestedAt,
     };
   }
+  if (action.type === 'cron_set_agent') {
+    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+        || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(String(action.job || '').trim()))
+      throw new Error(`Fleet cron-set-agent action ${action.id} has an invalid target`);
+    if (typeof action.agent !== 'string'
+        || !/^(opencode|pi|codebuddy|freebuff|hermes):[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}$/.test(action.agent)
+        || action.agent.includes('..') || action.agent.startsWith('/'))
+      throw new Error(`Fleet cron-set-agent action ${action.id} has an invalid agent`);
+    return {
+      id: action.id, type: action.type, machine: action.machine,
+      job: action.job, scope: action.scope || 'user', agent: action.agent,
+      actor: action.actor, status: action.status, requestedAt: action.requestedAt,
+    };
+  }
   if (action.type === 'owner_marker') {
     if (!Number.isInteger(action.number) || action.number <= 0) {
       throw new Error(`Fleet owner-marker action ${action.id} has an invalid number`);
@@ -737,6 +751,8 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     'set_refresh', 'set_project_policy', 'set_dispatch', 'set_watch', 'owner_marker',
     // #1908 cron panel mutations
     'cron_change', 'cron_check', 'cron_pause', 'cron_delete', 'cron_refresh',
+    // #1027 cron agent selection
+    'cron_set_agent',
   ]);
   if (!allowedTypes.has(type)) {
     return { ok: false, error: 'unsupported action type' };
@@ -776,6 +792,37 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       rowId,
       sessionId,
       message,
+      status: 'queued',
+      requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'cron_set_agent') {
+    const machine = String(action.machine || '').trim().toLowerCase();
+    const job = String(action.job || '').trim();
+    const scope = String(action.scope || 'user').trim().toLowerCase();
+    const agent = typeof action.agent === 'string' ? action.agent.trim() : '';
+    const actor = String(action.actor || 'fleet-v14').trim();
+    if (!/^(vps2|vps4|vps3|mac)$/.test(machine) || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(job)) {
+      return { ok: false, error: 'cron set-agent requires machine and job' };
+    }
+    if (!/^(user|system)$/.test(scope)) return { ok: false, error: 'cron scope must be user or system' };
+    if (!/^(opencode|pi|codebuddy|freebuff|hermes):[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}$/.test(agent)
+        || agent.includes('..') || agent.startsWith('/')) {
+      return { ok: false, error: 'cron agent id is invalid' };
+    }
+    if (!/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,79}$/.test(actor)) {
+      return { ok: false, error: 'cron actor is invalid' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      machine,
+      job,
+      scope,
+      agent,
+      actor,
       status: 'queued',
       requestedAt: new Date(now).toISOString(),
     };

@@ -68,6 +68,40 @@ check('the Cron panel offers Delete for user jobs with a confirm step',
     && html.includes("scope === 'user' ? '<button")
     && fs.readFileSync(path.join(process.cwd(), 'scripts', 'fleet-snapshot-push.mjs'), 'utf8').includes("'--action', 'delete'"));
 
+// ---- #1027 static: agent badges, ticket refs, cost, filter, set-agent ----
+check('#1027 the healthy Cron chip dot is green',
+  html.includes('.chip-btn .gdot.ok { background: var(--ok); }')
+    && html.includes('class="gdot ok"') && html.includes('data-cron="1"'));
+check('#1027 the Cron panel shows agent badges and ticket refs',
+  html.includes('data-agent-badge')
+    && html.includes('https://github.com/cwah123/sage-prototypes/issues/')
+    && html.includes('cron-ticket'));
+check('#1027 the Cron panel has the Uses agent (N) filter',
+  html.includes("'Uses agent (' + agentJobs.length + ')'")
+    && html.includes("filter === 'agent'")
+    && html.includes('jobUsesAgent(j)'));
+check('#1027 the Cron panel renders honest cost strings',
+  html.includes("'/run \\u00b7 $'") && html.includes(" total \\u00b7 '")
+    && html.includes('Plan/free ($0 \\u00b7 ')
+    && html.includes('>Unmeasured</div>'));
+check('#1027 the Cron panel has an inline agent select',
+  html.includes('data-cron-agent=')
+    && html.includes("kind: 'cron_set_agent'")
+    && html.includes("r.ok ? 'Delete queued'")
+    && html.includes("msg.textContent = 'Saved'")
+    && html.includes("sel.value = prev"));
+const gatewaySrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'tui-gateway.mjs'), 'utf8');
+const pushSrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'fleet-snapshot-push.mjs'), 'utf8');
+const statusSrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'lib', 'fleet-status.mjs'), 'utf8');
+check('#1027 the gateway routes kind=cron_set_agent to the queue',
+  gatewaySrc.includes("kind === 'cron_set_agent'") && gatewaySrc.includes("type: 'cron_set_agent'"));
+check('#1027 set-agent travels to the gh-mirror /cron/action writer',
+  pushSrc.includes("action.type === 'cron_set_agent'")
+    && pushSrc.includes("action: 'set-agent'")
+    && pushSrc.includes('http://127.0.0.1:8792/cron/action')
+    && pushSrc.includes("'--action', 'set-agent'")
+    && statusSrc.includes("'cron_set_agent'"));
+
 // ---- queue validation ---------------------------------------------------
 {
   const q = createMacActionQueue();
@@ -119,6 +153,28 @@ check('the Cron panel offers Delete for user jobs with a confirm step',
   check('owner_marker accepts OWNER-APPROVED on #1555', okMarker.ok === true);
   const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
   check('owner_marker refuses a lowercase marker', badMarker.ok === false);
+  const okSetAgent = queueMacAction({
+    type: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+    agent: 'opencode:big-pickle', actor: 'test'
+  }, { queue: q });
+  check('cron_set_agent accepts a known agent id and defaults scope to user',
+    okSetAgent.ok === true && okSetAgent.action?.scope === 'user'
+      && okSetAgent.action?.agent === 'opencode:big-pickle');
+  const badSetAgent = queueMacAction({
+    type: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+    agent: 'evil:../../bin/sh', actor: 'test'
+  }, { queue: q });
+  check('cron_set_agent refuses a traversal agent id', badSetAgent.ok === false);
+  const badSetAgent2 = queueMacAction({
+    type: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+    agent: 'opencode:bad;rm -rf /', actor: 'test'
+  }, { queue: q });
+  check('cron_set_agent refuses shell metacharacters in the agent id', badSetAgent2.ok === false);
+  const badSetAgent3 = queueMacAction({
+    type: 'cron_set_agent', machine: 'vps2', job: '../escape',
+    agent: 'opencode:big-pickle', actor: 'test'
+  }, { queue: q });
+  check('cron_set_agent refuses an invalid job name', badSetAgent3.ok === false);
 }
 
 // ---- the gateway route: authenticated, queues, validates -----------------
@@ -199,6 +255,21 @@ const badCronDeletePost = await post({
 });
 check('a system-scope cron_delete POST is refused 400', badCronDeletePost.statusCode === 400,
   String(badCronDeletePost.statusCode));
+const setAgentPost = await post({
+  kind: 'cron_set_agent', machine: 'vps2', job: 'digest.timer', scope: 'system',
+  agent: 'opencode:big-pickle', actor: 'test'
+});
+check('an authenticated cron_set_agent POST queues the agent change',
+  setAgentPost.statusCode === 200
+    && JSON.parse(setAgentPost.body).action?.type === 'cron_set_agent'
+    && JSON.parse(setAgentPost.body).action?.agent === 'opencode:big-pickle'
+    && JSON.parse(setAgentPost.body).action?.scope === 'system');
+const badSetAgentPost = await post({
+  kind: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+  agent: 'not-an-agent', actor: 'test'
+});
+check('a cron_set_agent POST with an unknown agent is refused 400',
+  badSetAgentPost.statusCode === 400, String(badSetAgentPost.statusCode));
 
 const bad = await post({ kind: 'refresh', interval_s: 5 });
 check('an out-of-range refresh is refused 400 and not queued', bad.statusCode === 400, String(bad.statusCode));
@@ -243,6 +314,30 @@ if (chromium) {
             kind: 'systemd.timer', paused: true, enabled: false, changeable: false, description: 'one-off' },
           { id: 'fstrim.timer', name: 'fstrim.timer', machine: 'vps4', scope: 'system',
             kind: 'systemd.timer', paused: false, enabled: true, changeable: false, description: 'OS timer' },
+          { id: 'agent-cost.timer', name: 'agent-cost.timer', machine: 'vps2', scope: 'system',
+            kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
+            uses_agent: true, agent_tool: 'opencode', agent_model: 'big-pickle',
+            agent_configurable: true, cost_source: 'opencode_db',
+            cost_per_run_usd: 0.1234, total_cost_usd: 12.34, run_count: 100,
+            ticket_refs: ['#1908'], description: 'agent job with measured cost' },
+          { id: 'agent-plan.timer', name: 'agent-plan.timer', machine: 'vps2', scope: 'user',
+            kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
+            uses_agent: true, agent_tool: 'opencode', agent_model: 'big-pickle',
+            agent_configurable: false, cost_source: 'plan_included',
+            tokens_in: 1000, tokens_out: 200, run_count: 5,
+            ticket_refs: ['#1027'], description: 'agent job on a plan' },
+          { id: 'agent-unmeasured.timer', name: 'agent-unmeasured.timer', machine: 'mac', scope: 'user',
+            kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
+            uses_agent: true, agent_tool: 'pi', agent_model: 'sonnet',
+            agent_configurable: true, cost_source: 'unknown', run_count: 3,
+            ticket_refs: [], description: 'agent job with no cost reading' },
+          { id: 'plain.timer', name: 'plain.timer', machine: 'vps2', scope: 'user',
+            kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
+            uses_agent: false, description: 'plain cron job' },
+        ],
+        available_agents: [
+          { value: 'opencode:big-pickle', label: 'opencode / big-pickle', status: 'available' },
+          { value: 'pi:sonnet', label: 'pi / sonnet', status: 'available' },
         ],
         history: [],
       },
@@ -256,6 +351,7 @@ if (chromium) {
       unlabelled: [], allowance: { models: {} }, capacity: null,
     };
     const posted = [];
+    let stateRequests = 0;
     const server = http.createServer((req, res) => {
       const u = new URL(req.url, 'http://127.0.0.1');
       if (u.pathname === '/fleet/v14' || u.pathname === '/') {
@@ -267,6 +363,7 @@ if (chromium) {
           res.writeHead(401, { 'content-type': 'application/json' });
           return res.end(JSON.stringify({ ok: false, error: 'session expired' }));
         }
+        stateRequests += 1;
         res.writeHead(200, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ ok: true, unified: FIXTURE, generatedAt: '2026-12-21T19:00:00Z' }));
       }
@@ -274,7 +371,13 @@ if (chromium) {
         let body = '';
         req.on('data', (c) => { body += c; });
         req.on('end', () => {
-          posted.push(JSON.parse(body || '{}'));
+          const parsed = JSON.parse(body || '{}');
+          posted.push(parsed);
+          if (parsed.kind === 'cron_set_agent' && parsed.job === 'agent-unmeasured.timer') {
+            res.writeHead(400, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ ok: false, error: 'refused test' }));
+            return;
+          }
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(JSON.stringify({ ok: true, action: { id: 'act-1' } }));
         });
@@ -292,7 +395,17 @@ if (chromium) {
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       const errors = [];
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      let expectedRefusal400 = 0;
+      page.on('console', (m) => {
+        if (m.type() !== 'error') return;
+        // The refusal check deliberately makes the fixture answer 400; the
+        // browser logs that one failed request. Any other error is a failure.
+        if (/status of 400/.test(m.text()) && String(m.location()?.url || '').includes('/fleet/api/settings')) {
+          expectedRefusal400 += 1;
+          return;
+        }
+        errors.push(m.text());
+      });
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
       await page.goto(`${base}/fleet/v14`);
@@ -390,6 +503,125 @@ if (chromium) {
           && p.job === 'orphan-old.timer' && p.scope === 'user'),
         JSON.stringify(posted));
 
+      // #1027: green Cron chip dot, agent filter, badges, cost, select.
+      const chipDot = await page.evaluate(() => {
+        const dot = document.querySelector('.chip-btn[data-cron] .gdot.ok');
+        const ref = document.createElement('span');
+        ref.style.background = 'var(--ok)';
+        document.body.appendChild(ref);
+        const dotColor = dot ? getComputedStyle(dot).backgroundColor : '';
+        const okColor = getComputedStyle(ref).backgroundColor;
+        ref.remove();
+        return { dotColor, okColor, chipClass: dot?.parentElement?.className || '' };
+      });
+      check('#1027 the Cron chip healthy dot is rendered in var(--ok)',
+        chipDot.dotColor === chipDot.okColor && chipDot.dotColor !== ''
+          && !String(chipDot.chipClass).includes('zero'), JSON.stringify(chipDot));
+
+      await page.click('#dr-body [data-cron-filter="agent"]');
+      await page.waitForFunction(() => document.querySelectorAll('#dr-body [data-cron-job]').length === 3);
+      const agentUi = await page.evaluate(() => {
+        const q = (s) => document.querySelector(s);
+        const qa = (s) => [...document.querySelectorAll(s)];
+        return {
+          filterLabel: qa('#dr-body [data-cron-filter]').map((b) => b.textContent.trim()).find((t) => t.startsWith('Uses agent')),
+          rows: qa('#dr-body [data-cron-job]').map((r) => r.getAttribute('data-cron-job')),
+          badges: qa('#dr-body [data-agent-badge]').map((b) => b.textContent.trim()),
+          tickets: qa('#dr-body .cron-ticket').map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') || '' })),
+          costs: qa('#dr-body .cron-cost').map((c) => ({ source: c.getAttribute('data-cost-source'), text: c.textContent.trim() })),
+          selects: qa('#dr-body select[data-cron-agent]').map((s) => ({
+            key: s.getAttribute('data-cron-agent'),
+            value: s.value,
+            options: [...s.options].map((o) => o.value),
+          })),
+          summary: q('#cron-agent-summary')?.textContent.trim() || '',
+          plainRow: !!q('#dr-body [data-cron-job="plain.timer"]'),
+        };
+      });
+      check('#1027 the Uses agent (N) filter shows its count and only agent rows',
+        agentUi.filterLabel === 'Uses agent (3)'
+          && agentUi.rows.length === 3 && agentUi.rows.includes('agent-cost.timer')
+          && agentUi.rows.includes('agent-plan.timer') && agentUi.rows.includes('agent-unmeasured.timer')
+          && agentUi.plainRow === false, JSON.stringify(agentUi));
+      check('#1027 agent rows show Agent badges with tool/model',
+        agentUi.badges.length === 3
+          && agentUi.badges.includes('Agent · opencode/big-pickle')
+          && agentUi.badges.includes('Agent · pi/sonnet'), JSON.stringify(agentUi.badges));
+      check('#1027 ticket_refs render as issue links',
+        agentUi.tickets.some((t) => t.text === '#1908' && t.href.endsWith('/issues/1908'))
+          && agentUi.tickets.some((t) => t.text === '#1027' && t.href.endsWith('/issues/1027')),
+        JSON.stringify(agentUi.tickets));
+      check('#1027 the three cost states are rendered honestly',
+        agentUi.costs.some((c) => c.source === 'opencode_db' && c.text === '$0.1234/run · $12.34 total · 100 runs')
+          && agentUi.costs.some((c) => c.source === 'plan_included' && c.text === 'Plan/free ($0 · 1200 tok · 5 runs)')
+          && agentUi.costs.some((c) => c.source === 'unmeasured' && c.text === 'Unmeasured'),
+        JSON.stringify(agentUi.costs));
+      check('#1027 the agent summary totals measured cost and runs',
+        agentUi.summary.includes('Agent-backed 3') && agentUi.summary.includes('measured $12.34')
+          && agentUi.summary.includes('108 runs') && agentUi.summary.includes('plan/free 1')
+          && agentUi.summary.includes('unmeasured 1'), agentUi.summary);
+      check('#1027 the agent select offers available agents and marks the current one',
+        agentUi.selects.length === 2
+          && agentUi.selects.some((s) => s.key === 'vps2|system|agent-cost.timer'
+            && s.value === 'opencode:big-pickle'
+            && s.options.includes('opencode:big-pickle') && s.options.includes('pi:sonnet'))
+          && agentUi.selects.some((s) => s.key === 'mac|user|agent-unmeasured.timer'
+            && s.value === 'pi:sonnet'),
+        JSON.stringify(agentUi.selects));
+
+      const beforeRefresh = stateRequests;
+      await page.evaluate(() => {
+        const sel = document.querySelector('select[data-cron-agent="vps2|system|agent-cost.timer"]');
+        sel.value = 'pi:sonnet';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await page.waitForFunction(() =>
+        document.querySelector('[data-cron-agent-msg="vps2|system|agent-cost.timer"]')?.textContent === 'Saved');
+      await page.waitForTimeout(150);
+      const saveOutcome = await page.evaluate(() => {
+        const sel = document.querySelector('select[data-cron-agent="vps2|system|agent-cost.timer"]');
+        return {
+          value: sel.value,
+          prev: sel.getAttribute('data-prev'),
+          current: sel.getAttribute('data-current'),
+          disabled: sel.disabled,
+          msg: document.querySelector('[data-cron-agent-msg="vps2|system|agent-cost.timer"]')?.textContent,
+          msgClass: document.querySelector('[data-cron-agent-msg="vps2|system|agent-cost.timer"]')?.className,
+        };
+      });
+      check('#1027 changing the select posts kind=cron_set_agent with the job, scope and agent',
+        posted.some((p) => p.kind === 'cron_set_agent' && p.machine === 'vps2'
+          && p.job === 'agent-cost.timer' && p.scope === 'system'
+          && p.agent === 'pi:sonnet' && p.actor === 'fleet-v14'), JSON.stringify(posted));
+      check('#1027 a saved agent change shows Saved and refreshes the snapshot',
+        saveOutcome.value === 'pi:sonnet' && saveOutcome.prev === 'pi:sonnet'
+          && saveOutcome.current === 'pi:sonnet' && saveOutcome.disabled === false
+          && saveOutcome.msg === 'Saved' && String(saveOutcome.msgClass).includes('ok')
+          && stateRequests > beforeRefresh, JSON.stringify({ saveOutcome, beforeRefresh, stateRequests }));
+
+      await page.evaluate(() => {
+        const sel = document.querySelector('select[data-cron-agent="mac|user|agent-unmeasured.timer"]');
+        sel.value = 'opencode:big-pickle';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await page.waitForFunction(() =>
+        document.querySelector('[data-cron-agent-msg="mac|user|agent-unmeasured.timer"]')?.textContent.startsWith('Refused:'));
+      const refuseOutcome = await page.evaluate(() => {
+        const sel = document.querySelector('select[data-cron-agent="mac|user|agent-unmeasured.timer"]');
+        return {
+          value: sel.value,
+          prev: sel.getAttribute('data-prev'),
+          disabled: sel.disabled,
+          msg: document.querySelector('[data-cron-agent-msg="mac|user|agent-unmeasured.timer"]')?.textContent,
+          msgClass: document.querySelector('[data-cron-agent-msg="mac|user|agent-unmeasured.timer"]')?.className,
+        };
+      });
+      check('#1027 a refused agent change rolls the select back and shows the error',
+        refuseOutcome.value === 'pi:sonnet' && refuseOutcome.prev === 'pi:sonnet'
+          && refuseOutcome.disabled === false
+          && refuseOutcome.msg.includes('Refused: refused test')
+          && String(refuseOutcome.msgClass).includes('err'), JSON.stringify(refuseOutcome));
+
       const expiredPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
       await expiredPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
       await expiredPage.goto(`${base}/fleet/v14?expired=1`);
@@ -427,8 +659,40 @@ if (chromium) {
       await offlinePage.close();
 
       await page.screenshot({ path: path.join(shotDir, 'settings-390.png') });
-      check('no console errors', errors.length === 0, errors.join(' | '));
+      check('no console errors', errors.length === 0 && expectedRefusal400 === 1,
+        errors.join(' | ') + ` (expected refusal 400s: ${expectedRefusal400})`);
       await page.close();
+
+      // #1027 evidence: 390/768/1024/1440 in light and dark.
+      const agentShotDir = path.join(process.cwd(), 'specs', 'checkpoints', 'fleet-v14-1027', 'evidence');
+      fs.mkdirSync(agentShotDir, { recursive: true });
+      const shotResults = [];
+      for (const width of [390, 768, 1024, 1440]) {
+        for (const theme of ['light', 'dark']) {
+          const shotPage = await browser.newPage({ viewport: { width, height: 900 } });
+          await shotPage.addInitScript((t) => {
+            try { localStorage.setItem('fleetTheme', t); } catch { /* storage blocked */ }
+          }, theme);
+          await shotPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+          await shotPage.goto(`${base}/fleet/v14`);
+          await shotPage.waitForFunction(() => document.getElementById('heroCount')?.textContent === '0');
+          await shotPage.click('[data-cron]');
+          await shotPage.click('#dr-body [data-cron-filter="agent"]');
+          await shotPage.waitForFunction(() => document.querySelectorAll('#dr-body [data-cron-job]').length === 3);
+          await shotPage.evaluate(() => {
+            document.querySelectorAll('#dr-body details').forEach((d) => { d.open = true; });
+          });
+          const file = path.join(agentShotDir, `cron-agent-${width}-${theme}.png`);
+          await shotPage.screenshot({ path: file, fullPage: true });
+          const actualTheme = await shotPage.evaluate(() => document.documentElement.dataset.theme);
+          const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
+          shotResults.push({ width, theme, actualTheme, size });
+          await shotPage.close();
+        }
+      }
+      check('#1027 evidence screenshots exist for 390/768/1024/1440 light+dark',
+        shotResults.length === 8 && shotResults.every((r) => r.size > 1000 && r.actualTheme === r.theme),
+        JSON.stringify(shotResults));
     } finally {
       await browser.close();
       server.closeAllConnections?.();
