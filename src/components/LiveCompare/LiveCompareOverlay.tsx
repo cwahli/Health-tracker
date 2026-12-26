@@ -862,7 +862,7 @@ export default function LiveCompareOverlay({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [frozen, setFrozen] = useState(false);
   const [frozenFrameUrl, setFrozenFrameUrl] = useState<string | null>(null);
-  const [voiceState, setVoiceState] = useState<VoiceState>(voiceEnabled ? 'connecting' : 'off');
+  const [voiceState, setVoiceState] = useState<VoiceState>(voiceEnabled && reg6EnabledProp === false ? 'connecting' : 'off');
   const [voiceCaption, setVoiceCaption] = useState('');
   const [voiceModel, setVoiceModel] = useState('');
   const [voiceStatus, setVoiceStatus] = useState('');
@@ -2545,8 +2545,12 @@ export default function LiveCompareOverlay({
       .then((data) => {
         if (cancelled || !data || typeof data.reg6Enabled !== 'boolean') return;
         setRuntimeReg6Enabled(data.reg6Enabled);
-        if (data.reg6Enabled && !manifestRef.current) {
-          setScanModel(DEFAULT_REG6_SCAN_MODEL);
+        if (data.reg6Enabled) {
+          try { void voiceClientRef.current?.disconnect('v10-default-off'); } catch { /* ignore */ }
+          setVoiceState('off');
+          if (!manifestRef.current) {
+            setScanModel(DEFAULT_REG6_SCAN_MODEL);
+          }
         }
       })
       .catch(() => { /* best-effort; falls back to build-time flag */ });
@@ -2600,7 +2604,7 @@ export default function LiveCompareOverlay({
     setOverlayBlurred(false);
     overlayBlurredRef.current = false;
     setVoiceCaption('');
-    setVoiceState(voiceEnabled ? 'connecting' : 'off');
+    setVoiceState(voiceEnabled && !reg6EnabledRef.current ? 'connecting' : 'off');
     scanCountRef.current = 0;
     trackerKeyframeCountRef.current = 0;
     cameraReadyRef.current = false;
@@ -3012,20 +3016,25 @@ export default function LiveCompareOverlay({
         : undefined;
       const client = new GeminiLiveAudioClient(events);
       voiceClientRef.current = client;
-      client.connect({
-        profile: compactProfileForLiveCompare(profileRef.current),
-        language: languageRef.current || profileRef.current?.language || 'en',
-        voice: 'Aoede',
-        page: 'food',
-        authState: profileRef.current ? 'logged-in' : 'logged-out',
-        mode: 'compare_live',
-        compareManifest: initialCompareManifest,
-      }).catch((err: any) => {
-        if (cancelled) return;
+      // #998 PR 5/5: in v10 (reg_6), do NOT auto-connect voice on open; mic button turns purple only while voice is live.
+      if (reg6EnabledRef.current || reg6EnabledProp !== false) {
         setVoiceState('off');
-        setVoiceError(String(err?.message || err || 'voice_connect_failed').slice(0, 180));
-        scheduleDebugSyncRef.current?.();
-      });
+      } else {
+        client.connect({
+          profile: compactProfileForLiveCompare(profileRef.current),
+          language: languageRef.current || profileRef.current?.language || 'en',
+          voice: 'Aoede',
+          page: 'food',
+          authState: profileRef.current ? 'logged-in' : 'logged-out',
+          mode: 'compare_live',
+          compareManifest: initialCompareManifest,
+        }).catch((err: any) => {
+          if (cancelled) return;
+          setVoiceState('off');
+          setVoiceError(String(err?.message || err || 'voice_connect_failed').slice(0, 180));
+          scheduleDebugSyncRef.current?.();
+        });
+      }
     } else if (voiceEnabled) {
       setVoiceState('unsupported');
     } else {
