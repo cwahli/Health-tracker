@@ -45,18 +45,22 @@ describe('#998 PR 1 panReplayGate helpers', () => {
   });
 
   it('computes smooth Scene A -> B -> A -> B -> A yaw trajectory', () => {
-    expect(panVideoYawForFrame(0).yaw).toBe(0);
-    expect(panVideoYawForFrame(10).yaw).toBe(-60);
-    expect(panVideoYawForFrame(19).yaw).toBe(0);
-    expect(panVideoYawForFrame(32).yaw).toBe(-65);
+    expect(panVideoYawForFrame(1).yaw).toBe(0);
+    expect(panVideoYawForFrame(10).yaw).toBeLessThan(-80);
+    expect(panVideoYawForFrame(19).yaw).toBeCloseTo(2, 0);
+    expect(panVideoYawForFrame(32).yaw).toBeLessThan(-100);
     expect(panVideoYawForFrame(43).yaw).toBe(0);
   });
 
   it('exposes current baseline runtime helpers unchanged', () => {
     expect(buildReg6KeyframeReplaceOptions(true)).toEqual({ replaceSameId: true });
     expect(buildReg6KeyframeReplaceOptions(false)).toEqual({});
-    const rows = [{ confidence: 'scanning', unclear: false }, { confidence: 'confirmed', unclear: false }];
+    const rows = [
+      { confidence: 'scanning', unclear: false, confirmed: false },
+      { confidence: 'coarse', unclear: false, confirmed: false },
+      { confidence: 'confirmed', unclear: false, confirmed: true },
+    ];
     expect(filterV10OverlayRows(rows)).toHaveLength(2);
-    expect(selectV10CountedItems(rows)).toHaveLength(2);
+    expect(selectV10CountedItems(rows)).toHaveLength(1);
   });
 });

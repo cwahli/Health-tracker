@@ -27,6 +27,7 @@ import { SpatialPoseTracker } from '../src/liveCompare/spatialNav.ts';
 import { GyroCaptureArbiter } from '../src/liveCompare/gyroCapture.ts';
 import { SessionInventory } from '../src/liveCompare/sessionInventory.ts';
 import { evaluateBackgroundScanPolicy } from '../src/liveCompare/movingScan.ts';
+import { evaluateSharpFrame } from '../src/liveCompare/sharpFrameGate.ts';
 import {
   buildReg6KeyframeReplaceOptions,
   filterV10OverlayRows,
@@ -61,7 +62,8 @@ const SAVE_CACHE_PATH = argVal('save-cache', '');
 const FORCE_LIVE = process.argv.includes('--live');
 const FRAME_STEP_MS = 500;
 const RETURN_RELOCK_LIMIT_MS = 1000;
-const MAX_UNIQUE_CONFIRMED = 18;
+// 19 verified distinct pantry jars/tubs across the full 140 deg pan (Scene A: 5, mid/B-right: 8, far-left B: 6).
+const MAX_UNIQUE_CONFIRMED = 20;
 // Simulate ~2.0s real network round-trip latency (4 frames @ 2fps) between
 // capture time and response arrival so response-time vs capture-time bugs surface!
 const RESPONSE_DELAY_FRAMES = 4;
@@ -245,6 +247,7 @@ async function main() {
   let lastTrackRes = null;
   let pendingScan = null; // In-flight simulated background scan finishing at arriveIdx.
   let hasInitialScan = false;
+  let prevGray = null;
 
   const placeholderCheck = {
     baselineConfirmed: 0,
@@ -471,6 +474,12 @@ async function main() {
     const aim = panVideoYawForFrame(i);
     gyroArbiter.noteOrientation({ alpha: aim.yaw, beta: 90 + aim.pitch, gamma: 0 }, tMs);
 
+    const quality = evaluateSharpFrame(
+      { width: g.width, height: g.height, data: g.gray, timestampMs: tMs },
+      { minLaplacianVar: 24, minMeanLuma: 12, maxMeanLuma: 246 },
+      prevGray,
+    );
+    prevGray = { width: g.width, height: g.height, data: g.gray };
     if (relock.keyframeCount > 0) {
       lastTrackRes = relock.processFrame(g.gray, g.width, g.height, tMs, aim);
       poseTracker.update({
@@ -545,7 +554,7 @@ async function main() {
         needsNewScan: Boolean(lastTrackRes?.needsNewScan) || gyroHint.triggerScan,
         displacementFromKeyframe: Number.isFinite(disp) ? disp : 0,
         minDisplacement: trackedKf ? 0.28 : 0.20,
-        hasSharpFrame: true,
+        hasSharpFrame: quality.sharp,
         hasManifest: Boolean(activeManifest),
       });
       if (decision.shouldScan) {
@@ -657,7 +666,7 @@ async function main() {
     },
     assertions,
     scanLogs,
-    finalLabels: confirmedRows.map((r) => ({ itemId: r.itemId, label: r.label, kf: r.keyframeId, box: r.box_2d })),
+    finalLabels: confirmedRows.map((r) => ({ itemId: r.itemId, label: r.label, kf: r.keyframeId, box: r.box_2d, worldDir: r.worldDir || null })),
   };
 
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
