@@ -102,3 +102,40 @@ export function resolveShelfSectionKey(args: {
   }
   return bestSection || base;
 }
+
+/**
+ * #998 PR 4: Decide whether an in-flight automatic background scan has been
+ * made stale by the user panning away and settling on a new direction.
+ * Never cancels manual or initial scans.
+ */
+export function shouldCancelStalePanScan(args: {
+  reason: string;
+  captureAim: { yaw: number; pitch: number } | null;
+  currentAim: { yaw: number; pitch: number } | null;
+  nowMs: number;
+  pannedAwaySinceMs: number | null;
+  abortAngleDeg?: number;
+  settleMs?: number;
+}): { cancel: boolean; pannedAwaySinceMs: number | null; angleDeg: number } {
+  const reason = String(args.reason || '');
+  if (reason === 'manual' || reason === 'initial' || reason === 'initial-sharp' || reason === 'voice') {
+    return { cancel: false, pannedAwaySinceMs: null, angleDeg: 0 };
+  }
+  if (!args.captureAim || !args.currentAim) {
+    return { cancel: false, pannedAwaySinceMs: null, angleDeg: 0 };
+  }
+  const dyaw = ((args.currentAim.yaw - args.captureAim.yaw + 540) % 360) - 180;
+  const dpitch = args.currentAim.pitch - args.captureAim.pitch;
+  const angleDeg = Math.hypot(dyaw, dpitch);
+  const abortAngleDeg = Math.max(15, Number(args.abortAngleDeg) || 35);
+  const settleMs = Math.max(100, Number(args.settleMs) || 800);
+  if (angleDeg < abortAngleDeg) {
+    return { cancel: false, pannedAwaySinceMs: null, angleDeg };
+  }
+  const since = args.pannedAwaySinceMs !== null ? args.pannedAwaySinceMs : args.nowMs;
+  return {
+    cancel: args.nowMs - since >= settleMs,
+    pannedAwaySinceMs: since,
+    angleDeg,
+  };
+}

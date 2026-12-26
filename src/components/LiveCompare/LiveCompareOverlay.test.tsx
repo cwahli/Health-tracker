@@ -12,6 +12,7 @@ import LiveCompareOverlay, {
   computeReg6ScanSpacingMs,
   decideReg6ManifestCommit,
   isOverlayClosedAbort,
+  isStalePanAbort,
   isReg6CompletePayload,
   isReg6RankedPayload,
   isReg6TargetVisibleOnScreen,
@@ -25,6 +26,7 @@ import LiveCompareOverlay, {
   shortVoiceEngineLabel,
   summarizeInventoryItems,
 } from './LiveCompareOverlay';
+import { shouldCancelStalePanScan } from '../../liveCompare/reg6RuntimeHelpers';
 import { SessionInventory } from '../../liveCompare/sessionInventory';
 import { en } from '../../utils/translations/en';
 import { id } from '../../utils/translations/id';
@@ -1207,5 +1209,49 @@ describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
       { itemId: 'kf_0_r6_9', inView: false, box_2d: [150, 220, 820, 740], keyframeId: 'kf_0', pose: { camX: 1.5, camY: 0 } },
     ]);
     expect(out.map((x) => x.itemId)).toEqual(['kf_1_r6_1', 'kf_0_r6_9']);
+  });
+});
+
+describe('#998 PR 4 stale-pan scan cancellation', () => {
+  it('cancels an automatic background scan only after panning >= 35 deg and settling >= 800 ms', () => {
+    const still = shouldCancelStalePanScan({
+      reason: 'gyro-shift',
+      captureAim: { yaw: 0, pitch: 0 },
+      currentAim: { yaw: 12, pitch: 0 },
+      nowMs: 1000,
+      pannedAwaySinceMs: null,
+    });
+    expect(still.cancel).toBe(false);
+    expect(still.pannedAwaySinceMs).toBeNull();
+
+    const firstAway = shouldCancelStalePanScan({
+      reason: 'gyro-shift',
+      captureAim: { yaw: 0, pitch: 0 },
+      currentAim: { yaw: -50, pitch: 0 },
+      nowMs: 1000,
+      pannedAwaySinceMs: null,
+    });
+    expect(firstAway.cancel).toBe(false);
+    expect(firstAway.pannedAwaySinceMs).toBe(1000);
+
+    const settledAway = shouldCancelStalePanScan({
+      reason: 'gyro-shift',
+      captureAim: { yaw: 0, pitch: 0 },
+      currentAim: { yaw: -50, pitch: 0 },
+      nowMs: 1900,
+      pannedAwaySinceMs: firstAway.pannedAwaySinceMs,
+    });
+    expect(settledAway.cancel).toBe(true);
+
+    // Never cancels manual or initial scans.
+    expect(shouldCancelStalePanScan({
+      reason: 'manual',
+      captureAim: { yaw: 0, pitch: 0 },
+      currentAim: { yaw: -90, pitch: 0 },
+      nowMs: 5000,
+      pannedAwaySinceMs: 1000,
+    }).cancel).toBe(false);
+    expect(isStalePanAbort(new Error('stale_pan_cancel'))).toBe(true);
+    expect(isStalePanAbort(new Error('HTTP 500'))).toBe(false);
   });
 });
