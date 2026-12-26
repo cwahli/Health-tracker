@@ -178,6 +178,8 @@ export interface Reg6ReadLabelResult {
 export interface Reg6ClinicalRankResult {
   frame_id: string;
   ranked: Reg6ClinicalRankedItem[];
+  nonFoodIds?: string[];
+  nonFoodLabels?: string[];
   summary: string;
   recommendedId: string;
   meta: {
@@ -234,6 +236,7 @@ const REG6_ANTI_LOOP = 'CRITICAL: Never repeat the same item name or JSON line. 
 export const REG6_IDENTIFY_PROMPT = [
   'You are scanning a food scene (shelf, fridge, menu, brochure, poster, or plated meal).',
   'POSITIVE FOOD CONTRACT: return ONLY edible human food items, caloric/flavoured beverages, or dishes.',
+  'Omit all non-food objects even when their printed labels are clear and legible (medicines, antiseptics, cosmetics, toiletries, cleaning/household sprays, pet food, utensils). Never emit a non-food item with "edible": true.',
   'Every entry in "items" MUST include:',
   '- "edible": true',
   '- "cat": one of ["packaged_food","drink","plated_dish","produce","bakery","pantry_ingredient"]',
@@ -251,6 +254,7 @@ export const REG6_TAP_IDENTIFY_PROMPT = [
   'Image 1 (when two images are provided) is the full frame with a target circle marking the tapped object (use it for scale, surrounding table/shelf context, and original language).',
   'The final image is a zoomed crop centered on the exact tap point (use it for fine texture and small printed text).',
   'POSITIVE FOOD CONTRACT: return ONLY edible human foods, caloric/flavoured beverages, or dishes with "edible": true and "cat" from ["packaged_food","drink","plated_dish","produce","bakery","pantry_ingredient"].',
+  'Omit non-food objects (medicines, antiseptics, cosmetics, toiletries, cleaners, utensils); if the tapped object is not edible human food/drink, return {"items":[]}.',
   'Be honest with confidence "c" (0.0 to 1.0). If unsure, report low confidence (< 0.72) rather than guessing.',
   'Keep exact printed packaging/menu language as-is (for unlabelled food use one plain name in the user\'s language; no invented foreign slash translations).',
   'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food"}]}',
@@ -1695,6 +1699,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
     + (personalization ? `\n${personalization}` : '')
     + (nutritionTargetStatus ? `\n${nutritionTargetStatus}` : '')
     + '\nAlso include per100:{calories,saturatedFat,sodium,addedSugar,transFat} (kcal, g, mg, g, g per 100g — or per 100ml for drinks), portionG (grams or ml for one pack/can/serving/dish), and form (packaged|drink|plated|menu_line|loose) on each ranked[] entry.'
+    + '\nNON-FOOD VETO: If any input item is clearly NOT edible human food or drink (e.g. medicine, antiseptic, cosmetic, toiletry, household cleaner, pet food, utensil), OMIT it from ranked[] and list its id in "nonFoodIds" (e.g. "nonFoodIds":["i3"]). Never fabricate nutrition for a non-food product.'
     + '\nOutput compact minified JSON on a single line (no indentation) and keep short_reason concise (<= 14 words).';
 
   const runChunk = async (chunkItems: LiveCompareItem[]) => {
@@ -1702,7 +1707,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
       items: chunkItems.map((it) => ({ id: it.id, label: it.label })),
       userMessage: args.userMessage,
       withVision: false,
-    }) + '\nReturn EVERY item above in ranked[] with approxNutrients, per100:{calories,saturatedFat,sodium,addedSugar,transFat}, portionG, form, rank, level, short_reason.';
+    }) + '\nReturn EVERY item above in ranked[] with approxNutrients, per100:{calories,saturatedFat,sodium,addedSugar,transFat}, portionG, form, rank, level, short_reason (except clearly non-food items — omit any non-food item from ranked[] and put its id in nonFoodIds:[]).';
     const call = await callReg6ProviderWithHedge({
       systemPrompt,
       userPrompt: chunkPrompt,
@@ -1758,6 +1763,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   }
 
   const seenIds = new Set<string>();
+  const nonFoodIdSet = new Set<string>();
   const ranked: LiveCompareRanked[] = [];
   const extrasById = new Map<string, {
     per100?: { calories: number; saturatedFat: number; sodium: number; salt: number; addedSugar?: number; transFat?: number };
@@ -1768,6 +1774,19 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   let summary = '';
   let rawRecommended = '';
 
+  const resolveItemId = (idRaw: unknown, labelRaw?: unknown): string => {
+    let id = idRaw != null ? String(idRaw).trim() : '';
+    if (itemById.has(id)) return id;
+    const label = String(labelRaw ?? idRaw ?? '').trim();
+    if (label) {
+      const norm = normUnicode(label);
+      if (idByNormLabel.has(norm)) return idByNormLabel.get(norm)!;
+      const match = itemModels.find((it) => itemsMatchForDedupe(it.label, label, false));
+      if (match) return match.id;
+    }
+    return '';
+  };
+
   for (const { parsed } of succeeded) {
     if (!summary && typeof parsed.summary === 'string' && parsed.summary.trim()) {
       summary = parsed.summary.trim().slice(0, 600);
@@ -1776,24 +1795,23 @@ export async function runLiveCompareReg6ClinicalRank(args: {
       const rr = String(parsed.recommendedId ?? parsed.recommended_id ?? '').trim();
       if (rr) rawRecommended = rr;
     }
+    const rawNonFood = Array.isArray(parsed.nonFoodIds)
+      ? parsed.nonFoodIds
+      : (Array.isArray(parsed.non_food_ids) ? parsed.non_food_ids : []);
+    for (const nf of rawNonFood) {
+      const nfId = resolveItemId(nf);
+      if (nfId) nonFoodIdSet.add(nfId);
+    }
     for (const raw of parsed.ranked) {
       if (!raw || typeof raw !== 'object') continue;
+      const id = resolveItemId(raw.id, raw.label ?? raw.name);
+      if (raw.edible === false) {
+        if (id) nonFoodIdSet.add(id);
+        continue;
+      }
       const rankNum = Number(raw.rank);
       if (!Number.isFinite(rankNum)) continue;
-      let id = raw.id != null ? String(raw.id) : '';
-      if (!itemById.has(id)) {
-        const label = String(raw.label ?? raw.name ?? '').trim();
-        if (label) {
-          const norm = normUnicode(label);
-          if (idByNormLabel.has(norm)) {
-            id = idByNormLabel.get(norm)!;
-          } else {
-            const match = itemModels.find((it) => itemsMatchForDedupe(it.label, label, false));
-            if (match) id = match.id;
-          }
-        }
-      }
-      if (!itemById.has(id) || seenIds.has(id)) continue;
+      if (!itemById.has(id) || seenIds.has(id) || nonFoodIdSet.has(id)) continue;
       seenIds.add(id);
       const approxNutrients = normalizeApproxNutrients(
         raw.approxNutrients ?? raw.approx_nutrients ?? raw.nutrients,
@@ -1844,20 +1862,31 @@ export async function runLiveCompareReg6ClinicalRank(args: {
     }
   }
 
+  const filteredRanked = ranked.filter((r) => !nonFoodIdSet.has(r.id));
   if (chunks.length > 1) {
-    ranked.sort((a, b) => (levelOrder[a.level] ?? 1) - (levelOrder[b.level] ?? 1) || a.rank - b.rank);
-    ranked.forEach((r, idx) => { r.rank = idx + 1; });
+    filteredRanked.sort((a, b) => (levelOrder[a.level] ?? 1) - (levelOrder[b.level] ?? 1) || a.rank - b.rank);
+    filteredRanked.forEach((r, idx) => { r.rank = idx + 1; });
   } else {
-    ranked.sort((a, b) => a.rank - b.rank);
+    filteredRanked.sort((a, b) => a.rank - b.rank);
   }
 
-  let recommendedId = itemById.has(rawRecommended)
+  const edibleItemModels = itemModels.filter((it) => !nonFoodIdSet.has(it.id));
+  const nonFoodIds = Array.from(nonFoodIdSet);
+  const nonFoodLabels = nonFoodIds.map((id) => itemById.get(id)?.label || id).filter(Boolean);
+
+  let recommendedId = itemById.has(rawRecommended) && !nonFoodIdSet.has(rawRecommended)
     ? rawRecommended
-    : (idByNormLabel.get(normUnicode(rawRecommended)) || '');
+    : (() => {
+        const byName = idByNormLabel.get(normUnicode(rawRecommended)) || '';
+        return byName && !nonFoodIdSet.has(byName) ? byName : '';
+      })();
   if (!recommendedId) {
-    recommendedId = ranked.find((r) => r.rank === 1)?.id || ranked[0]?.id || itemModels[0].id;
+    recommendedId = filteredRanked.find((r) => r.rank === 1)?.id
+      || filteredRanked[0]?.id
+      || edibleItemModels[0]?.id
+      || '';
   }
-  const guarded = enforceRealFoodRecommendation(itemModels, ranked, recommendedId);
+  const guarded = enforceRealFoodRecommendation(edibleItemModels, filteredRanked, recommendedId);
   const outRanked: Reg6ClinicalRankedItem[] = guarded.ranked.map((r) => {
     const ext = extrasById.get(r.id);
     return {
@@ -1877,6 +1906,7 @@ export async function runLiveCompareReg6ClinicalRank(args: {
   return {
     frame_id: args.frameId,
     ranked: outRanked,
+    ...(nonFoodIds.length > 0 ? { nonFoodIds, nonFoodLabels } : {}),
     summary,
     recommendedId: guarded.recommendedId,
     meta: {
