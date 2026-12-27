@@ -610,3 +610,33 @@ Note for the next agent: this gate flips green to red on *time*, not on a
 change. Both PRs were green earlier today; the commits simply crossed 24h.
 Waiving a landed squash is the correct fix — landing the branch again would
 revert the later M9 parity work.
+
+## 2026-12-26 — three perf-gateway lanes waived; branches await owner approval
+
+The `TUI fixes-landed ratchet` on PR #1029 (`tsc + named gates`) reported 9 fail
+on a clean clone against `origin/main`: 9 stranded commits across 3 remote
+branches. Measured one by one, one class was genuinely missing from `main` and
+was fixed; the rest were already on `main` by other routes, or cannot land:
+
+| commit | subject | remote branches | status |
+|---|---|---|---|
+| `7094baed` | fix(gateway): stream request bodies instead of buffering | `origin/agent/perf-gateway-streaming` | ported to `main` as `5f4910ac` (`Readable.toWeb(req)` in `proxyPass`, `proxyWebUi`, `proxyHostUpstream`); `git cherry` now reads it as upstream |
+| `8b60d0ba` | fix(tui): strip Expect/Transfer-Encoding when proxying upstream | `origin/agent/perf-gateway-streaming`, `origin/agent/perf-gateway-sync`, `origin/migrate-bothost-fr-20261017` | already on `main`, re-derived; only the sha is stranded |
+| `9f81cdc7` | fix(model-cc): three live bugs — route collision, opencode session id, dup bare ids | `origin/agent/perf-gateway-streaming`, `origin/agent/perf-gateway-sync`, `origin/migrate-bothost-fr-20261017` | already on `main` (`commandcode-sessions.json`, `COMMANDCODE_SESSION_ID_RE`, provider-aware `sameRoute`, `parseModelRef`); only the sha is stranded |
+| `ae0ac669` | Merge origin/main into migrate-bothost-fr-20261017 | `origin/agent/perf-gateway-streaming`, `origin/migrate-bothost-fr-20261017` | history-sync merge; unlandable by nature |
+| `0f669763` | fix(gateway): off-loop VM session reads + stream request bodies | `origin/agent/perf-gateway-sync` | off-loop reads already on `main` (`readVmSessionRowsFresh`); streaming half landed as `5f4910ac` |
+
+The 4 shas `8b60d0ba`, `9f81cdc7`, `ae0ac669`, `0f669763` are waived with a
+dated reason in `scripts/tui-stranded-exceptions.txt` (`57ea8a08`).
+
+- **Branches are not deleted here.** They are other lanes' refs, and deleting a
+  remote branch needs owner approval. Owner: approve deletion of
+  `origin/agent/perf-gateway-streaming` (tip `8b60d0ba` / `9f81cdc7` /  `ae0ac669`),
+  `origin/agent/perf-gateway-sync` (tip `0f669763`) and
+  `origin/migrate-bothost-fr-20261017` (tip `ae0ac669`); delete the four waiver
+  lines in the same change.
+- **Do not land the branches.** Landing them now would revert later gateway
+  work on `main` and bring back the buffering that `5f4910ac` removed.
+- The ratchet reads exceptions from the checked-out branch, so PR #1029 was
+  brought up to date by merging `origin/main` (`0d7de810`); its diff stays
+  scoped to #1027.
