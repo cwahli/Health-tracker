@@ -38,6 +38,24 @@ import {
   type FoodForm,
   type Per100Values,
 } from '../../liveCompare/nutritionModel.js';
+import {
+  REG6_FOOD_STATES,
+  hasObservedDetailKeys,
+  mergeReg6ObservedDetails,
+  normalizeReg6FoodState,
+  normalizeReg6ObservedDetails,
+  type Reg6FoodState,
+  type Reg6ObservedDetails,
+} from '../../liveCompare/observedDetails.js';
+export {
+  REG6_FOOD_STATES,
+  hasObservedDetailKeys,
+  mergeReg6ObservedDetails,
+  normalizeReg6FoodState,
+  normalizeReg6ObservedDetails,
+  type Reg6FoodState,
+  type Reg6ObservedDetails,
+};
 
 export const REG6_DEFAULT_PRIMARY_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
 export const REG6_DEFAULT_FALLBACK_MODEL = 'deepseek-v4.1-flash-1214';
@@ -76,6 +94,7 @@ export function normalizeReg6Category(raw: unknown): Reg6FoodCategory | null {
   return null;
 }
 
+
 export interface Reg6DetectedItem {
   name: string;
   confidence: number;
@@ -85,6 +104,7 @@ export interface Reg6DetectedItem {
   edible?: boolean;
   category?: Reg6FoodCategory;
   source?: 'whole' | 'tile';
+  details?: Reg6ObservedDetails;
 }
 
 export interface Reg6UnreadableItem {
@@ -217,7 +237,7 @@ export interface Reg6ProviderEndpoint {
 
 export interface Reg6ParsedResponse {
   status?: string;
-  items: Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }>;
+  items: Reg6RawItem[];
   unreadable: Array<{ r?: string; label?: string; reason?: string; b?: [number, number, number, number]; edible?: boolean }>;
 }
 
@@ -359,9 +379,10 @@ export const REG6_IDENTIFY_PROMPT = [
   '- "n": exact printed name in the original language (or one plain name in the user\'s language for unlabelled food)',
   '- "c": confidence 0.0 to 1.0',
   '- "b": tight bounding box [ymin,xmin,ymax,xmax] normalized 0-1000 relative to THIS image/crop.',
+  '- Observed details (use "unknown" whenever unclear; NEVER invent): "st":"dried|cooked|fresh|frozen|canned|liquid|baked|unknown", "ctr":"glass_jar|can|bag|bottle|tub|plate|menu|loose|unknown", "pt":"short product type or unknown", "txt":"short legible printed text or unknown", "br":"visible brand or unknown".',
   'Every entry in "unreadable" MUST be a genuine edible food object whose exact identity cannot be read yet, with "edible": true, "r": short hint, "reason": "small|blurry|occluded|unlabelled|other", and its OWN tight "b" (<=25% of the frame). Omit anything without a tight box.',
   'Collapse identical adjacent retail facings. If one large food item fills the frame, return it ONCE.',
-  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food","b":[100,120,880,860]}],"unreadable":[{"r":"hint","reason":"blurry","edible":true,"b":[200,200,380,380]}]}',
+  'Return ONLY valid JSON: {"items":[{"n":"name","c":0.9,"edible":true,"cat":"packaged_food","b":[100,120,880,860],"st":"unknown","ctr":"bag","pt":"tortilla chips","txt":"unknown","br":"unknown"}],"unreadable":[{"r":"hint","reason":"blurry","edible":true,"b":[200,200,380,380]}]}',
   REG6_ANTI_LOOP,
 ].join('\n');
 
@@ -633,15 +654,17 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
         const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
         const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
         const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+        const details = hasObservedDetailKeys(raw) ? normalizeReg6ObservedDetails(raw) : undefined;
         return {
           n,
           c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
           ...(b ? { b } : {}),
           ...(edible !== undefined ? { edible } : {}),
           ...(cat ? { cat } : {}),
+          ...(details ? { details } : {}),
         };
       })
-      .filter(Boolean) as Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }>;
+      .filter(Boolean) as Reg6RawItem[];
     const unreadable = (Array.isArray(obj.unreadable) ? obj.unreadable : [])
       .map((raw: any) => {
         if (!raw || typeof raw !== 'object') return null;
@@ -662,7 +685,7 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
       unreadable,
     };
   }
-  const normalizeItem = (raw: any): { n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory } | null => {
+  const normalizeItem = (raw: any): Reg6RawItem | null => {
     const n = String(
       typeof raw === 'string' ? raw : (raw?.n ?? raw?.name ?? raw?.label ?? ''),
     ).replace(/\s+/g, ' ').trim();
@@ -670,18 +693,20 @@ export function parseReg6Json(text: string, loopGuarded = false): Reg6ParsedResp
     const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
     const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
     const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+    const details = hasObservedDetailKeys(raw) ? normalizeReg6ObservedDetails(raw) : undefined;
     return {
       n,
       c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
       ...(b ? { b } : {}),
       ...(edible !== undefined ? { edible } : {}),
       ...(cat ? { cat } : {}),
+      ...(details ? { details } : {}),
     };
   };
   const itemsKeyIdx = trimmed.indexOf('"items"');
   if (itemsKeyIdx >= 0) {
     const arrayStart = trimmed.indexOf('[', itemsKeyIdx);
-    const recovered: Array<{ n: string; c: number; b?: [number, number, number, number]; edible?: boolean; cat?: Reg6FoodCategory }> = [];
+    const recovered: Reg6RawItem[] = [];
     if (arrayStart >= 0) {
       let depth = 0;
       let inStr = false;
@@ -1245,12 +1270,15 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
         ...(itBox ? { box_2d: itBox } : {}),
         ...(it.edible !== undefined ? { edible: it.edible } : {}),
         ...(it.category ? { category: it.category } : {}),
+        ...(it.details ? { details: normalizeReg6ObservedDetails(it.details) } : {}),
         source: it.fromWhole || it.source === 'whole' || it.region === 'whole' ? 'whole' : 'tile',
         fromWhole: Boolean(it.fromWhole),
         hasTightBox: itHasTight,
       });
     } else {
       const target = kept[matchIdx];
+      const mergedDetails = mergeReg6ObservedDetails(target.details, it.details);
+      if (mergedDetails) target.details = mergedDetails;
       const nextName = pickBetterName(target.name, cleanName);
       if (nextName !== target.name) {
         target.name = nextName;
@@ -1278,6 +1306,7 @@ export function dedupeReg6Items(items: Reg6DedupeCandidate[], textHeavy = false)
     ...(k.edible !== undefined ? { edible: k.edible } : {}),
     ...(k.category ? { category: k.category } : {}),
     ...(k.source ? { source: k.source } : {}),
+    ...(k.details ? { details: k.details } : {}),
   }));
 }
 
@@ -1287,6 +1316,7 @@ export interface Reg6RawItem {
   b?: [number, number, number, number];
   edible?: boolean;
   cat?: Reg6FoodCategory;
+  details?: Reg6ObservedDetails;
 }
 
 function normalizeRawReg6Item(raw: any): Reg6RawItem | null {
@@ -1297,12 +1327,14 @@ function normalizeRawReg6Item(raw: any): Reg6RawItem | null {
   const b = sanitizeBox2d(raw?.b ?? raw?.box_2d);
   const edible = typeof raw?.edible === 'boolean' ? raw.edible : undefined;
   const cat = normalizeReg6Category(raw?.cat ?? raw?.category);
+  const details = hasObservedDetailKeys(raw) ? normalizeReg6ObservedDetails(raw) : undefined;
   return {
     n,
     c: clampConfidence(raw?.c ?? raw?.confidence, 0.7),
     ...(b ? { b } : {}),
     ...(edible !== undefined ? { edible } : {}),
     ...(cat ? { cat } : {}),
+    ...(details ? { details } : {}),
   };
 }
 
@@ -1463,6 +1495,7 @@ export async function runLiveCompareReg6Scan(args: {
                   box_2d: it.b,
                   edible: true,
                   category: it.cat,
+                  ...(it.details ? { details: it.details } : {}),
                 }],
               });
             }
@@ -1504,6 +1537,7 @@ export async function runLiveCompareReg6Scan(args: {
           box_2d: projectedBox,
           edible: true,
           category: it.cat,
+          ...(it.details ? { details: it.details } : {}),
           source: job.stage === 'whole' ? 'whole' : 'tile',
           fromWhole: job.stage === 'whole',
           hasTightBox: true,
@@ -1544,6 +1578,7 @@ export async function runLiveCompareReg6Scan(args: {
             box_2d: it.box_2d,
             ...(it.edible !== undefined ? { edible: it.edible } : {}),
             ...(it.category ? { category: it.category } : {}),
+            ...(it.details ? { details: it.details } : {}),
           }));
         if (filteredProgressItems.length > 0 || job.stage !== 'whole') {
           args.onProgress?.({
@@ -2355,6 +2390,11 @@ export interface Reg6NutritionItemInput {
   id: string;
   label: string;
   category?: string;
+  state?: Reg6FoodState | string;
+  container?: string;
+  productType?: string;
+  visibleText?: string;
+  brand?: string;
 }
 
 export interface Reg6NutritionEstimate {
@@ -2398,8 +2438,9 @@ Return ONLY minified valid JSON on one line (no markdown, no explanation):
 {"items":[{"id":"<exact input id>","per100":{"calories":number,"saturatedFat":number,"sodium":number,"addedSugar":number,"transFat":number},"portionG":number,"form":"packaged|drink|plated|menu_line|loose"}],"nonFoodIds":[]}
 Rules:
 - Copy every item's exact input "id". Do NOT include approxNutrients, rank, level, short_reason, or summary.
+- Use each item's observed fields (state, container, productType, visibleText, brand; ignore "unknown") so per100 matches the actual physical state (e.g. dried vs cooked vs fresh) and product type (not a flavour name alone).
 - Units in per100: calories (kcal), saturatedFat (g), sodium (mg), addedSugar (g), transFat (g).
-- portionG: realistic single pack, can, serving, or dish size in g (or ml for drinks).
+- portionG: return a realistic single eating or recipe serving for the item's form and usage — do NOT default to 100 g (e.g. small pinch/spoonful for dried herbs, spices, or condiments; single can/bottle/glass ml for drinks; single pack/handful for packaged snacks; typical dry portion for dry staples; full dish for plated meals).
 - NON-FOOD VETO: if an input item is clearly NOT edible human food or drink (medicine, antiseptic, cosmetic, toiletry, cleaner, pet food, utensil), omit it from items[] and put its exact input id in nonFoodIds[].`;
 
 /**
@@ -2420,11 +2461,19 @@ export async function runLiveCompareReg6NutritionEstimate(args: {
 }): Promise<Reg6NutritionEstimateResult> {
   const t0 = Date.now();
   const cleanItems = (Array.isArray(args.items) ? args.items : [])
-    .map((it) => ({
-      id: String(it?.id || '').trim(),
-      label: String(it?.label || '').replace(/\s+/g, ' ').trim(),
-      ...(it?.category ? { category: String(it.category).trim() } : {}),
-    }))
+    .map((it) => {
+      const d = normalizeReg6ObservedDetails(it);
+      return {
+        id: String(it?.id || '').trim(),
+        label: String(it?.label || '').replace(/\s+/g, ' ').trim(),
+        ...(it?.category ? { category: String(it.category).trim() } : {}),
+        state: d.state,
+        container: d.container,
+        productType: d.productType,
+        visibleText: d.visibleText,
+        brand: d.brand,
+      };
+    })
     .filter((it) => it.id.length > 0 && it.label.length > 0);
 
   if (cleanItems.length === 0) {

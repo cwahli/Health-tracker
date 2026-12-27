@@ -1207,3 +1207,97 @@ describe('runLiveCompareReg6NutritionEstimate (#998 PR 6)', () => {
     expect(res.calls).toHaveLength(2);
   });
 });
+
+describe('#998 PR 10 observed details handoff & realistic servings', () => {
+  it('parses compact/long detail keys, preserves unknown defaults, and merges non-unknown in dedupeReg6Items', () => {
+    const parsed = parseReg6Json(JSON.stringify({
+      items: [{
+        n: 'dark beans',
+        c: 0.9,
+        edible: true,
+        cat: 'pantry_ingredient',
+        b: [300, 300, 700, 600],
+        st: 'dried',
+        ctr: 'glass_jar',
+        pt: 'legumes',
+        txt: 'unknown',
+        br: '',
+      }],
+      unreadable: [],
+    }));
+    expect(parsed.items[0].details).toEqual({
+      state: 'dried',
+      container: 'glass_jar',
+      productType: 'legumes',
+      visibleText: 'unknown',
+      brand: 'unknown',
+    });
+
+    const inc = extractIncrementalReg6Items(
+      '{"items":[{"n":"Nacho Cheese","c":0.9,"edible":true,"cat":"packaged_food","b":[100,100,500,500],"st":"baked","ctr":"bag","pt":"tortilla chips","txt":"Nacho Cheese","br":"Doritos"},',
+    );
+    expect(inc.items).toHaveLength(1);
+    expect(inc.items[0].details?.productType).toBe('tortilla chips');
+    expect(inc.items[0].details?.brand).toBe('Doritos');
+
+    const deduped = dedupeReg6Items([
+      {
+        name: 'dark beans',
+        confidence: 0.85,
+        region: 'whole',
+        frame_id: 'f1',
+        box_2d: [300, 300, 700, 600],
+        edible: true,
+        category: 'pantry_ingredient',
+        fromWhole: true,
+        details: { state: 'unknown', container: 'glass_jar', productType: 'unknown', visibleText: 'unknown', brand: 'unknown' },
+      },
+      {
+        name: 'dark beans',
+        confidence: 0.9,
+        region: 'r1c1',
+        frame_id: 'f1',
+        box_2d: [305, 305, 695, 595],
+        edible: true,
+        category: 'pantry_ingredient',
+        fromWhole: false,
+        details: { state: 'dried', container: 'unknown', productType: 'legumes', visibleText: 'unknown', brand: 'unknown' },
+      },
+    ]);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0].details).toEqual({
+      state: 'dried',
+      container: 'glass_jar',
+      productType: 'legumes',
+      visibleText: 'unknown',
+      brand: 'unknown',
+    });
+  });
+
+  it('forwards state, container, productType, visibleText, and brand (with unknown defaults) to estimator prompt', async () => {
+    let sentUserText = '';
+    const fetchFn = async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      sentUserText = typeof body.messages?.[1]?.content === 'string' ? body.messages[1].content : '';
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({
+          items: [{ id: 'it_1', per100: { calories: 333, saturatedFat: 0.2, sodium: 10, addedSugar: 0, transFat: 0 }, portionG: 60, form: 'loose' }],
+          nonFoodIds: [],
+        }) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    const res = await runLiveCompareReg6NutritionEstimate({
+      frameId: 'pr10_t1',
+      items: [{ id: 'it_1', label: 'dark beans', category: 'pantry_ingredient', state: 'dried', container: 'glass_jar' }],
+      providers: { primary: VERCEL_EP, fallback: null },
+      fetchFn: fetchFn as any,
+    });
+    expect(sentUserText).toContain('"state":"dried"');
+    expect(sentUserText).toContain('"container":"glass_jar"');
+    expect(sentUserText).toContain('"productType":"unknown"');
+    expect(sentUserText).toContain('"visibleText":"unknown"');
+    expect(sentUserText).toContain('"brand":"unknown"');
+    expect(res.estimates[0].per100.calories).toBe(333);
+    expect(res.estimates[0].portionG).toBe(60);
+  });
+});

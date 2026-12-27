@@ -3699,6 +3699,11 @@ export default function LiveCompareOverlay({
       id: r.itemId,
       label: r.label,
       ...(r.category ? { category: r.category } : {}),
+      state: r.details?.state || 'unknown',
+      container: r.details?.container || 'unknown',
+      productType: r.details?.productType || 'unknown',
+      visibleText: r.details?.visibleText || 'unknown',
+      brand: r.details?.brand || 'unknown',
     }));
     for (const r of reqItems) nutritionInFlightIdsRef.current.add(r.id);
     const frameId = `nut_${Date.now()}`;
