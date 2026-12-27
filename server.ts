@@ -1,4 +1,6 @@
 import dns from 'node:dns';
+import os from 'node:os';
+import { execSync } from 'node:child_process';
 import compression from "compression";
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -3173,6 +3175,21 @@ app.get("/api/status", (req, res) => {
   res.json({ startTime: SERVER_START_TIME });
 });
 
+// Served-SHA marker for QA (#1953 M0): Playwright's global setup compares this
+// with the checkout HEAD so a run can never test another worktree's server.
+function servedCommitHash(): string {
+  try {
+    return execSync('git rev-parse HEAD', { cwd: process.cwd(), encoding: 'utf8' }).trim();
+  } catch {
+    return (process.env.GIT_COMMIT_HASH || process.env.GITHUB_SHA || process.env.COMMIT_REF || '').trim();
+  }
+}
+const SERVED_COMMIT = servedCommitHash();
+app.get("/version.json", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ commit: SERVED_COMMIT, startTime: SERVER_START_TIME });
+});
+
 // Sync & Admin endpoints are handled by syncRouter and adminRouter in server_routes_sync.ts and server_routes_admin.ts
 
 
@@ -4329,8 +4346,17 @@ async function startServer() {
   } else {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
+      // QA runs (#1953 M0): a per-port Vite cache dir. Two worktrees share one
+      // node_modules symlink, and concurrent Vite dep optimisation in the shared
+      // node_modules/.vite cache stalled one server until the spec timed out.
+      ...(process.env.PLAYWRIGHT_QA === '1'
+        ? { cacheDir: path.join(os.tmpdir(), `ht-vite-qa-${PORT}`) }
+        : {}),
       server: {
         middlewareMode: true,
+        // QA runs (#1953 M0) need no HMR and must not collide on Vite's fixed
+        // HMR port 24678 when two worktrees run Playwright concurrently.
+        ...(process.env.PLAYWRIGHT_QA === '1' ? { hmr: false } : {}),
         watch: {
             ignored: [
               // Large generated/dependency trees — chokidar FSEvents on macOS
