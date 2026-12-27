@@ -8,6 +8,7 @@ import {
   type LiveToolCall,
 } from '../../services/geminiLiveAudioClient';
 import { evaluateSharpFrame } from '../../liveCompare/sharpFrameGate';
+import { sendStreamingScanRequest } from '../../liveCompare/scanTransport';
 import {
   createRelockWorkerHandler,
   handleFlakyNetworkScanRetry,
@@ -1130,6 +1131,9 @@ export default function LiveCompareOverlay({
   const fpsValueRef = useRef(0);
   const lastFpsTraceAtRef = useRef(0);
   const lastFpsTraceValueRef = useRef(-1);
+  const lastFpsTraceTrackedRef = useRef<boolean | null>(null);
+  const lastFpsTraceKeyframeRef = useRef<string | null>(null);
+  const lookCloserInFlightRef = useRef(false);
   const lastGyroTraceAtRef = useRef(0);
   const lastDiagnosticsAtRef = useRef(0);
 
@@ -1661,28 +1665,15 @@ export default function LiveCompareOverlay({
       // Non-blocking background POST: the camera loop + tracker keep running.
       // Request NDJSON progressive streaming (Pass 1 items -> pass1_complete ->
       // background Pass 2 enrichment); JSON fallback stays byte-compatible.
-      const res = await raceWithAbort(fetch(scanEndpointRef.current, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/x-ndjson, application/json',
-        },
-        body: JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', skipClinicalRank: true, frameId: kfId, triggerReason: reason } : { ...payload, stream: true }),
-        signal: watchdog.signal,
-      }), watchdog.signal);
-      const scanId = String(res.headers?.get?.('x-scan-id') || '');
-      recordLiveDebug('scan', 'response', {
-        scanId,
-        status: res.status,
-        contentType: String(res.headers?.get?.('content-type') || '').slice(0, 60),
-      });
-      if (!res.ok) {
-        const httpErr: any = new Error(`HTTP ${res.status}`);
-        httpErr.status = res.status;
-        throw httpErr;
-      }
-      const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
-      if ((contentType.includes('ndjson') || contentType.includes('event-stream')) && res.body) {
+      let scanId = '';
+      let nonStreamRawText = '';
+      const requestBody = JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', skipClinicalRank: true, frameId: kfId, triggerReason: reason } : { ...payload, stream: true });
+      const transportHeaders = {
+        'Content-Type': 'application/json',
+        Accept: 'application/x-ndjson, application/json',
+      };
+      const useInlineStream = true;
+      if (useInlineStream) {
         const releaseSlot = () => {
           if (!heldSlot) return;
           heldSlot = false;
@@ -2114,34 +2105,57 @@ export default function LiveCompareOverlay({
             recordLiveDebug('scan', 'stream_error', { scanId, error: streamError });
           }
         };
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        try {
-          while (true) {
-            const chunk = await raceWithAbort(reader.read(), watchdog.signal);
-            if (chunk.done) break;
+        const transportRes = await raceWithAbort(sendStreamingScanRequest({
+          url: scanEndpointRef.current,
+          body: requestBody,
+          headers: transportHeaders,
+          signal: watchdog.signal,
+          onUploadStart: (ev) => {
+            recordLiveDebug('scan', 'upload_start', {
+              keyframeId: kfId,
+              bodyBytes: ev.bodyBytes,
+            });
+          },
+          onUploadEnd: (ev) => {
+            recordLiveDebug('scan', 'upload_end', {
+              keyframeId: kfId,
+              uploadMs: ev.uploadMs,
+              bodyBytes: ev.bodyBytes,
+            });
+          },
+          onResponseHeaders: (ev) => {
+            scanId = ev.scanId;
+            recordLiveDebug('scan', 'response_headers', {
+              keyframeId: kfId,
+              scanId: ev.scanId,
+              status: ev.status,
+              headersMs: ev.headersMs,
+              contentType: ev.contentType,
+            });
+            recordLiveDebug('scan', 'response', {
+              scanId: ev.scanId,
+              status: ev.status,
+              contentType: ev.contentType,
+            });
             watchdog.touch();
-            buffer += decoder.decode(chunk.value, { stream: true });
-            let nl = buffer.indexOf('\n');
-            while (nl >= 0) {
-              const line = buffer.slice(0, nl);
-              buffer = buffer.slice(nl + 1);
-              const ev = parseStreamEventLine(line);
-              if (ev) handleStreamEvent(ev);
-              watchdog.touch();
-              nl = buffer.indexOf('\n');
-            }
-          }
-        } catch (err) {
-          try { reader.cancel().catch(() => {}); } catch { /* ignore */ }
-          throw err;
+          },
+          onChunk: () => {
+            watchdog.touch();
+          },
+          onLine: (line) => {
+            const ev = parseStreamEventLine(line);
+            if (ev) handleStreamEvent(ev);
+            watchdog.touch();
+          },
+        }), watchdog.signal);
+        if (!transportRes.ok) {
+          const httpErr: any = new Error(`HTTP ${transportRes.status}`);
+          httpErr.status = transportRes.status;
+          throw httpErr;
         }
-        buffer += decoder.decode();
-        if (buffer.trim()) {
-          const tail = parseStreamEventLine(buffer);
-          if (tail) handleStreamEvent(tail);
-        }
+        if (!transportRes.streamed) {
+          nonStreamRawText = transportRes.rawText;
+        } else {
         if (!pass1Seen) {
           if (streamedItems.length > 0) {
             const coarse = buildCoarseManifestFromPass1Items(streamedItems);
@@ -2169,9 +2183,10 @@ export default function LiveCompareOverlay({
         }
         scheduleDebugSyncRef.current?.();
         return;
+        }
       }
       watchdog.touch();
-      const json = await raceWithAbort(res.json(), watchdog.signal);
+      const json = JSON.parse(nonStreamRawText || '{}');
       if (reg6Enabled && isReg6CompletePayload(json)) {
         const reg6Json = json as any;
         const reg6Items: Reg6Observation[] = Array.isArray(reg6Json.items) ? reg6Json.items : [];
@@ -2719,6 +2734,9 @@ export default function LiveCompareOverlay({
     fpsValueRef.current = 0;
     lastFpsTraceAtRef.current = 0;
     lastFpsTraceValueRef.current = -1;
+    lastFpsTraceTrackedRef.current = null;
+    lastFpsTraceKeyframeRef.current = null;
+    lookCloserInFlightRef.current = false;
     setFps(0);
     // Session-wide state resets for a fresh overlay session.
     inventoryRef.current = new SessionInventory();
@@ -3159,17 +3177,22 @@ export default function LiveCompareOverlay({
         fpsWindowStartRef.current = now;
         fpsValueRef.current = fpsValue;
         setFps(fpsValue);
+        const td = trackDebugRef.current;
+        const trackedNow = td.visible;
+        const kfNow = td.keyframeId || null;
         if (
-          lastFpsTraceValueRef.current !== fpsValue
-          && (Math.abs(fpsValue - lastFpsTraceValueRef.current) >= 2 || now - lastFpsTraceAtRef.current >= 5000)
+          trackedNow !== lastFpsTraceTrackedRef.current
+          || kfNow !== lastFpsTraceKeyframeRef.current
+          || now - lastFpsTraceAtRef.current >= 5000
         ) {
           lastFpsTraceValueRef.current = fpsValue;
           lastFpsTraceAtRef.current = now;
-          const td = trackDebugRef.current;
+          lastFpsTraceTrackedRef.current = trackedNow;
+          lastFpsTraceKeyframeRef.current = kfNow;
           recordLiveDebug('tracker', 'fps', {
             fps: fpsValue,
-            tracked: td.visible,
-            keyframeId: td.keyframeId || null,
+            tracked: trackedNow,
+            keyframeId: kfNow,
             acceptedRelocks: td.acceptedRelocks,
             rejectedRelocks: td.rejectedRelocks,
           });
@@ -3964,12 +3987,24 @@ export default function LiveCompareOverlay({
     v10FlashUntilRef.current.set(itemId, nowTs + 1800);
   };
 
-  const estimateItemsForV10 = async (names: Array<{ id: string; label: string }>, triggerReason = 'estimate') => {
+  const estimateItemsForV10 = async (
+    names: Array<{
+      id: string;
+      label: string;
+      category?: string;
+      state?: string;
+      container?: string;
+      productType?: string;
+      visibleText?: string;
+      brand?: string;
+    }>,
+    triggerReason = 'look-closer',
+  ) => {
     const t0 = Date.now();
-    const callId = `est_${t0}_${Math.random().toString(36).slice(2, 6)}`;
+    const callId = `nut_${t0}_${Math.random().toString(36).slice(2, 6)}`;
     recordLiveDebug('scan', 'agent_call', {
       callId,
-      role: 'clinical_rank',
+      role: 'nutrition',
       region: `${names.length} items`,
       triggerReason,
       provider: 'vercel',
@@ -3981,42 +4016,74 @@ export default function LiveCompareOverlay({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          mode: 'nutrition',
+          frameId: callId,
           items: names,
           triggerReason,
-          profile: compactProfileForLiveCompare(profileRef.current),
-          dailyNutrientTargets: profileRef.current?.dailyNutrientTargets || null,
         }),
       });
       if (!res.ok) {
-        recordLiveDebug('scan', 'agent_call', { callId, role: 'clinical_rank', region: `${names.length} items`, triggerReason, provider: 'none', state: 'error', startedAtMs: t0, totalMs: Date.now() - t0, error: `HTTP ${res.status}` });
+        recordLiveDebug('scan', 'agent_call', { callId, role: 'nutrition', region: `${names.length} items`, triggerReason, provider: 'none', state: 'error', startedAtMs: t0, totalMs: Date.now() - t0, error: `HTTP ${res.status}` });
         return null;
       }
       const json = await res.json();
+      const firstCall = Array.isArray(json?.calls) ? json.calls[0] : null;
       recordLiveDebug('scan', 'agent_call', {
         callId,
-        role: 'clinical_rank',
+        role: 'nutrition',
         region: `${names.length} items`,
         triggerReason,
-        provider: String(json?.meta?.provider || 'vercel'),
-        model: String(json?.meta?.model || DEFAULT_REG6_SCAN_MODEL),
-        state: json?.meta?.degraded ? 'error' : 'ok',
+        provider: String(firstCall?.provider || json?.meta?.provider || 'vercel'),
+        model: String(firstCall?.model || json?.meta?.model || DEFAULT_REG6_SCAN_MODEL),
+        state: json?.meta?.degraded ? 'error' : String(firstCall?.state || 'ok'),
         startedAtMs: t0,
-        ttftMs: json?.meta?.ttftMs ?? null,
-        totalMs: json?.meta?.latencyMs ?? (Date.now() - t0),
-        usage: json?.meta?.usage ?? null,
+        ttftMs: firstCall?.ttftMs ?? json?.meta?.ttftMs ?? null,
+        totalMs: firstCall?.totalMs ?? json?.meta?.latencyMs ?? (Date.now() - t0),
+        usage: firstCall?.usage ?? json?.meta?.usage ?? null,
       });
       return json;
     } catch (err: any) {
-      recordLiveDebug('scan', 'agent_call', { callId, role: 'clinical_rank', region: `${names.length} items`, triggerReason, provider: 'none', state: 'error', startedAtMs: t0, totalMs: Date.now() - t0, error: String(err?.message || err).slice(0, 120) });
+      recordLiveDebug('scan', 'agent_call', { callId, role: 'nutrition', region: `${names.length} items`, triggerReason, provider: 'none', state: 'error', startedAtMs: t0, totalMs: Date.now() - t0, error: String(err?.message || err).slice(0, 120) });
       return null;
     }
   };
 
   const handleV10LookCloser = async (targetItemId: string | null, tapXNorm?: number, tapYNorm?: number) => {
+    if (lookCloserInFlightRef.current) {
+      recordLiveDebug('scan', 'look_closer_ignored_in_flight', { targetItemId });
+      return;
+    }
     const inv = inventoryRef.current;
     const container = containerRef.current;
     const video = videoRef.current;
     if (!inv || !container) return;
+    lookCloserInFlightRef.current = true;
+    let tapGray: Uint8Array | null = null;
+    let tapPw = 0;
+    let tapPh = 0;
+    const tapCapturePose = poseTrackerRef.current ? poseTrackerRef.current.getPose() : { camX: 0, camY: 0 };
+    const tapCaptureAim = gyroArbiterRef.current?.hasSensor() ? gyroArbiterRef.current.position() : null;
+    if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+      try {
+        let proc = procCanvasRef.current;
+        if (!proc) {
+          proc = document.createElement('canvas');
+          procCanvasRef.current = proc;
+        }
+        const pScale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+        tapPw = Math.max(2, Math.round(video.videoWidth * pScale));
+        tapPh = Math.max(2, Math.round(video.videoHeight * pScale));
+        proc.width = tapPw;
+        proc.height = tapPh;
+        const pctx = proc.getContext('2d', { willReadFrequently: true });
+        if (pctx) {
+          pctx.drawImage(video, 0, 0, tapPw, tapPh);
+          tapGray = rgbaToGray(pctx.getImageData(0, 0, tapPw, tapPh).data, tapPw, tapPh);
+        }
+      } catch {
+        tapGray = null;
+      }
+    }
     const cw = container.clientWidth || 390;
     const ch = container.clientHeight || 844;
     const vw = video?.videoWidth || cw;
@@ -4077,6 +4144,7 @@ export default function LiveCompareOverlay({
 
     const dataUrl = (video && video.videoWidth > 0 ? captureVideoFrameDataUrl(video, () => document.createElement('canvas'), 1280, 0.85) : null) || captureCurrentFrame() || '';
     if (!dataUrl) {
+      lookCloserInFlightRef.current = false;
       setV10LookCloserRect(null);
       setV10MessageOverride({ kind: 'info', text: t.lcV10NothingNew || 'Area re-checked · nothing new' });
       return;
@@ -4139,19 +4207,77 @@ export default function LiveCompareOverlay({
       const cand = rawCand;
       let est: any = undefined;
       if (cand?.name) {
-        const estRes = await estimateItemsForV10([{ id: 'e1', label: cand.name }]);
-        const first = estRes?.ranked?.[0];
+        const det = cand?.details || targetItem?.details || null;
+        const estRes = await estimateItemsForV10([{
+          id: 'e1',
+          label: cand.name,
+          ...(cand.category || targetItem?.category ? { category: cand.category || targetItem?.category } : {}),
+          ...(det ? {
+            state: det.state || 'unknown',
+            container: det.container || 'unknown',
+            productType: det.productType || 'unknown',
+            visibleText: det.visibleText || 'unknown',
+            brand: det.brand || 'unknown',
+          } : {}),
+        }], 'look-closer');
+        const first = estRes?.estimates?.[0] || estRes?.ranked?.[0];
         if (first) est = { per100: first.per100, approxNutrients: first.approxNutrients, portionG: first.portionG, form: first.form };
       }
       const merged = inv.mergeLookCloserResult({
         frameId: activeKeyframeIdRef.current || `tap_${Date.now()}`,
-        pose: poseTrackerRef.current?.getPose() || { camX: 0, camY: 0 },
+        pose: tapCapturePose,
         tapBox2d: json?.meta?.cropBox2d || tapBox2d,
         candidate: cand,
         targetItemId,
         projectedBoxesByItemId: getCurrentProjectedBoxesByItemId(),
         estimate: est,
       });
+      if (
+        merged.outcome !== 'nothing_new'
+        && merged.item
+        && trackedKeyframeIdRef.current === null
+        && tapGray
+        && tapPw > 0
+        && tapPh > 0
+        && !isFullFrameFallbackBox(merged.item.box_2d)
+      ) {
+        const seedKfId = merged.item.keyframeId || tapCallId;
+        const seedManifest = buildReg6LiveManifest({
+          items: [{
+            name: merged.item.label,
+            confidence: 0.9,
+            box_2d: merged.item.box_2d,
+            region: 'tap',
+            frame_id: seedKfId,
+            edible: true,
+            ...(merged.item.category ? { category: merged.item.category } : {}),
+          }],
+        });
+        inv.setKeyframeManifest(seedKfId, seedManifest, tapCapturePose, 'tap');
+        poseTrackerRef.current?.anchorKeyframe(seedKfId, tapCapturePose);
+        if (tapCaptureAim) keyframeGyroRef.current.set(seedKfId, { ...tapCaptureAim });
+        latestKeyframeEpochRef.current += 1;
+        trackerRef.current?.addKeyframe({
+          id: seedKfId,
+          section: 'tap',
+          label: merged.item.label.slice(0, 60),
+          gray: tapGray.slice(),
+          width: tapPw,
+          height: tapPh,
+          boxes: [{
+            id: merged.item.itemId,
+            x: merged.item.box_2d[1] / 1000,
+            y: merged.item.box_2d[0] / 1000,
+            w: Math.max(0, merged.item.box_2d[3] - merged.item.box_2d[1]) / 1000,
+            h: Math.max(0, merged.item.box_2d[2] - merged.item.box_2d[0]) / 1000,
+          }],
+          ...(tapCaptureAim ? { gyroAim: { yaw: tapCaptureAim.yaw, pitch: tapCaptureAim.pitch } } : {}),
+          activate: true,
+          replaceSameId: true,
+        });
+        activateKeyframeManifest(seedKfId);
+        recordLiveDebug('scan', 'look_closer_seeded_keyframe', { keyframeId: seedKfId, itemId: merged.item.itemId });
+      }
       setV10LookCloserRect(null);
       if (merged.outcome === 'nothing_new') {
         setV10MessageOverride({ kind: 'info', text: t.lcV10NothingNew || 'Area re-checked · nothing new' });
@@ -4186,6 +4312,8 @@ export default function LiveCompareOverlay({
     } catch {
       setV10LookCloserRect(null);
       setV10MessageOverride({ kind: 'reconnecting', text: t.liveCompareReconnecting || 'Reconnecting…' });
+    } finally {
+      lookCloserInFlightRef.current = false;
     }
   };
 
@@ -4198,8 +4326,8 @@ export default function LiveCompareOverlay({
     setV10MessageOverride({ kind: 'ok', accentLabel: name, text: '· values are estimates' });
     syncInventoryState();
     setV10Revision((v) => v + 1);
-    const estRes = await estimateItemsForV10([{ id: 'e1', label: name }]);
-    const first = estRes?.ranked?.[0];
+    const estRes = await estimateItemsForV10([{ id: 'e1', label: name }], 'name-it');
+    const first = estRes?.estimates?.[0] || estRes?.ranked?.[0];
     if (first) {
       inv.resolveUnclearItem(itemId, name, {
         per100: first.per100,
