@@ -9,6 +9,9 @@ import {
 } from '../../services/geminiLiveAudioClient';
 import { evaluateSharpFrame } from '../../liveCompare/sharpFrameGate';
 import { sendStreamingScanRequest } from '../../liveCompare/scanTransport';
+import { StationaryBoxHold } from '../../liveCompare/stationaryHold';
+import { matchUntrackedFrameToKeyframe } from '../../liveCompare/untrackedKeyframeMatch';
+import { computeGyroVisualCalibration } from '../../liveCompare/gyroCalibration';
 import {
   createRelockWorkerHandler,
   handleFlakyNetworkScanRetry,
@@ -1136,6 +1139,20 @@ export default function LiveCompareOverlay({
   const lookCloserInFlightRef = useRef(false);
   const nextRetrySmallerRef = useRef(false);
   const timeoutRetryCountRef = useRef(0);
+  const stationaryHoldRef = useRef(new StationaryBoxHold<ProjectedNorm>());
+  const lastSavedKeyframeImageRef = useRef<{
+    keyframeId: string;
+    gray: Uint8Array;
+    width: number;
+    height: number;
+    items: Array<{ itemId: string; box_2d: [number, number, number, number] }>;
+  } | null>(null);
+  const lastGyroCalibSampleRef = useRef<{
+    keyframeId: string;
+    gyro: YawPitch;
+    homography: number[];
+    loggedAtMs: number;
+  } | null>(null);
   const lastGyroTraceAtRef = useRef(0);
   const lastDiagnosticsAtRef = useRef(0);
 
@@ -1320,12 +1337,36 @@ export default function LiveCompareOverlay({
       const vw = video?.videoWidth || 16;
       const vh = video?.videoHeight || 9;
       const allRows = inv?.list() || [];
+      const liveTrackedKf = trackedKeyframeIdRef.current;
+      let effTrackedKf = liveTrackedKf;
+      let effProjKf = projectedKeyframeIdRef.current;
+      let effProj = projectedRef.current;
+      if (liveTrackedKf === null) {
+        const curAimNow = gyroArbiterRef.current?.hasSensor() ? gyroArbiterRef.current.position() : null;
+        const hold = stationaryHoldRef.current.resolve({
+          tracked: false,
+          overlayBlurred: overlayBlurredRef.current,
+          currentGyroAim: curAimNow,
+        });
+        if (hold.transitioned) {
+          recordLiveDebug('tracker', 'stationary_hold', {
+            active: hold.holding,
+            keyframeId: hold.keyframeId,
+            shiftDeg: hold.shiftDeg,
+          });
+        }
+        if (hold.holding) {
+          effTrackedKf = hold.keyframeId;
+          effProjKf = hold.keyframeId;
+          effProj = hold.projected;
+        }
+      }
       const trackedMap = resolveV10TrackedViewBoxes({
         rows: allRows,
         overlayBlurred: overlayBlurredRef.current,
-        trackedKeyframeId: trackedKeyframeIdRef.current,
-        projectedKeyframeId: projectedKeyframeIdRef.current,
-        projected: projectedRef.current,
+        trackedKeyframeId: effTrackedKf,
+        projectedKeyframeId: effProjKf,
+        projected: effProj,
         manifestItems: manifestRef.current?.items || [],
       });
       const inViewRows = allRows.filter((r) => {
@@ -1601,6 +1642,39 @@ export default function LiveCompareOverlay({
         : { camX: 0, camY: 0 };
       // #998 PR 3: snapshot projected boxes and FOV at capture time (not response time).
       const captureProjectedBoxes = getCurrentProjectedBoxesByItemId();
+      // #998 PR C: when untracked, match capture image against last saved keyframe before direction fallback.
+      const prevKfSnap = lastSavedKeyframeImageRef.current;
+      if (
+        reg6Enabled
+        && Object.keys(captureProjectedBoxes).length === 0
+        && prevKfSnap
+        && gray
+        && pw > 0
+        && ph > 0
+      ) {
+        const imgMatch = matchUntrackedFrameToKeyframe({
+          prevGray: prevKfSnap.gray,
+          prevWidth: prevKfSnap.width,
+          prevHeight: prevKfSnap.height,
+          prevItems: prevKfSnap.items,
+          curGray: gray,
+          curWidth: pw,
+          curHeight: ph,
+        });
+        if (imgMatch.matched) {
+          Object.assign(captureProjectedBoxes, imgMatch.projectedBoxesByItemId);
+        }
+        recordLiveDebug('scan', 'untracked_kf_image_match', {
+          prevKeyframeId: prevKfSnap.keyframeId,
+          matched: imgMatch.matched,
+          method: imgMatch.method,
+          score: imgMatch.score,
+          dx: imgMatch.dx,
+          dy: imgMatch.dy,
+          inliers: imgMatch.inliers,
+          projectedCount: Object.keys(imgMatch.projectedBoxesByItemId).length,
+        });
+      }
       const captureFov = vw >= vh ? { hDeg: 68, vDeg: 52 } : { hDeg: 52, vDeg: 68 };
       // Anchor the new keyframe's capture pose immediately so displacement is
       // measured from the frame that produced this scan.
@@ -1817,6 +1891,20 @@ export default function LiveCompareOverlay({
             ...(opts.activate ? { activate: true } : {}),
             ...buildReg6KeyframeReplaceOptions(Boolean(opts.allowUpdate)),
           });
+          if (reg6EnabledRef.current && gray && pw > 0 && ph > 0) {
+            const savedItems = (inv?.list() || [])
+              .filter((r) => (r.keyframeId === kfId || r.lastFrameId === kfId) && !isFullFrameFallbackBox(r.box_2d))
+              .map((r) => ({ itemId: r.itemId, box_2d: r.box_2d }));
+            if (savedItems.length > 0) {
+              lastSavedKeyframeImageRef.current = {
+                keyframeId: kfId,
+                gray: gray.slice(),
+                width: pw,
+                height: ph,
+                items: savedItems,
+              };
+            }
+          }
           needsNewScanRef.current = false;
           needsNewScanSinceRef.current = null;
         };
@@ -2785,6 +2873,9 @@ export default function LiveCompareOverlay({
     lookCloserInFlightRef.current = false;
     nextRetrySmallerRef.current = false;
     timeoutRetryCountRef.current = 0;
+    stationaryHoldRef.current.clear();
+    lastSavedKeyframeImageRef.current = null;
+    lastGyroCalibSampleRef.current = null;
     setFps(0);
     // Session-wide state resets for a fresh overlay session.
     inventoryRef.current = new SessionInventory();
@@ -2874,6 +2965,49 @@ export default function LiveCompareOverlay({
       applyTrackerPose(result);
       if (result.tracked && result.keyframeId) {
         trackedKeyframeIdRef.current = result.keyframeId;
+        const calibAim = gyroArbiterRef.current?.hasSensor() ? gyroArbiterRef.current.position() : null;
+        if (next.length > 0) {
+          stationaryHoldRef.current.noteTracked({
+            keyframeId: result.keyframeId,
+            projected: next,
+            gyroAim: calibAim,
+          });
+        }
+        // #998 PR C: gyro/visual calibration logging (measure only — alpha sign unchanged).
+        if (calibAim && result.homography && result.inliers >= 20) {
+          const prevCalib = lastGyroCalibSampleRef.current;
+          const nowCalibMs = Date.now();
+          if (!prevCalib || prevCalib.keyframeId !== result.keyframeId) {
+            lastGyroCalibSampleRef.current = {
+              keyframeId: result.keyframeId,
+              gyro: { ...calibAim },
+              homography: result.homography.slice(),
+              loggedAtMs: nowCalibMs,
+            };
+          } else if (nowCalibMs - prevCalib.loggedAtMs >= 2000) {
+            const sample = computeGyroVisualCalibration({
+              prevGyro: prevCalib.gyro,
+              curGyro: calibAim,
+              prevHomography: prevCalib.homography,
+              curHomography: result.homography,
+              refWidth: width,
+              refHeight: height,
+            });
+            if (sample) {
+              recordLiveDebug('gyro', 'calibration', {
+                keyframeId: result.keyframeId,
+                inliers: result.inliers,
+                ...sample,
+              });
+              lastGyroCalibSampleRef.current = {
+                keyframeId: result.keyframeId,
+                gyro: { ...calibAim },
+                homography: result.homography.slice(),
+                loggedAtMs: nowCalibMs,
+              };
+            }
+          }
+        }
         // Relock succeeded: clear any stale needsNewScan latch so the tracker
         // stops triggering duplicate scans of an already-locked scene.
         needsNewScanRef.current = false;
@@ -4598,12 +4732,29 @@ export default function LiveCompareOverlay({
   if (reg6Enabled) {
     const inv = inventoryRef.current;
     const allRows = filterV10OverlayRows(inv?.list() || []);
+    const liveTrackedKfV10 = trackedKeyframeIdRef.current;
+    let effTrackedKfV10 = liveTrackedKfV10;
+    let effProjKfV10 = projectedKeyframeIdRef.current;
+    let effProjV10 = projectedRef.current;
+    if (liveTrackedKfV10 === null && stationaryHoldRef.current.isHolding) {
+      const curAimV10 = gyroArbiterRef.current?.hasSensor() ? gyroArbiterRef.current.position() : null;
+      const holdV10 = stationaryHoldRef.current.resolve({
+        tracked: false,
+        overlayBlurred: overlayBlurredRef.current,
+        currentGyroAim: curAimV10,
+      });
+      if (holdV10.holding) {
+        effTrackedKfV10 = holdV10.keyframeId;
+        effProjKfV10 = holdV10.keyframeId;
+        effProjV10 = holdV10.projected;
+      }
+    }
     const v10TrackedMap = resolveV10TrackedViewBoxes({
       rows: allRows,
       overlayBlurred: overlayBlurredRef.current,
-      trackedKeyframeId: trackedKeyframeIdRef.current,
-      projectedKeyframeId: projectedKeyframeIdRef.current,
-      projected: projectedRef.current,
+      trackedKeyframeId: effTrackedKfV10,
+      projectedKeyframeId: effProjKfV10,
+      projected: effProjV10,
       manifestItems: manifestRef.current?.items || [],
     });
     const containerW = containerRef.current?.clientWidth || 390;

@@ -115,3 +115,4 @@ de103a5c  no Author/Agent trailer on main: fix(council) numbered case folders (#
 83388d208ac07bace91319d40962dafe248cdd3d  no-trailer commit on main: fix(fleet-v14): watched agents, live countdown and default cutover (#973); authored 2026-12-24; recorded 2026-12-24
 9a6da5e737d8104b7ec2e61d244c454967e2430b  no-trailer commit on main: feat(fleet-v14): add Cron panel and controls (#980); authored 2026-12-25; recorded 2026-12-25
 89e5f463  PR #1021 merged without Author trailer before set -e guard; dated 2026-12-26 (Author: Antigravity (High) VPS2)
+d3fd04c9  no Author/Agent trailer on main: feat(fleet): show cron agent usage, cost and set-agent control (#1029); authored 2026-12-27; recorded 2026-12-27
