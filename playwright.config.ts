@@ -1,8 +1,55 @@
 import { defineConfig, devices } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+
+/**
+ * #1953 M0 / #1963 — every QA run owns its server and proves its SHA.
+ *
+ * Before this, every worktree shared http://localhost:3000 with
+ * `reuseExistingServer: true`, so a run could test another worktree's code
+ * (and two runs collided on the same port). Now:
+ *   - a unique free port is chosen per run (unless PLAYWRIGHT_TEST_BASE_URL
+ *     names an explicit external server);
+ *   - the runner always starts its own server (`reuseExistingServer: false`);
+ *   - scripts/playwright-served-sha.mjs checks /version.json against this
+ *     checkout's HEAD before any test runs, and aborts on a mismatch.
+ */
+const HOST = '127.0.0.1';
+
+function pickFreePort(): number {
+  const port = Number(process.env.PLAYWRIGHT_TEST_PORT || 0);
+  if (Number.isInteger(port) && port > 0) return port;
+  const out = execFileSync(
+    process.execPath,
+    [
+      '-e',
+      "const net=require('net');const s=net.createServer();s.unref();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close();});",
+    ],
+    { encoding: 'utf8' },
+  ).trim();
+  const picked = Number(out);
+  if (!Number.isInteger(picked) || picked <= 0) {
+    throw new Error(`playwright.config: could not allocate a free port (got ${JSON.stringify(out)})`);
+  }
+  return picked;
+}
+
+const externalBaseURL = (process.env.PLAYWRIGHT_TEST_BASE_URL || '').trim().replace(/\/+$/, '');
+const port = externalBaseURL ? 0 : pickFreePort();
+const baseURL = externalBaseURL || `http://${HOST}:${port}`;
+
+function serverEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (typeof value === 'string') env[key] = value;
+  }
+  env.PORT = String(port);
+  return env;
+}
 
 export default defineConfig({
   testDir: './',
   testMatch: /(prototype\/tests|tests\/e2e)\/.*\.spec\.ts/,
+  globalSetup: './scripts/playwright-served-sha.mjs',
   timeout: 60000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -10,7 +57,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000',
+    baseURL,
     colorScheme: 'dark', // app's dark: variants follow prefers-color-scheme; default QA to dark theme
     trace: 'on-first-retry',
     launchOptions: {
@@ -23,10 +70,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: true,
-    timeout: 120000,
-  },
+  ...(externalBaseURL
+    ? {}
+    : {
+        webServer: {
+          command: 'npm run dev',
+          url: baseURL,
+          reuseExistingServer: false,
+          timeout: 120000,
+          env: serverEnv(),
+        },
+      }),
 });

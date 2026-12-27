@@ -1,4 +1,5 @@
 import dns from 'node:dns';
+import { execSync } from 'node:child_process';
 import compression from "compression";
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -3171,6 +3172,21 @@ app.get("/api/debug/live-stream", (req, res) => {
 
 app.get("/api/status", (req, res) => {
   res.json({ startTime: SERVER_START_TIME });
+});
+
+// Served-SHA marker for QA (#1953 M0): Playwright's global setup compares this
+// with the checkout HEAD so a run can never test another worktree's server.
+function servedCommitHash(): string {
+  try {
+    return execSync('git rev-parse HEAD', { cwd: process.cwd(), encoding: 'utf8' }).trim();
+  } catch {
+    return (process.env.GIT_COMMIT_HASH || process.env.GITHUB_SHA || process.env.COMMIT_REF || '').trim();
+  }
+}
+const SERVED_COMMIT = servedCommitHash();
+app.get("/version.json", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ commit: SERVED_COMMIT, startTime: SERVER_START_TIME });
 });
 
 // Sync & Admin endpoints are handled by syncRouter and adminRouter in server_routes_sync.ts and server_routes_admin.ts

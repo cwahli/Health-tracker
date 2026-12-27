@@ -20,6 +20,7 @@
     "test:sync": "vitest run src/utils/syncUtils.regression.test.ts src/utils/foodLogDedupe.test.ts src/utils/firestoreUtils.test.ts src/utils/__tests__/foodPaginationCount.test.ts src/utils/__tests__/foodPagination.test.ts src/utils/__tests__/bundleFoodTotal.test.ts src/utils/__tests__/sessionRefresh.test.ts server_db_d1.test.ts server_whatsapp.test.ts src/utils/translations.test.ts",
     "test:golden": "vitest run tests/golden_meals.test.ts tests/golden_biomarker.test.ts",
     "test:e2e": "playwright test",
+    "qa:smoke": "node scripts/assert-shell-smoke.mjs",
     "test:benchmark:receptionist": "tsx prototype/receptionist/runner.ts --case UC-01",
     "test:benchmark:biomarkers": "tsx prototype/biomarkers/runner.ts --case C1",
     "test:benchmark:food": "tsx prototype/meallog/runner.ts --case 08",
