@@ -1,4 +1,5 @@
 import dns from 'node:dns';
+import os from 'node:os';
 import { execSync } from 'node:child_process';
 import compression from "compression";
 try {
@@ -4345,6 +4346,12 @@ async function startServer() {
   } else {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
+      // QA runs (#1953 M0): a per-port Vite cache dir. Two worktrees share one
+      // node_modules symlink, and concurrent Vite dep optimisation in the shared
+      // node_modules/.vite cache stalled one server until the spec timed out.
+      ...(process.env.PLAYWRIGHT_QA === '1'
+        ? { cacheDir: path.join(os.tmpdir(), `ht-vite-qa-${PORT}`) }
+        : {}),
       server: {
         middlewareMode: true,
         // QA runs (#1953 M0) need no HMR and must not collide on Vite's fixed
