@@ -742,6 +742,64 @@ export async function executeMacAction(action, options = {}) {
       return { id, ok: true, message: `Refresh interval set to ${interval}s`, at };
     }
 
+    if (action.type === 'cron_set_agent') {
+      const machine = String(action.machine || '').trim().toLowerCase();
+      const job = String(action.job || '').trim();
+      const scope = String(action.scope || 'user').trim().toLowerCase();
+      const agent = typeof action.agent === 'string' ? action.agent.trim() : '';
+      const actor = String(action.actor || 'fleet-v14').trim();
+      if (!/^(vps2|vps4|vps3|mac)$/.test(machine)
+          || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(job)
+          || !/^(user|system)$/.test(scope)
+          || !/^(opencode|pi|codebuddy|freebuff|hermes):[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}$/.test(agent)
+          || agent.includes('..') || agent.startsWith('/')
+          || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,79}$/.test(actor)) {
+        return { id, ok: false, message: 'Refused invalid cron set-agent action', at };
+      }
+      if (machine === 'vps3') {
+        return { id, ok: false, message: 'VPS3 scheduled jobs are inventory-only', at };
+      }
+      if (machine === 'mac') {
+        const sageRoot = process.env.FLEET_SAGE_ROOT
+          || path.join(home, 'src', 'work', 'sage-prototypes');
+        const sageCandidates = [
+          sageRoot,
+          path.join(home, 'src', 'work', 'sage-prototypes'),
+          path.dirname(path.dirname(import.meta.dirname || process.cwd())),
+        ];
+        const localScript = sageCandidates
+          .map((root) => path.join(root, 'tooling', 'fleet', 'cron-control.py'))
+          .find((candidate) => fs.existsSync(candidate))
+          || path.join(sageRoot, 'tooling', 'fleet', 'cron-control.py');
+        if (!fs.existsSync(localScript)) {
+          return { id, ok: false, message: 'Mac cron-control.py is not installed', at };
+        }
+        const out = runCmd(process.env.PYTHON || 'python3',
+          [localScript, '--action', 'set-agent', '--machine', 'mac',
+            '--job', job, '--scope', scope, '--agent', agent, '--actor', actor],
+          60000);
+        let parsed = null;
+        try { parsed = JSON.parse(out); } catch { /* text result */ }
+        if (parsed && parsed.ok !== true) {
+          return { id, ok: false, message: parsed.error || 'Mac cron set-agent refused', at };
+        }
+        if (!String(out).trim()) {
+          return { id, ok: false, message: 'Mac cron set-agent returned no result', at };
+        }
+        return { id, ok: true, message: `Agent set to ${agent} on ${job}`, at };
+      }
+      const payload = JSON.stringify({ machine, job, scope, action: 'set-agent', agent, actor });
+      const out = runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps2',
+        `curl -s -X POST -H 'Content-Type: application/json' --max-time 30 ` +
+        `-d '${payload}' http://127.0.0.1:8792/cron/action`], 40000);
+      let parsed = null;
+      try { parsed = JSON.parse(out); } catch { /* not json */ }
+      if (!parsed || parsed.ok !== true) {
+        return { id, ok: false, message: parsed?.error || `Cron set-agent failed: ${String(out || 'no response').slice(0, 160)}`, at };
+      }
+      return { id, ok: true, message: `Agent set to ${agent} on ${job}`, at };
+    }
+
     if (action.type === 'cron_change' || action.type === 'cron_check'
         || action.type === 'cron_pause' || action.type === 'cron_delete' || action.type === 'cron_refresh') {
       const type = action.type;
