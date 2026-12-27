@@ -1134,6 +1134,8 @@ export default function LiveCompareOverlay({
   const lastFpsTraceTrackedRef = useRef<boolean | null>(null);
   const lastFpsTraceKeyframeRef = useRef<string | null>(null);
   const lookCloserInFlightRef = useRef(false);
+  const nextRetrySmallerRef = useRef(false);
+  const timeoutRetryCountRef = useRef(0);
   const lastGyroTraceAtRef = useRef(0);
   const lastDiagnosticsAtRef = useRef(0);
 
@@ -1527,8 +1529,13 @@ export default function LiveCompareOverlay({
       let pw = 0;
       let ph = 0;
       let gray: Uint8Array | null = null;
+      const useSmallerRetry = nextRetrySmallerRef.current;
+      if (useSmallerRetry) nextRetrySmallerRef.current = false;
+      const targetLongEdge = useSmallerRetry ? Math.min(scanLongEdgeRef.current, 768) : scanLongEdgeRef.current;
+      const targetQuality = useSmallerRetry ? 0.72 : 0.86;
       let dataUrl: string | null = null;
-      if (sharpest && sharpest.dataUrl && sharpest.dataUrl.length >= 64 && sharpest.width > 0 && sharpest.height > 0) {
+      let imageBlob: Blob | null = null;
+      if (!useSmallerRetry && sharpest && sharpest.dataUrl && sharpest.dataUrl.length >= 64 && sharpest.width > 0 && sharpest.height > 0) {
         pw = sharpest.width;
         ph = sharpest.height;
         gray = sharpest.data.slice();
@@ -1557,7 +1564,7 @@ export default function LiveCompareOverlay({
           scanCanvas = document.createElement('canvas');
           scanCanvasRef.current = scanCanvas;
         }
-        const scanDims = computeCaptureDimensions(vw, vh, scanLongEdgeRef.current);
+        const scanDims = computeCaptureDimensions(vw, vh, targetLongEdge);
         if (!scanDims) throw new Error('frame_capture_failed');
         const { width: sw, height: sh } = scanDims;
         scanCanvas.width = sw;
@@ -1565,9 +1572,27 @@ export default function LiveCompareOverlay({
         const sctx = scanCanvas.getContext('2d');
         if (!sctx) throw new Error('canvas_unavailable');
         sctx.drawImage(video, 0, 0, sw, sh);
-        dataUrl = scanCanvas.toDataURL('image/jpeg', 0.86);
+        if (reg6Enabled && typeof scanCanvas.toBlob === 'function') {
+          imageBlob = await new Promise<Blob | null>((resolve) => {
+            try { scanCanvas!.toBlob((b) => resolve(b), 'image/jpeg', targetQuality); } catch { resolve(null); }
+          });
+        }
+        if (!imageBlob) {
+          dataUrl = scanCanvas.toDataURL('image/jpeg', targetQuality);
+        }
       }
-      if (!dataUrl || dataUrl.length < 64 || !gray) throw new Error('frame_capture_failed');
+      if (!imageBlob && dataUrl && reg6Enabled && typeof Blob === 'function' && typeof atob === 'function') {
+        try {
+          const comma = dataUrl.indexOf(',');
+          const bin = atob(comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+          imageBlob = new Blob([bytes], { type: 'image/jpeg' });
+        } catch {
+          imageBlob = null;
+        }
+      }
+      if ((!imageBlob && (!dataUrl || dataUrl.length < 64)) || !gray) throw new Error('frame_capture_failed');
 
       scanCountRef.current += 1;
       kfId = `kf_${scanCountRef.current}`;
@@ -1613,7 +1638,7 @@ export default function LiveCompareOverlay({
       }
 
       const payload: Record<string, any> = {
-        images: [dataUrl],
+        ...(dataUrl && !imageBlob ? { images: [dataUrl] } : {}),
         profile: compactProfileForLiveCompare(profileRef.current),
         foodLogs: compactFoodLogsForLiveCompare(foodLogsRef.current),
         biomarkersNeedingImprovement: buildBiomarkersNeedingImprovementPayload(
@@ -1631,14 +1656,19 @@ export default function LiveCompareOverlay({
       recordLiveDebug('scan', 'capture', {
         reason,
         keyframeId: kfId,
-        payloadKb: approxDataUrlKb(dataUrl),
-        bodyKb: Math.round((JSON.stringify(payload).length / 1024) * 10) / 10,
+        payloadKb: imageBlob ? Math.round((imageBlob.size / 1024) * 10) / 10 : approxDataUrlKb(dataUrl || ''),
+        bodyKb: Math.round((((imageBlob ? imageBlob.size : 0) + JSON.stringify(payload).length) / 1024) * 10) / 10,
+        binaryUpload: Boolean(imageBlob && typeof FormData === 'function'),
+        smallerRetry: useSmallerRetry,
+        longEdge: targetLongEdge,
         sharpness: Math.round(scanFrameQuality * 1000) / 1000,
         requestedModel: reg6Enabled ? DEFAULT_REG6_SCAN_MODEL : DEFAULT_LIVE_COMPARE_SCAN_MODEL,
       });
 
       const finishCommon = () => {
         retryAttemptRef.current = 0;
+        timeoutRetryCountRef.current = 0;
+        nextRetrySmallerRef.current = false;
         needsNewScanRef.current = false;
         needsNewScanSinceRef.current = null;
         setRetryState(null);
@@ -1667,11 +1697,22 @@ export default function LiveCompareOverlay({
       // background Pass 2 enrichment); JSON fallback stays byte-compatible.
       let scanId = '';
       let nonStreamRawText = '';
-      const requestBody = JSON.stringify(reg6Enabled ? { ...payload, stream: true, pipeline: 'reg_6', skipClinicalRank: true, frameId: kfId, triggerReason: reason } : { ...payload, stream: true });
-      const transportHeaders = {
-        'Content-Type': 'application/json',
-        Accept: 'application/x-ndjson, application/json',
-      };
+      const metaBody = reg6Enabled
+        ? { ...payload, stream: true, pipeline: 'reg_6', skipClinicalRank: true, frameId: kfId, triggerReason: reason }
+        : { ...payload, stream: true };
+      const useMultipart = Boolean(reg6Enabled && imageBlob && typeof FormData === 'function');
+      let requestBody: string | FormData;
+      if (useMultipart && imageBlob) {
+        const fd = new FormData();
+        fd.append('meta', JSON.stringify(metaBody));
+        fd.append('image', imageBlob, 'frame.jpg');
+        requestBody = fd;
+      } else {
+        requestBody = JSON.stringify({ ...metaBody, ...(dataUrl ? { images: [dataUrl] } : {}) });
+      }
+      const transportHeaders: Record<string, string> = useMultipart
+        ? { Accept: 'application/x-ndjson, application/json' }
+        : { 'Content-Type': 'application/json', Accept: 'application/x-ndjson, application/json' };
       const useInlineStream = true;
       if (useInlineStream) {
         const releaseSlot = () => {
@@ -2387,20 +2428,25 @@ export default function LiveCompareOverlay({
       // Throttled / offline / flaky mobile network: keep the existing manifest,
       // highlights, tracked boxes and canvas; show a non-blocking retry pill
       // and retry the REST scan with backoff (or when connectivity returns).
+      const isTimeoutFailure = isScanTimeoutError(err) || Boolean(watchdog?.timeoutReason);
+      if (isTimeoutFailure) timeoutRetryCountRef.current += 1;
       const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
       const decision = handleFlakyNetworkScanRetry({
-        attempt: retryAttemptRef.current + 1,
+        attempt: isTimeoutFailure ? timeoutRetryCountRef.current : retryAttemptRef.current + 1,
         error: err,
         httpStatus: typeof err?.status === 'number' ? err.status : null,
         online,
+        isTimeout: isTimeoutFailure,
       });
       if (decision.retry) {
         retryAttemptRef.current += 1;
+        nextRetrySmallerRef.current = Boolean(decision.smallerRetry);
         setRetryState({ active: true, attempt: retryAttemptRef.current });
         recordLiveDebug('scan', 'retry_scheduled', {
           attempt: retryAttemptRef.current,
           classification: decision.classification,
           delayMs: decision.delayMs,
+          smallerRetry: Boolean(decision.smallerRetry),
           error: String(err?.message || err).slice(0, 180),
         });
         if (manifestRef.current) {
@@ -2737,6 +2783,8 @@ export default function LiveCompareOverlay({
     lastFpsTraceTrackedRef.current = null;
     lastFpsTraceKeyframeRef.current = null;
     lookCloserInFlightRef.current = false;
+    nextRetrySmallerRef.current = false;
+    timeoutRetryCountRef.current = 0;
     setFps(0);
     // Session-wide state resets for a fresh overlay session.
     inventoryRef.current = new SessionInventory();

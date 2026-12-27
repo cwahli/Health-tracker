@@ -1410,7 +1410,8 @@ export interface Reg6ScanProgressEvent {
  * the client's idle watchdog via `onProgress`.
  */
 export async function runLiveCompareReg6Scan(args: {
-  imagePayload: string;
+  imagePayload?: string;
+  imageBuffer?: Buffer;
   frameId: string;
   triggerReason?: string;
   env?: NodeJS.ProcessEnv;
@@ -1423,7 +1424,9 @@ export async function runLiveCompareReg6Scan(args: {
   onCallEvent?: (ev: Reg6CallTelemetryEvent) => void;
 }): Promise<Reg6ScanResult> {
   const t0 = Date.now();
-  const input = decodeImageBase64(args.imagePayload);
+  const input = args.imageBuffer && args.imageBuffer.length > 0
+    ? args.imageBuffer
+    : decodeImageBase64(args.imagePayload || '');
   // Decode & EXIF-rotate ONCE, then launch the fast whole-frame predetection
   // immediately without waiting for the 6 high-res tile encodes.
   const rotatedBuf = await sharp(input).rotate().toBuffer();
@@ -1639,7 +1642,7 @@ export async function runLiveCompareReg6Scan(args: {
     ? Math.max(0, args.tilesDelayMs)
     : (args.fetchFn ? 0 : REG6_TILES_HEADSTART_MS);
   let regionCount = 0;
-  const tilesTask = sliceImageToReg6(args.imagePayload, { preRotatedBuffer: rotatedBuf })
+  const tilesTask = sliceImageToReg6(args.imagePayload || '', { preRotatedBuffer: rotatedBuf })
     .then(async (slices) => {
       regionCount = slices.length;
       if (tilesDelayMs > 0) {
@@ -1694,7 +1697,8 @@ export async function runLiveCompareReg6Scan(args: {
 
 /** Tap-to-identify: crop native-res box centered on (tapX, tapY), make ONE provider call. */
 export async function runLiveCompareTapIdentify(args: {
-  imagePayload: string;
+  imagePayload?: string;
+  imageBuffer?: Buffer;
   tapX: number;
   tapY: number;
   frameId: string;
@@ -1712,7 +1716,9 @@ export async function runLiveCompareTapIdentify(args: {
   if (!Number.isFinite(tx) || !Number.isFinite(ty) || tx < 0 || tx > 1 || ty < 0 || ty > 1) {
     throw new Error('tapX and tapY must be normalized numbers in [0, 1]');
   }
-  const input = decodeImageBase64(args.imagePayload);
+  const input = args.imageBuffer && args.imageBuffer.length > 0
+    ? args.imageBuffer
+    : decodeImageBase64(args.imagePayload || '');
   const rotated = await sharp(input).rotate().toBuffer({ resolveWithObject: true });
   const w = rotated.info.width;
   const h = rotated.info.height;
