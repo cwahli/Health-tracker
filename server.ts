@@ -4347,6 +4347,9 @@ async function startServer() {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
+        // QA runs (#1953 M0) need no HMR and must not collide on Vite's fixed
+        // HMR port 24678 when two worktrees run Playwright concurrently.
+        ...(process.env.PLAYWRIGHT_QA === '1' ? { hmr: false } : {}),
         watch: {
             ignored: [
               // Large generated/dependency trees — chokidar FSEvents on macOS

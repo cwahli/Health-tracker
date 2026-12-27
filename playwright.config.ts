@@ -24,8 +24,14 @@ function pickFreePort(): number {
       '-e',
       "const net=require('net');const s=net.createServer();s.unref();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close();});",
     ],
-    { encoding: 'utf8' },
-  ).trim();
+    {
+      encoding: 'utf8',
+      env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
+    },
+  )
+    // Playwright can force ANSI colouring in child stdout; strip it before Number().
+    .replace(/\u001b\[[0-9;]*m/g, '')
+    .trim();
   const picked = Number(out);
   if (!Number.isInteger(picked) || picked <= 0) {
     throw new Error(`playwright.config: could not allocate a free port (got ${JSON.stringify(out)})`);
@@ -43,6 +49,9 @@ function serverEnv(): Record<string, string> {
     if (typeof value === 'string') env[key] = value;
   }
   env.PORT = String(port);
+  // QA servers need no HMR, and Vite's fixed HMR port 24678 collides when two
+  // worktree servers run at once; server.ts disables HMR when this is set.
+  env.PLAYWRIGHT_QA = '1';
   return env;
 }
 
