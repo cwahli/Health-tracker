@@ -6,7 +6,8 @@
  * directly against the last saved keyframe image BEFORE falling back to
  * direction-based matching. Never alters live ORB tracker lock thresholds.
  *
- * Two stages:
+ * Two stages (both gated by a box-interior correlation check so shared wall,
+ * shelf, and metal-lid geometry cannot false-match adjacent jar rows):
  *   1. ORB 2D translation shift consensus (>= 6 descriptor matches within 0.04 norm spread).
  *   2. Coarse-to-fine 48x36 mean-subtracted NCC translation search over +/-25% shift
  *      (accepted only when peak NCC >= 0.65 and distinct from the second peak).
@@ -26,13 +27,18 @@ export interface UntrackedKeyframeMatchResult {
   dx: number;
   dy: number;
   inliers: number;
+  interiorNcc?: number;
   projectedBoxesByItemId: Record<string, [number, number, number, number]>;
 }
 
 const NCC_W = 48;
 const NCC_H = 36;
+const INTERIOR_W = 64;
+const INTERIOR_H = 48;
 const MAX_SHIFT_FRAC = 0.25;
 const MIN_NCC_SCORE = 0.65;
+const MIN_INTERIOR_NCC_AVG = 0.58;
+const MIN_INTERIOR_NCC_BOX = 0.35;
 const MIN_ORB_INLIERS = 6;
 const ORB_SPREAD_NORM = 0.04;
 
@@ -108,6 +114,96 @@ function nccAtShift(a: Float32Array, b: Float32Array, w: number, h: number, dx: 
   if (varA / n < 25 || varB / n < 25) return -1;
   const denom = Math.sqrt(varA * varB);
   return denom > 0 ? num / denom : -1;
+}
+
+/**
+ * Verify that the *interior contents* of each item box actually match after
+ * applying the candidate shift `(dxNorm, dyNorm)`. Insets the box edges so
+ * shared shelf edges, lids, and jar outlines cannot mask swapped contents.
+ */
+function checkBoxInteriorCorrelation(
+  prevGray: Uint8Array,
+  prevW: number,
+  prevH: number,
+  curGray: Uint8Array,
+  curW: number,
+  curH: number,
+  items: SavedKeyframeItemBox[],
+  dxNorm: number,
+  dyNorm: number,
+): { ok: boolean; avgNcc: number; minNcc: number; checkedBoxes: number } {
+  const prevSmall = downsampleGray(prevGray, prevW, prevH, INTERIOR_W, INTERIOR_H);
+  const curSmall = downsampleGray(curGray, curW, curH, INTERIOR_W, INTERIOR_H);
+  const dxPx = Math.round(dxNorm * INTERIOR_W);
+  const dyPx = Math.round(dyNorm * INTERIOR_H);
+
+  const scores: number[] = [];
+  for (const it of items) {
+    const [by0, bx0, by1, bx1] = it.box_2d;
+    const bh = by1 - by0;
+    const bw = bx1 - bx0;
+    if (bh < 40 || bw < 40) continue;
+    // Inset past rims/lids so we correlate what's inside the container/dish.
+    const iy0 = by0 + bh * 0.16;
+    const iy1 = by1 - bh * 0.10;
+    const ix0 = bx0 + bw * 0.12;
+    const ix1 = bx1 - bw * 0.12;
+
+    const x0 = Math.max(0, Math.floor((ix0 / 1000) * INTERIOR_W));
+    const x1 = Math.min(INTERIOR_W, Math.ceil((ix1 / 1000) * INTERIOR_W));
+    const y0 = Math.max(0, Math.floor((iy0 / 1000) * INTERIOR_H));
+    const y1 = Math.min(INTERIOR_H, Math.ceil((iy1 / 1000) * INTERIOR_H));
+
+    let sumA = 0;
+    let sumB = 0;
+    let n = 0;
+    for (let y = y0; y < y1; y += 1) {
+      const cy = y + dyPx;
+      if (cy < 0 || cy >= INTERIOR_H) continue;
+      for (let x = x0; x < x1; x += 1) {
+        const cx = x + dxPx;
+        if (cx < 0 || cx >= INTERIOR_W) continue;
+        sumA += prevSmall[y * INTERIOR_W + x];
+        sumB += curSmall[cy * INTERIOR_W + cx];
+        n += 1;
+      }
+    }
+    if (n < 12) continue;
+    const meanA = sumA / n;
+    const meanB = sumB / n;
+    let num = 0;
+    let varA = 0;
+    let varB = 0;
+    for (let y = y0; y < y1; y += 1) {
+      const cy = y + dyPx;
+      if (cy < 0 || cy >= INTERIOR_H) continue;
+      for (let x = x0; x < x1; x += 1) {
+        const cx = x + dxPx;
+        if (cx < 0 || cx >= INTERIOR_W) continue;
+        const da = prevSmall[y * INTERIOR_W + x] - meanA;
+        const db = curSmall[cy * INTERIOR_W + cx] - meanB;
+        num += da * db;
+        varA += da * da;
+        varB += db * db;
+      }
+    }
+    if (varA / n < 16 || varB / n < 16) continue;
+    const denom = Math.sqrt(varA * varB);
+    if (denom > 0) scores.push(num / denom);
+  }
+
+  if (scores.length === 0) {
+    return { ok: false, avgNcc: -1, minNcc: -1, checkedBoxes: 0 };
+  }
+  const avgNcc = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const minNcc = Math.min(...scores);
+  const ok = avgNcc >= MIN_INTERIOR_NCC_AVG && minNcc >= MIN_INTERIOR_NCC_BOX;
+  return {
+    ok,
+    avgNcc: Math.round(avgNcc * 1000) / 1000,
+    minNcc: Math.round(minNcc * 1000) / 1000,
+    checkedBoxes: scores.length,
+  };
 }
 
 function projectItemsByNormalizedShift(
@@ -198,17 +294,25 @@ export function matchUntrackedFrameToKeyframe(args: {
             if (inliers >= MIN_ORB_INLIERS) {
               const dx = sumX / inliers;
               const dy = sumY / inliers;
-              const projected = projectItemsByNormalizedShift(args.prevItems, dx, dy);
-              if (Object.keys(projected).length > 0) {
-                return {
-                  matched: true,
-                  method: 'orb_shift',
-                  score: Math.round((inliers / Math.max(1, dxs.length)) * 1000) / 1000,
-                  dx: Math.round(dx * 1000) / 1000,
-                  dy: Math.round(dy * 1000) / 1000,
-                  inliers,
-                  projectedBoxesByItemId: projected,
-                };
+              const interior = checkBoxInteriorCorrelation(
+                args.prevGray, args.prevWidth, args.prevHeight,
+                args.curGray, args.curWidth, args.curHeight,
+                args.prevItems, dx, dy,
+              );
+              if (interior.ok) {
+                const projected = projectItemsByNormalizedShift(args.prevItems, dx, dy);
+                if (Object.keys(projected).length > 0) {
+                  return {
+                    matched: true,
+                    method: 'orb_shift',
+                    score: Math.round((inliers / Math.max(1, dxs.length)) * 1000) / 1000,
+                    dx: Math.round(dx * 1000) / 1000,
+                    dy: Math.round(dy * 1000) / 1000,
+                    inliers,
+                    interiorNcc: interior.avgNcc,
+                    projectedBoxesByItemId: projected,
+                  };
+                }
               }
             }
           }
@@ -228,7 +332,6 @@ export function matchUntrackedFrameToKeyframe(args: {
   let bestScore = -1;
   let bestDx = 0;
   let bestDy = 0;
-  // Coarse search step=2
   for (let dy = -maxDy; dy <= maxDy; dy += 2) {
     for (let dx = -maxDx; dx <= maxDx; dx += 2) {
       const score = nccAtShift(prevSmall, curSmall, NCC_W, NCC_H, dx, dy);
@@ -239,7 +342,6 @@ export function matchUntrackedFrameToKeyframe(args: {
       }
     }
   }
-  // Fine search +/-2 around coarse peak
   const cx = bestDx;
   const cy = bestDy;
   for (let dy = Math.max(-maxDy, cy - 2); dy <= Math.min(maxDy, cy + 2); dy += 1) {
@@ -255,7 +357,6 @@ export function matchUntrackedFrameToKeyframe(args: {
 
   if (bestScore < MIN_NCC_SCORE) return miss;
 
-  // Distinct second-peak check to avoid locking onto repeating textures / stripes.
   let secondPeak = -1;
   for (let dy = -maxDy; dy <= maxDy; dy += 2) {
     for (let dx = -maxDx; dx <= maxDx; dx += 2) {
@@ -268,6 +369,15 @@ export function matchUntrackedFrameToKeyframe(args: {
 
   const dxNorm = bestDx / NCC_W;
   const dyNorm = bestDy / NCC_H;
+  const interior = checkBoxInteriorCorrelation(
+    args.prevGray, args.prevWidth, args.prevHeight,
+    args.curGray, args.curWidth, args.curHeight,
+    args.prevItems, dxNorm, dyNorm,
+  );
+  if (!interior.ok) {
+    return { ...miss, interiorNcc: interior.avgNcc };
+  }
+
   const projected = projectItemsByNormalizedShift(args.prevItems, dxNorm, dyNorm);
   if (Object.keys(projected).length === 0) return miss;
 
@@ -278,6 +388,7 @@ export function matchUntrackedFrameToKeyframe(args: {
     dx: Math.round(dxNorm * 1000) / 1000,
     dy: Math.round(dyNorm * 1000) / 1000,
     inliers: 0,
+    interiorNcc: interior.avgNcc,
     projectedBoxesByItemId: projected,
   };
 }
