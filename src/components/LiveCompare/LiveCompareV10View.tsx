@@ -12,6 +12,7 @@ import {
   type V10LabelCandidate,
 } from './liveCompareCanvas';
 import type { ExtraDriverIcon, NutrientKey, NutritionBasis, NutritionColorLevel, Per100Values, SessionItemNutrition } from '../../liveCompare/nutritionModel';
+import type { AgentActivitySnapshot } from '../../liveCompare/agentActivityModel';
 
 export interface V10GuidanceChevron {
   direction: 'left' | 'right' | 'top' | 'bottom';
@@ -25,6 +26,9 @@ export interface V10ViewItem {
   nutrition: SessionItemNutrition;
   color: NutritionColorLevel;
   driverIcon?: ExtraDriverIcon | null;
+  shortReason?: string;
+  detailSummary?: string;
+  shortReasonLoaded?: boolean;
   unclear: boolean;
   identifying?: boolean;
   inView: boolean;
@@ -47,6 +51,7 @@ export function LiveCompareV10View({
   selectedItemId,
   expandedItemId,
   cardItemId,
+  explainLoadingItemId = null,
   settingsOpen,
   labelScanMode,
   labelScanBoxNorm,
@@ -56,6 +61,11 @@ export function LiveCompareV10View({
   foodModel,
   voiceModel,
   message,
+  showAgentActivity = true,
+  agentActivitySnapshot,
+  agentActivityExpanded = false,
+  onToggleAgentActivityExpanded,
+  onToggleShowAgentActivity,
   onLabelTap,
   onToggleBasis,
   onOpenCompareForItem,
@@ -85,6 +95,7 @@ export function LiveCompareV10View({
   selectedItemId: string | null;
   expandedItemId: string | null;
   cardItemId: string | null;
+  explainLoadingItemId?: string | null;
   settingsOpen: boolean;
   labelScanMode: 'off' | 'targeted' | 'free';
   labelScanBoxNorm?: [number, number, number, number] | null;
@@ -94,6 +105,11 @@ export function LiveCompareV10View({
   foodModel: string;
   voiceModel: string;
   message: DockMessageState | null;
+  showAgentActivity?: boolean;
+  agentActivitySnapshot?: AgentActivitySnapshot | null;
+  agentActivityExpanded?: boolean;
+  onToggleAgentActivityExpanded?: () => void;
+  onToggleShowAgentActivity?: () => void;
   onLabelTap: (item: V10ViewItem) => void;
   onToggleBasis: () => void;
   onOpenCompareForItem: (itemId: string) => void;
@@ -131,7 +147,7 @@ export function LiveCompareV10View({
       h: i.boxNorm!.h,
       unclear: i.unclear,
     }));
-    const placements = resolveV10VisibleLabels(candidates, viewportW, viewportH, { dockHeightPx, maxDenseLabels: 6, denseThreshold: items.length >= 20 ? 0 : 6 });
+    const placements = resolveV10VisibleLabels(candidates, viewportW, viewportH, { dockHeightPx, maxDenseLabels: 6, denseThreshold: 20 });
     const dimOthers = selectedItemId !== null && (cardItemId !== null || expandedItemId !== null || voiceLive);
     const edge: EdgeLabelItem[] = inViewWithBox.map((i) => ({
       itemId: i.itemId,
@@ -240,6 +256,9 @@ export function LiveCompareV10View({
             nutrition={cardItem.nutrition}
             color={cardItem.color}
             driverIcon={cardItem.driverIcon || null}
+            shortReason={cardItem.shortReason}
+            detailSummary={cardItem.detailSummary}
+            explainLoading={explainLoadingItemId === cardItem.itemId}
             basis={basis}
             targets={targets}
             boxPx={{
@@ -266,6 +285,10 @@ export function LiveCompareV10View({
           outOfViewCount={outOfViewCount}
           voiceLive={voiceLive}
           message={message}
+          showAgentActivity={showAgentActivity}
+          agentActivitySnapshot={agentActivitySnapshot}
+          agentActivityExpanded={agentActivityExpanded}
+          onToggleAgentActivityExpanded={onToggleAgentActivityExpanded}
           onToggleCompare={onToggleCompare}
           onToggleMic={onToggleMic}
           onOpenSettings={onOpenSettings}
@@ -298,6 +321,8 @@ export function LiveCompareV10View({
           open={settingsOpen}
           foodModel={foodModel}
           voiceModel={voiceModel}
+          showAgentActivity={showAgentActivity}
+          onToggleShowAgentActivity={onToggleShowAgentActivity}
           onClose={onCloseSettings}
           onRescan={onRescan}
           onFreeze={onFreeze}

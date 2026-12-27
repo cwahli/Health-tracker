@@ -5,6 +5,8 @@ export function LiveCompareSettingsSheet({
   open,
   foodModel,
   voiceModel,
+  showAgentActivity = true,
+  onToggleShowAgentActivity,
   onClose,
   onRescan,
   onFreeze,
@@ -14,6 +16,8 @@ export function LiveCompareSettingsSheet({
   open: boolean;
   foodModel: string;
   voiceModel: string;
+  showAgentActivity?: boolean;
+  onToggleShowAgentActivity?: () => void;
   onClose: () => void;
   onRescan: () => void;
   onFreeze: () => void;
@@ -24,6 +28,7 @@ export function LiveCompareSettingsSheet({
     rescan: string;
     freezeAndCompare: string;
     photoCompare: string;
+    showAgentActivity: string;
     modelsInUse: string;
     foodDetection: string;
     voiceAgent: string;
@@ -84,6 +89,22 @@ export function LiveCompareSettingsSheet({
             {labels.photoCompare}
           </button>
         </div>
+
+        {onToggleShowAgentActivity && (
+          <div className="flex items-center justify-between py-2.5 mb-2 border-b border-slate-800 text-[14px]">
+            <span>{labels.showAgentActivity}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showAgentActivity}
+              data-testid="live-compare-settings-agent-activity"
+              onClick={onToggleShowAgentActivity}
+              className={`relative w-11 h-6 rounded-full transition-colors ${showAgentActivity ? 'bg-emerald-500' : 'bg-slate-700'}`}
+            >
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${showAgentActivity ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
+        )}
 
         <h3 className="text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
           {labels.modelsInUse}

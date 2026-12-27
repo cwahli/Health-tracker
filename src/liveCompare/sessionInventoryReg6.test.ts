@@ -689,3 +689,35 @@ describe('#998 PR 3 world-direction identity & pendingTileItems leak', () => {
     expect(inv.list().map((it) => it.label)).toEqual(['Spaghetti']);
   });
 });
+
+describe('PR 6 once-per-itemId nutrition & lazy explanation', () => {
+  it('matches estimates strictly by itemId (never by name) and skips already-estimated items', () => {
+    const inv = new SessionInventory();
+    const added = inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [
+        { name: 'Coca-Cola', confidence: 0.95, region: 'whole', frame_id: 'kf_1', box_2d: [100, 100, 800, 400] },
+        { name: 'Ping Pong Cleaner', confidence: 0.9, region: 'r1c1', frame_id: 'kf_1', box_2d: [600, 600, 850, 800] },
+      ],
+    });
+    expect(inv.getItemsNeedingNutrition()).toHaveLength(2);
+    const cokeId = added[0].itemId;
+    const cleanerId = added[1].itemId;
+
+    inv.applyReg6NutritionEstimates({
+      estimates: [
+        { id: cokeId, per100: { calories: 42, saturatedFat: 0, salt: 0.01, addedSugar: 10.6 }, portionG: 330, form: 'drink' },
+        { id: 'wrong_id_same_name', per100: { calories: 999, saturatedFat: 99, salt: 9 }, portionG: 100, form: 'packaged' },
+      ],
+      nonFoodIds: [cleanerId],
+    });
+    expect(inv.list()).toHaveLength(1);
+    expect(inv.getItem(cokeId)?.nutrition?.per100?.calories).toBe(42);
+    expect(inv.getItem(cokeId)?.nutritionEstimated).toBe(true);
+    expect(inv.getItemsNeedingNutrition()).toHaveLength(0);
+
+    expect(inv.applyItemExplanation(cokeId, { short_reason: 'High added sugar', summary: '35 g sugar per can.' })).toBe(true);
+    expect(inv.getItem(cokeId)?.shortReasonLoaded).toBe(true);
+    expect(inv.getItem(cokeId)?.detailSummary).toBe('35 g sugar per can.');
+  });
+});

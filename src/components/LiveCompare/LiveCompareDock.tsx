@@ -2,6 +2,8 @@ import React from 'react';
 import { ChevronDown, ChevronUp, Mic, SlidersHorizontal, X } from 'lucide-react';
 import { V10_COLOR_HEX } from './liveCompareCanvas';
 import type { NutritionColorLevel } from '../../liveCompare/nutritionModel';
+import { LiveCompareAgentActivity, type LiveCompareAgentActivityLabels } from './LiveCompareAgentActivity';
+import type { AgentActivitySnapshot } from '../../liveCompare/agentActivityModel';
 
 export interface DockMessagePickCandidate {
   itemId: string;
@@ -32,6 +34,10 @@ export function LiveCompareDock({
   outOfViewCount,
   voiceLive,
   message,
+  showAgentActivity = true,
+  agentActivitySnapshot,
+  agentActivityExpanded = false,
+  onToggleAgentActivityExpanded,
   children,
   onToggleCompare,
   onToggleMic,
@@ -44,6 +50,10 @@ export function LiveCompareDock({
   outOfViewCount: number;
   voiceLive: boolean;
   message: DockMessageState | null;
+  showAgentActivity?: boolean;
+  agentActivitySnapshot?: AgentActivitySnapshot | null;
+  agentActivityExpanded?: boolean;
+  onToggleAgentActivityExpanded?: () => void;
   children?: React.ReactNode;
   onToggleCompare: () => void;
   onToggleMic: () => void;
@@ -60,9 +70,22 @@ export function LiveCompareDock({
     undo: string;
     cancel: string;
     closestValues: string;
+    agentActivity: LiveCompareAgentActivityLabels;
   };
 }) {
-  const showMsg = !!message && message.kind !== 'idle' && (message.text.length > 0 || (message.pickCandidates?.length ?? 0) > 0);
+  // #998 PR 5: agent activity line replaces passive status messages (no timer patch).
+  // Only interactive prompts (pick chips, undo, cancel, live voice, off-screen guidance) remain visible above it.
+  const hasInteractiveMessage = !!message && (
+    (message.pickCandidates?.length ?? 0) > 0
+    || Boolean(message.canUndo && message.onUndo)
+    || Boolean(message.canCancel && message.onCancel)
+    || message.kind === 'voice'
+    || message.kind === 'guidance'
+  );
+  const usingActivityLine = Boolean(showAgentActivity && agentActivitySnapshot && onToggleAgentActivityExpanded);
+  const showMsg = !!message && message.kind !== 'idle'
+    && (message.text.length > 0 || (message.pickCandidates?.length ?? 0) > 0)
+    && (!usingActivityLine || hasInteractiveMessage);
   const isGo = message?.kind === 'guidance';
   const isSpin = message?.kind === 'scanning' || message?.kind === 'label_reading';
   const isVoice = message?.kind === 'voice';
@@ -167,6 +190,15 @@ export function LiveCompareDock({
             </div>
           )}
         </div>
+      )}
+
+      {usingActivityLine && agentActivitySnapshot && onToggleAgentActivityExpanded && (
+        <LiveCompareAgentActivity
+          snapshot={agentActivitySnapshot}
+          expanded={agentActivityExpanded}
+          onToggleExpanded={onToggleAgentActivityExpanded}
+          labels={labels.agentActivity}
+        />
       )}
 
       {/* Full-width bottom control bar */}

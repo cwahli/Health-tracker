@@ -403,13 +403,6 @@ export function computeNutrientLevel(pct: number): NutrientLevel {
  * - any nutrient > 15% -> 'neutral' (amber)
  * - otherwise -> 'good' (green)
  */
-function rankLevelFloor(rankedLevel?: string | null): 'bad' | 'neutral' | null {
-  const rl = String(rankedLevel || '').toLowerCase();
-  if (rl === 'alert') return 'bad';
-  if (rl === 'warning') return 'neutral';
-  return null;
-}
-
 const EXTRA_LIMIT_KEYS: ReadonlyArray<Exclude<ExtraDriverKey, 'clinical'>> = [
   'addedSugar',
   'transFat',
@@ -421,17 +414,11 @@ export function evaluateItemColor(
   nutrition: Pick<SessionItemNutrition, 'per100' | 'weightG' | 'status'>,
   basis: NutritionBasis,
   targets: Per100Values = DAILY_TARGET_FALLBACKS,
-  rankedLevel?: string | null,
+  _rankedLevel?: string | null,
 ): ItemColorEvaluation {
-  const floor = rankLevelFloor(rankedLevel);
+  // #998 PR 6: colour is computed strictly in TS from per-100g nutrients vs daily targets.
+  // The ranker's level never overrides or floors numeric colour.
   if (nutrition.status === 'unclear' || !nutrition.per100) {
-    if (floor) {
-      return {
-        color: floor,
-        driverIcon: { key: 'clinical', level: floor === 'bad' ? 'red' : 'amber' },
-        reason: 'clinical_floor',
-      };
-    }
     return { color: 'unknown', driverIcon: null, reason: 'unknown' };
   }
 
@@ -467,21 +454,12 @@ export function evaluateItemColor(
   const colorFromRank = (r: number): NutritionColorLevel => (r >= 2 ? 'bad' : r === 1 ? 'neutral' : 'good');
   const baseRank = levelRank(worstBaseLevel);
   const extraRank = worstExtra ? levelRank(worstExtra.level) : -1;
-  const floorRank = floor === 'bad' ? 2 : floor === 'neutral' ? 1 : 0;
 
   const numericRank = Math.max(baseRank, extraRank);
-  const finalRank = Math.max(numericRank, floorRank);
-  const finalColor = colorFromRank(finalRank);
+  const finalColor = colorFromRank(numericRank);
 
-  if (worstExtra && extraRank > baseRank && extraRank >= floorRank && extraRank >= 1) {
+  if (worstExtra && extraRank > baseRank && extraRank >= 1) {
     return { color: finalColor, driverIcon: worstExtra, reason: 'extra_nutrient' };
-  }
-  if (floor && floorRank > numericRank) {
-    return {
-      color: finalColor,
-      driverIcon: { key: 'clinical', level: floor === 'bad' ? 'red' : 'amber' },
-      reason: 'clinical_floor',
-    };
   }
   return { color: finalColor, driverIcon: null, reason: 'base' };
 }

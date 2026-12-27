@@ -828,6 +828,30 @@ describe('LiveCompareOverlay keyframe/projection & lifecycle invariants (#974)',
       scanPose: pose,
       currentPose: pose,
     })).toBe('activate_new');
+    // #998 PR 7: streaming progress updates boxes in-place while locked on the SAME keyframe
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_4',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_4',
+      reason: 'gyro-shift',
+      incomingItemCount: 3,
+      existingItemCount: 2,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('update_active');
+    expect(decideReg6ManifestCommit({
+      stage: 'progress',
+      scanKeyframeId: 'kf_4',
+      activeKeyframeId: 'kf_4',
+      trackedKeyframeId: 'kf_5',
+      reason: 'gyro-shift',
+      incomingItemCount: 3,
+      existingItemCount: 2,
+      scanPose: pose,
+      currentPose: pose,
+    })).toBe('update_active');
+    // Different keyframe stays ignored to prevent hijacking the locked view
     expect(decideReg6ManifestCommit({
       stage: 'progress',
       scanKeyframeId: 'kf_5',
@@ -1137,6 +1161,35 @@ describe('#998 v10 cover geometry, label collision & 20+ density cap', () => {
     expect(mapped.x).toBeGreaterThanOrEqual(0);
     expect(mapped.x + mapped.w).toBeLessThanOrEqual(1);
     expect(mapped.y).toBeCloseTo(0.25, 3);
+  });
+
+  it('#998 PR 8: resolveV10VisibleLabels caps on on-screen count (20+), not session total', () => {
+    // 26 session items, only 8 on-screen non-overlapping boxes -> all 8 render
+    const session26 = Array.from({ length: 26 }, (_, idx) => ({
+      id: `s_${idx}`,
+      label: `Item ${idx}`,
+      inView: idx < 8,
+      x: (idx % 2) * 0.52 + 0.02,
+      y: Math.floor((idx % 8) / 2) * 0.22 + 0.08,
+      w: 0.42,
+      h: 0.14,
+      unclear: false,
+    }));
+    const onScreenOnly = session26.filter((i) => i.inView);
+    const placed8 = resolveV10VisibleLabels(onScreenOnly, 412, 915, { dockHeightPx: 104, maxDenseLabels: 6, denseThreshold: 20 });
+    expect(placed8).toHaveLength(8);
+    // 22 on-screen items -> caps at maxDenseLabels (6)
+    const onScreen22 = Array.from({ length: 22 }, (_, idx) => ({
+      id: `d_${idx}`,
+      label: `Dense ${idx}`,
+      x: (idx % 3) * 0.31 + 0.02,
+      y: Math.floor(idx / 3) * 0.1 + 0.04,
+      w: 0.24,
+      h: 0.08,
+      unclear: false,
+    }));
+    const placed22 = resolveV10VisibleLabels(onScreen22, 412, 915, { dockHeightPx: 104, maxDenseLabels: 6, denseThreshold: 20 });
+    expect(placed22.length).toBeLessThanOrEqual(6);
   });
 
   it('caps rendered labels to <= 6 on 20+ item dense scenes and drops colliding outer labels', () => {

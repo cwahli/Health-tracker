@@ -30,6 +30,8 @@ import {
   isLiveCompareReg6Enabled,
   runLiveCompareReg6Scan,
   runLiveCompareReg6ClinicalRank,
+  runLiveCompareReg6NutritionEstimate,
+  runLiveCompareItemExplain,
   runLiveCompareReadLabel,
   runLiveCompareTapIdentify,
 } from './src/server/food/liveCompareReg6.js';
@@ -492,8 +494,12 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
       res.setHeader('X-Scan-Id', scanId);
       const wantsReg6Stream = body.stream === true || body.stream === 'true'
         || String(req.headers.accept || '').includes('application/x-ndjson');
+      const triggerReason = typeof body.triggerReason === 'string' && body.triggerReason.trim()
+        ? body.triggerReason.trim().slice(0, 64)
+        : 'auto';
       const clinicalRankArgs = {
         frameId,
+        triggerReason,
         userProfile: body.profile || body.userProfile || null,
         foodLogs: body.foodLogs || null,
         dailyNutrientTargets: body.dailyNutrientTargets || null,
@@ -518,11 +524,12 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
           error: String(err?.message || err),
         },
       });
-      const runClinicalRank = async (items: any[]) => {
+      const runClinicalRank = async (items: any[], onCallEvent?: (ev: any) => void) => {
         try {
           return await runLiveCompareReg6ClinicalRank({
             items,
             ...clinicalRankArgs,
+            ...(onCallEvent ? { onCallEvent } : {}),
           });
         } catch (err: any) {
           return degradedClinical(err);
@@ -540,17 +547,22 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         };
         writeReg6({ type: 'reg6_ack', scanId, frame_id: frameId, serverStartMs: Date.now() });
         try {
+          const emitCall = (ev: any) => {
+            writeReg6({ type: 'reg6_call', scanId, frame_id: frameId, ...ev });
+          };
           const reg6Result = await runLiveCompareReg6Scan({
             imagePayload: imagePayloads[0],
             frameId,
+            triggerReason,
             onProgress: (ev) => {
               writeReg6({ type: 'reg6_progress', scanId, frame_id: frameId, ...ev });
             },
+            onCallEvent: emitCall,
           });
           // Write the vision result immediately so ranking adds zero vision latency.
           writeReg6({ type: 'reg6_complete', scanId, ...reg6Result });
           if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
-            const clinicalResult = await runClinicalRank(reg6Result.items);
+            const clinicalResult = await runClinicalRank(reg6Result.items, emitCall);
             writeReg6({ type: 'reg6_ranked', scanId, ...clinicalResult });
           }
         } catch (err: any) {
@@ -709,7 +721,55 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/estimate-item", async (req
   }
   try {
     const body = req.body || {};
+    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
+      ? body.frameId.trim()
+      : `est_${randomUUID()}`;
+    const triggerReason = typeof body.triggerReason === 'string' && body.triggerReason.trim()
+      ? body.triggerReason.trim().slice(0, 64)
+      : 'nutrition';
+
+    // #998 PR 6: lazy single-item explanation loaded only when detail card opens.
+    if (body.mode === 'explain') {
+      const it = body.item || (Array.isArray(body.items) ? body.items[0] : null);
+      const label = String(it?.label ?? it?.name ?? '').trim();
+      const id = String(it?.id ?? '').trim();
+      if (!id || !label) return res.status(400).json({ error: 'Missing item id or label' });
+      const explain = await runLiveCompareItemExplain({
+        item: {
+          id,
+          label,
+          per100: it?.per100 || null,
+          portionG: Number.isFinite(Number(it?.portionG)) ? Number(it.portionG) : undefined,
+          form: it?.form,
+        },
+        userProfile: body.profile || body.userProfile || null,
+        foodLogs: body.foodLogs || null,
+        dailyNutrientTargets: body.dailyNutrientTargets || null,
+        biomarkersNeedingImprovement: body.biomarkersNeedingImprovement || null,
+        todayStr: typeof body.todayStr === 'string' ? body.todayStr : undefined,
+      });
+      return res.json(explain);
+    }
+
     const rawItems = Array.isArray(body.items) ? body.items : (body.label ? [{ id: body.id || 'e1', label: body.label }] : []);
+
+    // #998 PR 6: compact parallel nutrition estimate keyed strictly by itemId.
+    if (body.mode === 'nutrition') {
+      const nutItems = rawItems
+        .map((it: any, idx: number) => ({
+          id: String(it?.id || `e${idx + 1}`),
+          label: String(it?.label ?? it?.name ?? '').trim(),
+          ...(it?.category ? { category: String(it.category) } : {}),
+        }))
+        .filter((it: any) => it.label.length > 0);
+      if (nutItems.length === 0) return res.status(400).json({ error: 'Missing item label(s)' });
+      const nutRes = await runLiveCompareReg6NutritionEstimate({
+        frameId,
+        triggerReason,
+        items: nutItems,
+      });
+      return res.json(nutRes);
+    }
     const items = rawItems
       .map((it: any, idx: number) => ({
         id: String(it?.id || `e${idx + 1}`),
@@ -722,9 +782,6 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/estimate-item", async (req
     if (items.length === 0) {
       return res.status(400).json({ error: 'Missing item label(s)' });
     }
-    const frameId = typeof body.frameId === 'string' && body.frameId.trim()
-      ? body.frameId.trim()
-      : `est_${randomUUID()}`;
     const result = await runLiveCompareReg6ClinicalRank({
       frameId,
       items,
