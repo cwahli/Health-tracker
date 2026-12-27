@@ -82,6 +82,7 @@ import {
   type V10GuidanceChevron,
   type V10ViewItem,
 } from './LiveCompareV10View';
+import { resolveActivityCompareToggle } from './LiveCompareAgentActivity';
 import type { DockMessageState } from './LiveCompareDock';
 import {
   buildReg6KeyframeReplaceOptions,
@@ -4982,7 +4983,19 @@ export default function LiveCompareOverlay({
             showAgentActivity={v10ShowAgentActivity}
             agentActivitySnapshot={agentActivitySnapshot}
             agentActivityExpanded={v10AgentActivityExpanded}
-            onToggleAgentActivityExpanded={() => setV10AgentActivityExpanded((v) => !v)}
+            onToggleAgentActivityExpanded={() => {
+              const next = resolveActivityCompareToggle({
+                action: 'toggle_activity',
+                activityExpanded: v10AgentActivityExpanded,
+                compareOpen: v10CompareOpen,
+              });
+              setV10AgentActivityExpanded(next.activityExpanded);
+              if (next.collapseCompareDetails) {
+                setV10CompareOpen(false);
+                setV10ExpandedItemId(null);
+                setV10CardItemId(null);
+              }
+            }}
             onToggleShowAgentActivity={() => {
               setV10ShowAgentActivity((prev) => {
                 const next = !prev;
@@ -5002,17 +5015,30 @@ export default function LiveCompareOverlay({
             }}
             onToggleBasis={() => setV10BasisOverride(v10Basis === 'per100' ? 'total' : 'per100')}
             onOpenCompareForItem={(itemId) => {
+              const next = resolveActivityCompareToggle({
+                action: 'open_compare',
+                activityExpanded: v10AgentActivityExpanded,
+                compareOpen: v10CompareOpen,
+              });
+              setV10AgentActivityExpanded(next.activityExpanded);
               setV10CardItemId(null);
-              setV10CompareOpen(true);
+              setV10CompareOpen(next.compareOpen);
               setV10ExpandedItemId(itemId);
               setV10SelectedItemId(itemId);
             }}
             onToggleCompare={() => {
-              if (v10CompareOpen) {
+              const next = resolveActivityCompareToggle({
+                action: 'toggle_compare',
+                activityExpanded: v10AgentActivityExpanded,
+                compareOpen: v10CompareOpen,
+                hasItems: v10ViewItems.length > 0,
+              });
+              setV10AgentActivityExpanded(next.activityExpanded);
+              if (next.collapseCompareDetails) {
                 setV10CompareOpen(false);
                 setV10ExpandedItemId(null);
                 setV10SelectedItemId(null);
-              } else if (v10ViewItems.length > 0) {
+              } else if (next.compareOpen) {
                 setV10CardItemId(null);
                 setV10CompareOpen(true);
               }

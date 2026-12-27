@@ -17,6 +17,48 @@ const STATE_BADGE: Record<AgentCallState, string> = {
   error: 'bg-red-500/25 text-red-200 border-red-400/40',
 };
 
+export function resolveActivityCompareToggle(args: {
+  action: 'toggle_activity' | 'open_compare' | 'toggle_compare';
+  activityExpanded: boolean;
+  compareOpen: boolean;
+  hasItems?: boolean;
+}): { activityExpanded: boolean; compareOpen: boolean; collapseCompareDetails: boolean } {
+  if (args.action === 'toggle_activity') {
+    const nextActivity = !args.activityExpanded;
+    return {
+      activityExpanded: nextActivity,
+      compareOpen: nextActivity ? false : args.compareOpen,
+      collapseCompareDetails: nextActivity,
+    };
+  }
+  if (args.action === 'open_compare') {
+    return {
+      activityExpanded: false,
+      compareOpen: true,
+      collapseCompareDetails: false,
+    };
+  }
+  if (args.compareOpen) {
+    return {
+      activityExpanded: args.activityExpanded,
+      compareOpen: false,
+      collapseCompareDetails: true,
+    };
+  }
+  if (args.hasItems) {
+    return {
+      activityExpanded: false,
+      compareOpen: true,
+      collapseCompareDetails: false,
+    };
+  }
+  return {
+    activityExpanded: args.activityExpanded,
+    compareOpen: false,
+    collapseCompareDetails: false,
+  };
+}
+
 export interface LiveCompareAgentActivityLabels {
   active: string;
   idle: string;
@@ -68,6 +110,12 @@ export function LiveCompareAgentActivity({
     : 0;
 
   const { totals, tracker } = snapshot;
+  const collapsedStateLabel = snapshot.activeAgents > 0
+    ? `${snapshot.activeAgents} ${labels.active}`
+    : (totals.timeoutCount > 0 ? `${totals.timeoutCount} ${labels.timeouts}` : labels.idle);
+  const collapsedTimeLabel = snapshot.activeAgents > 0
+    ? `${formatDurationMs(liveElapsedMs)} · ${formatDurationMs(totals.totalCallMs)}`
+    : formatDurationMs(totals.totalCallMs);
 
   return (
     <div
@@ -77,7 +125,7 @@ export function LiveCompareAgentActivity({
       {expanded && (
         <div
           data-testid="live-compare-agent-activity-panel"
-          className="max-h-[44vh] overflow-y-auto px-3 pt-2.5 pb-2 border-b border-white/10 text-[12px]"
+          className="max-h-[44vh] overflow-y-auto overflow-x-hidden px-3 pt-2.5 pb-2 border-b border-white/10 text-[12px]"
         >
           <div
             data-testid="live-compare-agent-activity-totals"
@@ -108,43 +156,46 @@ export function LiveCompareAgentActivity({
           {snapshot.calls.length === 0 ? (
             <div className="py-2 text-slate-400">{labels.noCallsYet}</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse whitespace-nowrap text-[11px]">
-                <thead>
-                  <tr className="text-slate-400 border-b border-white/10">
-                    <th className="py-1 pr-2 font-medium">Call</th>
-                    <th className="py-1 pr-2 font-medium">{labels.trigger}</th>
-                    <th className="py-1 pr-2 font-medium">{labels.provider}</th>
-                    <th className="py-1 pr-2 font-medium">{labels.state}</th>
-                    <th className="py-1 pr-2 font-medium text-right">{labels.ttft}</th>
-                    <th className="py-1 pr-2 font-medium text-right">{labels.time}</th>
-                    <th className="py-1 pr-2 font-medium text-right">{labels.tokens}</th>
-                    <th className="py-1 font-medium text-right">{labels.cost}</th>
-                  </tr>
-                </thead>
-                <tbody data-testid="live-compare-agent-activity-rows" className="divide-y divide-white/5">
-                  {snapshot.calls.map((c) => (
-                    <tr key={c.callId} data-testid={`live-compare-agent-call-${c.callId}`}>
-                      <td className="py-1 pr-2 font-mono text-white">
+            <div
+              data-testid="live-compare-agent-activity-rows"
+              className="flex flex-col divide-y divide-white/10"
+            >
+              {snapshot.calls.map((c) => {
+                const durMs = c.state === 'running' ? Math.max(0, tickNow - c.startedAtMs) : c.totalMs;
+                return (
+                  <div
+                    key={c.callId}
+                    data-testid={`live-compare-agent-call-${c.callId}`}
+                    className="py-1.5 min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="font-mono text-[11px] text-white truncate min-w-0">
                         {c.role}{c.region && c.region !== c.role ? `:${c.region}` : ''}
-                      </td>
-                      <td className="py-1 pr-2 text-slate-300">{c.triggerReason}</td>
-                      <td className="py-1 pr-2 text-cyan-200">{c.provider}</td>
-                      <td className="py-1 pr-2">
-                        <span className={`inline-block rounded px-1.5 py-0.5 border text-[10px] font-semibold ${STATE_BADGE[c.state] || STATE_BADGE.ok}`}>
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <span className={`inline-block rounded px-1.5 py-0.5 border text-[10px] font-semibold leading-none ${STATE_BADGE[c.state] || STATE_BADGE.ok}`}>
                           {c.state}
                         </span>
-                      </td>
-                      <td className="py-1 pr-2 text-right font-mono text-slate-200">{formatDurationMs(c.ttftMs)}</td>
-                      <td className="py-1 pr-2 text-right font-mono text-white">
-                        {c.state === 'running' ? formatDurationMs(Math.max(0, tickNow - c.startedAtMs)) : formatDurationMs(c.totalMs)}
-                      </td>
-                      <td className="py-1 pr-2 text-right font-mono text-slate-200">{formatTokens(c.usage)}</td>
-                      <td className="py-1 text-right font-mono text-emerald-300">{formatCostUsd(c.usage?.costUsd)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        <span className="font-mono text-[11px] text-white tabular-nums">
+                          {formatDurationMs(durMs)}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 min-w-0 mt-0.5 text-[10.5px]">
+                      <span className="text-slate-300 truncate min-w-0">
+                        {c.triggerReason} · <span className="text-cyan-200">{c.provider}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-slate-200">
+                        <span>{labels.ttft} {formatDurationMs(c.ttftMs)}</span>
+                        <span className="text-slate-500">·</span>
+                        <span>{formatTokens(c.usage)}</span>
+                        <span className="text-slate-500">·</span>
+                        <span className="text-emerald-300">{formatCostUsd(c.usage?.costUsd)}</span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -154,7 +205,7 @@ export function LiveCompareAgentActivity({
         role="status"
         aria-live="polite"
         data-testid="live-compare-agent-activity-line"
-        className="flex items-center gap-2 min-h-[40px] pl-3.5 pr-1.5 py-1 text-[12px] leading-tight"
+        className="flex items-center gap-2 min-h-[40px] pl-3.5 pr-1.5 py-1 text-[12px] leading-tight overflow-hidden"
       >
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${
@@ -164,25 +215,26 @@ export function LiveCompareAgentActivity({
           }`}
           aria-hidden="true"
         />
-        <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden whitespace-nowrap">
-          <span className="font-semibold text-white shrink-0">
-            {snapshot.activeAgents} {labels.active}
-          </span>
-          <span className="text-slate-300 truncate min-w-0">
-            {snapshot.activeAgents > 0 || totals.callCount > 0 ? snapshot.currentTask : labels.idle}
-          </span>
-          {snapshot.activeAgents > 0 && (
-            <span className="font-mono text-sky-300 shrink-0">{formatDurationMs(liveElapsedMs)}</span>
-          )}
-          <span className="text-slate-400 shrink-0">·</span>
-          <span className="font-mono text-slate-200 shrink-0">
-            {labels.total} {formatDurationMs(totals.totalCallMs)}
-          </span>
-          <span className="text-slate-400 shrink-0">·</span>
-          <span className={`font-mono shrink-0 ${totals.timeoutCount > 0 ? 'text-red-300' : 'text-slate-300'}`}>
-            {totals.timeoutCount} {labels.timeouts}
-          </span>
-        </div>
+        <span
+          data-testid="live-compare-agent-activity-state"
+          className={`font-semibold shrink-0 whitespace-nowrap ${
+            snapshot.activeAgents > 0
+              ? 'text-sky-200'
+              : (totals.timeoutCount > 0 ? 'text-amber-300' : 'text-white')
+          }`}
+        >
+          {collapsedStateLabel}
+        </span>
+        <span className="text-slate-500 shrink-0">·</span>
+        <span
+          data-testid="live-compare-agent-activity-time"
+          className="font-mono text-slate-200 shrink-0 whitespace-nowrap tabular-nums"
+        >
+          {collapsedTimeLabel}
+        </span>
+        <span className="text-slate-400 truncate min-w-0 flex-1">
+          {snapshot.activeAgents > 0 || totals.callCount > 0 ? snapshot.currentTask : ''}
+        </span>
         <button
           type="button"
           data-testid="live-compare-agent-activity-toggle"
