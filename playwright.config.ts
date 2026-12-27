@@ -16,8 +16,8 @@ import { execFileSync } from 'node:child_process';
 const HOST = '127.0.0.1';
 
 function pickFreePort(): number {
-  const port = Number(process.env.PLAYWRIGHT_TEST_PORT || 0);
-  if (Number.isInteger(port) && port > 0) return port;
+  const envPort = Number(process.env.PLAYWRIGHT_TEST_PORT || 0);
+  if (Number.isInteger(envPort) && envPort > 0) return envPort;
   const out = execFileSync(
     process.execPath,
     [
@@ -36,6 +36,10 @@ function pickFreePort(): number {
   if (!Number.isInteger(picked) || picked <= 0) {
     throw new Error(`playwright.config: could not allocate a free port (got ${JSON.stringify(out)})`);
   }
+  // Playwright re-evaluates the config in worker processes; pin the chosen
+  // port in the environment so every process uses the SAME server, never a
+  // freshly picked second port that nothing listens on.
+  process.env.PLAYWRIGHT_TEST_PORT = String(picked);
   return picked;
 }
 
