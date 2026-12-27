@@ -760,6 +760,11 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/estimate-item", async (req
           id: String(it?.id || `e${idx + 1}`),
           label: String(it?.label ?? it?.name ?? '').trim(),
           ...(it?.category ? { category: String(it.category) } : {}),
+          state: it?.state ?? it?.details?.state ?? 'unknown',
+          container: it?.container ?? it?.details?.container ?? 'unknown',
+          productType: it?.productType ?? it?.product_type ?? it?.details?.productType ?? 'unknown',
+          visibleText: it?.visibleText ?? it?.visible_text ?? it?.details?.visibleText ?? 'unknown',
+          brand: it?.brand ?? it?.details?.brand ?? 'unknown',
         }))
         .filter((it: any) => it.label.length > 0);
       if (nutItems.length === 0) return res.status(400).json({ error: 'Missing item label(s)' });

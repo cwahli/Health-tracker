@@ -33,6 +33,7 @@ import {
   type SessionItemNutrition,
 } from './nutritionModel.js';
 import { angleDeltaDeg, wrapDeg } from './gyroCapture.js';
+import { mergeReg6ObservedDetails, normalizeReg6ObservedDetails, type Reg6ObservedDetails } from './observedDetails.js';
 
 export interface WorldDirection {
   yaw: number;
@@ -178,6 +179,7 @@ export interface Reg6Observation {
   region: string;
   frame_id: string;
   box_2d?: [number, number, number, number];
+  details?: Reg6ObservedDetails;
 }
 
 export interface NeedsUserPrompt {
@@ -236,6 +238,8 @@ export interface SessionInventoryItem {
   worldAngularBox?: WorldAngularBox;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
+  /** #998 PR 10: observed visual details passed to nutrition estimator ("unknown" allowed). */
+  details?: Reg6ObservedDetails;
   /** #998 PR 6: true once nutrition was estimated for this itemId (never re-estimated automatically). */
   nutritionEstimated?: boolean;
   /** #998 PR 6: true once lazy short_reason/summary was loaded on detail card open. */
@@ -1479,6 +1483,10 @@ export class SessionInventory {
         existing.lastFrameId = frameId;
         existing.region = obs.region || existing.region;
         if (obs.category) existing.category = obs.category;
+        if (obs.details) {
+          const merged = mergeReg6ObservedDetails(existing.details, obs.details);
+          if (merged) existing.details = merged;
+        }
         existing.viewCount = Math.min(MAX_ITEM_VIEWS, Math.max(existing.viewCount, frames.size));
         if (frames.size >= 2 || obs.source === 'whole' || (obs.source !== 'tile' && newIsTight)) {
           existing.temporalStatus = 'confirmed';
@@ -1547,6 +1555,10 @@ export class SessionInventory {
             overlapExisting.nameSourceTier = mono.tier;
             overlapExisting.temporalStatus = 'confirmed';
             overlapExisting.confidence = 'confirmed';
+            if (obs.details) {
+              const merged = mergeReg6ObservedDetails(overlapExisting.details, obs.details);
+              if (merged) overlapExisting.details = merged;
+            }
             if (incomingWorldDir) overlapExisting.worldDir = incomingWorldDir;
             if (incomingWorldAngularBox) overlapExisting.worldAngularBox = incomingWorldAngularBox;
             matchedIdsThisFrame.add(overlapExisting.itemId);
@@ -1578,6 +1590,7 @@ export class SessionInventory {
           rawConfidence: conf,
           region: obs.region || 'reg_6',
           ...(obs.category ? { category: obs.category } : {}),
+          ...(obs.details ? { details: normalizeReg6ObservedDetails(obs.details) } : {}),
           nameSourceTier: isGenericFoodLabel(cleanName) ? NAME_TIER_GENERIC : incomingTier,
           ...(isProgressStage ? { identifying: true } : {}),
           ...(incomingWorldDir ? { worldDir: incomingWorldDir } : {}),
@@ -1724,6 +1737,8 @@ export class SessionInventory {
           a.label = mono.label;
           a.nameSourceTier = mono.tier;
           a.rawConfidence = Math.max(a.rawConfidence ?? 0, b.rawConfidence ?? 0);
+          const mergedDet = mergeReg6ObservedDetails(a.details, b.details);
+          if (mergedDet) a.details = mergedDet;
           for (const f of framesB) framesA.add(f);
           this.itemFrames.set(idA, framesA);
           const viewsA = this.itemViews.get(idA) || new Set<string>();

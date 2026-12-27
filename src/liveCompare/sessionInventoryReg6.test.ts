@@ -793,3 +793,48 @@ describe('PR 6 once-per-itemId nutrition & lazy explanation', () => {
     expect(inv.getItem(cokeId)?.detailSummary).toBe('35 g sugar per can.');
   });
 });
+
+describe('#998 PR 10 observed details persistence & merge', () => {
+  it('merges observed details across frames without overwriting known values with unknown', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'f1',
+      items: [{
+        name: 'dark beans',
+        confidence: 0.85,
+        region: 'whole',
+        frame_id: 'f1',
+        box_2d: [300, 300, 700, 600],
+        category: 'pantry_ingredient',
+        source: 'whole',
+        details: { state: 'dried', container: 'glass_jar', productType: 'legumes', visibleText: 'unknown', brand: 'unknown' },
+      }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'f2',
+      items: [{
+        name: 'dark beans',
+        confidence: 0.9,
+        region: 'whole',
+        frame_id: 'f2',
+        box_2d: [305, 305, 695, 595],
+        category: 'pantry_ingredient',
+        source: 'whole',
+        details: { state: 'unknown', container: 'unknown', productType: 'unknown', visibleText: 'Haricots Noirs', brand: 'Bio' },
+      }],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(1);
+    expect(inv.list()[0].details).toEqual({
+      state: 'dried',
+      container: 'glass_jar',
+      productType: 'legumes',
+      visibleText: 'Haricots Noirs',
+      brand: 'Bio',
+    });
+  });
+});

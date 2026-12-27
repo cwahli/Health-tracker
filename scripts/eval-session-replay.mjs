@@ -157,7 +157,16 @@ async function main() {
       nutritionCallCount += 1;
       const nutT0 = Date.now();
       const nutRes = await runLiveCompareReg6NutritionEstimate({
-        items: needNut.map((it) => ({ id: it.itemId, label: it.label, category: it.category })),
+        items: needNut.map((it) => ({
+          id: it.itemId,
+          label: it.label,
+          category: it.category,
+          state: it.details?.state || 'unknown',
+          container: it.details?.container || 'unknown',
+          productType: it.details?.productType || 'unknown',
+          visibleText: it.details?.visibleText || 'unknown',
+          brand: it.details?.brand || 'unknown',
+        })),
         frameId: `${frameId}_nut`,
         triggerReason: i === 0 ? 'initial' : 'new-item',
         env: process.env,
