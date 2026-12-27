@@ -39,9 +39,21 @@ export interface WorldDirection {
   pitch: number;
 }
 
+/** #998 PR 9: 2D angular bounding box in world coordinates (degrees). */
+export interface WorldAngularBox {
+  yawCenter: number;
+  yawSpan: number;
+  yawMin: number;
+  yawMax: number;
+  pitchMin: number;
+  pitchMax: number;
+}
+
 export const DEFAULT_WORLD_DIR_MATCH_DEG = 5.0;
-export const DEFAULT_WORLD_DIR_SAME_LABEL_MATCH_DEG = 10.0;
 export const DEFAULT_WORLD_DIR_TIE_DEG = 1.5;
+export const DEFAULT_ANGULAR_BOX_IOU_MATCH = 0.20;
+export const DEFAULT_ANGULAR_BOX_CONT_MATCH = 0.65;
+export const DEFAULT_ANGULAR_BOX_CONT_MIN_IOU = 0.18;
 
 /**
  * #998 PR 3: Compute an item's world direction from capture orientation + pixel offset * FOV.
@@ -61,9 +73,89 @@ export function computeItemWorldDirection(
   };
 }
 
+/**
+ * #998 PR 9: Compute an item's 2D angular bounding box in world coordinates
+ * from capture orientation + box edges * FOV (wrap-safe yaw center + span).
+ */
+export function computeItemWorldAngularBox(
+  captureAim: WorldDirection,
+  box2d: [number, number, number, number],
+  fov: { hDeg: number; vDeg: number } = { hDeg: 52, vDeg: 68 },
+): WorldAngularBox {
+  const hDeg = Math.max(10, Number(fov?.hDeg) || 52);
+  const vDeg = Math.max(10, Number(fov?.vDeg) || 68);
+  const yawCenter = wrapDeg(captureAim.yaw + ((box2d[1] + box2d[3]) / 2000 - 0.5) * hDeg);
+  const yawSpan = Math.max(0.5, ((box2d[3] - box2d[1]) / 1000) * hDeg);
+  const pitchTop = Math.max(-90, Math.min(90, captureAim.pitch - (box2d[0] / 1000 - 0.5) * vDeg));
+  const pitchBot = Math.max(-90, Math.min(90, captureAim.pitch - (box2d[2] / 1000 - 0.5) * vDeg));
+  return {
+    yawCenter,
+    yawSpan,
+    yawMin: wrapDeg(yawCenter - yawSpan / 2),
+    yawMax: wrapDeg(yawCenter + yawSpan / 2),
+    pitchMin: Math.min(pitchTop, pitchBot),
+    pitchMax: Math.max(pitchTop, pitchBot),
+  };
+}
+
 /** Angular distance (degrees) between two world directions. */
 export function angularDistanceDeg(a: WorldDirection, b: WorldDirection): number {
   return Math.hypot(angleDeltaDeg(a.yaw, b.yaw), Number(a.pitch) - Number(b.pitch));
+}
+
+/**
+ * #998 PR 9: Wrap-safe 2D angular bounding-box overlap metrics.
+ * `padDeg` adds optional gyro-drift padding (defaults to 0 for strict geometry).
+ */
+export function worldAngularBoxOverlap(
+  a: WorldAngularBox,
+  b: WorldAngularBox,
+  padDeg = 0,
+): { iou: number; containment: number; dyaw: number; dpitch: number; centerDistDeg: number } {
+  const pad = Math.max(0, Number(padDeg) || 0);
+  const dyaw = Math.abs(angleDeltaDeg(a.yawCenter, b.yawCenter));
+  const aPitchC = (a.pitchMin + a.pitchMax) / 2;
+  const bPitchC = (b.pitchMin + b.pitchMax) / 2;
+  const dpitch = Math.abs(aPitchC - bPitchC);
+  const yawOv = Math.max(0, (a.yawSpan + b.yawSpan) / 2 + 2 * pad - dyaw);
+  const pitchOv = Math.max(0, Math.min(a.pitchMax + pad, b.pitchMax + pad) - Math.max(a.pitchMin - pad, b.pitchMin - pad));
+  const inter = yawOv * pitchOv;
+  const aW = Math.max(0.5, a.yawSpan + 2 * pad);
+  const bW = Math.max(0.5, b.yawSpan + 2 * pad);
+  const aH = Math.max(0.5, a.pitchMax - a.pitchMin + 2 * pad);
+  const bH = Math.max(0.5, b.pitchMax - b.pitchMin + 2 * pad);
+  const areaA = aW * aH;
+  const areaB = bW * bH;
+  const iou = inter / Math.max(1e-6, areaA + areaB - inter);
+  const containment = inter / Math.max(1e-6, Math.min(areaA, areaB));
+  return { iou, containment, dyaw, dpitch, centerDistDeg: Math.hypot(dyaw, dpitch) };
+}
+
+function geometricWorldMatchScore(
+  aDir: WorldDirection,
+  bDir: WorldDirection,
+  aBox: WorldAngularBox | undefined,
+  bBox: WorldAngularBox | undefined,
+  matchDeg: number,
+): number | null {
+  const deg = angularDistanceDeg(aDir, bDir);
+  if (deg <= matchDeg) {
+    const ov = aBox && bBox ? worldAngularBoxOverlap(aBox, bBox, 0) : null;
+    return Math.max(ov ? ov.iou : 0, 1 - deg / Math.max(matchDeg * 2, 1));
+  }
+  if (aBox && bBox) {
+    const ov = worldAngularBoxOverlap(aBox, bBox, 0);
+    if (ov.iou >= DEFAULT_ANGULAR_BOX_IOU_MATCH || (ov.containment >= DEFAULT_ANGULAR_BOX_CONT_MATCH && ov.iou >= DEFAULT_ANGULAR_BOX_CONT_MIN_IOU)) {
+      return Math.max(ov.iou, ov.containment * 0.5);
+    }
+    if (ov.iou > 0) {
+      const ovPad = worldAngularBoxOverlap(aBox, bBox, 2.0);
+      if (ovPad.dyaw <= matchDeg && ovPad.iou >= 0.28) {
+        return Math.max(ov.iou, ovPad.iou * 0.85);
+      }
+    }
+  }
+  return null;
 }
 
 export interface Pose2D {
@@ -140,6 +232,8 @@ export interface SessionInventoryItem {
   identifying?: boolean;
   /** #998 PR 3: world direction (yaw/pitch deg) derived from capture orientation + pixel offset * FOV. */
   worldDir?: WorldDirection;
+  /** #998 PR 9: 2D angular bounding box in world coordinates for position-only matching of tall/cropped items. */
+  worldAngularBox?: WorldAngularBox;
   /** #998 UX-0: per-100g master nutrition model with sources & undo history. */
   nutrition?: SessionItemNutrition;
   /** #998 PR 6: true once nutrition was estimated for this itemId (never re-estimated automatically). */
@@ -797,7 +891,7 @@ export class SessionInventory {
   /** Deduplicated needs_user queue capped at MAX_NEEDS_USER_PER_SESSION. */
   private needsUserPrompts: NeedsUserPrompt[] = [];
   private reg6Seq = 0;
-  private pendingTileItems: Array<{ name: string; confidence: number; box_2d: [number, number, number, number]; region: string; frames: Set<string>; pose: Pose2D; worldDir?: WorldDirection }> = [];
+  private pendingTileItems: Array<{ name: string; confidence: number; box_2d: [number, number, number, number]; region: string; frames: Set<string>; pose: Pose2D; worldDir?: WorldDirection; worldAngularBox?: WorldAngularBox }> = [];
   private pendingUnclear: Array<{ box_2d: [number, number, number, number]; region: string; label: string; frames: Set<string>; pose: Pose2D }> = [];
   private order: string[] = [];
   private overlapRadius: number;
@@ -1213,7 +1307,6 @@ export class SessionInventory {
     captureAim?: WorldDirection | null;
     captureFov?: { hDeg: number; vDeg: number };
     worldDirMatchDeg?: number;
-    worldDirSameLabelMatchDeg?: number;
     nameSourceTier?: number;
     stage?: 'progress' | 'complete';
   }): SessionInventoryItem[] {
@@ -1230,19 +1323,13 @@ export class SessionInventory {
       && Number.isFinite(args.captureAim.pitch),
     );
     const matchDeg = Math.max(1, Number(args.worldDirMatchDeg) || DEFAULT_WORLD_DIR_MATCH_DEG);
-    const sameLabelMatchDeg = Math.max(
-      matchDeg,
-      Number(args.worldDirSameLabelMatchDeg) || DEFAULT_WORLD_DIR_SAME_LABEL_MATCH_DEG,
-    );
-    const isSameSemanticLabel = (a: string, b: string): boolean =>
-      labelsMatchSemanticUnicode(a, b, { textHeavy: args.textHeavy, minJaccard: 0.60 })
-      || (canonicalLabelText(a) !== '' && canonicalLabelText(a) === canonicalLabelText(b));
 
     const findGeometricMatch = (
       box2d: [number, number, number, number],
       camX: number,
       camY: number,
       incomingWorldDir: WorldDirection | undefined,
+      incomingWorldAngularBox: WorldAngularBox | undefined,
       cleanName: string,
       excludedIds: Set<string>,
     ): SessionInventoryItem | null => {
@@ -1267,40 +1354,38 @@ export class SessionInventory {
       }
       if (best) return best;
 
-      // Pass 2a (#998 PR 3 + two-tier return-pan drift): world direction matching
-      // within <= 5 deg label-agnostically (name only breaks ties), plus a <= 10 deg
-      // same-label fallback for return-pan gyro drift when no tight candidate exists.
+      // Pass 2a (#998 PR 9): strictly position-only matching via world direction
+      // (<= matchDeg) or 2D angular bounding-box overlap (tall/cropped items).
+      // Names never expand identity radius; they only break geometric near-ties.
       if (incomingWorldDir) {
-        const dirCands: Array<{ cand: SessionInventoryItem; deg: number }> = [];
-        const sameLabelCands: Array<{ cand: SessionInventoryItem; deg: number }> = [];
+        const geomCands: Array<{ cand: SessionInventoryItem; deg: number; score: number }> = [];
         for (const id of this.order) {
           if (excludedIds.has(id)) continue;
           const cand = this.items.get(id);
           if (!cand || cand.confidence === 'scanning' || isFullFrameFallbackBox(cand.box_2d)) continue;
           if (projMap && projMap[id]) continue;
           if (!cand.worldDir) continue;
-          const deg = angularDistanceDeg(cand.worldDir, incomingWorldDir);
-          if (deg <= matchDeg) {
-            dirCands.push({ cand, deg });
-          } else if (deg <= sameLabelMatchDeg && isSameSemanticLabel(cand.label, cleanName)) {
-            sameLabelCands.push({ cand, deg });
-          }
+          const score = geometricWorldMatchScore(
+            cand.worldDir,
+            incomingWorldDir,
+            cand.worldAngularBox,
+            incomingWorldAngularBox,
+            matchDeg,
+          );
+          if (score === null) continue;
+          geomCands.push({ cand, deg: angularDistanceDeg(cand.worldDir, incomingWorldDir), score });
         }
-        if (dirCands.length > 0) {
-          dirCands.sort((a, b) => a.deg - b.deg);
-          const minDeg = dirCands[0].deg;
-          const tied = dirCands.filter((c) => c.deg - minDeg <= DEFAULT_WORLD_DIR_TIE_DEG);
+        if (geomCands.length > 0) {
+          geomCands.sort((a, b) => (b.score - a.score) || (a.deg - b.deg));
+          const bestC = geomCands[0];
+          const tied = geomCands.filter((c) => (bestC.score - c.score) <= 0.05 && Math.abs(c.deg - bestC.deg) <= DEFAULT_WORLD_DIR_TIE_DEG);
           if (tied.length > 1) {
             const nameTie = tied.find((c) =>
               labelsMatchSemanticUnicode(c.cand.label, cleanName, { textHeavy: args.textHeavy, minJaccard: this.labelJaccardThreshold }),
             );
             return (nameTie || tied[0]).cand;
           }
-          return tied[0].cand;
-        }
-        if (sameLabelCands.length > 0) {
-          sameLabelCands.sort((a, b) => a.deg - b.deg);
-          return sameLabelCands[0].cand;
+          return bestC.cand;
         }
         return null;
       }
@@ -1323,7 +1408,11 @@ export class SessionInventory {
       return best;
     };
 
-    for (const obs of args.items || []) {
+    const orderedObs = [...(args.items || [])].sort((a, b) => {
+      const rank = (o: Reg6Observation) => (o?.source === 'whole' ? 0 : o?.source === 'tile' ? 2 : 1);
+      return rank(a) - rank(b);
+    });
+    for (const obs of orderedObs) {
       const cleanName = String(obs?.name || '').replace(/\s+/g, ' ').trim();
       const frameId = String(obs?.frame_id || args.frameId || '').trim();
       if (!cleanName || !frameId || !normalizeUnicodeLabel(cleanName)) continue;
@@ -1339,10 +1428,13 @@ export class SessionInventory {
       const incomingWorldDir = hasCaptureAim && newIsTight
         ? computeItemWorldDirection(args.captureAim!, box2d, args.captureFov)
         : undefined;
+      const incomingWorldAngularBox = hasCaptureAim && newIsTight
+        ? computeItemWorldAngularBox(args.captureAim!, box2d, args.captureFov)
+        : undefined;
 
       let existing: SessionInventoryItem | null = null;
       if (!args.textHeavy && newIsTight) {
-        existing = findGeometricMatch(box2d, camX, camY, incomingWorldDir, cleanName, matchedIdsThisFrame);
+        existing = findGeometricMatch(box2d, camX, camY, incomingWorldDir, incomingWorldAngularBox, cleanName, matchedIdsThisFrame);
       } else {
         // Text-heavy menu lines (or boxless observations) match semantically.
         for (const id of this.order) {
@@ -1381,6 +1473,7 @@ export class SessionInventory {
           existing.pose = { camX, camY };
           existing.keyframeId = frameId;
           if (incomingWorldDir) existing.worldDir = incomingWorldDir;
+          if (incomingWorldAngularBox) existing.worldAngularBox = incomingWorldAngularBox;
         }
         existing.rawConfidence = Math.max(existing.rawConfidence ?? 0, conf);
         existing.lastFrameId = frameId;
@@ -1399,11 +1492,16 @@ export class SessionInventory {
         let promotedFrames: Set<string> | null = null;
         if (obs.source === 'tile') {
           if (!newIsTight) continue;
-          // #998 PR 3: pendingTileItems matches strictly geometrically (<= 5 deg blind, or <= 10 deg with same semantic label).
+          // #998 PR 9: pendingTileItems matches strictly geometrically (no name expansion).
           let pt = this.pendingTileItems.find((p) => {
             if (p.worldDir && incomingWorldDir) {
-              const deg = angularDistanceDeg(p.worldDir, incomingWorldDir);
-              return deg <= matchDeg || (deg <= sameLabelMatchDeg && isSameSemanticLabel(p.name, cleanName));
+              return geometricWorldMatchScore(
+                p.worldDir,
+                incomingWorldDir,
+                p.worldAngularBox,
+                incomingWorldAngularBox,
+                matchDeg,
+              ) !== null;
             }
             return reg6BoxIoU(p.box_2d, box2d) >= 0.35;
           });
@@ -1416,6 +1514,7 @@ export class SessionInventory {
               frames: new Set<string>(),
               pose: { camX, camY },
               ...(incomingWorldDir ? { worldDir: incomingWorldDir } : {}),
+              ...(incomingWorldAngularBox ? { worldAngularBox: incomingWorldAngularBox } : {}),
             };
             this.pendingTileItems.push(pt);
           } else {
@@ -1424,13 +1523,14 @@ export class SessionInventory {
             pt.box_2d = [...box2d] as [number, number, number, number];
             pt.region = obs.region || pt.region;
             if (incomingWorldDir) pt.worldDir = incomingWorldDir;
+            if (incomingWorldAngularBox) pt.worldAngularBox = incomingWorldAngularBox;
           }
           pt.frames.add(frameId);
           if (pt.frames.size < 2) continue;
           promotedFrames = new Set(pt.frames);
           this.pendingTileItems = this.pendingTileItems.filter((p) => p !== pt);
           // Re-check geometric overlap against existing inventory before creating a promoted tile item.
-          const overlapExisting = findGeometricMatch(box2d, camX, camY, incomingWorldDir, cleanName, new Set());
+          const overlapExisting = findGeometricMatch(box2d, camX, camY, incomingWorldDir, incomingWorldAngularBox, cleanName, new Set());
           if (overlapExisting) {
             const frames = this.itemFrames.get(overlapExisting.itemId) || new Set<string>();
             for (const f of promotedFrames) frames.add(f);
@@ -1448,6 +1548,7 @@ export class SessionInventory {
             overlapExisting.temporalStatus = 'confirmed';
             overlapExisting.confidence = 'confirmed';
             if (incomingWorldDir) overlapExisting.worldDir = incomingWorldDir;
+            if (incomingWorldAngularBox) overlapExisting.worldAngularBox = incomingWorldAngularBox;
             matchedIdsThisFrame.add(overlapExisting.itemId);
             touched.push(overlapExisting);
             continue;
@@ -1480,6 +1581,7 @@ export class SessionInventory {
           nameSourceTier: isGenericFoodLabel(cleanName) ? NAME_TIER_GENERIC : incomingTier,
           ...(isProgressStage ? { identifying: true } : {}),
           ...(incomingWorldDir ? { worldDir: incomingWorldDir } : {}),
+          ...(incomingWorldAngularBox ? { worldAngularBox: incomingWorldAngularBox } : {}),
           lastFrameId: frameId,
           nutrition: createEmptyNutrition('identified', obs.category === 'drink' ? 'drink' : 'packaged'),
         };
@@ -1604,8 +1706,7 @@ export class SessionInventory {
           if (removed.has(idB)) continue;
           const b = this.items.get(idB);
           if (!b || b.confidence === 'scanning' || b.nutrition?.status === 'unclear' || !b.worldDir) continue;
-          const deg = angularDistanceDeg(a.worldDir, b.worldDir);
-          if (deg > matchDeg && !(deg <= sameLabelMatchDeg && isSameSemanticLabel(a.label, b.label))) continue;
+          if (geometricWorldMatchScore(a.worldDir, b.worldDir, a.worldAngularBox, b.worldAngularBox, matchDeg) === null) continue;
           const framesB = this.itemFrames.get(idB) || new Set<string>(b.lastFrameId ? [b.lastFrameId] : []);
           let sharedFrame = false;
           for (const f of framesB) {
@@ -1640,6 +1741,7 @@ export class SessionInventory {
             a.camX = b.camX;
             a.camY = b.camY;
             a.worldDir = { ...b.worldDir };
+            if (b.worldAngularBox) a.worldAngularBox = { ...b.worldAngularBox };
             a.keyframeId = b.keyframeId;
             a.lastFrameId = b.lastFrameId;
           }

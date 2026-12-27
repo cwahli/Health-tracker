@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   SessionInventory,
+  computeItemWorldAngularBox,
   computeItemWorldDirection,
+  worldAngularBoxOverlap,
   angularDistanceDeg,
   MAX_NEEDS_USER_PER_SESSION,
   labelsMatchSemanticUnicode,
@@ -623,47 +625,117 @@ describe('#998 PR 3 world-direction identity & pendingTileItems leak', () => {
     expect(invSame.list()).toHaveLength(2);
   });
 
-  it('merges same-label items across 5.1-7.0 deg return-pan drift without merging different labels or >10 deg items', () => {
+  it('#998 PR 9: tall/cropped jar merges purely by 2D angular box overlap even with different names', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    // Frame 1: dried spaghetti jar shifted right
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [
+        { name: 'dried white beans', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [320, 400, 850, 700], source: 'whole' },
+      ],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    // Frame 2: same jar seen from slight pan/crop shift (center > 5 deg apart: 6.56 deg) with completely different name
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [
+        { name: 'dried food pieces in jar', confidence: 0.92, region: 'whole', frame_id: 'kf_2', box_2d: [300, 220, 810, 640], source: 'whole' },
+      ],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(1);
+    const ab1 = computeItemWorldAngularBox({ yaw: 0, pitch: 0 }, [320, 400, 850, 700], fov);
+    const ab2 = computeItemWorldAngularBox({ yaw: 0, pitch: 0 }, [300, 220, 810, 640], fov);
+    expect(worldAngularBoxOverlap(ab1, ab2).iou).toBeGreaterThanOrEqual(0.25);
+  });
+
+  it('#998 PR 9: two distinct adjacent jars (~8 deg apart, non-overlapping angular boxes) NEVER merge even with identical names', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [
+        { name: 'dried beans', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [350, 400, 650, 500], source: 'whole' },
+      ],
+      captureAim: { yaw: 0, pitch: 0 },
+      captureFov: fov,
+    });
+    // Shifted 8 deg yaw with no angular box overlap -> MUST stay separate even with identical label
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [
+        { name: 'dried beans', confidence: 0.92, region: 'whole', frame_id: 'kf_2', box_2d: [350, 400, 650, 500], source: 'whole' },
+      ],
+      captureAim: { yaw: 8.0, pitch: 0 },
+      captureFov: fov,
+    });
+    expect(inv.list()).toHaveLength(2);
+  });
+
+  it('#998 PR 9: panning sign invariance keeps stationary object at same world yaw & angular box', () => {
+    const fov = { hDeg: 52, vDeg: 68 };
+    // Stationary object centered at x=0.8 when yaw=0 -> offset +0.3*52 = +15.6 deg
+    const boxA: [number, number, number, number] = [300, 700, 700, 900];
+    // Pan right by +31.2 deg -> object shifts to x=0.2 (offset -0.3*52 = -15.6 deg -> world yaw still +15.6 deg)
+    const boxB: [number, number, number, number] = [300, 100, 700, 300];
+    const wdA = computeItemWorldDirection({ yaw: 0, pitch: 0 }, boxA, fov);
+    const wdB = computeItemWorldDirection({ yaw: 31.2, pitch: 0 }, boxB, fov);
+    expect(angularDistanceDeg(wdA, wdB)).toBeLessThan(0.01);
+    const abA = computeItemWorldAngularBox({ yaw: 0, pitch: 0 }, boxA, fov);
+    const abB = computeItemWorldAngularBox({ yaw: 31.2, pitch: 0 }, boxB, fov);
+    expect(worldAngularBoxOverlap(abA, abB).iou).toBeGreaterThan(0.99);
+  });
+
+  it('#998 PR 9: tall jar split top/bottom overlap merges across frames purely by angular box geometry', () => {
+    const inv = new SessionInventory();
+    const fov = { hDeg: 52, vDeg: 68 };
+    inv.addReg6Frame({
+      frameId: 'kf_1',
+      items: [
+        { name: 'tall glass jar top', confidence: 0.9, region: 'whole', frame_id: 'kf_1', box_2d: [250, 500, 480, 700], source: 'whole' },
+      ],
+      captureAim: { yaw: -110.4, pitch: 0 },
+      captureFov: fov,
+    });
+    inv.addReg6Frame({
+      frameId: 'kf_2',
+      items: [
+        { name: 'tall glass jar bottom', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [330, 500, 560, 700], source: 'whole' },
+      ],
+      captureAim: { yaw: -110.4, pitch: 0 },
+      captureFov: fov,
+    });
+    // Centers are 5.44 deg apart (> 5 deg), but angular box IoU is ~0.48 -> merges purely by position
+    expect(inv.list()).toHaveLength(1);
+  });
+
+  it('#998 PR 9: pan-drift jar merges via unpadded 2D angular box IoU >= 0.20 with different names', () => {
     const inv = new SessionInventory();
     const fov = { hDeg: 52, vDeg: 68 };
     inv.addReg6Frame({
       frameId: 'kf_2',
       items: [
-        { name: 'dried yellow split peas', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [300, 400, 700, 600], source: 'whole' },
-        { name: 'dried green herbs', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [100, 100, 250, 250], source: 'whole' },
+        { name: 'dried yellow split peas', confidence: 0.9, region: 'whole', frame_id: 'kf_2', box_2d: [330, 640, 600, 850], source: 'whole' },
       ],
-      captureAim: { yaw: 0, pitch: 0 },
+      captureAim: { yaw: -86.0, pitch: 0 },
       captureFov: fov,
     });
-    // Return pan with +7.0 deg drift for split peas and +5.1 deg drift for green herbs
     inv.addReg6Frame({
       frameId: 'kf_4',
       items: [
-        { name: 'dried yellow split peas', confidence: 0.92, region: 'whole', frame_id: 'kf_4', box_2d: [300, 400, 700, 600], source: 'whole' },
-        { name: 'dried green herbs', confidence: 0.91, region: 'whole', frame_id: 'kf_4', box_2d: [100, 100, 250, 250], source: 'whole' },
+        { name: 'pale yellow legumes', confidence: 0.9, region: 'whole', frame_id: 'kf_4', box_2d: [350, 150, 600, 360], source: 'whole' },
       ],
-      captureAim: { yaw: 7.0, pitch: 0 },
+      captureAim: { yaw: -67.5, pitch: 0 },
       captureFov: fov,
     });
-    expect(inv.list()).toHaveLength(2);
-
-    // Different-label item at 6.5 deg must NOT merge
-    inv.addReg6Frame({
-      frameId: 'kf_5',
-      items: [{ name: 'red kidney beans', confidence: 0.9, region: 'whole', frame_id: 'kf_5', box_2d: [300, 400, 700, 600], source: 'whole' }],
-      captureAim: { yaw: 13.5, pitch: 0 },
-      captureFov: fov,
-    });
-    expect(inv.list()).toHaveLength(3);
-
-    // Same-label item >10 deg away (14 deg from kf_4) must NOT merge
-    inv.addReg6Frame({
-      frameId: 'kf_6',
-      items: [{ name: 'dried yellow split peas', confidence: 0.9, region: 'whole', frame_id: 'kf_6', box_2d: [300, 400, 700, 600], source: 'whole' }],
-      captureAim: { yaw: 21.0, pitch: 0 },
-      captureFov: fov,
-    });
-    expect(inv.list()).toHaveLength(4);
+    // Centers are 7.01 deg apart (> 5 deg), but unpadded angular box IoU is 0.210 (>= 0.20)
+    const ab1 = computeItemWorldAngularBox({ yaw: -86.0, pitch: 0 }, [330, 640, 600, 850], fov);
+    const ab2 = computeItemWorldAngularBox({ yaw: -67.5, pitch: 0 }, [350, 150, 600, 360], fov);
+    expect(worldAngularBoxOverlap(ab1, ab2).iou).toBeGreaterThanOrEqual(0.20);
+    expect(inv.list()).toHaveLength(1);
   });
 
   it('purges non-food items vetoed by Pass 2 nonFoodIds, nonFoodLabels, or edible:false', () => {
