@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import { parseMultipartFormData } from './src/server/food/parseMultipart.js';
 import { randomUUID } from 'node:crypto';
 import { buildFoodAnalyzeInstruction } from './agents/index.js';
 import { withGeminiRetry } from './server_gemini_retry.js';
@@ -478,13 +479,39 @@ foodAnalyzeRouter.get("/api/live-compare/debug-trace/:sessionId", liveCompareDeb
 // Contract #934 / M1 #937 — capped live Compare scan for LiveCompareOverlay.
 // Evaluation only: never logs meals, never persists raw camera frames, and
 // makes zero barcode / Open Food Facts / external catalog calls.
-foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
+const rawMultipartUpload = express.raw({ type: 'multipart/form-data', limit: '15mb' });
+
+function parseLiveCompareUpload(req: any): { body: any; imageBuffer: Buffer | null; imagePayloads: string[] } {
+  const ct = String(req.headers?.['content-type'] || '');
+  if (Buffer.isBuffer(req.body) && /multipart\/form-data/i.test(ct)) {
+    const parsed = parseMultipartFormData(req.body, ct);
+    let meta: any = {};
+    if (parsed.fields.meta) {
+      try { meta = JSON.parse(parsed.fields.meta); } catch { meta = {}; }
+    }
+    const imgFile = parsed.files.find((f) => f.name === 'image') || parsed.files[0] || null;
+    const buf = imgFile && imgFile.data.length > 0 ? imgFile.data : null;
+    const mime = imgFile?.contentType || 'image/jpeg';
+    const fallbackDataUrl = buf ? [`data:${mime};base64,${buf.toString('base64')}`] : [];
+    return {
+      body: { ...parsed.fields, ...meta },
+      imageBuffer: buf,
+      imagePayloads: Array.isArray(meta.images) && meta.images.length
+        ? meta.images.filter(Boolean)
+        : (meta.image ? [meta.image] : fallbackDataUrl),
+    };
+  }
+  const body = req.body || {};
+  const imagePayloads = Array.isArray(body.images)
+    ? body.images.filter(Boolean)
+    : (body.image ? [body.image] : []);
+  return { body, imageBuffer: null, imagePayloads };
+}
+
+foodAnalyzeRouter.post("/api/gemini/food-compare-live", rawMultipartUpload, async (req, res) => {
   try {
-    const body = req.body || {};
-    const imagePayloads = Array.isArray(body.images)
-      ? body.images.filter(Boolean)
-      : (body.image ? [body.image] : []);
-    if (!imagePayloads.length) {
+    const { body, imageBuffer, imagePayloads } = parseLiveCompareUpload(req);
+    if (!imageBuffer && !imagePayloads.length) {
       return res.status(400).json({ error: 'Missing image payload' });
     }
     const scanId = `scan_${randomUUID()}`;
@@ -551,7 +578,8 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
             writeReg6({ type: 'reg6_call', scanId, frame_id: frameId, ...ev });
           };
           const reg6Result = await runLiveCompareReg6Scan({
-            imagePayload: imagePayloads[0],
+            imagePayload: imageBuffer ? undefined : imagePayloads[0],
+            ...(imageBuffer ? { imageBuffer } : {}),
             frameId,
             triggerReason,
             onProgress: (ev) => {
@@ -572,7 +600,8 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live", async (req, res) => {
         return res.end();
       }
       const reg6Result = await runLiveCompareReg6Scan({
-        imagePayload: imagePayloads[0],
+        imagePayload: imageBuffer ? undefined : imagePayloads[0],
+            ...(imageBuffer ? { imageBuffer } : {}),
         frameId,
       });
       if (reg6Result.items.length > 0 && body.skipClinicalRank !== true) {
@@ -681,16 +710,16 @@ foodAnalyzeRouter.get("/api/gemini/food-compare-live/config", (_req, res) => {
 });
 
 // #974 v0.3.2 — Tap-to-identify single native-res crop endpoint (feature flag OFF by default).
-foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", async (req, res) => {
+foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", rawMultipartUpload, async (req, res) => {
   if (!isLiveCompareReg6Enabled()) {
     return res.status(404).json({ error: 'Live Compare reg_6 feature flag is disabled' });
   }
   try {
-    const body = req.body || {};
-    const imagePayload = typeof body.image === 'string' ? body.image : '';
+    const { body, imageBuffer, imagePayloads } = parseLiveCompareUpload(req);
+    const imagePayload = typeof body.image === 'string' ? body.image : (imagePayloads[0] || '');
     const tapX = Number(body.tapX);
     const tapY = Number(body.tapY);
-    if (!imagePayload) {
+    if (!imageBuffer && !imagePayload) {
       return res.status(400).json({ error: 'Missing image payload' });
     }
     if (!Number.isFinite(tapX) || !Number.isFinite(tapY) || tapX < 0 || tapX > 1 || tapY < 0 || tapY > 1) {
@@ -700,7 +729,8 @@ foodAnalyzeRouter.post("/api/gemini/food-compare-live/tap-identify", async (req,
       ? body.frameId.trim()
       : `tap_${randomUUID()}`;
     const result = await runLiveCompareTapIdentify({
-      imagePayload,
+      imagePayload: imageBuffer ? undefined : imagePayload,
+      ...(imageBuffer ? { imageBuffer } : {}),
       tapX,
       tapY,
       frameId,

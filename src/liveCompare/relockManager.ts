@@ -425,6 +425,8 @@ export interface FlakyNetworkScanRetryInput {
   httpStatus?: number | null;
   /** navigator.onLine; false forces the offline policy. */
   online?: boolean;
+  /** True when the failure was a scan idle/total timeout. */
+  isTimeout?: boolean;
   maxAttempts?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
@@ -441,6 +443,8 @@ export interface FlakyNetworkScanRetryDecision {
   preserveCanvas: true;
   /** The manifest is never wiped on a failed scan. */
   clearManifest: false;
+  /** True when the caller should retry once with a smaller image payload. */
+  smallerRetry?: boolean;
   classification: ScanRetryClassification;
   reason: string;
 }
@@ -476,6 +480,36 @@ export function handleFlakyNetworkScanRetry(
   let classification: ScanRetryClassification;
   let retryable: boolean;
   let reason: string;
+
+  const isScanTimeout = input.isTimeout === true
+    || (input.error && typeof input.error === 'object' && (input.error as any).code === 'SCAN_TIMEOUT')
+    || /scan_idle_timeout|scan_total_timeout/i.test(msg);
+  if (input.online !== false && isScanTimeout) {
+    if (attempt <= 1) {
+      return {
+        retry: true,
+        delayMs: 2500,
+        smallerRetry: true,
+        showReconnectingPill: true,
+        preserveHighlights: true,
+        preserveCanvas: true,
+        clearManifest: false,
+        classification: 'network',
+        reason: 'scan timeout: wait 2.5s and send one smaller retry',
+      };
+    }
+    return {
+      retry: false,
+      delayMs: 0,
+      smallerRetry: false,
+      showReconnectingPill: false,
+      preserveHighlights: true,
+      preserveCanvas: true,
+      clearManifest: false,
+      classification: 'exhausted',
+      reason: 'scan timeout retry exhausted after 1 smaller retry',
+    };
+  }
 
   if (input.online === false) {
     classification = 'offline';

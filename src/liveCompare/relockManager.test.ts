@@ -405,4 +405,24 @@ describe('#998 PR 2 relockManager replaceSameId & keyframeEpoch', () => {
     const res = mgr.processFrame(grayA, 64, 64, 100);
     expect(res.keyframeEpoch).toBe(3);
   });
+
+  it('waits 2.5s and allows at most one smaller retry on scan timeout (#998 PR B)', () => {
+    const first = handleFlakyNetworkScanRetry({
+      attempt: 1,
+      isTimeout: true,
+      error: new Error('scan_idle_timeout_15000ms'),
+    });
+    expect(first.retry).toBe(true);
+    expect(first.delayMs).toBe(2500);
+    expect(first.smallerRetry).toBe(true);
+
+    const second = handleFlakyNetworkScanRetry({
+      attempt: 2,
+      isTimeout: true,
+      error: new Error('scan_idle_timeout_15000ms'),
+    });
+    expect(second.retry).toBe(false);
+    expect(second.smallerRetry).toBe(false);
+    expect(second.classification).toBe('exhausted');
+  });
 });
