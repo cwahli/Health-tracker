@@ -1,9 +1,9 @@
-// Fleet v14 Browser chip + drawer (unified `browser` block, fleet-browser/v1).
+// Fleet v14 Browser chip + drawer (unified `browser` block, fleet-browser/v1 usage cards).
 //
 // Contract:
 //   * hero has a Browser chip whose count comes from unified.browser.counts.total (or items.length)
-//   * clicking it opens the drawer with the Playwright / Chromium / Queued summary
-//     and one row per item (agent, state, tier/slot, detail, URL, age)
+//   * clicking it opens a cards drawer with Playwright / Chromium / Queued and
+//     In use / Idle / Orphan summary + one card per item with a usage badge
 //   * values come from the unified document (no hard-coded numbers in the page)
 //
 // Run: node scripts/assert-fleet-v14-browser.test.mjs
@@ -35,6 +35,12 @@ check('browserView reads unified.browser Playwright/Chromium sections',
   html.includes('function browserView()') && html.includes("it.kind === 'playwright'") &&
   html.includes("it.kind === 'chromium'") && html.includes('Chromium slots ') &&
   html.includes('Desktop Chrome '));
+check('browser drawer has usage badges + cards (in use / idle / orphan / queued)',
+  html.includes('function browserCardHtml(it)') && html.includes('var BROWSER_USAGE =') &&
+  html.includes("in_use: { cls: 'in-use', label: 'In use' }") &&
+  html.includes(".br-badge.in-use") && html.includes('.br-badge.idle') &&
+  html.includes('.br-badge.orphan') && html.includes('.br-badge.queued') &&
+  html.includes('data-usage="'));
 check('clicking the Browser chip opens browserView in the drawer',
   html.includes("closest('[data-browser]')") && html.includes('drOpen(browserView(), browserBtn)'));
 
@@ -94,36 +100,34 @@ const FIXTURE = {
     schema: 'fleet-browser/v1',
     generated_at: '2026-12-28T15:20:00Z',
     host: 'dell-worker',
-    counts: { playwright: 2, chromium: 2, queued: 1, total: 5 },
+    counts: { playwright: 1, chromium: 1, queued: 1, total: 3, in_use: 1, idle: 1, orphan: 0 },
     playwright: {
       service: 'active', port: 8931, server_pid: 114328, clients: 4,
-      headless_browsers: 1, agents: [],
+      headless_browsers: 1, cpu_pct: 0.1,
+      agents: [{ tool: 'opencode', session: 'ses_a', title: 'dev-mcp battery and log trail', brief: 'battery trail' }],
     },
     chromium: {
       slots: { name: 'chromium', used: 0, limit: 2 },
-      desktop: { running: true, cdp_port: 9222, pages: 1 },
+      desktop: { running: true, cdp_port: 9222, pages: 1, cdp_clients: 1, cpu_pct: 8.3 },
       holders: [], jobs: [],
       processes: { desktop: 1, other: 0, headless_playwright: 1 },
     },
     items: [
-      { id: 'playwright:ses_a', kind: 'playwright', engine: 'playwright', state: 'running',
-        agent: 'Playwright extension in OpenCode', agent_tool: 'opencode', session: 'ses_a',
-        host: 'mac', what: 'check leboncoin', detail: 'opencode/x · check leboncoin',
-        age_sec: 120 },
-      { id: 'playwright:ses_b', kind: 'playwright', engine: 'playwright', state: 'running',
-        agent: 'dev-mcp battery and log trail', agent_tool: 'opencode', session: 'ses_b',
-        host: 'mac', what: 'battery trail', age_sec: 60 },
       { id: 'chromium-desktop:tab', kind: 'chromium', engine: 'chromium', subtype: 'desktop',
-        state: 'running', agent: 'Desktop Chrome (CDP 9222)',
-        what: 'Targus cooling stand — leboncoin',
-        url: 'https://www.leboncoin.fr/ad/accessoires_informatique/2906638844',
-        host: 'dell', age_sec: 10 },
-      { id: 'chromium-job:qa-1', kind: 'chromium', engine: 'chromium', subtype: 'qa-job',
-        state: 'running', agent: 'fleet-pump', tier: 'fast', url: 'https://example.test/qa',
-        host: 'dell', age_sec: 30 },
+        state: 'running', visible: true, usage: 'in_use', usage_label: 'In use',
+        usage_detail: 'CDP client attached · CPU 8.3% over 30s',
+        agent: 'Desktop Chrome (CDP 9222)', what: 'Targus cooling stand — leboncoin',
+        url: 'https://www.leboncoin.fr/ad/accessoires_informatique/2906638844', host: 'dell' },
+      { id: 'playwright-engine:101', kind: 'playwright', engine: 'playwright', subtype: 'headless-engine',
+        state: 'running', visible: false, usage: 'idle', usage_label: 'Idle',
+        usage_detail: 'alive 34m · 4 MCP client sockets · CPU 0.1% over 30s · connected, no browser activity in last sample',
+        agent: 'Playwright MCP headless engine', what: 'Playwright MCP headless Chrome',
+        host: 'dell', clients: 4, cpu_pct: 0.1, age_sec: 2040 },
       { id: 'chromium-job:qa-2', kind: 'chromium', engine: 'chromium', subtype: 'qa-job',
-        state: 'queued', agent: 'OpenCode · QA session', tier: 'fast',
-        url: 'https://example.test/queued', queue_position: 1, host: 'dell' },
+        state: 'queued', visible: false, usage: 'queued', usage_label: 'Queued',
+        usage_detail: 'waiting for the Chromium fast slot · queue #1',
+        agent: 'OpenCode · QA session', tier: 'fast', url: 'https://example.test/queued',
+        queue_position: 1, host: 'dell' },
     ],
   },
 };
@@ -184,34 +188,51 @@ if (chromium) {
             zero: document.querySelector('#heroChips [data-browser]').classList.contains('zero'),
           }));
           if (scheme === 'dark' && width === 390) {
-            check('Browser chip shows 5 (from browser.counts.total)', chip.text === 'Browser 5', chip.text);
+            check('Browser chip shows 3 (from browser.counts.total)', chip.text === 'Browser 3', chip.text);
             check('Browser chip is not zero-styled with activity', chip.zero === false);
           }
           await page.click('#heroChips [data-browser]');
           await page.waitForFunction(() => !document.getElementById('dr').hidden);
           const view = await page.evaluate(() => ({
             title: document.getElementById('dr-title').textContent,
-            lead: (document.querySelector('#dr-body .why b') || {}).textContent || '',
-            body: (document.querySelector('#dr-body .why .m') || {}).textContent || '',
-            rows: [...document.querySelectorAll('#dr-body .dr-item')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
+            body: document.getElementById('dr-body').innerText.replace(/\s+/g, ' ').trim(),
+            cards: [...document.querySelectorAll('#dr-body .br-card')].map((e) => ({
+              usage: e.getAttribute('data-usage'),
+              text: e.innerText.replace(/\s+/g, ' ').trim(),
+            })),
+            badges: [...document.querySelectorAll('#dr-body .br-badge')].map((e) => e.textContent.trim()),
           }));
           if (scheme === 'dark' && width === 390) {
-            check('drawer title is Browser · 5', view.title === 'Browser · 5', view.title);
-            check('drawer lead shows Playwright 2 · Chromium 2 · Queued 1',
-              view.lead === 'Playwright 2 · Chromium 2 · Queued 1', view.lead);
-            check('drawer summary lists MCP sockets/engines/slots/desktop',
-              view.body.includes('Playwright MCP active :8931') && view.body.includes('4 client sockets') &&
+            check('drawer title is Browser · 3', view.title === 'Browser · 3', view.title);
+            check('summary pills show Playwright 1, Chromium 1, Queued 1',
+              view.body.includes('Playwright 1') && view.body.includes('Chromium 1') && view.body.includes('Queued 1'), view.body.slice(0, 220));
+            check('usage summary shows In use 1 · Idle 1 · Orphan 0',
+              view.badges.includes('In use') && view.badges.includes('Idle') && view.badges.includes('Orphan') &&
+              view.body.includes('In use 1') && view.body.includes('Idle 1') && view.body.includes('Orphan 0'));
+            check('strip lists MCP sockets/engines/slots/desktop',
+              view.body.includes('MCP active :8931') && view.body.includes('4 client sockets') &&
               view.body.includes('1 headless engine') && view.body.includes('Chromium slots 0/2') &&
-              view.body.includes('Desktop Chrome up · 1 tab'), view.body);
-            check('drawer lists one row per browser item', view.rows.length === 5, String(view.rows.length));
-            check('row names the Playwright agent session',
-              view.rows.some((r) => r.includes('Playwright extension in OpenCode') && r.includes('Playwright')), view.rows.join(' | '));
-            check('row names the desktop Chrome tab and its URL',
-              view.rows.some((r) => r.includes('Targus cooling stand — leboncoin') &&
-                r.includes('https://www.leboncoin.fr/ad/accessoires_informatique/2906638844')));
-            check('queued QA row shows queued #1',
-              view.rows.some((r) => r.includes('OpenCode · QA session') && r.includes('queued #1') &&
-                r.includes('https://example.test/queued')));
+              view.body.includes('Desktop Chrome up · 1 tab'));
+            check('busy agent sessions line names the active session',
+              view.body.includes('Busy agent sessions: dev-mcp battery and log trail'));
+            check('drawer renders one card per browser item', view.cards.length === 3, String(view.cards.length));
+            const desk = view.cards.find((c) => c.usage === 'in-use') || {};
+            check('desktop card is In use with visible-desktop label and URL',
+              desk.text.includes('Chromium') && desk.text.includes('In use') &&
+              desk.text.includes('Visible desktop Chrome') && desk.text.includes('Targus cooling stand — leboncoin') &&
+              desk.text.includes('Desktop Chrome (CDP 9222)') &&
+              desk.text.includes('https://www.leboncoin.fr/ad/accessoires_informatique/2906638844'), desk.text || '');
+            const pw = view.cards.find((c) => c.usage === 'idle') || {};
+            check('Playwright card is Idle + headless/not-on-desktop with reasons',
+              pw.text.includes('Playwright') && pw.text.includes('Idle') &&
+              pw.text.includes('Headless · not on VNC desktop') &&
+              pw.text.includes('Playwright MCP headless Chrome') &&
+              pw.text.includes('4 MCP client sockets') && pw.text.includes('CPU 0.1% over 30s'), pw.text || '');
+            const qa = view.cards.find((c) => c.usage === 'queued') || {};
+            check('queued QA card shows Queued · fast tier · queue #1',
+              qa.text.includes('Queued') && qa.text.includes('QA job · fast tier · queue #1') &&
+              qa.text.includes('OpenCode · QA session') &&
+              qa.text.includes('https://example.test/queued'), qa.text || '');
             check('no page error on the Browser drawer', errors.length === 0, errors.join(' | '));
           }
           await page.screenshot({ path: path.join(shotDir, `browser-drawer-${width}-${scheme}.png`), fullPage: true });
