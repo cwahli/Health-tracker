@@ -997,7 +997,12 @@
     var cronChip = '<button type="button" class="chip-btn' + (enabledCron ? '' : ' zero') + '"' +
       ' data-cron="1" data-label="Cron"><i class="gdot ok" aria-hidden="true"></i>Cron <b>' +
       enabledCron + '</b></button>';
+    var browserN = browserCount(u);
+    var browserChip = '<button type="button" class="chip-btn' + (browserN ? '' : ' zero') + '"' +
+      ' data-browser="1" data-label="Browser"><i class="gdot ok" aria-hidden="true"></i>Browser <b>' +
+      browserN + '</b></button>';
     chips.innerHTML = groupChips + watchedChip + cronChip;
+    chips.insertAdjacentHTML('beforeend', browserChip);
     var first = items[0];
     if (first) {
       var label = first.number ? '#' + first.number + ' ' : '';
@@ -2060,6 +2065,87 @@
     return { title: 'Watched · ' + watches.length, rows: rows, count: rows.length };
   }
 
+  // Browser chip: Playwright MCP activity + Chromium slots/QA jobs + desktop
+  // Chrome tabs, all read from the optional unified `browser` block.
+  function browserBlock(u) {
+    return u && u.browser && typeof u.browser === 'object' ? u.browser : null;
+  }
+  function browserItems(u) {
+    var b = browserBlock(u);
+    return b && Array.isArray(b.items) ? b.items : [];
+  }
+  function browserCount(u) {
+    var b = browserBlock(u);
+    var n = b && b.counts ? num(b.counts.total) : null;
+    return n !== null ? n : browserItems(u).length;
+  }
+  function browserAgeLabel(sec) {
+    var s = num(sec);
+    if (s === null || s < 0) return '';
+    if (s < 60) return Math.round(s) + 's';
+    if (s < 3600) return Math.round(s / 60) + 'm';
+    return Math.round(s / 3600) + 'h';
+  }
+  function browserView() {
+    var u = state.unified || {};
+    var b = browserBlock(u);
+    var items = browserItems(u);
+    var pw = b && b.playwright && typeof b.playwright === 'object' ? b.playwright : {};
+    var cr = b && b.chromium && typeof b.chromium === 'object' ? b.chromium : {};
+    var counts = b && b.counts && typeof b.counts === 'object' ? b.counts : {};
+    var pCount = num(counts.playwright);
+    if (pCount === null) pCount = items.filter(function (it) { return it && it.kind === 'playwright' && it.state !== 'queued'; }).length;
+    var cCount = num(counts.chromium);
+    if (cCount === null) cCount = items.filter(function (it) { return it && it.kind === 'chromium' && it.state !== 'queued'; }).length;
+    var qCount = num(counts.queued);
+    if (qCount === null) qCount = items.filter(function (it) { return it && it.state === 'queued'; }).length;
+    var meta = [];
+    if (pw.service) meta.push('Playwright MCP ' + pw.service + (pw.port ? ' :' + pw.port : ''));
+    var clients = num(pw.clients);
+    if (clients !== null) meta.push(clients + ' client socket' + (clients === 1 ? '' : 's'));
+    var engines = num(pw.headless_browsers);
+    if (engines !== null) meta.push(engines + ' headless engine' + (engines === 1 ? '' : 's'));
+    var slots = cr.slots && typeof cr.slots === 'object' ? cr.slots : null;
+    if (slots) meta.push('Chromium slots ' + (num(slots.used) || 0) + '/' + (num(slots.limit) || 0));
+    var desk = cr.desktop && typeof cr.desktop === 'object' ? cr.desktop : null;
+    if (desk) {
+      var pg = num(desk.pages);
+      meta.push('Desktop Chrome ' + (desk.running ? 'up' : 'down') + (pg !== null ? ' · ' + pg + ' tab' + (pg === 1 ? '' : 's') : ''));
+    }
+    var rows = items.map(function (it) {
+      it = it || {};
+      var kindLabel = it.kind === 'playwright' ? 'Playwright' : 'Chromium';
+      var bits = [];
+      if (it.subtype === 'desktop' && it.agent) bits.push(String(it.agent));
+      if (it.state === 'queued') bits.push('queued' + (num(it.queue_position) !== null ? ' #' + it.queue_position : ''));
+      else if (it.state) bits.push(String(it.state));
+      if (it.subtype) bits.push(String(it.subtype).replace(/-/g, ' '));
+      if (it.tier) bits.push(String(it.tier) + ' tier');
+      if (it.slot) bits.push('slot ' + it.slot);
+      if (it.agent_tool) bits.push(String(it.agent_tool));
+      if (it.detail) bits.push(String(it.detail));
+      if (it.url) bits.push(String(it.url));
+      var age = browserAgeLabel(it.age_sec);
+      if (age) bits.push('age ' + age);
+      return {
+        title: String((it.subtype === 'desktop' && it.what) ? it.what : (it.agent || it.what || kindLabel + ' item')),
+        reason: bits.join(' · '),
+        group: kindLabel,
+        status: String(it.state || ''),
+        host: String(it.host || '')
+      };
+    });
+    return {
+      title: 'Browser · ' + items.length,
+      rows: rows,
+      count: items.length,
+      lead: {
+        title: 'Playwright ' + pCount + ' · Chromium ' + cCount + ' · Queued ' + qCount,
+        body: meta.join(' · ') || 'No browser activity reported yet'
+      }
+    };
+  }
+
   function agentPoolRows(u) {
     var pool = u && Array.isArray(u.agent_pool) ? u.agent_pool : [];
     return pool.map(function (x) {
@@ -2714,6 +2800,8 @@
         if (watched) { drOpen(watchedView(), watched); return; }
         var cron = ev.target && ev.target.closest ? ev.target.closest('[data-cron]') : null;
         if (cron) { drOpen(cronView(), cron); return; }
+        var browserBtn = ev.target && ev.target.closest ? ev.target.closest('[data-browser]') : null;
+        if (browserBtn) { drOpen(browserView(), browserBtn); return; }
         var target = ev.target && ev.target.closest ? ev.target.closest('[data-group]') : null;
         if (!target) return;
         var g = target.getAttribute('data-group');
