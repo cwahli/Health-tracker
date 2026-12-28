@@ -70,3 +70,9 @@ tooling/lib
 tooling/dispatch
 tooling/pre-claim-check.sh
 deploy/fleet
+
+# local secrets / deployment credentials
+.vercel/
+*credentials*.json
+token.json
+client_secret*.json
