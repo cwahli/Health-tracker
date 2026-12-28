@@ -1408,8 +1408,13 @@ export function isMacOnlyUnified(doc) {
 export function hasVps2Authority(doc) {
   if (!doc || typeof doc !== 'object') return false;
   if (String(doc.source_machine || '').toLowerCase() === 'vps2') return true;
+  if (String(doc.source_machine || '').toLowerCase() === 'vps') return true;
   if (Array.isArray(doc.authoritative_machines)
       && doc.authoritative_machines.some((h) => /^vps[234]$/i.test(String(h || '').trim()))) return true;
+  if (Array.isArray(doc.authoritative_machines)
+      && doc.authoritative_machines.some((h) => /^vps$/i.test(String(h || '').trim()))) return true;
+  if (Array.isArray(doc.machines)
+    && doc.machines.some((m) => /^vps$/i.test(String(m?.host || '').trim()))) return true;
   return Array.isArray(doc.machines)
     && doc.machines.some((m) => /^vps[234]$/i.test(String(m?.host || '').trim()));
 }

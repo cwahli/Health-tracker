@@ -1380,7 +1380,37 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
       diskPct: num(m.diskPct),
       stallMem: num(m.stallMem ?? m.stall_mem ?? m.mem_stall),
       stallIo: num(m.stallIo ?? m.stall_io ?? m.io_stall),
+      battery: m.battery && typeof m.battery === 'object' ? {
+        capacity: m.battery.capacity != null ? num(m.battery.capacity) : null,
+        status: snapshotText(m.battery.status || '', 30),
+        capPct: m.battery.capPct != null ? num(m.battery.capPct) : (m.battery.cap_pct != null ? num(m.battery.cap_pct) : null),
+        wearPct: m.battery.wearPct != null ? num(m.battery.wearPct) : (m.battery.wear_pct != null ? num(m.battery.wear_pct) : null),
+        tempC: m.battery.tempC != null ? num(m.battery.tempC) : (m.battery.temp_c != null ? num(m.battery.temp_c) : null),
+        acOnline: m.battery.acOnline !== undefined ? Boolean(m.battery.acOnline) : (m.battery.ac_online !== undefined ? Boolean(m.battery.ac_online) : null),
+      } : null,
+      smart: m.smart && typeof m.smart === 'object' ? {
+        percentageUsed: m.smart.percentageUsed != null ? num(m.smart.percentageUsed) : (m.smart.percentage_used != null ? num(m.smart.percentage_used) : null),
+        mediaErrors: m.smart.mediaErrors != null ? num(m.smart.mediaErrors) : (m.smart.media_errors != null ? num(m.smart.media_errors) : null),
+        tempC: m.smart.tempC != null ? num(m.smart.tempC) : (m.smart.temp_c != null ? num(m.smart.temp_c) : null),
+      } : null,
+      thermals: m.thermals && typeof m.thermals === 'object' ? {
+        cpuTempC: m.thermals.cpuTempC != null ? num(m.thermals.cpuTempC) : (m.thermals.cpu_temp_c != null ? num(m.thermals.cpu_temp_c) : null),
+        fanRpm: m.thermals.fanRpm != null ? num(m.thermals.fanRpm) : (m.thermals.fan_rpm != null ? num(m.thermals.fan_rpm) : null),
+      } : null,
       checkedAt: snapshotTimestamp(m.checkedAt),
+    }));
+  const services = (Array.isArray(a.services) ? a.services : [])
+    .filter((sv) => sv && typeof sv === 'object')
+    .slice(0, 60)
+    .map((sv) => ({
+      id: snapshotText(sv.id || '', 80),
+      label: snapshotText(sv.label || sv.id || '', 80),
+      category: snapshotText(sv.category || 'other', 40),
+      host: snapshotText(sv.host || '', 40),
+      state: snapshotText(sv.state || 'unknown', 24),
+      detail: snapshotText(sv.detail || '', 160),
+      url: snapshotText(sv.url || '', 200),
+      checkedAt: snapshotTimestamp(sv.checkedAt || sv.checked_at),
     }));
   const sessions = (Array.isArray(a.sessions) ? a.sessions : [])
     .filter((s) => s && typeof s === 'object')
@@ -1558,6 +1588,7 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
     stateAgeSec: lastRunMs ? Math.max(0, Math.round((now - lastRunMs) / 1000)) : null,
     heartbeat: num(a.heartbeat),
     machines,
+    services,
     sessions,
     remoteSessions,
     watches,
