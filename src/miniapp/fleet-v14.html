@@ -727,6 +727,11 @@
       <div class="mach-grid" id="machBody"></div>
     </div>
 
+    <section class="card full" id="svcCard" hidden>
+      <h2 class="t"><span>Active services</span><span class="x mu" id="svcCount"></span></h2>
+      <div id="svcBody" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px"></div>
+    </section>
+
     <div class="card full" id="agentsCard" data-dr="agents">
       <h2 class="t"><span id="agentsTitle">Agents</span>
         <button type="button" class="hdr-btn" id="agentsAll" hidden>All</button></h2>
@@ -1461,6 +1466,35 @@
       '<span>' + esc(detail) + '</span></div>' +
       '<div class="track"><div class="fill' + cls + '" style="width:' + width + '%"></div></div></div>';
   }
+  function renderServices(u) {
+    var card = el('svcCard');
+    var box = el('svcBody');
+    var cnt = el('svcCount');
+    if (!card || !box) return;
+    var list = (u && Array.isArray(u.services)) ? u.services : [];
+    if (!list.length) {
+      card.hidden = true;
+      box.innerHTML = '';
+      if (cnt) cnt.textContent = '';
+      return;
+    }
+    card.hidden = false;
+    var active = list.filter(function (s) { return String(s && s.state || '').toLowerCase() === 'active'; }).length;
+    if (cnt) cnt.textContent = active + ' / ' + list.length + ' active';
+    box.innerHTML = list.map(function (s) {
+      var st = String(s && s.state || 'unknown').toLowerCase();
+      var tone = st === 'active' ? '' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? ' warn' : ' bad');
+      var hRaw = String(s && s.host || '');
+      var h = /^vps\d*$/i.test(hRaw) ? hRaw.toUpperCase() : hRaw;
+      var det = s && s.detail ? ' \u00b7 ' + String(s.detail) : '';
+      var lbl = String(s && (s.label || s.id) || '?');
+      return '<div style="display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));font-size:12px" title="' + esc(h + ' \u00b7 ' + st + det) + '">' +
+        '<span class="mdot' + tone + '"></span>' +
+        '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(lbl) + '</b>' +
+        '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(h + ' \u00b7 ' + st) + '</span>' +
+        '</div>';
+    }).join('');
+  }
   function renderMachines(u) {
     var box = el('machBody');
     if (!box) return;
@@ -1514,6 +1548,7 @@
       var hostRaw = m && m.host ? String(m.host) : '?';
       var host = /^vps\d+$/i.test(hostRaw) ? hostRaw.toUpperCase()
         : (hostRaw.toLowerCase() === 'mac' ? 'Mac' : hostRaw);
+      if (/^vps$/i.test(hostRaw)) host = hostRaw.toUpperCase();
       var v = pct(m);
       var worst = null;
       [[v.cpuIsLoad ? 'load' : 'CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
@@ -1541,6 +1576,32 @@
       return '<div class="mach" data-host="' + esc(hostRaw) + '" title="' + esc(lab) + '">' +
         '<div class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
         bar(v.cpu) + bar(v.ram) + bar(v.swap) + bar(v.disk) + '</div>' +
+        (function () {
+          var chips = [];
+          var b = m && m.battery;
+          if (b && typeof b === 'object' && num(b.capacity) !== null) {
+            var ac = b.acOnline === false ? 'NO-AC ' : '';
+            var cap = num(b.capPct) !== null ? '/cap ' + Math.round(num(b.capPct)) + '%' : '';
+            var wear = num(b.wearPct) !== null ? ' \u00b7 hlth ' + Math.round(num(b.wearPct)) + '%' : '';
+            var bCls = b.acOnline === false ? ' bad' : (num(b.wearPct) !== null && num(b.wearPct) < 55 ? ' warn' : '');
+            chips.push('<span class="mu' + bCls + '">' + esc(ac + 'BAT ' + Math.round(num(b.capacity)) + '%' + cap + wear) + '</span>');
+          }
+          var sm = m && m.smart;
+          if (sm && typeof sm === 'object' && (num(sm.percentageUsed) !== null || num(sm.mediaErrors) !== null)) {
+            var su = num(sm.percentageUsed);
+            var me = num(sm.mediaErrors) || 0;
+            var sCls = me > 0 ? ' bad' : (su !== null && su >= 80 ? ' warn' : '');
+            chips.push('<span class="mu' + sCls + '">' + esc('NVMe ' + (su !== null ? Math.round(su) + '%' : '?') + (me > 0 ? ' err=' + me : '')) + '</span>');
+          }
+          var th = m && m.thermals;
+          if (th && typeof th === 'object' && num(th.cpuTempC) !== null) {
+            var ct = num(th.cpuTempC);
+            var tCls = ct >= 92 ? ' bad' : (ct >= 82 ? ' warn' : '');
+            var fan = num(th.fanRpm) !== null ? ' ' + Math.round(num(th.fanRpm)) + 'rpm' : '';
+            chips.push('<span class="mu' + tCls + '">' + esc(Math.round(ct) + '\u00b0C' + fan) + '</span>');
+          }
+          return chips.length ? '<div class="s" style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px">' + chips.join('') + '</div>' : '';
+        }()) +
         (healthy
           ? ''
           : '<div class="s' + tone + '">' + esc(status) + ' \u00b7 <span class="mu">' + esc(slotText) + '</span></div>') +
@@ -2792,6 +2853,7 @@
     renderProjects(u);
     renderHeals(u);
     renderMachines(u);
+    renderServices(u);
     renderAgents(u);
   }
 
