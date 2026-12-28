@@ -124,21 +124,26 @@ check('#1027 set-agent travels to the gh-mirror /cron/action writer',
   const badWatch = queueMacAction({ type: 'set_watch', on: 'yes' }, { queue: q });
   check('set_watch refuses a non-boolean', badWatch.ok === false);
   const okCronChange = queueMacAction({
-    type: 'cron_change', machine: 'vps2', job: 'digest.timer',
+    type: 'cron_change', machine: 'dell', job: 'digest.timer',
     interval_s: 600, actor: 'test'
   }, { queue: q });
   check('cron_change accepts an allowlist-shaped action', okCronChange.ok === true);
-  const badCronChange = queueMacAction({
+  const retiredCronChange = queueMacAction({
     type: 'cron_change', machine: 'vps2', job: 'digest.timer',
+    interval_s: 600, actor: 'test'
+  }, { queue: q });
+  check('cron_change refuses the retired vps2 machine', retiredCronChange.ok === false);
+  const badCronChange = queueMacAction({
+    type: 'cron_change', machine: 'dell', job: 'digest.timer',
     interval_s: 5, actor: 'test'
   }, { queue: q });
   check('cron_change refuses an interval below the panel floor', badCronChange.ok === false);
   const okCronCheck = queueMacAction({
-    type: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
+    type: 'cron_check', machine: 'dell', job: 'digest.timer', actor: 'test'
   }, { queue: q });
   check('cron_check accepts one run-now action', okCronCheck.ok === true);
   const duplicateCronCheck = queueMacAction({
-    type: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
+    type: 'cron_check', machine: 'dell', job: 'digest.timer', actor: 'test'
   }, { queue: q });
   check('cron_check deduplicates an already queued run-now', duplicateCronCheck.ok === false);
   const okCronDelete = queueMacAction({
@@ -154,24 +159,24 @@ check('#1027 set-agent travels to the gh-mirror /cron/action writer',
   const badMarker = queueMacAction({ type: 'owner_marker', number: 1555, marker: 'lowercase' }, { queue: q });
   check('owner_marker refuses a lowercase marker', badMarker.ok === false);
   const okSetAgent = queueMacAction({
-    type: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+    type: 'cron_set_agent', machine: 'dell', job: 'digest.timer',
     agent: 'opencode:big-pickle', actor: 'test'
   }, { queue: q });
   check('cron_set_agent accepts a known agent id and defaults scope to user',
     okSetAgent.ok === true && okSetAgent.action?.scope === 'user'
       && okSetAgent.action?.agent === 'opencode:big-pickle');
   const badSetAgent = queueMacAction({
-    type: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+    type: 'cron_set_agent', machine: 'dell', job: 'digest.timer',
     agent: 'evil:../../bin/sh', actor: 'test'
   }, { queue: q });
   check('cron_set_agent refuses a traversal agent id', badSetAgent.ok === false);
   const badSetAgent2 = queueMacAction({
-    type: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+    type: 'cron_set_agent', machine: 'dell', job: 'digest.timer',
     agent: 'opencode:bad;rm -rf /', actor: 'test'
   }, { queue: q });
   check('cron_set_agent refuses shell metacharacters in the agent id', badSetAgent2.ok === false);
   const badSetAgent3 = queueMacAction({
-    type: 'cron_set_agent', machine: 'vps2', job: '../escape',
+    type: 'cron_set_agent', machine: 'dell', job: '../escape',
     agent: 'opencode:big-pickle', actor: 'test'
   }, { queue: q });
   check('cron_set_agent refuses an invalid job name', badSetAgent3.ok === false);
@@ -230,7 +235,7 @@ check('the refresh action is queued with interval_s 45',
   && JSON.parse(refresh.body).action?.interval_s === 45);
 
 const cronChange = await post({
-  kind: 'cron_change', machine: 'vps2', job: 'digest.timer',
+  kind: 'cron_change', machine: 'dell', job: 'digest.timer',
   interval_s: 600, actor: 'test'
 });
 check('an authenticated cron_change POST queues the action',
@@ -238,7 +243,7 @@ check('an authenticated cron_change POST queues the action',
     && JSON.parse(cronChange.body).action?.type === 'cron_change'
     && JSON.parse(cronChange.body).action?.interval_s === 600);
 const cronCheck = await post({
-  kind: 'cron_check', machine: 'vps2', job: 'digest.timer', actor: 'test'
+  kind: 'cron_check', machine: 'dell', job: 'digest.timer', actor: 'test'
 });
 check('an authenticated cron_check POST queues one run-now action',
   cronCheck.statusCode === 200
@@ -256,7 +261,7 @@ const badCronDeletePost = await post({
 check('a system-scope cron_delete POST is refused 400', badCronDeletePost.statusCode === 400,
   String(badCronDeletePost.statusCode));
 const setAgentPost = await post({
-  kind: 'cron_set_agent', machine: 'vps2', job: 'digest.timer', scope: 'system',
+  kind: 'cron_set_agent', machine: 'dell', job: 'digest.timer', scope: 'system',
   agent: 'opencode:big-pickle', actor: 'test'
 });
 check('an authenticated cron_set_agent POST queues the agent change',
@@ -265,7 +270,7 @@ check('an authenticated cron_set_agent POST queues the agent change',
     && JSON.parse(setAgentPost.body).action?.agent === 'opencode:big-pickle'
     && JSON.parse(setAgentPost.body).action?.scope === 'system');
 const badSetAgentPost = await post({
-  kind: 'cron_set_agent', machine: 'vps2', job: 'digest.timer',
+  kind: 'cron_set_agent', machine: 'dell', job: 'digest.timer',
   agent: 'not-an-agent', actor: 'test'
 });
 check('a cron_set_agent POST with an unknown agent is refused 400',
@@ -314,13 +319,13 @@ if (chromium) {
             kind: 'systemd.timer', paused: true, enabled: false, changeable: false, description: 'one-off' },
           { id: 'fstrim.timer', name: 'fstrim.timer', machine: 'vps4', scope: 'system',
             kind: 'systemd.timer', paused: false, enabled: true, changeable: false, description: 'OS timer' },
-          { id: 'agent-cost.timer', name: 'agent-cost.timer', machine: 'vps2', scope: 'system',
+          { id: 'agent-cost.timer', name: 'agent-cost.timer', machine: 'dell', scope: 'system',
             kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
             uses_agent: true, agent_tool: 'opencode', agent_model: 'big-pickle',
             agent_configurable: true, cost_source: 'opencode_db',
             cost_per_run_usd: 0.1234, total_cost_usd: 12.34, run_count: 100,
             ticket_refs: ['#1908'], description: 'agent job with measured cost' },
-          { id: 'agent-plan.timer', name: 'agent-plan.timer', machine: 'vps2', scope: 'user',
+          { id: 'agent-plan.timer', name: 'agent-plan.timer', machine: 'dell', scope: 'user',
             kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
             uses_agent: true, agent_tool: 'opencode', agent_model: 'big-pickle',
             agent_configurable: false, cost_source: 'plan_included',
@@ -331,7 +336,7 @@ if (chromium) {
             uses_agent: true, agent_tool: 'pi', agent_model: 'sonnet',
             agent_configurable: true, cost_source: 'unknown', run_count: 3,
             ticket_refs: [], description: 'agent job with no cost reading' },
-          { id: 'plain.timer', name: 'plain.timer', machine: 'vps2', scope: 'user',
+          { id: 'plain.timer', name: 'plain.timer', machine: 'dell', scope: 'user',
             kind: 'systemd.timer', paused: false, enabled: true, changeable: false,
             uses_agent: false, description: 'plain cron job' },
         ],

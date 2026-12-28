@@ -389,12 +389,10 @@ export function webUiHost(env = process.env) {
 /**
  * Every host that takes the web branch, with its own serve upstream and
  * credential. The legacy single host stays first (bookmarks and the picker
- * keep working); the VPS4 lane is the same box's serve under its own name,
- * and the VPS2 lane reaches that box's serve over a loopback SSH tunnel
- * forwarded on this host (`OPENCODE_WEB_VPS2_UPSTREAM`, default
- * `http://127.0.0.1:4097`). First route wins on a duplicate host.
- * `passwordFallbackEnv` lets the VPS4 lane share the legacy credential
- * until it gets its own env var.
+ * keep working); the VPS4 lane is the same box's serve under its own name.
+ * VPS2 was retired 2026-12-27, so its web lane and env overrides are gone.
+ * First route wins on a duplicate host. `passwordFallbackEnv` lets the VPS4
+ * lane share the legacy credential until it gets its own env var.
  */
 export function webUiRoutes(env = process.env) {
   const norm = (v) => String(v || '').trim().toLowerCase();
@@ -407,12 +405,6 @@ export function webUiRoutes(env = process.env) {
       upstream: up(env.OPENCODE_WEB_VPS4_UPSTREAM, 'http://127.0.0.1:4096'),
       passwordEnv: 'OPENCODE_WEB_VPS4_PASSWORD',
       passwordFallbackEnv: 'OPENCODE_WEB_PASSWORD',
-    },
-    {
-      lane: 'vps2',
-      host: norm(env.OPENCODE_WEB_VPS2_HOST) || 'web2.health-tracker.co.uk',
-      upstream: up(env.OPENCODE_WEB_VPS2_UPSTREAM, 'http://127.0.0.1:4097'),
-      passwordEnv: 'OPENCODE_WEB_VPS2_PASSWORD',
     },
   ];
   const seen = new Set();

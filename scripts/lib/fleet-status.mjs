@@ -540,7 +540,7 @@ function storedMacAction(action) {
     };
   }
   if (action.type === 'cron_change') {
-    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase()))
+    if (!/^(dell|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase()))
       throw new Error(`Fleet cron-change action ${action.id} has an invalid machine`);
     if (!String(action.job || '').trim())
       throw new Error(`Fleet cron-change action ${action.id} has an invalid job`);
@@ -554,7 +554,7 @@ function storedMacAction(action) {
     };
   }
   if (action.type === 'cron_check') {
-    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+    if (!/^(dell|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
         || !String(action.job || '').trim())
       throw new Error(`Fleet cron-check action ${action.id} has an invalid target`);
     return {
@@ -564,7 +564,7 @@ function storedMacAction(action) {
     };
   }
   if (action.type === 'cron_pause') {
-    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+    if (!/^(dell|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
         || !String(action.job || '').trim()
         || (action.paused !== true && action.paused !== false))
       throw new Error(`Fleet cron-pause action ${action.id} has an invalid target`);
@@ -576,7 +576,7 @@ function storedMacAction(action) {
     };
   }
   if (action.type === 'cron_delete') {
-    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+    if (!/^(dell|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
         || !String(action.job || '').trim())
       throw new Error(`Fleet cron-delete action ${action.id} has an invalid target`);
     return {
@@ -593,7 +593,7 @@ function storedMacAction(action) {
     };
   }
   if (action.type === 'cron_set_agent') {
-    if (!/^(vps2|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
+    if (!/^(dell|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
         || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(String(action.job || '').trim()))
       throw new Error(`Fleet cron-set-agent action ${action.id} has an invalid target`);
     if (typeof action.agent !== 'string'
@@ -804,7 +804,7 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     const scope = String(action.scope || 'user').trim().toLowerCase();
     const agent = typeof action.agent === 'string' ? action.agent.trim() : '';
     const actor = String(action.actor || 'fleet-v14').trim();
-    if (!/^(vps2|vps4|vps3|mac)$/.test(machine) || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(job)) {
+    if (!/^(dell|vps4|vps3|mac)$/.test(machine) || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(job)) {
       return { ok: false, error: 'cron set-agent requires machine and job' };
     }
     if (!/^(user|system)$/.test(scope)) return { ok: false, error: 'cron scope must be user or system' };
@@ -836,10 +836,10 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     const scope = String(action.scope || 'system').trim().toLowerCase();
     const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
     if (!/^(user|system)$/.test(scope)) return { ok: false, error: 'cron scope must be user or system' };
-    if (type !== 'cron_refresh' && (!/^(vps2|vps4|vps3|mac)$/.test(machine) || !job)) {
+    if (type !== 'cron_refresh' && (!/^(dell|vps4|vps3|mac)$/.test(machine) || !job)) {
       return { ok: false, error: 'cron action requires machine and job' };
     }
-    if (type === 'cron_refresh' && machine && !/^(vps2|vps4|vps3|mac)$/.test(machine)) {
+    if (type === 'cron_refresh' && machine && !/^(dell|vps4|vps3|mac)$/.test(machine)) {
       return { ok: false, error: 'cron refresh machine is invalid' };
     }
     if (type === 'cron_delete' && scope !== 'user') {
