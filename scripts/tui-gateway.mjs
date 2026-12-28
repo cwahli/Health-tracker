@@ -1419,6 +1419,10 @@ export function hasVps2Authority(doc) {
     && doc.machines.some((m) => /^vps[234]$/i.test(String(m?.host || '').trim()));
 }
 
+// VPS2 was terminated 2026-12-27; its jobs must not survive a gateway merge
+// forever just because an older authoritative document still lists them.
+const RETIRED_CRON_MACHINES = new Set(['vps2']);
+
 export function mergeCronDocs(base, extra) {
   const baseDoc = base && typeof base === 'object' ? base : {};
   const extraDoc = extra && typeof extra === 'object' ? extra : {};
@@ -1444,7 +1448,7 @@ export function mergeCronDocs(base, extra) {
     const machine = String(job.machine || '').trim().toLowerCase();
     const name = String(job.id || job.name || '').trim();
     const scope = String(job.scope || '').trim().toLowerCase();
-    if (!machine || !name || extraMachines.has(machine)) continue;
+    if (!machine || !name || RETIRED_CRON_MACHINES.has(machine) || extraMachines.has(machine)) continue;
     jobs.set([machine, scope, name].join('|'), job);
   }
   for (const job of Array.isArray(extraDoc.jobs) ? extraDoc.jobs : []) {
@@ -1452,7 +1456,7 @@ export function mergeCronDocs(base, extra) {
     const machine = String(job.machine || '').trim().toLowerCase();
     const name = String(job.id || job.name || '').trim();
     const scope = String(job.scope || '').trim().toLowerCase();
-    if (!machine || !name) continue;
+    if (!machine || !name || RETIRED_CRON_MACHINES.has(machine)) continue;
     jobs.set([machine, scope, name].join('|'), job);
   }
   const history = [];
