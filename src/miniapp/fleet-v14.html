@@ -1486,6 +1486,7 @@
       var tone = st === 'active' ? '' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? ' warn' : ' bad');
       var hRaw = String(s && s.host || '');
       var h = /^vps\d*$/i.test(hRaw) ? hRaw.toUpperCase() : hRaw;
+      if (/^dell$/i.test(hRaw)) h = 'Dell';
       var det = s && s.detail ? ' \u00b7 ' + String(s.detail) : '';
       var lbl = String(s && (s.label || s.id) || '?');
       return '<div style="display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));font-size:12px" title="' + esc(h + ' \u00b7 ' + st + det) + '">' +
@@ -1549,6 +1550,7 @@
       var host = /^vps\d+$/i.test(hostRaw) ? hostRaw.toUpperCase()
         : (hostRaw.toLowerCase() === 'mac' ? 'Mac' : hostRaw);
       if (/^vps$/i.test(hostRaw)) host = hostRaw.toUpperCase();
+      if (/^dell$/i.test(hostRaw)) host = 'Dell';
       var v = pct(m);
       var worst = null;
       [[v.cpuIsLoad ? 'load' : 'CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
