@@ -724,16 +724,24 @@ export async function executeMacAction(action, options = {}) {
     }
 
     // M7 (#1555): settings mutations. Each calls the CANONICAL writer — the
-    // gh-mirror gateway on VPS2 (POST /refresh-policy, /project-policy) or gh
-    // for an owner marker — never a second writer of the same file.
+    // gh-mirror gateway on Dell (POST /refresh-policy, /project-policy on
+    // 127.0.0.1:8794) or gh for an owner marker — never a second writer of
+    // the same file.
     if (action.type === 'set_refresh') {
       const interval = Number(action.interval_s);
       if (!Number.isInteger(interval) || interval < 15 || interval > 300) {
         return { id, ok: false, message: `Refused invalid interval ${action.interval_s}`, at };
       }
-      const out = runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps2',
-        `curl -s -X POST -H 'Content-Type: application/json' --max-time 8 ` +
-        `-d '{"interval_s":${interval},"actor":"fleet-v14-settings"}' http://127.0.0.1:8792/refresh-policy`], 15000);
+      const mirrorPort = String(process.env.GH_MIRROR_PORT || '8794').replace(/[^0-9]/g, '') || '8794';
+      const mirrorUrl = `http://127.0.0.1:${mirrorPort}/refresh-policy`;
+      const bodyJson = JSON.stringify({ interval_s: interval, actor: 'fleet-v14-settings' });
+      const onDell = os.hostname().toLowerCase().includes('dell');
+      const out = onDell
+        ? runCmd('curl', ['-s', '-X', 'POST', '-H', 'Content-Type: application/json',
+          '--max-time', '8', '-d', bodyJson, mirrorUrl], 15000)
+        : runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps',
+          `curl -s -X POST -H 'Content-Type: application/json' --max-time 8 ` +
+          `-d '${bodyJson}' ${mirrorUrl}`], 15000);
       let parsed = null;
       try { parsed = JSON.parse(out); } catch { /* not json */ }
       if (!parsed || parsed.ok !== true) {
@@ -991,15 +999,28 @@ export async function executeMacAction(action, options = {}) {
       if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug) || !['urgent', 'priority', 'normal', 'paused'].includes(tier)) {
         return { id, ok: false, message: `Refused invalid project policy ${slug}/${tier}`, at };
       }
+      const mirrorPort = String(process.env.GH_MIRROR_PORT || '8794').replace(/[^0-9]/g, '') || '8794';
+      const mirrorUrl = `http://127.0.0.1:${mirrorPort}/project-policy`;
       const payload = JSON.stringify({ slug, tier, actor: 'fleet-v14-settings' });
-      const out = runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps2',
-        `curl -s -X POST -H 'Content-Type: application/json' --max-time 8 ` +
-        `-d '${payload}' http://127.0.0.1:8792/project-policy`], 15000);
+      const onDell = os.hostname().toLowerCase().includes('dell');
+      const out = onDell
+        ? runCmd('curl', ['-s', '-X', 'POST', '-H', 'Content-Type: application/json',
+          '--max-time', '8', '-d', payload, mirrorUrl], 15000)
+        : runCmd('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'vps',
+          `curl -s -X POST -H 'Content-Type: application/json' --max-time 8 ` +
+          `-d '${payload}' ${mirrorUrl}`], 15000);
       let parsed = null;
       try { parsed = JSON.parse(out); } catch { /* not json */ }
       if (!parsed || parsed.ok !== true) {
         return { id, ok: false, message: `Project policy write failed: ${String(out || 'no response').slice(0, 160)}`, at };
       }
+      // Best-effort immediate snapshot rebuild on Dell so the next push reflects the new tier right away.
+      try {
+        const produce = path.join(home, 'bin', 'fleet-snapshot-produce.py');
+        if (onDell && fs.existsSync(produce)) {
+          runCmd(process.env.PYTHON || 'python3', [produce], 20000);
+        }
+      } catch { /* non-fatal; scheduled timer rebuilds shortly */ }
       return { id, ok: true, message: `Project ${slug} set to ${tier}`, at };
     }
 

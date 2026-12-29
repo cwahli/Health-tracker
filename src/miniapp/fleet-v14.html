@@ -605,6 +605,42 @@
   .proj-dormant-toggle:hover { color: var(--ink); background: #ffffff0f; }
   .proj-dormant-toggle .chev { margin-left: auto; color: var(--accent); font-size: 20px; }
   .proj-dormant-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dormant-row { display: flex; align-items: center; gap: 8px; padding: 8px 0;
+    border-top: 1px solid var(--line); }
+  .dormant-row:first-of-type { border-top: 0; }
+  .dormant-open { flex: 1; min-width: 0; background: none; border: 0; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; padding: 4px 2px; min-height: 44px;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .dormant-open:hover .dormant-name { color: var(--accent); }
+  .dormant-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dormant-name { font-size: 14px; font-weight: 700; }
+  .dormant-sub { font-size: 12px; color: var(--muted); }
+  .dormant-btn { flex: none; min-height: 34px; padding: 4px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--chip); color: var(--ink);
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .dormant-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .dormant-btn:disabled { opacity: .55; cursor: default; }
+  .dormant-btn.unpause { border-color: var(--ok); color: var(--ok); }
+  .dormant-btn.pause { border-color: var(--warn); color: var(--warn); }
+  .proj-policy-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 10px; }
+  .proj-policy-bar .set-msg { margin: 0; font-size: 12px; }
+  .svc-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 600px) {
+    .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 860px) {
+    .svc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .svc-tile { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%;
+    padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line, rgba(128,128,128,.2));
+    background: transparent; color: inherit; font: inherit; font-size: 12px;
+    text-align: left; cursor: pointer; }
+  .svc-tile:hover { border-color: var(--accent); background: #ffffff0a; }
+  .svc-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .svc-tile b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .svc-tile .mu { margin-left: auto; font-size: 11px; white-space: nowrap; flex: none; }
+  .cron-row-hi { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .agent-pool-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: 4px 0 2px; font-size: 14px; color: var(--muted); }
   .agent-pool-summary b { color: var(--ink); }
@@ -1412,21 +1448,105 @@
     if (p.paused === true) return true;
     return String(p.status || '').toLowerCase() === 'idle';
   }
+  function _applyProjectPolicyUi(slug, tier, msgFn, btn) {
+    var prevText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = tier === 'paused' ? 'Pausing…' : 'Unpausing…'; }
+    return postSetting({ kind: 'project_policy', slug: slug, tier: tier }).then(function (r) {
+      if (btn) btn.disabled = false;
+      if (r.ok) {
+        var u = state.unified || {};
+        var projs = Array.isArray(u.projects) ? u.projects : [];
+        projs.forEach(function (item) {
+          if (!item || String(item.slug || '').toLowerCase() !== String(slug).toLowerCase()) return;
+          if (tier === 'paused') {
+            item.paused = true;
+            item.status = 'paused';
+          } else {
+            item.paused = false;
+            if (String(item.status || '').toLowerCase() === 'paused') {
+              item.status = (item.blocked || item.needs_you) ? 'pending' : 'idle';
+            }
+          }
+        });
+        if (btn) {
+          var nowPaused = tier === 'paused';
+          btn.setAttribute('data-next-tier', nowPaused ? 'normal' : 'paused');
+          btn.className = 'dormant-btn ' + (nowPaused ? 'unpause' : 'pause');
+          btn.textContent = nowPaused ? 'Unpause' : 'Pause';
+        }
+        renderProjects(state.unified);
+        msgFn('queued: ' + slug + ' \u2192 ' + tier + ' (applying\u2026)', true);
+        setTimeout(function () { fetchState(true); }, 2500);
+        setTimeout(function () { fetchState(true); }, 6500);
+      } else {
+        if (btn) btn.textContent = prevText;
+        msgFn('refused: ' + (r.error || 'unknown'), false);
+      }
+      return r;
+    });
+  }
   function dormantProjectsView() {
     var u = state.unified || {};
     var projects = Array.isArray(u.projects) ? u.projects : [];
-    var rows = projects.filter(function (p) {
+    var items = projects.filter(function (p) {
       return isDormantProject(p)
         && String((p && p.slug) || '').toLowerCase() !== 'other';
-    }).map(function (p) {
-      return {
-        title: p.name || p.slug || '?',
-        status: p.paused === true ? 'paused' : 'idle',
-        reason: [p.slug, p.paused === true ? 'paused' : 'idle'].filter(function (x) { return x; }).join(' \u00b7 '),
-      };
     });
-    return { title: 'Idle & paused projects \u00b7 ' + rows.length,
-             rows: rows, count: rows.length };
+    var html = '<div class="dr-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div>' +
+      '<div class="set-msg" id="dormant-proj-msg"></div>' +
+      (items.length
+        ? items.map(function (p) {
+            var slug = String(p.slug || '').toLowerCase();
+            var paused = p.paused === true;
+            var statusLbl = paused ? 'paused' : 'idle';
+            var nextTier = paused ? 'normal' : 'paused';
+            var btnLbl = paused ? 'Unpause' : 'Pause';
+            return '<div class="dormant-row" data-dormant-slug="' + esc(slug) + '">' +
+              '<button type="button" class="dormant-open" data-open-proj="' + esc(slug) + '">' +
+                '<span class="dormant-head"><span class="dormant-name">' + esc(p.name || slug || '?') + '</span>' +
+                '<span class="pill">' + esc(statusLbl) + '</span></span>' +
+                '<span class="dormant-sub">' + esc(slug + ' \u00b7 ' + statusLbl) + '</span>' +
+              '</button>' +
+              '<button type="button" class="dormant-btn ' + (paused ? 'unpause' : 'pause') + '"' +
+                ' data-proj-toggle="' + esc(slug) + '" data-next-tier="' + esc(nextTier) + '">' +
+                esc(btnLbl) + '</button>' +
+            '</div>';
+          }).join('')
+        : '<div class="empty">No idle or paused projects right now</div>');
+    return {
+      title: 'Idle & paused projects \u00b7 ' + items.length,
+      rows: [], count: items.length, html: html,
+      wire: function (body) {
+        function msg(text, ok) {
+          var m = body.querySelector('#dormant-proj-msg');
+          if (m) { m.textContent = text; m.className = 'set-msg ' + (ok ? 'ok' : 'bad'); }
+        }
+        Array.prototype.forEach.call(body.querySelectorAll('[data-open-proj]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var slug = btn.getAttribute('data-open-proj');
+            if (slug) drOpen(projectView(slug), btn);
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-proj-toggle]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var slug = btn.getAttribute('data-proj-toggle');
+            var nextTier = btn.getAttribute('data-next-tier') || 'normal';
+            _applyProjectPolicyUi(slug, nextTier, msg, btn).then(function (r) {
+              if (r && r.ok) {
+                var row = body.querySelector('[data-dormant-slug="' + slug + '"]');
+                if (row) {
+                  var pill = row.querySelector('.pill');
+                  var sub = row.querySelector('.dormant-sub');
+                  var statusLbl = nextTier === 'paused' ? 'paused' : 'active';
+                  if (pill) pill.textContent = statusLbl;
+                  if (sub) sub.textContent = slug + ' \u00b7 ' + statusLbl;
+                }
+              }
+            });
+          });
+        });
+      },
+    };
   }
 
   // ---- auto-healing (M6: heals[] + the 24h error log) ----------------------
@@ -1547,17 +1667,50 @@
     if (lr && lr !== 'success' && lr !== 'unknown' && lr !== 'active') return lr;
     return '';
   }
+  function _daemonKey(s) {
+    return _fmtHostLabel(s && s.host) + '|' + String(s && (s.id || s.label) || '').toLowerCase();
+  }
+  function daemonView(s) {
+    var h = _fmtHostLabel(s && s.host);
+    var lbl = String(s && (s.label || s.id) || '?');
+    var st = String(s && s.state || 'unknown').toLowerCase();
+    var dom = _svcDomain(s || {});
+    var uid = String(s && s.id || lbl);
+    var det = s && s.detail ? String(s.detail) : '';
+    var tone = st === 'active' ? 'ok' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? 'warn' : 'bad');
+    var html =
+      '<div class="dr-item"><div class="t">Type</div><div class="m">Always-on daemon</div></div>' +
+      '<div class="dr-item"><div class="t">Host</div><div class="m">' + esc(h) + '</div></div>' +
+      '<div class="dr-item"><div class="t">State</div><div class="m" style="color:var(--' + tone + ');font-weight:700">' + esc(st) + '</div></div>' +
+      '<div class="dr-item"><div class="t">Domain</div><div class="m">' + esc(dom) + '</div></div>' +
+      '<div class="dr-item"><div class="t">Unit / ID</div><div class="m">' + esc(uid) + '</div></div>' +
+      (det ? '<div class="dr-item"><div class="t">Detail</div><div class="m">' + esc(det) + '</div></div>' : '') +
+      '<div class="set-block" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">' +
+        '<button type="button" class="set-btn" data-daemon-machines="1">Inspect host in Machines</button>' +
+      '</div>';
+    return {
+      title: lbl + ' \u00b7 ' + h,
+      rows: [], count: 0, html: html,
+      wire: function (body) {
+        var b = body.querySelector('[data-daemon-machines]');
+        if (b && typeof machinesView === 'function') {
+          b.addEventListener('click', function () { drOpen(machinesView(), b); });
+        }
+      },
+    };
+  }
   function _daemonTile(s) {
     var st = String(s && s.state || 'unknown').toLowerCase();
     var tone = st === 'active' ? '' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? ' warn' : ' bad');
     var h = _fmtHostLabel(s && s.host);
     var lbl = String(s && (s.label || s.id) || '?');
     var det = s && s.detail ? ' · ' + String(s.detail) : '';
-    return '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));font-size:12px" title="' + esc(h + ' · daemon · ' + st + det) + '">' +
+    var dkey = _daemonKey(s);
+    return '<button type="button" class="svc-tile" data-svc-daemon="' + esc(dkey) + '" title="' + esc(h + ' · daemon · ' + st + det) + '">' +
       '<span class="mdot' + tone + '"></span>' +
-      '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(lbl) + '</b>' +
-      '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(h + ' · ' + st) + '</span>' +
-      '</div>';
+      '<b>' + esc(lbl) + '</b>' +
+      '<span class="mu">' + esc(h + ' · ' + st) + '</span>' +
+      '</button>';
   }
   function _schedTile(j) {
     var h = _fmtHostLabel(j && j.machine);
@@ -1570,14 +1723,15 @@
     var tip = h + ' · ' + freq + (j && j.last_result ? ' · last ' + j.last_result : '') +
       (j && j.next_run ? ' · next ' + j.next_run : '');
     var border = prob && prob !== 'disabled' ? 'border-color:var(--bad);' : (prob === 'disabled' ? 'border-color:var(--warn);' : '');
-    return '<button type="button" data-svc-open-cron="1" style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));' + border + 'background:transparent;color:inherit;font:inherit;font-size:12px;text-align:left;cursor:pointer;width:100%" title="' + esc(tip) + '">' +
+    var skey = String(j && j.id || (h + '|' + nm));
+    return '<button type="button" class="svc-tile" data-svc-open-cron="' + esc(skey) + '" style="' + border + '" title="' + esc(tip) + '">' +
       '<span class="mdot' + tone + '"></span>' +
-      '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(cleanLbl) + '</b>' +
-      '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(meta) + '</span>' +
+      '<b>' + esc(cleanLbl) + '</b>' +
+      '<span class="mu">' + esc(meta) + '</span>' +
       '</button>';
   }
   function _tileGrid(list) {
-    return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px">' + list.join('') + '</div>';
+    return '<div class="svc-grid">' + list.join('') + '</div>';
   }
   function renderServices(u) {
     var card = el('svcCard');
@@ -1678,9 +1832,36 @@
     if (!box._cronWired) {
       box._cronWired = true;
       box.addEventListener('click', function (ev) {
+        var dm = ev.target && ev.target.closest ? ev.target.closest('[data-svc-daemon]') : null;
+        if (dm && typeof drOpen === 'function') {
+          var key = dm.getAttribute('data-svc-daemon') || '';
+          var list = (state.unified && Array.isArray(state.unified.services)) ? state.unified.services : [];
+          var found = list.filter(function (s) { return _daemonKey(s) === key; })[0];
+          if (found) drOpen(daemonView(found), dm);
+          return;
+        }
         var b = ev.target && ev.target.closest ? ev.target.closest('[data-svc-open-cron]') : null;
         if (b && typeof cronView === 'function' && typeof drOpen === 'function') {
-          drOpen(cronView(), b);
+          var targetId = b.getAttribute('data-svc-open-cron') || '';
+          var view = cronView();
+          drOpen(view, b);
+          if (targetId && targetId !== '1') {
+            setTimeout(function () {
+              var drBody = el('dr-body') || document;
+              var rows = drBody.querySelectorAll('[data-cron-job]');
+              for (var i = 0; i < rows.length; i++) {
+                if (rows[i].getAttribute('data-cron-job') === targetId) {
+                  var grp = rows[i].closest('details.cron-group');
+                  if (grp) grp.open = true;
+                  var det = rows[i].querySelector('details.cron-details');
+                  if (det) det.open = true;
+                  rows[i].classList.add('cron-row-hi');
+                  if (rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'center' });
+                  break;
+                }
+              }
+            }, 60);
+          }
         }
       });
     }
@@ -2178,7 +2359,13 @@
     };
 
     var dod = p.dod && typeof p.dod === 'object' ? p.dod : null;
-    var h = '';
+    var isProjPaused = p.paused === true;
+    var projNextTier = isProjPaused ? 'normal' : 'paused';
+    var h = '<div class="proj-policy-bar">' +
+      '<button type="button" class="dormant-btn ' + (isProjPaused ? 'unpause' : 'pause') + '"' +
+      ' data-proj-toggle="' + esc(slug) + '" data-next-tier="' + esc(projNextTier) + '">' +
+      (isProjPaused ? 'Unpause project' : 'Pause project') + '</button>' +
+      '<span class="set-msg" id="proj-policy-msg"></span></div>';
     if (dod && Array.isArray(dod.items) && dod.items.length) {
       h += '<div class="sec"><h4>DoD \u00b7 ' + (dod.done || 0) + '/' + dod.total + ' milestones</h4>' +
         dod.items.map(function (m) {
@@ -2216,6 +2403,20 @@
       title: 'Project \u00b7 ' + (p.name || slug),
       rows: items, count: items.length, html: h,
       wire: function (body) {
+        var pToggle = body.querySelector('[data-proj-toggle]');
+        if (pToggle) {
+          pToggle.addEventListener('click', function () {
+            var nextTier = pToggle.getAttribute('data-next-tier') || 'normal';
+            _applyProjectPolicyUi(slug, nextTier, function (text, ok) {
+              var m = body.querySelector('#proj-policy-msg');
+              if (m) { m.textContent = text; m.className = 'set-msg ' + (ok ? 'ok' : 'bad'); }
+            }, pToggle).then(function (r) {
+              if (r && r.ok) {
+                pToggle.textContent = nextTier === 'paused' ? 'Unpause project' : 'Pause project';
+              }
+            });
+          });
+        }
         var tabBtns = Array.prototype.slice.call(body.querySelectorAll('[data-ptab]'));
         function select(btn) {
           var id = btn.getAttribute('data-ptab');
@@ -2880,13 +3081,13 @@
         '<div class="set-msg" id="set-dispatch-msg"></div>' +
       '</div>' +
       '<div class="set-block">' +
-        '<label class="set-label">Project pause / resume</label>' +
+        '<label class="set-label">Project pause / unpause</label>' +
         projects.map(function (p) {
           var slug = String(p.slug || '');
           var paused = p.paused === true;
           return '<div class="set-proj"><span>' + esc(p.name || slug) + '</span>' +
             '<button type="button" class="set-btn" data-proj="' + esc(slug) + '" data-tier="' +
-            (paused ? 'normal' : 'paused') + '">' + (paused ? 'Resume' : 'Pause') + '</button></div>';
+            (paused ? 'normal' : 'paused') + '">' + (paused ? 'Unpause' : 'Pause') + '</button></div>';
         }).join('') +
         '<div class="set-msg" id="set-proj-msg"></div>' +
       '</div>' +
@@ -2955,10 +3156,18 @@
         });
         Array.prototype.forEach.call(body.querySelectorAll('[data-proj]'), function (btn) {
           btn.addEventListener('click', function () {
-            postSetting({ kind: 'project_policy', slug: btn.getAttribute('data-proj'), tier: btn.getAttribute('data-tier') })
-              .then(function (r) {
-                msg('set-proj-msg', r.ok ? 'queued: ' + btn.getAttribute('data-proj') + ' -> ' + btn.getAttribute('data-tier') : 'refused: ' + r.error, r.ok);
-              });
+            var slug = btn.getAttribute('data-proj');
+            var nextTier = btn.getAttribute('data-tier') || 'normal';
+            _applyProjectPolicyUi(slug, nextTier, function (text, ok) {
+              msg('set-proj-msg', text, ok);
+            }, btn).then(function (r) {
+              if (r && r.ok) {
+                var nowPaused = nextTier === 'paused';
+                btn.setAttribute('data-tier', nowPaused ? 'normal' : 'paused');
+                btn.className = 'set-btn';
+                btn.textContent = nowPaused ? 'Unpause' : 'Pause';
+              }
+            });
           });
         });
         var confirmBtn = body.querySelector('#set-marker-confirm');
