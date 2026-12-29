@@ -722,6 +722,7 @@
 <body>
 <div id="app" class="phone">
   <header class="hdr">
+    <button id="shell-burger" aria-label="Menu" title="Mini apps menu" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;width:28px;height:28px;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;">&#x2630;</button>
     <span id="live-dot" class="dot" aria-hidden="true"></span>
     <h1>Fleet</h1>
     <span id="freshness" class="freshness" aria-live="polite"></span>
@@ -3188,5 +3189,15 @@
     openDrawer: drOpen, closeDrawer: drClose, drawerStack: function () { return drStack.slice(); } };
 })();
 </script>
+<script>(function(){
+var b=document.getElementById("shell-burger");if(!b)return;
+function q(k){try{return new URLSearchParams(window.location.search||"").get(k)||""}catch(e){return""}}
+b.addEventListener("click",function(){
+try{if(window.self!==window.top){window.parent.postMessage({type:"shell:menu"},"*");return}}catch(e){}
+var init="";try{init=(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||""}catch(e){}
+if(init){var bot=q("bot")||"vm";window.location.href="/app/?bot="+encodeURIComponent(bot)+"&initData="+encodeURIComponent(init);return}
+var t=q("token");window.location.href=t?("/app/app?token="+encodeURIComponent(t)+"&tab=fleet"):("/app/login?tab=fleet");
+});
+})();</script>
 </body>
 </html>
