@@ -1540,8 +1540,7 @@
     return 'Apps, MCP & Data';
   }
   function _schedProblem(j) {
-    if (!j) return '';
-    if (j.enabled === false) return 'disabled';
+    if (!j || j.enabled !== true) return '';
     if (j.overdue === true) return 'overdue';
     var lr = String(j.last_result || '').toLowerCase();
     if (lr && lr !== 'success' && lr !== 'unknown' && lr !== 'active') return lr;
@@ -1587,7 +1586,7 @@
     if (!card || !box) return;
     var daemons = (u && Array.isArray(u.services)) ? u.services : [];
     var cronJobs = (u && u.cron && Array.isArray(u.cron.jobs)) ? u.cron.jobs : [];
-    var nonSys = cronJobs.filter(function (j) { return j && String(j.category || '').toLowerCase() !== 'system'; });
+    var nonSys = cronJobs.filter(function (j) { return j && j.enabled === true && String(j.category || '').toLowerCase() !== 'system'; });
     var sysJobs = cronJobs.filter(function (j) { return j && String(j.category || '').toLowerCase() === 'system'; });
     if (!daemons.length && !cronJobs.length) {
       card.hidden = true;
