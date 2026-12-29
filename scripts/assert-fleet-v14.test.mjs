@@ -44,6 +44,15 @@ check('the page has no left sidebar element',
   !/id="sidebar"|class="sidebar"/.test(html));
 check('the page switches on a 1000px breakpoint',
   html.includes('(min-width: 1000px)') && html.includes("#app.wide .layout"));
+check('the header keeps the shell burger next to the Fleet heading',
+  /<header class="hdr">\s*<button id="shell-burger" aria-label="Menu" title="Mini apps menu"[^>]*>&#x2630;<\/button>\s*<span id="live-dot"[^>]*><\/span>\s*<h1>Fleet<\/h1>/.test(html));
+check('the burger posts shell:menu to the parent shell when framed',
+  html.includes('window.parent.postMessage({type:"shell:menu"},"*")'));
+check('the burger returns top-level browser sessions to the shell fleet tab',
+  html.includes('("/app/app?token="+encodeURIComponent(t)+"&tab=fleet")')
+  && html.includes('("/app/login?tab=fleet")'));
+check('the burger returns top-level Telegram sessions to the shell',
+  html.includes('window.location.href="/app/?bot="+encodeURIComponent(bot)+"&initData="+encodeURIComponent(init)'));
 
 // ---- gateway: /fleet/v14 is served behind the auth door ---------------------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-v14-'));
@@ -159,6 +168,15 @@ if (chromium) {
       if (u.pathname === '/fleet/v14' || u.pathname === '/') {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         return res.end(html);
+      }
+      if (u.pathname === '/frame') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end('<!doctype html><iframe id="fleet-frame" src="/fleet/v14"></iframe>' +
+          '<script>window.addEventListener("message",function(e){window.__menu=e.data;});</script>');
+      }
+      if (u.pathname === '/app/app' || u.pathname === '/app/login' || u.pathname === '/app/') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end('<!doctype html><title>shell</title>');
       }
       if (u.pathname === '/fleet/api/state') {
         res.writeHead(200, { 'content-type': 'application/json' });
@@ -346,6 +364,41 @@ if (chromium) {
       check('320px: no horizontal scroll', at320.scrollW <= at320.innerW,
         `${at320.scrollW} > ${at320.innerW}`);
       await narrow.close();
+
+      // --- shell burger: framed opens the drawer, top-level returns to shell ---
+      const framed = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await framed.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await framed.goto(`${base}/frame`);
+      const fleetFrame = framed.frames().find((f) => f.url().includes('/fleet/v14'));
+      await fleetFrame.waitForSelector('#shell-burger');
+      await fleetFrame.click('#shell-burger');
+      await framed.waitForFunction(() => window.__menu && window.__menu.type === 'shell:menu');
+      const framedMenu = await framed.evaluate(() => window.__menu);
+      check('framed v14 burger posts shell:menu to open the shell drawer',
+        framedMenu.type === 'shell:menu', JSON.stringify(framedMenu));
+      await framed.close();
+
+      const top = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await top.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await top.goto(`${base}/fleet/v14?token=test-token`);
+      await top.click('#shell-burger');
+      await top.waitForURL(/\/app\/app\?token=test-token&tab=fleet$/);
+      check('top-level browser burger returns to the shell fleet tab',
+        new URL(top.url()).pathname === '/app/app'
+        && new URL(top.url()).searchParams.get('tab') === 'fleet',
+        top.url());
+      await top.close();
+
+      const loggedOut = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await loggedOut.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await loggedOut.goto(`${base}/fleet/v14`);
+      await loggedOut.click('#shell-burger');
+      await loggedOut.waitForURL(/\/app\/login\?tab=fleet$/);
+      check('top-level burger without a session returns to login on the fleet tab',
+        new URL(loggedOut.url()).pathname === '/app/login'
+        && new URL(loggedOut.url()).searchParams.get('tab') === 'fleet',
+        loggedOut.url());
+      await loggedOut.close();
     } finally {
       await browser.close();
       server.closeAllConnections?.();
