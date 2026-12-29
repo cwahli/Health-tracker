@@ -773,12 +773,12 @@
     <section class="card full" id="svcCard" hidden>
       <h2 class="t"><span>Services &amp; Schedules</span><span class="x mu" id="svcCount"></span></h2>
       <div class="cron-filters" id="svcFilters" role="group" aria-label="Services and schedules filter" style="margin:6px 0 8px">
-        <button type="button" class="cron-filter" data-svc-filter="all" aria-pressed="true" style="min-height:30px;padding:4px 10px;font-size:12px">All</button>
+        <button type="button" class="cron-filter" data-svc-filter="overview" aria-pressed="true" style="min-height:30px;padding:4px 10px;font-size:12px">Overview</button>
         <button type="button" class="cron-filter" data-svc-filter="daemons" aria-pressed="false" style="min-height:30px;padding:4px 10px;font-size:12px">Daemons</button>
         <button type="button" class="cron-filter" data-svc-filter="schedules" aria-pressed="false" style="min-height:30px;padding:4px 10px;font-size:12px">Schedules</button>
         <button type="button" class="cron-filter" data-svc-filter="system" aria-pressed="false" style="min-height:30px;padding:4px 10px;font-size:12px">OS / System</button>
       </div>
-      <div id="svcBody" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px"></div>
+      <div id="svcBody"></div>
     </section>
 
     <div class="card full" id="agentsCard" data-dr="agents">
@@ -1522,7 +1522,7 @@
       '<span>' + esc(detail) + '</span></div>' +
       '<div class="track"><div class="fill' + cls + '" style="width:' + width + '%"></div></div></div>';
   }
-  var svcFilter = 'all';
+  var svcFilter = 'overview';
   function _fmtHostLabel(raw) {
     var hRaw = String(raw || '');
     var h = /^vps\d*$/i.test(hRaw) ? hRaw.toUpperCase() : hRaw;
@@ -1530,9 +1530,54 @@
     if (/^mac$/i.test(hRaw)) h = 'Mac';
     return h || '?';
   }
-  function _normItemKey(host, name) {
-    return String(host || '').toLowerCase().replace(/^dell-worker$/, 'dell') + '|' +
-      String(name || '').toLowerCase().replace(/\.(service|timer)$/, '');
+  function _svcDomain(item) {
+    var cat = String(item.category || '').toLowerCase();
+    var nm = String(item.name || item.label || item.id || '').toLowerCase();
+    if (cat === 'access' || /tunnel|ssh|novnc|remote desktop|cloudflared|relay/.test(nm)) return 'Access & Tunnels';
+    if (cat === 'watch' || /eurostar|site-watch|watcher|alerts hub|health-alerts|abort-alert|smoke-session/.test(nm)) return 'Watchers & Alerts';
+    if (cat === 'autonomy' || cat === 'power' || /screen-off|earlyoom|battery|net-selfheal|nvme-smart|idle-power|backup|hygiene|reaper|disk-watch|prune|sysstat|ua-timer|launchpadlib|updater|cleanup/.test(nm)) return 'Host & OS';
+    if (cat === 'fleet' || cat === 'publish' || /pump|lander|direct-lane|autopublish|ht-ship|gh-mirror|digest|doctor|allowance|dashboard|snapshot|janitor|delivery-batch|agent-watch|skills-sync/.test(nm)) return 'Fleet & Publish';
+    return 'Apps, MCP & Data';
+  }
+  function _schedProblem(j) {
+    if (!j) return '';
+    if (j.enabled === false) return 'disabled';
+    if (j.overdue === true) return 'overdue';
+    var lr = String(j.last_result || '').toLowerCase();
+    if (lr && lr !== 'success' && lr !== 'unknown' && lr !== 'active') return lr;
+    return '';
+  }
+  function _daemonTile(s) {
+    var st = String(s && s.state || 'unknown').toLowerCase();
+    var tone = st === 'active' ? '' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? ' warn' : ' bad');
+    var h = _fmtHostLabel(s && s.host);
+    var lbl = String(s && (s.label || s.id) || '?');
+    var det = s && s.detail ? ' · ' + String(s.detail) : '';
+    return '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));font-size:12px" title="' + esc(h + ' · daemon · ' + st + det) + '">' +
+      '<span class="mdot' + tone + '"></span>' +
+      '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(lbl) + '</b>' +
+      '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(h + ' · ' + st) + '</span>' +
+      '</div>';
+  }
+  function _schedTile(j) {
+    var h = _fmtHostLabel(j && j.machine);
+    var nm = String(j && (j.name || j.id) || '?');
+    var cleanLbl = nm.replace(/\.timer$/, '');
+    var freq = String(j && j.frequency || 'scheduled');
+    var prob = _schedProblem(j);
+    var tone = prob === 'disabled' ? ' warn' : (prob ? ' bad' : '');
+    var meta = prob ? (h + ' · ' + prob) : (h + ' · ' + freq);
+    var tip = h + ' · ' + freq + (j && j.last_result ? ' · last ' + j.last_result : '') +
+      (j && j.next_run ? ' · next ' + j.next_run : '');
+    var border = prob && prob !== 'disabled' ? 'border-color:var(--bad);' : (prob === 'disabled' ? 'border-color:var(--warn);' : '');
+    return '<button type="button" data-svc-open-cron="1" style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));' + border + 'background:transparent;color:inherit;font:inherit;font-size:12px;text-align:left;cursor:pointer;width:100%" title="' + esc(tip) + '">' +
+      '<span class="mdot' + tone + '"></span>' +
+      '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(cleanLbl) + '</b>' +
+      '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(meta) + '</span>' +
+      '</button>';
+  }
+  function _tileGrid(list) {
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px">' + list.join('') + '</div>';
   }
   function renderServices(u) {
     var card = el('svcCard');
@@ -1542,12 +1587,8 @@
     if (!card || !box) return;
     var daemons = (u && Array.isArray(u.services)) ? u.services : [];
     var cronJobs = (u && u.cron && Array.isArray(u.cron.jobs)) ? u.cron.jobs : [];
-    var appFleetSchedules = cronJobs.filter(function (j) {
-      return j && j.enabled === true && String(j.category || '').toLowerCase() !== 'system';
-    });
-    var sysSchedules = cronJobs.filter(function (j) {
-      return j && String(j.category || '').toLowerCase() === 'system';
-    });
+    var nonSys = cronJobs.filter(function (j) { return j && String(j.category || '').toLowerCase() !== 'system'; });
+    var sysJobs = cronJobs.filter(function (j) { return j && String(j.category || '').toLowerCase() === 'system'; });
     if (!daemons.length && !cronJobs.length) {
       card.hidden = true;
       box.innerHTML = '';
@@ -1560,68 +1601,80 @@
       filtersEl.addEventListener('click', function (ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('[data-svc-filter]') : null;
         if (!btn) return;
-        svcFilter = btn.getAttribute('data-svc-filter') || 'all';
+        svcFilter = btn.getAttribute('data-svc-filter') || 'overview';
         renderServices(state.unified);
       });
     }
     if (filtersEl) {
       Array.prototype.forEach.call(filtersEl.querySelectorAll('[data-svc-filter]'), function (btn) {
-        var f = btn.getAttribute('data-svc-filter');
-        btn.setAttribute('aria-pressed', f === svcFilter ? 'true' : 'false');
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-svc-filter') === svcFilter ? 'true' : 'false');
       });
     }
-    var activeDaemons = daemons.filter(function (s) {
-      return String(s && s.state || '').toLowerCase() === 'active';
-    }).length;
-    if (cnt) {
-      cnt.textContent = activeDaemons + '/' + daemons.length + ' daemons · ' +
-        appFleetSchedules.length + ' schedules';
-    }
-    var seen = {};
-    var tiles = [];
-    if (svcFilter === 'all' || svcFilter === 'daemons') {
-      daemons.forEach(function (s) {
-        var st = String(s && s.state || 'unknown').toLowerCase();
-        var tone = st === 'active' ? '' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? ' warn' : ' bad');
-        var h = _fmtHostLabel(s && s.host);
-        var lbl = String(s && (s.label || s.id) || '?');
-        var key = _normItemKey(h, s && (s.id || s.label));
-        seen[key] = true;
-        var det = s && s.detail ? ' · ' + String(s.detail) : '';
-        tiles.push(
-          '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));font-size:12px" title="' + esc(h + ' · daemon · ' + st + det) + '">' +
-          '<span class="mdot' + tone + '"></span>' +
-          '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(lbl) + '</b>' +
-          '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(h + ' · ' + st) + '</span>' +
-          '</div>'
-        );
-      });
-    }
-    var schedList = svcFilter === 'system' ? sysSchedules :
-      (svcFilter === 'all' || svcFilter === 'schedules' ? appFleetSchedules : []);
-    schedList.forEach(function (j) {
-      var h = _fmtHostLabel(j && j.machine);
-      var nm = String(j && (j.name || j.id) || '?');
-      var key = _normItemKey(h, nm);
-      if (svcFilter === 'all' && seen[key]) return;
-      seen[key] = true;
-      var freq = String(j && j.frequency || 'scheduled');
-      var lastRes = String(j && j.last_result || '').toLowerCase();
-      var overdue = j && j.overdue === true;
-      var tone = (j && j.enabled === false) ? ' warn' :
-        ((overdue || (lastRes && lastRes !== 'success' && lastRes !== 'unknown' && lastRes !== 'active')) ? ' bad' : '');
-      var tip = h + ' · ' + freq + (j && j.last_result ? ' · last ' + j.last_result : '') +
-        (j && j.next_run ? ' · next ' + j.next_run : '');
-      var cleanLbl = nm.replace(/\.timer$/, '');
-      tiles.push(
-        '<button type="button" data-svc-open-cron="1" style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid var(--line,rgba(128,128,128,.2));background:transparent;color:inherit;font:inherit;font-size:12px;text-align:left;cursor:pointer;width:100%" title="' + esc(tip) + '">' +
-        '<span class="mdot' + tone + '"></span>' +
-        '<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(cleanLbl) + '</b>' +
-        '<span class="mu" style="margin-left:auto;font-size:11px;white-space:nowrap">' + esc(h + ' · ' + freq) + '</span>' +
-        '</button>'
-      );
+    var activeDaemons = daemons.filter(function (s) { return String(s && s.state || '').toLowerCase() === 'active'; }).length;
+    var enabledNonSys = nonSys.filter(function (j) { return j && j.enabled === true; }).length;
+    var issueTiles = [];
+    daemons.forEach(function (s) {
+      if (String(s && s.state || '').toLowerCase() !== 'active') issueTiles.push(_daemonTile(s));
     });
-    box.innerHTML = tiles.length ? tiles.join('') : '<div class="empty">Nothing in this filter</div>';
+    nonSys.forEach(function (j) {
+      if (_schedProblem(j)) issueTiles.push(_schedTile(j));
+    });
+    var sysBad = sysJobs.filter(function (j) {
+      var p = _schedProblem(j);
+      return p && p !== 'disabled';
+    }).length;
+    var summary = activeDaemons + '/' + daemons.length + ' daemons · ' + enabledNonSys + ' schedules';
+    if (issueTiles.length) summary += ' · ' + issueTiles.length + ' issue' + (issueTiles.length === 1 ? '' : 's');
+    if (cnt) cnt.textContent = summary;
+
+    var htmlOut = '';
+    if ((svcFilter === 'overview' || svcFilter === 'schedules') && issueTiles.length) {
+      htmlOut += '<div style="margin-bottom:8px;padding:6px;border-radius:8px;border:1px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)">' +
+        '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--bad);margin-bottom:5px">Needs attention (' + issueTiles.length + ')</div>' +
+        _tileGrid(issueTiles) + '</div>';
+    }
+    if (svcFilter === 'daemons') {
+      htmlOut += _tileGrid(daemons.map(_daemonTile));
+    } else if (svcFilter === 'schedules') {
+      htmlOut += _tileGrid(nonSys.map(_schedTile));
+    } else if (svcFilter === 'system') {
+      var sysDaemons = daemons.filter(function (s) { return _svcDomain(s) === 'Host & OS'; }).map(_daemonTile);
+      htmlOut += _tileGrid(sysDaemons.concat(sysJobs.map(_schedTile)));
+    } else {
+      var groups = { 'Access & Tunnels': [], 'Fleet & Publish': [], 'Apps, MCP & Data': [], 'Watchers & Alerts': [], 'Host & OS': [] };
+      var seen = {};
+      daemons.forEach(function (s) {
+        if (String(s && s.state || '').toLowerCase() !== 'active') return;
+        var d = _svcDomain(s);
+        var key = _fmtHostLabel(s && s.host) + '|' + String(s && (s.id || s.label) || '').toLowerCase();
+        seen[key] = true;
+        groups[d].push(_daemonTile(s));
+      });
+      nonSys.forEach(function (j) {
+        if (_schedProblem(j)) return;
+        var nm = String(j && (j.name || j.id) || '').toLowerCase().replace(/\.timer$/, '');
+        var key = _fmtHostLabel(j && j.machine) + '|' + nm;
+        if (seen[key]) return;
+        seen[key] = true;
+        groups[_svcDomain(j)].push(_schedTile(j));
+      });
+      ['Access & Tunnels', 'Fleet & Publish', 'Apps, MCP & Data', 'Watchers & Alerts'].forEach(function (g) {
+        if (!groups[g].length) return;
+        htmlOut += '<div style="margin-bottom:8px">' +
+          '<div class="mu" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">' + esc(g) + ' (' + groups[g].length + ')</div>' +
+          _tileGrid(groups[g]) + '</div>';
+      });
+      var hostItems = groups['Host & OS'].concat(sysJobs.map(_schedTile));
+      if (hostItems.length) {
+        var hostHealthy = hostItems.length - sysBad;
+        var openAttr = sysBad > 0 ? ' open' : '';
+        var hostLabel = 'Host & OS · ' + hostHealthy + '/' + hostItems.length + ' healthy' + (sysBad ? ' · ' + sysBad + ' failing' : '');
+        htmlOut += '<details style="margin-top:6px;border-top:1px solid var(--line,rgba(128,128,128,.2));padding-top:6px"' + openAttr + '>' +
+          '<summary style="cursor:pointer;font-size:12px;font-weight:600;color:' + (sysBad ? 'var(--bad)' : 'var(--muted)') + ';margin-bottom:6px">' + esc(hostLabel) + '</summary>' +
+          _tileGrid(hostItems) + '</details>';
+      }
+    }
+    box.innerHTML = htmlOut || '<div class="empty">Nothing in this filter</div>';
     if (!box._cronWired) {
       box._cronWired = true;
       box.addEventListener('click', function (ev) {
@@ -2056,11 +2109,22 @@
     if (!p) return { title: 'Project', rows: [], count: 0 };
     var stages = (u.pipeline && Array.isArray(u.pipeline.stages)) ? u.pipeline.stages : [];
     var items = [];
+    var seenNums = {};
     stages.forEach(function (st) {
       var its = (st && Array.isArray(st.items)) ? st.items : [];
       its.forEach(function (it) {
-        if (it && String(it.project || '') === slug) items.push(it);
+        if (it && String(it.project || '') === slug) {
+          items.push(it);
+          if (it.number != null) seenNums[String(it.number)] = 1;
+        }
       });
+    });
+    (Array.isArray(p.tickets) ? p.tickets : []).forEach(function (it) {
+      if (!it) return;
+      var k = it.number != null ? String(it.number) : '';
+      if (k && seenNums[k]) return;
+      if (k) seenNums[k] = 1;
+      items.push(it);
     });
     var needsYou = (Array.isArray(u.needs_you) ? u.needs_you : []).filter(function (n) {
       if (!n) return false;
@@ -2074,11 +2138,19 @@
     (Array.isArray(u.blocked_causes) ? u.blocked_causes : []).forEach(function (b) {
       if (b && b.number != null) blockedByNum[String(b.number)] = b;
     });
-    var stuck = items.filter(function (it) { return it.hold && !youNums[String(it.number)]; });
-    var moving = items.filter(function (it) { return !it.hold && !youNums[String(it.number)]; });
+    var stuck = items.filter(function (it) {
+      return !youNums[String(it.number)] && (it.hold || it.status === 'blocked');
+    });
+    var waiting = items.filter(function (it) {
+      return !youNums[String(it.number)] && !it.hold && it.status === 'awaiting';
+    });
+    var moving = items.filter(function (it) {
+      return !youNums[String(it.number)] && !it.hold && it.status !== 'awaiting' && it.status !== 'blocked';
+    });
     var tabs = [
       { id: 'you', label: 'Needs you', rows: needsYou, tone: 'bad' },
       { id: 'stuck', label: 'Stuck', rows: stuck, tone: 'warn' },
+      { id: 'wait', label: 'Waiting', rows: waiting, tone: 'warn' },
       { id: 'move', label: 'Moving', rows: moving, tone: 'ok' }
     ].filter(function (t) { return t.rows.length; });
 
