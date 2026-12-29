@@ -625,21 +625,37 @@
   .proj-policy-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     margin: 0 0 10px; }
   .proj-policy-bar .set-msg { margin: 0; font-size: 12px; }
-  .svc-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
-  @media (min-width: 600px) {
-    .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 860px) {
-    .svc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  .svc-tile { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%;
-    padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line, rgba(128,128,128,.2));
+  .svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .svc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    min-width: 0; width: 100%; padding: 6px 7px; border-radius: 6px;
+    border: 1px solid var(--line, rgba(128,128,128,.2));
     background: transparent; color: inherit; font: inherit; font-size: 12px;
-    text-align: left; cursor: pointer; }
+    text-align: left; cursor: pointer; overflow: hidden; }
+  .svc-tile-top { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; }
+  .svc-tile b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .svc-tile .mu { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  @media (min-width: 860px) {
+    .svc-tile { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
+    .svc-tile-top { width: auto; flex: 1; }
+    .svc-tile .mu { margin-left: auto; font-size: 11px; flex: none; }
+  }
   .svc-tile:hover { border-color: var(--accent); background: #ffffff0a; }
   .svc-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .svc-tile b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .svc-tile .mu { margin-left: auto; font-size: 11px; white-space: nowrap; flex: none; }
+  .svc-group { border-top: 1px solid var(--line, rgba(128,128,128,.2)); padding: 2px 0; }
+  .svc-group:first-of-type { border-top: 0; }
+  .svc-group > summary { display: flex; align-items: center; gap: 6px; min-height: 36px;
+    padding: 4px 2px; list-style: none; cursor: pointer; user-select: none;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); }
+  .svc-group > summary::-webkit-details-marker { display: none; }
+  .svc-group > summary::before { content: '\25B8'; color: var(--accent); display: inline-block;
+    transition: transform .15s ease; }
+  .svc-group[open] > summary::before { transform: rotate(90deg); }
+  .svc-group[open] > summary { color: var(--ink); margin-bottom: 4px; }
+  .svc-group > summary:hover { color: var(--ink); }
+  .svc-group > summary.svc-bad { color: var(--bad); }
+  .svc-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .svc-group .svc-grid { padding-bottom: 8px; }
   .cron-row-hi { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .agent-pool-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: 4px 0 2px; font-size: 14px; color: var(--muted); }
@@ -1699,6 +1715,7 @@
       },
     };
   }
+  var svcOpenGroups = {};
   function _daemonTile(s) {
     var st = String(s && s.state || 'unknown').toLowerCase();
     var tone = st === 'active' ? '' : ((st === 'standby' || st === 'inactive' || st === 'disabled') ? ' warn' : ' bad');
@@ -1707,8 +1724,8 @@
     var det = s && s.detail ? ' · ' + String(s.detail) : '';
     var dkey = _daemonKey(s);
     return '<button type="button" class="svc-tile" data-svc-daemon="' + esc(dkey) + '" title="' + esc(h + ' · daemon · ' + st + det) + '">' +
-      '<span class="mdot' + tone + '"></span>' +
-      '<b>' + esc(lbl) + '</b>' +
+      '<span class="svc-tile-top"><span class="mdot' + tone + '"></span>' +
+      '<b>' + esc(lbl) + '</b></span>' +
       '<span class="mu">' + esc(h + ' · ' + st) + '</span>' +
       '</button>';
   }
@@ -1725,8 +1742,8 @@
     var border = prob && prob !== 'disabled' ? 'border-color:var(--bad);' : (prob === 'disabled' ? 'border-color:var(--warn);' : '');
     var skey = String(j && j.id || (h + '|' + nm));
     return '<button type="button" class="svc-tile" data-svc-open-cron="' + esc(skey) + '" style="' + border + '" title="' + esc(tip) + '">' +
-      '<span class="mdot' + tone + '"></span>' +
-      '<b>' + esc(cleanLbl) + '</b>' +
+      '<span class="svc-tile-top"><span class="mdot' + tone + '"></span>' +
+      '<b>' + esc(cleanLbl) + '</b></span>' +
       '<span class="mu">' + esc(meta) + '</span>' +
       '</button>';
   }
@@ -1814,21 +1831,28 @@
       });
       ['Access & Tunnels', 'Fleet & Publish', 'Apps, MCP & Data', 'Watchers & Alerts'].forEach(function (g) {
         if (!groups[g].length) return;
-        htmlOut += '<div style="margin-bottom:8px">' +
-          '<div class="mu" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">' + esc(g) + ' (' + groups[g].length + ')</div>' +
-          _tileGrid(groups[g]) + '</div>';
+        var openAttrG = svcOpenGroups[g] ? ' open' : '';
+        htmlOut += '<details class="svc-group" data-svc-group="' + esc(g) + '"' + openAttrG + '>' +
+          '<summary><span>' + esc(g) + ' (' + groups[g].length + ')</span></summary>' +
+          _tileGrid(groups[g]) + '</details>';
       });
       var hostItems = groups['Host & OS'].concat(sysJobs.map(_schedTile));
       if (hostItems.length) {
         var hostHealthy = hostItems.length - sysBad;
-        var openAttr = sysBad > 0 ? ' open' : '';
-        var hostLabel = 'Host & OS · ' + hostHealthy + '/' + hostItems.length + ' healthy' + (sysBad ? ' · ' + sysBad + ' failing' : '');
-        htmlOut += '<details style="margin-top:6px;border-top:1px solid var(--line,rgba(128,128,128,.2));padding-top:6px"' + openAttr + '>' +
-          '<summary style="cursor:pointer;font-size:12px;font-weight:600;color:' + (sysBad ? 'var(--bad)' : 'var(--muted)') + ';margin-bottom:6px">' + esc(hostLabel) + '</summary>' +
+        var openAttr = (svcOpenGroups['Host & OS'] || sysBad > 0) ? ' open' : '';
+        var hostLabel = 'Host & OS \u00b7 ' + hostHealthy + '/' + hostItems.length + ' healthy' + (sysBad ? ' \u00b7 ' + sysBad + ' failing' : '');
+        htmlOut += '<details class="svc-group" data-svc-group="Host &amp; OS"' + openAttr + '>' +
+          '<summary' + (sysBad ? ' class="svc-bad"' : '') + '><span>' + esc(hostLabel) + '</span></summary>' +
           _tileGrid(hostItems) + '</details>';
       }
     }
     box.innerHTML = htmlOut || '<div class="empty">Nothing in this filter</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('details.svc-group[data-svc-group]'), function (det) {
+      det.addEventListener('toggle', function () {
+        var gn = det.getAttribute('data-svc-group');
+        if (gn) svcOpenGroups[gn] = det.open;
+      });
+    });
     if (!box._cronWired) {
       box._cronWired = true;
       box.addEventListener('click', function (ev) {

@@ -44,9 +44,11 @@ check('the page has no left sidebar element',
   !/id="sidebar"|class="sidebar"/.test(html));
 check('the page switches on a 1000px breakpoint',
   html.includes('(min-width: 1000px)') && html.includes("#app.wide .layout"));
-check('Services & Schedules uses a responsive 3-column grid',
-  html.includes('.svc-grid')
-  && html.includes('repeat(3, minmax(0, 1fr))')
+check('Services & Schedules uses a 3-column grid and collapsible groups',
+  html.includes('.svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));')
+  && html.includes('class="svc-group"')
+  && html.includes('data-svc-group="')
+  && html.includes('svcOpenGroups')
   && html.includes('class="svc-grid"'));
 check('all daemon and schedule tiles are clickable buttons',
   html.includes('data-svc-daemon="')
