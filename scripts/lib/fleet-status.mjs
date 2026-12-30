@@ -1319,6 +1319,13 @@ function agentPriorityRow(raw, extra = {}) {
     supports: Array.isArray(o.supports) ? o.supports.slice(0, 8).map((x) => snapshotText(x, 24)) : [],
     vision: o.vision === true || o.vision === false ? o.vision : snapshotText(o.vision || 'unknown', 16),
     resetAt: snapshotText(o.reset_at || o.resetAt || '', 80),
+    resetHint: snapshotText(o.reset_hint || o.resetHint || '', 80),
+    remaining: Number.isFinite(Number(o.remaining)) ? Number(o.remaining) : null,
+    remainingRaw: snapshotText(o.remaining_raw || o.remainingRaw || '', 80),
+    remainingHours: Number.isFinite(Number(o.remaining_hours || o.remainingHours)) ? Number(o.remaining_hours || o.remainingHours) : null,
+    statusReason: snapshotText(o.status_reason || o.statusReason || '', 400),
+    lastError: snapshotText(o.last_error || o.lastError || '', 400),
+    dispatchable: typeof o.dispatchable === 'boolean' ? o.dispatchable : undefined,
     nextCheckAt: snapshotText(o.next_check_at || o.nextCheckAt || '', 80),
     nextCheckReason: snapshotText(o.next_check_reason || o.nextCheckReason || '', 80),
     capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
@@ -1337,6 +1344,9 @@ function agentPriorityEmptyRow(raw) {
     status: snapshotText(o.status || o.reason || 'exhausted', 40),
     reason: snapshotText(o.reason || o.status || '', 120),
     resetAt: snapshotText(o.reset_at || '', 80),
+    remainingRaw: snapshotText(o.remaining_raw || o.remainingRaw || '', 80),
+    statusReason: snapshotText(o.status_reason || o.statusReason || '', 400),
+    lastError: snapshotText(o.last_error || o.lastError || '', 400),
     observedAt: snapshotText(o.observed_at || '', 80),
     source: snapshotText(o.source || '', 30),
     nextCheckAt: snapshotText(o.next_check_at || o.nextCheckAt || '', 80),
@@ -1357,6 +1367,11 @@ function agentPriorityGroupedRaw(raw) {
   const siblings = Array.isArray(g.siblings) ? g.siblings.slice(0, 40).map((x) => snapshotText(x, 140)) : [];
   const supports = Array.isArray(g.supports) ? g.supports.slice(0, 8).map((x) => snapshotText(x, 24)) : [];
   const groupKey = snapshotText(g.group_key || g.groupKey || (poolId && workTier ? `${poolId}:${workTier}` : ''), 100);
+  const status = snapshotText(g.status || '', 40);
+  const isEmpty = g.is_empty === true || g.isEmpty === true;
+  const dispatchable = typeof g.dispatchable === 'boolean'
+    ? g.dispatchable
+    : (['available', 'fresh', 'ok'].includes(status.toLowerCase()) && !isEmpty);
   return {
     groupKey,
     poolId,
@@ -1375,9 +1390,16 @@ function agentPriorityGroupedRaw(raw) {
     memberModels,
     badge: snapshotText(g.badge || '', 240),
     costBadge: snapshotText(g.cost_badge || g.costBadge || g.badge || '', 240),
-    status: snapshotText(g.status || '', 40),
+    status,
     freshness: snapshotText(g.freshness || '', 40),
-    isEmpty: g.is_empty === true || g.isEmpty === true,
+    isEmpty,
+    dispatchable,
+    remaining: Number.isFinite(Number(g.remaining)) ? Number(g.remaining) : null,
+    remainingRaw: snapshotText(g.remaining_raw || g.remainingRaw || '', 80),
+    remainingHours: Number.isFinite(Number(g.remaining_hours || g.remainingHours)) ? Number(g.remaining_hours || g.remainingHours) : null,
+    resetHint: snapshotText(g.reset_hint || g.resetHint || '', 80),
+    statusReason: snapshotText(g.status_reason || g.statusReason || '', 400),
+    lastError: snapshotText(g.last_error || g.lastError || '', 400),
     poolStatus: snapshotText(g.pool_status || g.poolStatus || '', 40),
     resetAt: snapshotText(g.reset_at || g.resetAt || '', 80),
     nextCheckAt: snapshotText(g.next_check_at || g.nextCheckAt || '', 80),
@@ -1456,6 +1478,13 @@ export function normalizeAgentPriority(raw) {
       tightestWindow: snapshotText(p.tightest_window || '', 20),
       observedAt: snapshotText(p.observed_at || '', 80),
       resetAt: snapshotText(p.reset_at || '', 80),
+      resetHint: snapshotText(p.reset_hint || '', 80),
+      remaining: Number.isFinite(Number(p.remaining)) ? Number(p.remaining) : null,
+      remainingRaw: snapshotText(p.remaining_raw || '', 80),
+      remainingHours: Number.isFinite(Number(p.remaining_hours)) ? Number(p.remaining_hours) : null,
+      statusReason: snapshotText(p.status_reason || '', 400),
+      lastError: snapshotText(p.last_error || '', 400),
+      dispatchable: typeof p.dispatchable === 'boolean' ? p.dispatchable : undefined,
       nextCheckAt: snapshotText(p.next_check_at || '', 80),
       nextCheckReason: snapshotText(p.next_check_reason || '', 80),
       capabilityStatus: snapshotText(p.capability_status || '', 60),

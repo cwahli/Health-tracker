@@ -2093,9 +2093,14 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   }
   assert.ok(html.includes('id="agentsCard"'));
   assert.ok(html.includes('id="agentsBody"'));
-  assert.ok(html.includes('Grouped Priority List'));
+  assert.ok(html.includes('Agent Availability List'));
+  assert.ok(!html.includes('Grouped Priority List'));
   assert.ok(html.includes('Allowance Tracker'));
   assert.ok(html.includes('ap-filters'));
+  assert.ok(!html.includes("key: 'deep_debug', label: 'Deep Debug'"));
+  assert.ok(!html.includes('ap-next'));
+  assert.ok(html.includes('function apGroupDispatchable'));
+  assert.ok(html.includes('No available groups'));
   assert.ok(html.includes('data-allowance-pool'));
   assert.ok(!html.includes('Empty / Exhausted / Stopped Models'));
   assert.ok(html.includes('EMPTY · Out of quota'));

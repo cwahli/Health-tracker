@@ -746,7 +746,6 @@
   .ap-cap.vision { color: #c9a8ff; }
   .ap-cap.review { color: var(--accent); }
   .ap-cap.deep_debug { color: var(--warn); }
-  .ap-next { color: var(--muted); font-size: 13px; margin-top: 3px; }
   .ap-allowance-list { display: grid; grid-template-columns: 1fr; gap: 0; }
   .ap-pool-row { display: block; width: 100%; text-align: left; background: none; border: 0;
     border-top: 1px solid var(--line); color: inherit; font: inherit; padding: 9px 0; min-height: 44px; cursor: pointer; }
@@ -2152,6 +2151,12 @@
         supports: Array.isArray(o.supports) ? o.supports : [],
         vision: o.vision === true || o.vision === false ? o.vision : (o.vision || 'unknown'),
         resetAt: o.reset_at || o.resetAt || '',
+        resetHint: o.reset_hint || o.resetHint || '',
+        remaining: typeof o.remaining === 'number' ? o.remaining : null,
+        remainingRaw: o.remaining_raw || o.remainingRaw || '',
+        statusReason: o.status_reason || o.statusReason || '',
+        lastError: o.last_error || o.lastError || '',
+        dispatchable: typeof o.dispatchable === 'boolean' ? o.dispatchable : undefined,
         nextCheckAt: o.next_check_at || o.nextCheckAt || '',
         nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
         capabilityStatus: o.capability_status || o.capabilityStatus || '',
@@ -2174,6 +2179,8 @@
       return { tool: o.tool || '', model: o.model || '', host: o.host || o.loc || '', poolId: o.pool_id || '',
         status: o.status || o.reason || 'exhausted', reason: o.reason || o.status || '',
         resetAt: o.reset_at || o.resetAt || '', observedAt: o.observed_at || '', source: o.source || '',
+        remainingRaw: o.remaining_raw || o.remainingRaw || '', statusReason: o.status_reason || o.statusReason || '',
+        lastError: o.last_error || o.lastError || '',
         nextCheckAt: o.next_check_at || o.nextCheckAt || '', nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
         capabilityStatus: o.capability_status || o.capabilityStatus || '',
         nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || '' };
@@ -2191,6 +2198,12 @@
         freshness: p.freshness || '', probeCapability: p.probe_capability || '', capGap: Boolean(p.cap_gap),
         pressure: typeof p.pressure === 'number' ? p.pressure : null, tightestWindow: p.tightest_window || '',
         observedAt: p.observed_at || '', resetAt: p.reset_at || p.resetAt || '',
+        resetHint: p.reset_hint || p.resetHint || '',
+        remaining: typeof p.remaining === 'number' ? p.remaining : null,
+        remainingRaw: p.remaining_raw || p.remainingRaw || '',
+        statusReason: p.status_reason || p.statusReason || '',
+        lastError: p.last_error || p.lastError || '',
+        dispatchable: typeof p.dispatchable === 'boolean' ? p.dispatchable : undefined,
         nextCheckAt: p.next_check_at || p.nextCheckAt || '', nextCheckReason: p.next_check_reason || p.nextCheckReason || '',
         capabilityStatus: p.capability_status || p.capabilityStatus || '',
         nextCapabilityProbeAt: p.next_capability_probe_at || p.nextCapabilityProbeAt || '',
@@ -2223,7 +2236,13 @@
         models: rawPoolModels.map(function (x) { return normRow(x); }),
         badge: g.badge || '', costBadge: g.costBadge || g.cost_badge || g.badge || '',
         status: g.status || '', freshness: g.freshness || '', poolStatus: g.poolStatus || g.pool_status || '',
-        resetAt: g.resetAt || g.reset_at || '', nextCheckAt: g.nextCheckAt || g.next_check_at || '',
+        resetAt: g.resetAt || g.reset_at || '', resetHint: g.resetHint || g.reset_hint || '',
+        remaining: typeof g.remaining === 'number' ? g.remaining : null,
+        remainingRaw: g.remainingRaw || g.remaining_raw || '',
+        statusReason: g.statusReason || g.status_reason || '',
+        lastError: g.lastError || g.last_error || '',
+        dispatchable: typeof g.dispatchable === 'boolean' ? g.dispatchable : undefined,
+        nextCheckAt: g.nextCheckAt || g.next_check_at || '',
         nextCheckReason: g.nextCheckReason || g.next_check_reason || '',
         capabilityStatus: g.capabilityStatus || g.capability_status || '',
         nextCapabilityProbeAt: g.nextCapabilityProbeAt || g.next_capability_probe_at || '',
@@ -2350,8 +2369,7 @@
     { key: 'simple', label: 'Simple' },
     { key: 'normal', label: 'Normal' },
     { key: 'vision', label: 'Vision' },
-    { key: 'review', label: 'Review' },
-    { key: 'deep_debug', label: 'Deep Debug' }
+    { key: 'review', label: 'Review' }
   ];
   var apFilter = 'all';
   var AP_POOL_LABELS = {
@@ -2387,6 +2405,17 @@
     if (String(g.workTier || '') === filter) return true;
     return Array.isArray(g.supports) && g.supports.indexOf(filter) >= 0;
   }
+  function apGroupDispatchable(g) {
+    if (typeof g.dispatchable === 'boolean') return g.dispatchable;
+    var st = String((g && g.status) || '').toLowerCase();
+    return (st === 'available' || st === 'fresh' || st === 'ok')
+      && !g.isEmpty && apHealthBucket(g) === 0;
+  }
+  function apErrText(obj) {
+    var e = String((obj && (obj.statusReason || obj.lastError)) || '').trim();
+    if (e.length > 120) e = e.slice(0, 119) + '…';
+    return e;
+  }
   function apFmtDay(iso) {
     if (!iso) return '';
     var d = new Date(iso);
@@ -2410,7 +2439,9 @@
         : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
     }
     if (st === 'stopped' || st === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(g.nextCheckAt || when);
-    if (st === 'available' || st === 'fresh' || st === 'ok') return 'Available';
+    if (st === 'available' || st === 'fresh' || st === 'ok') {
+      return g.remainingRaw ? 'Available · ' + g.remainingRaw : 'Available';
+    }
     return 'Unknown · next check ' + apFmtWhen(g.nextCheckAt || g.nextCapabilityProbeAt || when);
   }
   function apPoolRowStatus(pool) {
@@ -2420,15 +2451,29 @@
     var when = pool.nextCheckAt || pool.nextCapabilityProbeAt || pool.resetAt;
     if (sub === 'unrenewed' || rawSt === 'subscription_inactive' || st === 'subscription_inactive') return 'EMPTY · Unrenewed · 0 pings';
     if (rawSt === 'quota_exhausted' || rawSt === 'exhausted' || st === 'quota_exhausted' || st === 'exhausted') {
-      return pool.resetAt ? 'EMPTY · Out of quota · resets ' + apFmtWhen(pool.resetAt)
-        : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
+      var parts = ['EMPTY · Out of quota'];
+      var err = apErrText(pool);
+      if (err) parts.push(err);
+      parts.push(pool.resetAt ? 'resets ' + apFmtWhen(pool.resetAt) : 'next check ' + apFmtWhen(when));
+      return parts.join(' · ');
     }
-    if (rawSt === 'stopped' || rawSt === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(pool.nextCheckAt || when);
-    if (pool.capGap) {
+    if (rawSt === 'stopped' || rawSt === 'unavailable') {
+      var sp = ['EMPTY · Stopped'];
+      var serr = apErrText(pool);
+      if (serr) sp.push(serr);
+      sp.push('next check ' + apFmtWhen(pool.nextCheckAt || when));
+      return sp.join(' · ');
+    }
+    if (pool.capGap && st !== 'available' && st !== 'fresh' && st !== 'ok') {
       var kind = String(pool.probeCapability || '') === 'pane_only' ? 'pane check ' : 'probe ';
       return 'CAP_GAP · ' + kind + apFmtWhen(pool.nextCheckAt || when);
     }
-    if (st === 'available' || st === 'fresh' || st === 'ok') return 'Available';
+    if (st === 'available' || st === 'fresh' || st === 'ok') {
+      var bits = ['Available'];
+      if (pool.remainingRaw) bits.push(pool.remainingRaw);
+      if (pool.resetAt) bits.push('resets ' + apFmtWhen(pool.resetAt));
+      return bits.join(' · ');
+    }
     return 'Unknown · next check ' + apFmtWhen(pool.nextCheckAt || when);
   }
   function apPoolModels(ap, pid) {
@@ -2461,10 +2506,8 @@
   }
   function renderGroupedPriorityHtml(ap) {
     var groups = Array.isArray(ap.groupedPriority) ? ap.groupedPriority : [];
-    var pairs = {};
-    groups.forEach(function (g) { if (g.groupKey) pairs[g.groupKey] = g; });
     var visible = groups.map(function (g, idx) { return { g: g, idx: idx }; })
-      .filter(function (row) { return apGroupMatches(row.g, apFilter); });
+      .filter(function (row) { return apGroupDispatchable(row.g) && apGroupMatches(row.g, apFilter); });
     if (apFilter === 'simple') {
       visible.sort(function (a, b) {
         return (apHealthBucket(a.g) - apHealthBucket(b.g))
@@ -2485,18 +2528,15 @@
         return '<span class="ap-cap ' + esc(s) + '">' + esc(s) + '</span>';
       }).join('');
       var siblingText = (Array.isArray(g.siblings) ? g.siblings : []).join(' · ');
-      var nextLabel = '';
-      if (g.nextFallback) {
-        var nf = pairs[g.nextFallback];
-        nextLabel = nf ? apPoolLabel(nf.poolId) + ' · ' + apTierLabel(nf.workTier, nf.supports) : g.nextFallback;
-      }
       var statusText = apGroupStatusText(g);
       var isUnhealthy = apHealthBucket(g) === 2 || statusText.indexOf('EMPTY') === 0;
-      var reasonText = (g.nextCheckReason && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
+      var reasonText = (statusText.indexOf('Available') !== 0 && g.nextCheckReason
+        && String(g.nextCheckReason).toLowerCase().indexOf('budgeted ping scheduled') < 0
+        && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
         ? ' · ' + g.nextCheckReason : '';
       var capUnknown = String(g.capabilityStatus || '') === 'unknown';
-      var showCap = capUnknown && !isUnhealthy && g.nextCapabilityProbeAt
-        && g.nextCapabilityProbeAt !== g.nextCheckAt;
+      var showCap = capUnknown && !isUnhealthy && !apGroupDispatchable(g)
+        && g.nextCapabilityProbeAt && g.nextCapabilityProbeAt !== g.nextCheckAt;
       var capLine = showCap
         ? '<div class="ap-group-meta">Vision probe: next test ' + esc(apFmtWhen(g.nextCapabilityProbeAt)) + '</div>'
         : '';
@@ -2510,10 +2550,9 @@
         (g.costBadge || g.badge ? '<div class="ap-group-meta">' + esc(g.costBadge || g.badge) + '</div>' : '') +
         '<div class="ap-group-meta">' + esc(statusText + reasonText) + '</div>' +
         capLine +
-        (nextLabel ? '<div class="ap-next">Next: ' + esc(nextLabel) + '</div>' : '') +
         '</div>';
     }).join('');
-    if (!cards) cards = '<div class="empty">No groups eligible for this task type.</div>';
+    if (!cards) cards = '<div class="empty">No available groups for this task type.</div>';
     return filters + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
   }
   function renderAllowanceTrackerHtml(ap) {
@@ -2583,6 +2622,7 @@
           bits.push('resets ' + apFmtWhen(m.resetAt));
         }
       }
+      if (m.remainingRaw && (status === 'available' || status === 'fresh' || status === 'ok')) bits.push(m.remainingRaw);
       if (Array.isArray(m.supports) && m.supports.length) bits.push('caps ' + m.supports.join('/'));
       if (m.nextCheckAt && !pastReset) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
       if (m.nextCapabilityProbeAt && !pastReset) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
@@ -2653,8 +2693,9 @@
 
     var sections = '';
     if (ap) {
-      sections += '<div class="ap-subhdr"><span>Grouped Priority List</span><span class="ap-meta-r">' +
-        (ap.groupedPriority || []).length + ' groups · filter by task type</span></div>' +
+      var availGroups = (ap.groupedPriority || []).filter(apGroupDispatchable).length;
+      sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-meta-r">' +
+        availGroups + ' available · filter by task type</span></div>' +
         renderGroupedPriorityHtml(ap);
       sections += '<div class="ap-subhdr"><span>Allowance Tracker</span><span class="ap-meta-r">' +
         ap.pools.length + ' pools tracked · tap a pool for models</span></div>' +
