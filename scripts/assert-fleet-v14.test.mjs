@@ -44,6 +44,24 @@ check('the page has no left sidebar element',
   !/id="sidebar"|class="sidebar"/.test(html));
 check('the page switches on a 1000px breakpoint',
   html.includes('(min-width: 1000px)') && html.includes("#app.wide .layout"));
+check('Services & Schedules uses a 3-column grid and collapsible groups',
+  html.includes('.svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));')
+  && html.includes('class="svc-group"')
+  && html.includes('data-svc-group="')
+  && html.includes('svcOpenGroups')
+  && html.includes('class="svc-grid"'));
+check('all daemon and schedule tiles are clickable buttons',
+  html.includes('data-svc-daemon="')
+  && html.includes('data-svc-open-cron="')
+  && html.includes('function daemonView(')
+  && !/<div[^>]*daemon/.test(html));
+check('Idle & paused drawer and Project drawer expose direct Pause/Unpause buttons',
+  html.includes('data-proj-toggle="')
+  && html.includes('function _applyProjectPolicyUi(')
+  && html.includes("'Unpause' : 'Pause'"));
+const pushSrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'fleet-snapshot-push.mjs'), 'utf8');
+check('set_project_policy targets Dell gh-mirror port 8794 instead of retired vps2:8792',
+  pushSrc.includes('8794') && !pushSrc.includes("8792/project-policy") && !pushSrc.includes("8792/refresh-policy"));
 check('the header keeps the shell burger next to the Fleet heading',
   /<header class="hdr">\s*<button id="shell-burger" aria-label="Menu" title="Mini apps menu"[^>]*>&#x2630;<\/button>\s*<span id="live-dot"[^>]*><\/span>\s*<h1>Fleet<\/h1>/.test(html));
 check('the burger posts shell:menu to the parent shell when framed',
