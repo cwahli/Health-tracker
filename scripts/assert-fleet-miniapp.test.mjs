@@ -2232,7 +2232,7 @@ test('Fleet UI M22: every tab renders at 390/768/1024/1440 with no page pan or c
   }
 });
 
-test('Fleet UI v2: agent-priority five sections render at 1440x900 and 390x844, and update/clear on state + SSE', async (t) => {
+test('Fleet UI v2: agent-priority five sections render at 1440x900, 1024x768, 768x1024, 390x844, and update/clear on state + SSE', async (t) => {
   const playwright = await loadPlaywright();
   if (!playwright || !playwright.chromium) {
     t.skip('playwright is not installed');
@@ -2341,7 +2341,7 @@ test('Fleet UI v2: agent-priority five sections render at 1440x900 and 390x844, 
     return false;
   };
   try {
-    for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]]) {
       const page = await browser.newPage({ viewport: { width, height } });
       const errors = [];
       page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
