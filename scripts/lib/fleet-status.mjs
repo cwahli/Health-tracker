@@ -1268,6 +1268,104 @@ export function normalizeFreeAgents(raw) {
 }
 
 /**
+ * Unified agent-priority/v1 document (sage-prototypes ~/.fleet/agent-priority.json)
+ * carried inside the fleet-snapshot/v1 as `agent_priority`. Five fixed sections:
+ * Recommended Next, Free Pool, Paid Subscriptions, PAYG and
+ * Human-Only / Unclassified / Blocked. Allowlisted and capped here so a new
+ * field on the producer never leaks through as a passthrough dump.
+ */
+export const AGENT_PRIORITY_SECTIONS = [
+  { key: 'recommended_next', label: 'Recommended Next' },
+  { key: 'free_pool', label: 'Free Pool' },
+  { key: 'paid_subscriptions', label: 'Paid Subscriptions' },
+  { key: 'payg', label: 'PAYG' },
+  { key: 'human_only_unclassified_blocked', label: 'Human-Only / Unclassified / Blocked' },
+];
+
+function agentPriorityRow(raw, extra = {}) {
+  const o = raw && typeof raw === 'object' ? raw : {};
+  const spec = o.launch_spec && typeof o.launch_spec === 'object' ? o.launch_spec : {};
+  const age = Number(o.observed_age_s);
+  return {
+    ...extra,
+    tool: snapshotText(o.tool || '', 40),
+    model: snapshotText(spec.model || o.model || '', 140),
+    variant: snapshotText(o.variant || spec.variant || 'default', 40),
+    host: snapshotText(o.host || '', 80),
+    seat: snapshotText(o.seat || '', 80),
+    poolId: snapshotText(o.pool_id || '', 60),
+    tier: snapshotText(o.tier || '', 40),
+    group: snapshotText(o.group || '', 60),
+    badge: snapshotText(o.badge || '', 240),
+    freshness: snapshotText(o.freshness || o.status || '', 40),
+    observedAt: snapshotText(o.observed_at || '', 80),
+    observedAgeS: Number.isFinite(age) && age >= 0 ? age : null,
+    reason: snapshotText(o.reason || '', 160),
+  };
+}
+
+/** Normalise `agent-priority/v1`; null when absent or not that schema. */
+export function normalizeAgentPriority(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (raw.schema !== 'agent-priority/v1') return null;
+  const recRaw = raw.recommended_next && typeof raw.recommended_next === 'object' && !Array.isArray(raw.recommended_next)
+    ? raw.recommended_next
+    : {};
+  const recommendedNext = Object.keys(recRaw).sort()
+    .map((tag) => agentPriorityRow(recRaw[tag], { tag: snapshotText(tag, 40) }))
+    .filter((r) => r.model || r.tool)
+    .slice(0, 8);
+  const groups = raw.groups && typeof raw.groups === 'object' ? raw.groups : {};
+  const free = (Array.isArray(groups.free_pool) ? groups.free_pool : []).map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
+  const paid = (Array.isArray(groups.paid_subscriptions) ? groups.paid_subscriptions : []).map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
+  const payg = (Array.isArray(groups.payg) ? groups.payg : []).map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
+  const refused = (Array.isArray(groups.human_only_unclassified_blocked) ? groups.human_only_unclassified_blocked
+    : (Array.isArray(raw.refused) ? raw.refused : []))
+    .map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
+  const poolRows = raw.pools && typeof raw.pools === 'object' ? raw.pools : {};
+  const pools = Object.keys(poolRows).sort().slice(0, 20).map((pid) => {
+    const p = poolRows[pid] && typeof poolRows[pid] === 'object' ? poolRows[pid] : {};
+    const press = Number(p.pressure);
+    return {
+      poolId: snapshotText(pid, 40),
+      tier: snapshotText(p.tier || '', 30),
+      status: snapshotText(p.status || '', 40),
+      subscriptionStatus: snapshotText(p.subscription_status || '', 40),
+      freshness: snapshotText(p.freshness || '', 30),
+      pressure: Number.isFinite(press) ? press : null,
+      tightestWindow: snapshotText(p.tightest_window || '', 20),
+      observedAt: snapshotText(p.observed_at || '', 80),
+    };
+  });
+  const generatedAt = Number(raw.generated_at);
+  const generatedAtIso = snapshotText(
+    raw.generated_at_iso || (Number.isFinite(generatedAt) ? new Date(generatedAt * 1000).toISOString() : ''),
+    80,
+  );
+  return {
+    available: true,
+    schema: 'agent-priority/v1',
+    generatedAt: Number.isFinite(generatedAt) ? generatedAt : null,
+    generatedAtIso,
+    recommendedNext,
+    sections: {
+      free_pool: free.slice(0, 25),
+      paid_subscriptions: paid.slice(0, 25),
+      payg: payg.slice(0, 25),
+      human_only_unclassified_blocked: refused.slice(0, 15),
+    },
+    counts: {
+      recommended_next: recommendedNext.length,
+      free_pool: free.length,
+      paid_subscriptions: paid.length,
+      payg: payg.length,
+      human_only_unclassified_blocked: refused.length,
+    },
+    pools,
+  };
+}
+
+/**
  * Dispatcher section (`agents[]`/`lanes`/`finished`/`fleetd_alerts` in the
  * Mac dashboard status.json). The reporter already pushes the whole
  * status.json; the Fleet rows only consumed `agents`/`lanes` as lookup
@@ -1768,6 +1866,10 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
   const mac = normalizeMacTelemetry(payload.mac);
   const dispatcher = normalizeDispatcher(payload);
   const agentwatch = normalizeAgentWatch(payload.agentwatch, payload.watcher, { now });
+  const agentPriority = normalizeAgentPriority(
+    payload.agent_priority ?? payload.agentPriority ??
+    (payload.unified && typeof payload.unified === 'object' ? payload.unified.agent_priority : undefined),
+  );
 
   return {
     project: snapshotText(payload.project || '', 120),
@@ -1790,6 +1892,7 @@ export function normalizeFleetSnapshot(payload, { now = Date.now() } = {}) {
     mac,
     dispatcher,
     agentwatch,
+    agentPriority,
     alertsErrors: buildAlertsErrors({ agentwatch, dispatcher, mac, warnings }),
   };
 }
