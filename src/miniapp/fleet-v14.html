@@ -736,16 +736,22 @@
   .ap-filter-pill[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); background: #1e40af22; }
   .ap-filter-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ap-grouped-list { display: grid; grid-template-columns: 1fr; gap: 0; }
-  .ap-group-card { border-top: 1px solid var(--line); padding: 9px 0; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+  .ap-group-card { display: block; width: 100%; text-align: left; background: none; border: 0;
+    border-top: 1px solid var(--line); padding: 10px 0; min-height: 44px; color: inherit;
+    font: inherit; font-size: 13px; cursor: pointer; min-width: 0; }
   .ap-group-card:first-child { border-top: 0; }
+  .ap-group-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ap-group-card.empty .ap-group-title { color: var(--muted); }
-  .ap-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; font-size: 13px; }
-  .ap-group-title { font-weight: 700; color: var(--ink); font-size: 14px; }
-  .ap-group-count { color: var(--muted); font-size: 13px; }
+  .ap-group-line { display: flex; align-items: baseline; gap: 7px; min-width: 0;
+    white-space: nowrap; overflow: hidden; }
+  .ap-group-line2 { margin-top: 4px; }
+  .ap-group-title { font-weight: 700; color: var(--ink); font-size: 14px; flex: 0 0 auto; }
+  .ap-group-count { color: var(--muted); font-size: 13px; flex: 0 0 auto; }
   .ap-group-primary { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600;
-    color: var(--ink); margin-top: 4px; }
-  .ap-group-siblings { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .ap-group-meta { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.4; }
+    color: var(--ink); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  .ap-group-status { color: var(--muted); font-size: 13px; flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; }
+  .ap-group-siblings, .ap-group-meta { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.4; }
   .ap-group-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .ap-cap { font-size: 13px; padding: 1px 6px; border-radius: 4px; background: var(--chip); color: var(--muted); font-weight: 600; }
   .ap-cap.vision { color: #c9a8ff; }
@@ -2596,17 +2602,21 @@
   }
   function apPoolModels(ap, pid) {
     var seen = {}, out = [];
+    function modelKey(m) {
+      var tail = String(m.model || m.modelShort || '').split('#')[0].split('/').pop().toLowerCase();
+      return String(m.tool || '') + '|' + tail;
+    }
     ((ap && ap.groupedPriority) || []).forEach(function (g) {
       if (String(g.poolId || '') !== String(pid || '')) return;
       (g.models || []).forEach(function (m) {
-        var k = String(m.tool || '') + '|' + String(m.model || m.modelShort || '');
+        var k = modelKey(m);
         if (!seen[k]) { seen[k] = true; out.push(m); }
       });
     });
     if (!out.length && ap) {
       (ap.priorityList || []).concat(ap.emptyModels || []).forEach(function (m) {
         if (String(m.poolId || '') !== String(pid || '')) return;
-        var k = String(m.tool || '') + '|' + String(m.model || '');
+        var k = modelKey(m);
         if (!seen[k]) { seen[k] = true; out.push(m); }
       });
     }
@@ -2621,6 +2631,89 @@
       else if (/exhaust|quota|stopped|unavailable|unrenewed|inactive|blocked|excluded|wallet/.test(st)) empty++;
     });
     return { total: models.length, avail: avail, empty: empty, models: models };
+  }
+  function apCapabilityLabel(key) {
+    var labels = { simple: 'Simple', normal: 'Normal', vision: 'Vision', review: 'Review', deep_debug: 'Deep Debug' };
+    var k = String(key || '').toLowerCase();
+    return labels[k] || k.replace(/_/g, ' ');
+  }
+  function apGroupCapabilities(g) {
+    var supports = Array.isArray(g && g.supports) ? g.supports : [];
+    var tierKey = String((g && g.workTier) || 'normal').toLowerCase();
+    var tierText = String(apTierLabel(g && g.workTier, supports) || '').toLowerCase();
+    var seen = {}, out = [];
+    supports.forEach(function (s) {
+      var key = String(s || '').toLowerCase();
+      if (!key || seen[key]) return;
+      if (key === tierKey) return;
+      if (tierText.indexOf(key) >= 0 || tierText.indexOf(key.replace(/_/g, ' ')) >= 0) return;
+      seen[key] = true;
+      out.push(apCapabilityLabel(key));
+    });
+    return out;
+  }
+  function apGroupBadgeText(g) {
+    var raw = String((g && (g.costBadge || g.badge)) || '').trim();
+    if (!raw) return '';
+    var isFree = String((g && g.tier) || '').toLowerCase() === 'free';
+    var parts = raw.split(/\s*·\s*/).filter(Boolean).filter(function (part) {
+      var l = part.toLowerCase();
+      if (l === 'idle') return false;
+      if (isFree && (l === 'free pool' || l === 'off-peak' || l === 'peak' || l.indexOf('cache') >= 0)) return false;
+      return true;
+    });
+    return parts.join(' · ');
+  }
+  function apGroupModelList(g) {
+    var seen = {}, out = [];
+    function add(value) {
+      var s = String(value || '').trim();
+      if (!s) return;
+      var k = s.split('#')[0].split('/').pop().toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push(s);
+    }
+    if (g && g.primaryModel) add(g.primaryModel);
+    ((g && g.memberModels) || []).forEach(function (m) { if (m) add(m.model || m.modelShort); });
+    return out;
+  }
+  function apGroupView(key) {
+    var u = state.unified || {};
+    var ap = resolvePriorityDoc(u);
+    var g = null;
+    ((ap && ap.groupedPriority) || []).forEach(function (x) {
+      if (x && String(x.groupKey) === String(key)) g = x;
+    });
+    if (!g) return { title: 'Model group', html: '<div class="empty">Group not found</div>' };
+    var supports = Array.isArray(g.supports) ? g.supports : [];
+    var statusText = apGroupStatusText(g);
+    var reasonText = (statusText.indexOf('Available') !== 0 && g.nextCheckReason
+      && String(g.nextCheckReason).toLowerCase().indexOf('budgeted ping scheduled') < 0
+      && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
+      ? ' · ' + g.nextCheckReason : '';
+    var models = apGroupModelList(g);
+    var caps = apGroupCapabilities(g);
+    var badge = apGroupBadgeText(g);
+    function item(label, value) {
+      if (!value) return '';
+      return '<div class="dr-item"><div class="t">' + esc(label) + '</div><div class="m">' +
+        esc(value) + '</div></div>';
+    }
+    var html = '<div class="dr-count">' + esc(statusText + reasonText) + '</div>';
+    html += item(models.length > 1 ? 'Models' : 'Model', models.join(' · ') || '\u2014');
+    html += item('Also supports', caps.join(' · '));
+    html += item('Details', badge);
+    if (g.resetAt) html += item('Resets', apFmtWhen(g.resetAt));
+    if (statusText.indexOf('Available') !== 0 && g.nextCheckAt) html += item('Next check', apFmtWhen(g.nextCheckAt));
+    var where = [g.primaryHost, g.primarySeat, g.primaryVariant && g.primaryVariant !== 'default' ? g.primaryVariant : '']
+      .filter(Boolean).join(' · ');
+    html += item('Dispatch', where);
+    html += item('Fallback', g.nextFallback);
+    return {
+      title: apPoolLabel(g.poolId) + ' · ' + apTierLabel(g.workTier, supports) + ' · ' + apCountLabel(models.length || g.modelCount || 0),
+      html: html
+    };
   }
   function renderGroupedPriorityHtml(ap) {
     var groups = Array.isArray(ap.groupedPriority) ? ap.groupedPriority : [];
@@ -2640,35 +2733,21 @@
       }).join('') + '</div>';
     var cards = visible.map(function (row) {
       var g = row.g;
-      var dot = apDotClass(g.status || g.freshness, false);
       var supports = Array.isArray(g.supports) ? g.supports : [];
-      var badges = supports.map(function (s) {
-        return '<span class="ap-cap ' + esc(s) + '">' + esc(s) + '</span>';
-      }).join('');
-      var siblingText = (Array.isArray(g.siblings) ? g.siblings : []).join(' · ');
       var statusText = apGroupStatusText(g);
       var isUnhealthy = apHealthBucket(g) === 2 || statusText.indexOf('EMPTY') === 0;
       var reasonText = (statusText.indexOf('Available') !== 0 && g.nextCheckReason
         && String(g.nextCheckReason).toLowerCase().indexOf('budgeted ping scheduled') < 0
         && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
         ? ' · ' + g.nextCheckReason : '';
-      var capUnknown = String(g.capabilityStatus || '') === 'unknown';
-      var showCap = capUnknown && !isUnhealthy && !apGroupDispatchable(g)
-        && g.nextCapabilityProbeAt && g.nextCapabilityProbeAt !== g.nextCheckAt;
-      var capLine = showCap
-        ? '<div class="ap-group-meta">Vision probe: next test ' + esc(apFmtWhen(g.nextCapabilityProbeAt)) + '</div>'
-        : '';
-      return '<div class="ap-group-card' + (isUnhealthy ? ' empty' : '') + '" data-group-key="' + esc(g.groupKey) + '">' +
-        '<div class="ap-group-head"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' +
-        '<span class="ap-group-title">' + esc(apPoolLabel(g.poolId)) + ' · ' + esc(apTierLabel(g.workTier, supports)) + '</span>' +
-        '<span class="ap-group-count">(' + esc(apCountLabel(g.modelCount || 0)) + ')</span></div>' +
-        '<div class="ap-group-primary">' + esc(g.primaryModelShort || g.primaryModel || '—') + '</div>' +
-        (siblingText ? '<div class="ap-group-siblings">+ ' + esc(siblingText) + '</div>' : '') +
-        (badges ? '<div class="ap-group-badges">' + badges + '</div>' : '') +
-        (g.costBadge || g.badge ? '<div class="ap-group-meta">' + esc(g.costBadge || g.badge) + '</div>' : '') +
-        '<div class="ap-group-meta">' + esc(statusText + reasonText) + '</div>' +
-        capLine +
-        '</div>';
+      return '<button type="button" class="ap-group-card' + (isUnhealthy ? ' empty' : '') + '" data-group-key="' + esc(g.groupKey) + '">' +
+        '<span class="ap-group-line ap-group-line1"><span class="ap-group-title">' +
+          esc(apPoolLabel(g.poolId)) + ' · ' + esc(apTierLabel(g.workTier, supports)) + '</span>' +
+          '<span class="ap-group-count">(' + esc(apCountLabel(g.modelCount || 0)) + ')</span></span>' +
+        '<span class="ap-group-line ap-group-line2"><span class="ap-group-primary">' +
+          esc(g.primaryModelShort || g.primaryModel || '—') + '</span>' +
+          '<span class="ap-group-status">' + esc(statusText + reasonText) + '</span></span>' +
+        '</button>';
     }).join('');
     if (!cards) cards = '<div class="empty">No available groups for this task type.</div>';
     return filters + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
@@ -2704,7 +2783,7 @@
       }
       var tierShort = p.poolId === 'agy' ? 'HUMAN-ONLY' : (p.tier === 'subscription' ? 'sub' : (p.tier === 'payg' ? 'payg' : (p.tier || 'pool')));
       return '<button type="button" class="ap-pool-row" data-allowance-pool="' + esc(p.poolId) + '">' +
-        '<div class="ap-pool-row-top"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' +
+        '<div class="ap-pool-row-top">' +
         '<span class="ap-pool-row-name">' + esc(apPoolLabel(p.poolId)) + '</span>' +
         '<span class="ap-pill ' + (tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : (tone === 'bad' ? 'bad' : ''))) + '">' + esc(tierShort) + '</span>' +
         '<span class="ap-meta-r" style="margin-left:auto;color:var(--muted);font-size:13px">' + esc(String(stats.avail)) + ' avail · ' + esc(String(stats.empty)) + ' empty/stopped</span></div>' +
@@ -4116,6 +4195,8 @@
           }
           return;
         }
+        var groupCard = ev.target && ev.target.closest ? ev.target.closest('[data-group-key]') : null;
+        if (groupCard) { drOpen(apGroupView(groupCard.getAttribute('data-group-key')), groupCard); return; }
         var allowanceRow = ev.target && ev.target.closest ? ev.target.closest('[data-allowance-pool]') : null;
         if (allowanceRow) { drOpen(allowancePoolView(allowanceRow.getAttribute('data-allowance-pool')), allowanceRow); return; }
         var poolBtn = ev.target && ev.target.closest ? ev.target.closest('[data-agent-pool]') : null;
