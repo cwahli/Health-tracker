@@ -1668,16 +1668,23 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
   const services = (Array.isArray(a.services) ? a.services : [])
     .filter((sv) => sv && typeof sv === 'object')
     .slice(0, 60)
-    .map((sv) => ({
-      id: snapshotText(sv.id || '', 80),
-      label: snapshotText(sv.label || sv.id || '', 80),
-      category: snapshotText(sv.category || 'other', 40),
-      host: snapshotText(sv.host || '', 40),
-      state: snapshotText(sv.state || 'unknown', 24),
-      detail: snapshotText(sv.detail || '', 160),
-      url: snapshotText(sv.url || '', 200),
-      checkedAt: snapshotTimestamp(sv.checkedAt || sv.checked_at),
-    }));
+    .map((sv) => {
+      const sid = snapshotText(sv.id || '', 80);
+      const detail = snapshotText(sv.detail || '', 160);
+      const label = snapshotText(sv.label || sv.id || '', 80);
+      const legacyNovnc = /^novnc$/i.test(sid) || /novnc\.service/i.test(detail)
+        || (/remote desktop/i.test(label) && /novnc/i.test(String(sid) + ' ' + detail));
+      return {
+        id: legacyNovnc ? 'kasmvnc' : sid,
+        label: snapshotText(legacyNovnc ? (label || 'Remote Desktop') : label, 80),
+        category: snapshotText(sv.category || 'other', 40),
+        host: snapshotText(sv.host || '', 40),
+        state: snapshotText(sv.state || 'unknown', 24),
+        detail: legacyNovnc ? 'kasmvnc.service' : detail,
+        url: snapshotText(sv.url || '', 200),
+        checkedAt: snapshotTimestamp(sv.checkedAt || sv.checked_at),
+      };
+    });
   const sessions = (Array.isArray(a.sessions) ? a.sessions : [])
     .filter((s) => s && typeof s === 'object')
     .slice(0, 40)

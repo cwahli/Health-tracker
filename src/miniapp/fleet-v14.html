@@ -365,8 +365,10 @@
     border-top: 1px solid var(--line); padding: 7px 0; min-height: 44px; cursor: pointer;
     color: inherit; font: inherit; }
   .mach .g b { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+  .mach .g .mcell { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
   .mach .g i.mbar { display: block; height: 8px; border-radius: 4px; background: var(--line);
-    position: relative; overflow: hidden; }
+    position: relative; overflow: hidden; width: 100%; }
+  .mach .g .mval { font-size: 13px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mach .g i.mbar::after { content: ""; position: absolute; inset: 0; width: var(--v);
     background: var(--ok); }
   .mach .g i.mbar.warn::after { background: var(--warn); }
@@ -1771,14 +1773,102 @@
   function _fmtHostLabel(raw) {
     var hRaw = String(raw || '');
     var h = /^vps\d*$/i.test(hRaw) ? hRaw.toUpperCase() : hRaw;
-    if (/^dell$/i.test(hRaw)) h = 'Dell';
+    if (/^dell$/i.test(hRaw) || /^(vps|dell-worker)$/i.test(hRaw)) h = 'Dell';
     if (/^mac$/i.test(hRaw)) h = 'Mac';
     return h || '?';
+  }
+  function _canonicalService(s) {
+    if (!s || typeof s !== 'object') return s;
+    var sid = String(s.id || '').toLowerCase();
+    var detail = String(s.detail || '');
+    var label = String(s.label || '');
+    if (sid === 'novnc' || /novnc\.service/i.test(detail)
+        || (/remote desktop/i.test(label) && /novnc/i.test(sid + ' ' + detail))) {
+      return Object.assign({}, s, {
+        id: 'kasmvnc', detail: 'kasmvnc.service',
+        label: label || 'Remote Desktop', category: s.category || 'access'
+      });
+    }
+    return s;
+  }
+  function _machineHostKey(m) {
+    var h = String((m && m.host) || '').trim().toLowerCase();
+    if (h === 'dell' || h === 'vps' || h === 'dell-worker') return 'dell';
+    return h;
+  }
+  function _machineTs(m) {
+    var t = Number(m && m.updated_at);
+    return isFinite(t) ? t : -1;
+  }
+  function _mergeMachines(a, b) {
+    if (!a) return Object.assign({}, b);
+    if (!b) return Object.assign({}, a);
+    var fresh = _machineTs(a) >= _machineTs(b) ? a : b;
+    var older = fresh === a ? b : a;
+    var out = Object.assign({}, older);
+    Object.keys(fresh).forEach(function (k) {
+      if (fresh[k] !== null && fresh[k] !== undefined) out[k] = fresh[k];
+    });
+    if (fresh.disk_pct !== null && fresh.disk_pct !== undefined) {
+      out.disk_pct = fresh.disk_pct;
+      out.disk_free_gb = fresh.disk_free_gb;
+    } else if (fresh.disk_free_gb !== null && fresh.disk_free_gb !== undefined) {
+      var opct = num(older.disk_pct), ofree = num(older.disk_free_gb), ff = num(fresh.disk_free_gb);
+      if (opct !== null && ofree && ff !== null && opct < 100) {
+        var totalGb = ofree / Math.max(1e-6, 1 - opct / 100);
+        out.disk_free_gb = fresh.disk_free_gb;
+        out.disk_pct = totalGb > 0 ? Math.max(0, Math.min(100, (1 - ff / totalGb) * 100)) : null;
+      } else {
+        out.disk_free_gb = fresh.disk_free_gb;
+        out.disk_pct = null;
+      }
+    }
+    out.host = fresh.host || older.host;
+    if (_machineHostKey(out) === 'dell') {
+      out.host = 'dell';
+      if (!out.name || /^vps$/i.test(String(out.name))) out.name = 'Dell (dell-worker)';
+    }
+    out.updated_at = Math.max(_machineTs(a), _machineTs(b));
+    return out;
+  }
+  function canonicalMachines(list) {
+    var byKey = {}, order = [];
+    (Array.isArray(list) ? list : []).forEach(function (m) {
+      if (!m || typeof m !== 'object') return;
+      var key = _machineHostKey(m) || String(m.host || '?');
+      if (Object.prototype.hasOwnProperty.call(byKey, key)) {
+        byKey[key] = _mergeMachines(byKey[key], m);
+      } else {
+        byKey[key] = _mergeMachines(null, m);
+        order.push(key);
+      }
+    });
+    return order.map(function (k) { return byKey[k]; });
+  }
+  function machinePct(m) {
+    var cpus = num(m && m.cpu);
+    var load1 = num(m && m.load1);
+    var memTot = num(m && m.mem_total_mb);
+    var memAvail = num(m && m.mem_available_mb);
+    var swap = num(m && m.swap_used_mb);
+    var swapTot = num(m && m.swap_total_mb);
+    var cpu = num(m && m.cpu_pct);
+    var cpuIsLoad = false;
+    if (cpu === null && cpus && load1 !== null) { cpu = (load1 / cpus) * 100; cpuIsLoad = true; }
+    if (cpu !== null) cpu = Math.max(0, Math.min(100, cpu));
+    var swapPct = null;
+    if (swapTot && swap !== null) swapPct = Math.max(0, Math.min(100, (swap / swapTot) * 100));
+    return {
+      cpu: cpu, cpuIsLoad: cpuIsLoad,
+      ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
+      swap: swapPct,
+      disk: num(m && m.disk_pct)
+    };
   }
   function _svcDomain(item) {
     var cat = String(item.category || '').toLowerCase();
     var nm = String(item.name || item.label || item.id || '').toLowerCase();
-    if (cat === 'access' || /tunnel|ssh|novnc|remote desktop|cloudflared|relay/.test(nm)) return 'Access & Tunnels';
+    if (cat === 'access' || /tunnel|ssh|novnc|kasmvnc|remote desktop|cloudflared|relay/.test(nm)) return 'Access & Tunnels';
     if (cat === 'watch' || /eurostar|site-watch|watcher|alerts hub|health-alerts|abort-alert|smoke-session/.test(nm)) return 'Watchers & Alerts';
     if (cat === 'autonomy' || cat === 'power' || /screen-off|earlyoom|battery|net-selfheal|nvme-smart|idle-power|backup|hygiene|reaper|disk-watch|prune|sysstat|ua-timer|launchpadlib|updater|cleanup/.test(nm)) return 'Host & OS';
     if (cat === 'fleet' || cat === 'publish' || /pump|lander|direct-lane|autopublish|ht-ship|gh-mirror|digest|doctor|allowance|dashboard|snapshot|janitor|delivery-batch|agent-watch|skills-sync/.test(nm)) return 'Fleet & Publish';
@@ -1864,7 +1954,7 @@
     var cnt = el('svcCount');
     var filtersEl = el('svcFilters');
     if (!card || !box) return;
-    var daemons = (u && Array.isArray(u.services)) ? u.services : [];
+    var daemons = (u && Array.isArray(u.services)) ? u.services.map(_canonicalService) : [];
     var cronJobs = (u && u.cron && Array.isArray(u.cron.jobs)) ? u.cron.jobs : [];
     var nonSys = cronJobs.filter(function (j) { return j && j.enabled === true && String(j.category || '').toLowerCase() !== 'system'; });
     var sysJobs = cronJobs.filter(function (j) { return j && String(j.category || '').toLowerCase() === 'system'; });
@@ -2001,7 +2091,7 @@
   function renderMachines(u) {
     var box = el('machBody');
     if (!box) return;
-    var list = u && Array.isArray(u.machines) ? u.machines : [];
+    var list = canonicalMachines(u && Array.isArray(u.machines) ? u.machines : []);
     if (!list.length) {
       box.innerHTML = '<div class="empty">No machines reported yet</div>';
       return;
@@ -2009,32 +2099,7 @@
     // #1555 M9: the prototype's compact machine table — ONE shared header
     // (CPU / RAM / Swap / Disk) and one row per host with four mini-bars.
     // Disk appears once per host, as one of the four columns.
-    function pct(m) {
-      var cpus = num(m.cpu);
-      var load1 = num(m.load1);
-      var memTot = num(m.mem_total_mb);
-      var memAvail = num(m.mem_available_mb);
-      var swap = num(m.swap_used_mb);
-      var swapTot = num(m.swap_total_mb);
-      // #1555 M10: CPU is the producer's own cpu_pct when it has one; else
-      // load1/cpus, capped at 100 (a load above the core count is 100% busy,
-      // never "133%"). Swap is a share of the swap TOTAL (not of RAM):
-      // 2582% of RAM was the swap counter divided by the wrong denominator.
-      var cpu = num(m.cpu_pct);
-      // #1555 M10: when there is no cpu_pct, load/cpus is a LOAD, not a CPU
-      // percentage — the label says "load" so the number is explainable.
-      var cpuIsLoad = false;
-      if (cpu === null && cpus && load1 !== null) { cpu = (load1 / cpus) * 100; cpuIsLoad = true; }
-      if (cpu !== null) cpu = Math.max(0, Math.min(100, cpu));
-      var swapPct = null;
-      if (swapTot && swap !== null) swapPct = Math.max(0, Math.min(100, (swap / swapTot) * 100));
-      return {
-        cpu: cpu, cpuIsLoad: cpuIsLoad,
-        ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
-        swap: swapPct,
-        disk: num(m.disk_pct)
-      };
-    }
+    function pct(m) { return machinePct(m); }
     function slotsBusy(sl) {
       var u = num(sl && sl.used), l = num(sl && sl.limit);
       return u !== null && l !== null && l > 0 && u >= l;
@@ -2042,7 +2107,9 @@
     function bar(v) {
       var w = v === null ? 0 : Math.max(0, Math.min(100, v));
       var cls = v === null ? '' : (v >= 85 ? ' bad' : (v >= 70 ? ' warn' : ''));
-      return '<i class="mbar' + cls + '" style="--v:' + w + '%"></i>';
+      var txt = v === null ? '\u2014' : Math.round(v) + '%';
+      return '<span class="mcell"><i class="mbar' + cls + '" style="--v:' + w + '%" aria-hidden="true"></i>' +
+        '<span class="mval">' + esc(txt) + '</span></span>';
     }
     var head = '<div class="mh" aria-hidden="true"><span></span><span>CPU</span>' +
       '<span>RAM</span><span>Swap</span><span>Disk</span></div>';
@@ -2610,6 +2677,10 @@
       var guard = /^(excluded_from_plan|model_unavailable|wallet_required|not_entitled|tier_model_not_entitled)$/.test(status);
       var bits = [];
       var nowMs = Date.now();
+      if (!guard && status !== 'available' && status !== 'fresh' && status !== 'ok') {
+        var merr = apErrText(m);
+        if (merr) bits.push(merr);
+      }
       var pastReset = false;
       if (m.resetAt && !guard) {
         var rt = Date.parse(m.resetAt);
@@ -3741,9 +3812,16 @@
 
   function machinesView() {
     var u = state.unified || {};
-    var rows = (Array.isArray(u.machines) ? u.machines : []).map(function (m) {
-      return { title: m.host, reason: 'cpu ' + fmt(m.cpu) + ' \u00b7 load ' + fmt(m.load1, 2) +
-        ' \u00b7 disk ' + fmt(m.disk_free_gb, 1) + ' GB free' };
+    var rows = canonicalMachines(Array.isArray(u.machines) ? u.machines : []).map(function (m) {
+      var v = machinePct(m);
+      var host = _fmtHostLabel(m.host);
+      var vals = [
+        'CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%'),
+        'RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%'),
+        'Swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%'),
+        'Disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + ' (' + fmt(m.disk_free_gb, 1) + ' GB free)'
+      ];
+      return { title: host, reason: vals.join(' \u00b7 ') + ' \u00b7 load ' + fmt(m.load1, 2) };
     });
     return { title: 'Machines', rows: rows };
   }

@@ -2101,6 +2101,10 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.ok(!html.includes('ap-next'));
   assert.ok(html.includes('function apGroupDispatchable'));
   assert.ok(html.includes('No available groups'));
+  assert.ok(html.includes('function canonicalMachines'));
+  assert.ok(html.includes('class="mval"'));
+  assert.ok(html.includes('kasmvnc.service'));
+  assert.ok(html.includes('_canonicalService'));
   assert.ok(html.includes('data-allowance-pool'));
   assert.ok(!html.includes('Empty / Exhausted / Stopped Models'));
   assert.ok(html.includes('EMPTY · Out of quota'));

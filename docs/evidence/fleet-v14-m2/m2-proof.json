@@ -1,0 +1,237 @@
+{
+  "available_groups": [
+    "free-pi:normal",
+    "vercel:normal"
+  ],
+  "group_order": [
+    {
+      "dispatchable": true,
+      "group_key": "free-pi:normal",
+      "remaining_raw": "2,530 free",
+      "status": "available"
+    },
+    {
+      "dispatchable": true,
+      "group_key": "vercel:normal",
+      "remaining_raw": null,
+      "status": "available"
+    },
+    {
+      "dispatchable": false,
+      "group_key": "opencode-free:simple",
+      "remaining_raw": null,
+      "status": "pool_quota_exhausted"
+    },
+    {
+      "dispatchable": false,
+      "group_key": "codebuddy:normal",
+      "remaining_raw": null,
+      "status": "pool_quota_exhausted"
+    },
+    {
+      "dispatchable": false,
+      "group_key": "freebuff:normal",
+      "remaining_raw": "0:00/5:00 hours",
+      "status": "pool_quota_exhausted"
+    },
+    {
+      "dispatchable": false,
+      "group_key": "opencode-free:normal",
+      "remaining_raw": null,
+      "status": "pool_quota_exhausted"
+    },
+    {
+      "dispatchable": false,
+      "group_key": "openkodo:normal",
+      "remaining_raw": null,
+      "status": "pool_quota_exhausted"
+    }
+  ],
+  "machine_hosts": [
+    "mac",
+    "dell",
+    "vps3",
+    "vps4"
+  ],
+  "machines": [
+    {
+      "cpu_pct": 9.0,
+      "disk_free_gb": 74.7,
+      "disk_pct": 77,
+      "host": "mac",
+      "load1": null,
+      "load15": 2.35,
+      "mem_available_mb": 1381,
+      "mem_total_mb": 7635,
+      "name": "This Mac",
+      "swap_total_mb": 5120,
+      "swap_used_mb": 4177,
+      "updated_at": 1798670225.59491
+    },
+    {
+      "cpu_pct": 9.7,
+      "disk_free_gb": 402.7,
+      "disk_pct": 13.5,
+      "host": "dell",
+      "load1": null,
+      "load15": 0.99,
+      "mem_available_mb": 24693,
+      "mem_total_mb": 31005,
+      "name": "Dell (dell-worker)",
+      "swap_total_mb": 15943,
+      "swap_used_mb": 536,
+      "updated_at": 1798670469.0354435
+    },
+    {
+      "cpu_pct": 5.7,
+      "disk_free_gb": 14.9,
+      "disk_pct": 65,
+      "host": "vps3",
+      "load1": null,
+      "load15": 0.13,
+      "mem_available_mb": 626,
+      "mem_total_mb": 1930,
+      "name": "VPS3 (Jakarta Tencent)",
+      "swap_total_mb": 4095,
+      "swap_used_mb": 2000,
+      "updated_at": 1798670225.59491
+    },
+    {
+      "cpu_pct": 17.5,
+      "disk_free_gb": 17.4,
+      "disk_pct": 68,
+      "host": "vps4",
+      "load1": null,
+      "load15": 0.35,
+      "mem_available_mb": 1993,
+      "mem_total_mb": 7623,
+      "name": "VPS4 (Bangkok Lightvela)",
+      "swap_total_mb": 6143,
+      "swap_used_mb": 4530,
+      "updated_at": 1798670225.59491
+    }
+  ],
+  "novnc_service_present": false,
+  "pools": {
+    "codebuddy": {
+      "effective_status": "quota_exhausted",
+      "last_error": "429 Credits exhausted. Please visit the link below to purchase add-on packs and get more credits: https://www.codebuddy.ai/profile/usage (01a2999271497f9087dc1224375f447a/01a29992-6e03-754e-98e3-c59c15b5c6f9)",
+      "next_check_at": "2026-12-31T22:41:27Z",
+      "next_check_reason": "budgeted ping scheduled",
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "quota_exhausted",
+      "status_reason": "429 Credits exhausted. Please visit the link below to purchase add-on packs and get more credits: https://www.codebuddy.ai/profile/usage (01a2999271497f9087dc1224375f447a/01a29992-6e03-754e-98e3-c59c15b5c6f9)",
+      "tier": "free"
+    },
+    "free-pi": {
+      "effective_status": "available",
+      "last_error": null,
+      "next_check_at": null,
+      "next_check_reason": null,
+      "remaining_raw": "2,530 free",
+      "reset_at": "2026-12-31T00:00:00Z",
+      "status": "available",
+      "status_reason": null,
+      "tier": "free"
+    },
+    "freebuff": {
+      "effective_status": "quota_exhausted",
+      "last_error": "0:00/5:00 hours remaining",
+      "next_check_at": "2026-12-31T22:41:27Z",
+      "next_check_reason": "capability probe queued",
+      "remaining_raw": "0:00/5:00 hours",
+      "reset_at": null,
+      "status": "quota_exhausted",
+      "status_reason": "0:00/5:00 hours remaining",
+      "tier": "free"
+    },
+    "opencode-free": {
+      "effective_status": "quota_exhausted",
+      "last_error": "AI.Error: Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go?utm_source=gateway&utm_medium=refusal&utm_campaign=free-limit (cause: AI.Error.QuotaExceeded: Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go?utm_source=ga\u2026",
+      "next_check_at": "2026-12-31T22:41:27Z",
+      "next_check_reason": "budgeted ping scheduled",
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "quota_exhausted",
+      "status_reason": "AI.Error: Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go?utm_source=gateway&utm_medium=refusal&utm_campaign=free-limit (cause: AI.Error.QuotaExceeded: Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go?utm_source=ga\u2026",
+      "tier": "free"
+    },
+    "opencode-go": {
+      "effective_status": "available",
+      "last_error": null,
+      "next_check_at": null,
+      "next_check_reason": null,
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "available",
+      "status_reason": null,
+      "tier": "subscription"
+    },
+    "opencode-paid": {
+      "effective_status": "available",
+      "last_error": null,
+      "next_check_at": null,
+      "next_check_reason": null,
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "available",
+      "status_reason": null,
+      "tier": "payg"
+    },
+    "opendesign": {
+      "effective_status": "subscription_inactive",
+      "last_error": null,
+      "next_check_at": "2026-12-30T23:41:27Z",
+      "next_check_reason": "unrenewed; 0 pings",
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "subscription_inactive",
+      "status_reason": null,
+      "tier": "subscription"
+    },
+    "openkodo": {
+      "effective_status": "quota_exhausted",
+      "last_error": "AI.Error: You've used 100% of your 7-day allowance. It refills at Jan 4, 11:27 UTC (in about 6 days), and requests will go through again from then on. Upgrading your plan gives you a larger window. (cause: AI.Error.RateLimit: You've used 100% of your 7-day allowance. It refills at Jan 4, 11:27 UTC (in about 6 days), and requests will go through again from then on. Upgrading your plan gives you a \u2026",
+      "next_check_at": "2027-01-04T11:27:00Z",
+      "next_check_reason": "budgeted ping scheduled",
+      "remaining_raw": null,
+      "reset_at": "2027-01-04T11:27:00Z",
+      "status": "quota_exhausted",
+      "status_reason": "AI.Error: You've used 100% of your 7-day allowance. It refills at Jan 4, 11:27 UTC (in about 6 days), and requests will go through again from then on. Upgrading your plan gives you a larger window. (cause: AI.Error.RateLimit: You've used 100% of your 7-day allowance. It refills at Jan 4, 11:27 UTC (in about 6 days), and requests will go through again from then on. Upgrading your plan gives you a \u2026",
+      "tier": "subscription"
+    },
+    "tokenharbor": {
+      "effective_status": "unknown",
+      "last_error": null,
+      "next_check_at": "2026-12-30T23:41:27Z",
+      "next_check_reason": "budgeted ping scheduled",
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "unknown",
+      "status_reason": null,
+      "tier": "subscription"
+    },
+    "vercel": {
+      "effective_status": "available",
+      "last_error": null,
+      "next_check_at": null,
+      "next_check_reason": null,
+      "remaining_raw": null,
+      "reset_at": null,
+      "status": "available",
+      "status_reason": null,
+      "tier": "payg"
+    }
+  },
+  "remote_desktop_service": {
+    "category": "access",
+    "checkedAt": "2026-12-30T22:41:03Z",
+    "detail": "kasmvnc.service",
+    "host": "dell",
+    "id": "kasmvnc",
+    "label": "Remote Desktop",
+    "state": "active",
+    "url": ""
+  }
+}
