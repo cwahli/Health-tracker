@@ -116,3 +116,5 @@ de103a5c  no Author/Agent trailer on main: fix(council) numbered case folders (#
 9a6da5e737d8104b7ec2e61d244c454967e2430b  no-trailer commit on main: feat(fleet-v14): add Cron panel and controls (#980); authored 2026-12-25; recorded 2026-12-25
 89e5f463  PR #1021 merged without Author trailer before set -e guard; dated 2026-12-26 (Author: Antigravity (High) VPS2)
 d3fd04c9  no Author/Agent trailer on main: feat(fleet): show cron agent usage, cost and set-agent control (#1029); authored 2026-12-27; recorded 2026-12-27
+6d7f44ea  no-trailer commit on main: feat(fleet-v14): allowance pools, empty models, task routing & priority list; deprecate legacy dashboard (#1055); authored 2026-12-30; recorded 2026-12-30 (not mine to rewrite)
+d8688fc5  no-trailer commit on main: feat(fleet miniapp): agent-priority/v1 five-section view (#1054); authored 2026-12-30; recorded 2026-12-30 (not mine to rewrite)

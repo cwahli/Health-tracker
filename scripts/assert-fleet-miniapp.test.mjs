@@ -2093,10 +2093,18 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   }
   assert.ok(html.includes('id="agentsCard"'));
   assert.ok(html.includes('id="agentsBody"'));
-  assert.ok(html.includes('Allowance Pools'));
-  assert.ok(html.includes('Task Routing (Basic vs Normal vs Visual)'));
-  assert.ok(html.includes('Empty / Exhausted / Stopped Models'));
-  assert.ok(html.includes('Prioritised Agent List'));
+  assert.ok(html.includes('Grouped Priority List'));
+  assert.ok(html.includes('Allowance Tracker'));
+  assert.ok(html.includes('ap-filters'));
+  assert.ok(html.includes('data-allowance-pool'));
+  assert.ok(!html.includes('Empty / Exhausted / Stopped Models'));
+  assert.ok(html.includes('EMPTY · Out of quota'));
+  assert.ok(html.includes('EMPTY · Unrenewed'));
+  assert.ok(html.includes('stale reset '));
+  assert.ok(html.includes('HUMAN-ONLY'));
+  assert.ok(html.includes('0 available models'));
+  assert.ok(html.includes('function apCountLabel'));
+  assert.ok(html.includes('Vision probe: next test'));
   assert.ok(html.includes('resolvePriorityDoc'));
   assert.ok(html.includes('data.agentPriority'));
 });
