@@ -1006,6 +1006,7 @@ import {
   getFleetSnapshot as getFleetSnapshotStatus,
   recordFleetUnified as recordFleetUnifiedStatus,
   getFleetUnified as getFleetUnifiedStatus,
+  normalizeAgentPriority as normalizeAgentPriorityStatus,
   queueMacAction as queueMacActionStatus,
   createMacActionQueue as createMacActionQueueStatus,
   getDispatchableMacActions as getDispatchableMacActionsStatus,
@@ -2812,9 +2813,10 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
       const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
       const unified = mergeFleetWatchFields(unifiedRaw, fleet);
+      const agentPriority = normalizeAgentPriorityStatus(unified && unified.agent_priority);
       const pendingMacActions = getPendingMacActionsStatus({ queue: macActionQueue }).map(publicMacAction);
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, unified, pendingMacActions, generatedAt: new Date().toISOString() }));
+      return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, unified, agentPriority, pendingMacActions, generatedAt: new Date().toISOString() }));
     }
 
     if (url.pathname.startsWith('/fleet/api/proof/')) {
@@ -2885,7 +2887,8 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
         const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
       const unified = mergeFleetWatchFields(unifiedRaw, fleet);
-        res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet, unified })}\n\n`);
+        const agentPriority = normalizeAgentPriorityStatus(unified && unified.agent_priority);
+        res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet, unified, agentPriority })}\n\n`);
       }).catch(() => {});
       return;
     }

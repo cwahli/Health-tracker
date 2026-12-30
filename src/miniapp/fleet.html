@@ -89,6 +89,20 @@
   }
   .offline-banner.visible { display: flex; }
   .renew { color: #fbbf24; white-space: nowrap; }
+  /* Agent priority (agent-priority/v1) five-section view */
+  .ap-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px; margin: 10px var(--gutter);
+  }
+  .ap-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; min-width: 0; }
+  .ap-card h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; }
+  .ap-row { padding: 6px 0; border-top: 1px solid #26314d; font-size: 12px; color: #e2e8f0; word-break: break-word; }
+  .ap-row:first-child { border-top: none; padding-top: 0; }
+  .ap-model { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #f8fafc; font-size: 12px; }
+  .ap-meta { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+  .ap-badge { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 4px; background: #0f172a; border: 1px solid #334155; color: #bfdbfe; font-size: 11px; }
+  .ap-fresh { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+  .ap-empty { color: #94a3b8; font-size: 12px; }
   .task-cell { min-width: 220px; max-width: 420px; color: #e2e8f0; }
   .model-cell { min-width: 160px; }
   .tool-cell { white-space: nowrap; }
@@ -536,6 +550,16 @@
         </div>
       </div>
 
+      <h2>Agent priority</h2>
+      <div class="fleet-summary" id="agent-priority-summary">No agent-priority snapshot yet.</div>
+      <div class="ap-grid" id="agent-priority-sections">
+        <div class="ap-card"><h3>Recommended Next</h3><div class="ap-empty" id="agent-priority-recommended">Not reported</div></div>
+        <div class="ap-card"><h3>Free Pool</h3><div class="ap-empty" id="agent-priority-free_pool">Not reported</div></div>
+        <div class="ap-card"><h3>Paid Subscriptions</h3><div class="ap-empty" id="agent-priority-paid_subscriptions">Not reported</div></div>
+        <div class="ap-card"><h3>PAYG</h3><div class="ap-empty" id="agent-priority-payg">Not reported</div></div>
+        <div class="ap-card"><h3>Human-Only / Unclassified / Blocked</h3><div class="ap-empty" id="agent-priority-human_only_unclassified_blocked">Not reported</div></div>
+      </div>
+
       <h2>Free agents (allowance)</h2>
       <div class="sticky-table">
         <div class="st-scroll">
@@ -708,7 +732,7 @@
     } catch (e) {}
   }
 
-  var state = { tickets: [], terminals: [], bots: [], fleet: null, pendingMacActions: [], cachedAt: null, offline: false };
+  var state = { tickets: [], terminals: [], bots: [], fleet: null, agentPriority: null, pendingMacActions: [], cachedAt: null, offline: false };
 
   function saveOfflineCache() {
     try {
@@ -717,6 +741,7 @@
         terminals: state.terminals,
         bots: state.bots,
         fleet: state.fleet,
+        agentPriority: state.agentPriority,
         cachedAt: state.cachedAt || new Date().toISOString(),
       }));
     } catch (e) {}
@@ -732,6 +757,7 @@
       if (Array.isArray(parsed.terminals)) state.terminals = parsed.terminals;
       if (Array.isArray(parsed.bots)) state.bots = parsed.bots;
       if (parsed.fleet) state.fleet = parsed.fleet;
+      if (parsed.agentPriority) state.agentPriority = parsed.agentPriority;
       state.cachedAt = parsed.cachedAt || null;
       return true;
     } catch (e) {
@@ -1249,6 +1275,7 @@
     if (!tb) return;
     var d = dispatcherData();
     renderPipeline(d);
+    renderAgentPriority();
     renderFreeAgents(d);
     var sumEl = document.getElementById('dispatch-summary');
     var countEl = document.getElementById('count-dispatch');
@@ -1674,6 +1701,76 @@
     if (row) row.classList.toggle('expanded');
   };
 
+  function agentPriorityData() {
+    if (state.agentPriority && state.agentPriority.schema === 'agent-priority/v1') return state.agentPriority;
+    if (state.fleet && state.fleet.agentPriority && state.fleet.agentPriority.schema === 'agent-priority/v1') return state.fleet.agentPriority;
+    return null;
+  }
+
+  function apFreshnessText(row) {
+    if (!row) return '';
+    var bits = [];
+    if (row.observedAt) bits.push('observed ' + String(row.observedAt).replace('T', ' ').replace('Z', ' UTC'));
+    if (typeof row.observedAgeS === 'number' && isFinite(row.observedAgeS)) {
+      bits.push(row.observedAgeS >= 60 ? Math.round(row.observedAgeS / 60) + 'm ago' : Math.round(row.observedAgeS) + 's ago');
+    }
+    if (!bits.length && row.freshness) bits.push('freshness ' + row.freshness);
+    else if (row.freshness) bits.push(row.freshness);
+    return bits.join(' · ');
+  }
+
+  function apRowHtml(row) {
+    var meta = [row.tool || '—', row.variant || 'default', row.host || '—', row.seat || ''].filter(Boolean).join(' · ');
+    var fresh = apFreshnessText(row);
+    return '<div class="ap-row">' +
+      (row.tag ? '<span class="badge badge-idle">' + rawEsc(row.tag) + '</span> ' : '') +
+      '<span class="ap-model">' + rawEsc(row.model || row.tool || '—') + '</span>' +
+      '<div class="ap-meta">' + rawEsc(meta) + '</div>' +
+      (row.badge ? '<div class="ap-badge">' + rawEsc(row.badge) + '</div>' : '') +
+      (row.reason ? '<div class="ap-meta">' + rawEsc(row.reason) + '</div>' : '') +
+      (fresh ? '<div class="ap-fresh">' + rawEsc(fresh) + '</div>' : '') +
+      '</div>';
+  }
+
+  function renderAgentPriority() {
+    var sumEl = document.getElementById('agent-priority-summary');
+    var doc = agentPriorityData();
+    var keys = ['free_pool', 'paid_subscriptions', 'payg', 'human_only_unclassified_blocked'];
+    if (!doc) {
+      if (sumEl) sumEl.innerHTML = state.fleet && state.fleet.stale
+        ? 'Agent priority is not in the stale snapshot — reconnecting…'
+        : 'No agent-priority snapshot yet (agent-priority/v1 absent).';
+      var recEl = document.getElementById('agent-priority-recommended');
+      if (recEl && !recEl.getAttribute('data-filled')) recEl.textContent = 'Not reported';
+      return;
+    }
+    var rec = Array.isArray(doc.recommendedNext) ? doc.recommendedNext : [];
+    var counts = doc.counts || {};
+    if (sumEl) {
+      var bits = ['<b>Agent priority</b>'];
+      if (doc.generatedAtIso) bits.push('generated ' + rawEsc(String(doc.generatedAtIso).replace('T', ' ').replace('Z', ' UTC')));
+      bits.push(rec.length + ' recommended');
+      keys.forEach(function (k) { bits.push((Number(counts[k]) || 0) + ' ' + k.replace(/_/g, ' ')); });
+      var tight = (Array.isArray(doc.pools) ? doc.pools : []).filter(function (p) { return p.pressure > 0; })
+        .sort(function (a, b) { return b.pressure - a.pressure; })[0];
+      if (tight) bits.push('tightest ' + rawEsc(tight.poolId) + ' ' + Number(tight.pressure).toFixed(2) + (tight.tightestWindow ? ' (' + rawEsc(tight.tightestWindow) + ')' : ''));
+      sumEl.innerHTML = bits.join(' · ');
+    }
+    var recEl = document.getElementById('agent-priority-recommended');
+    if (recEl) {
+      recEl.outerHTML = '<div id="agent-priority-recommended">' + (rec.length ? rec.map(apRowHtml).join('') : '<div class="ap-empty">No recommendation yet</div>') + '</div>';
+    }
+    keys.forEach(function (k) {
+      var el = document.getElementById('agent-priority-' + k);
+      if (!el) return;
+      var rows = (doc.sections && Array.isArray(doc.sections[k])) ? doc.sections[k] : [];
+      var total = Number(counts[k]) || rows.length;
+      var html = rows.length ? rows.map(apRowHtml).join('') : '<div class="ap-empty">None</div>';
+      if (total > rows.length) html += '<div class="ap-empty">+ ' + (total - rows.length) + ' more</div>';
+      el.outerHTML = '<div id="agent-priority-' + k + '">' + html + '</div>';
+    });
+  }
+
   function renderFreeAgents(d) {
     var body = document.getElementById('body-free-agents');
     if (!body) return;
@@ -1843,6 +1940,8 @@
     if (data.terminals) state.terminals = data.terminals;
     if (data.bots) state.bots = data.bots;
     if (data.fleet !== undefined) state.fleet = data.fleet;
+    if (data.agentPriority !== undefined) state.agentPriority = data.agentPriority;
+    else if (data.fleet && data.fleet.agentPriority) state.agentPriority = data.fleet.agentPriority;
     if (Array.isArray(data.pendingMacActions)) state.pendingMacActions = data.pendingMacActions;
     if (!fromCache) {
       state.cachedAt = data.generatedAt || new Date().toISOString();
@@ -1934,6 +2033,7 @@
       sse.addEventListener('snapshot', function (e) {
         try {
           state.fleet = JSON.parse(e.data);
+          if (state.fleet && state.fleet.agentPriority) state.agentPriority = state.fleet.agentPriority;
           state.cachedAt = new Date().toISOString();
           saveOfflineCache();
           updateOfflineBanner(false);

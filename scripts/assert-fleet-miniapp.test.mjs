@@ -45,6 +45,8 @@ import {
   driveFileIdFrom,
   ticketFromRow,
   normalizeFleetSnapshot,
+  normalizeAgentPriority,
+  AGENT_PRIORITY_SECTIONS,
   recordFleetSnapshot,
   getFleetSnapshot,
   normalizeMacTelemetry,
@@ -1858,6 +1860,92 @@ test('Fleet UI M22: projects, alerts, heartbeat, logs, pipeline and free agents 
   assert.ok(alerts.some((a) => a.source === 'pipeline' && a.severity === 'warn'));
   assert.ok(alerts.some((a) => a.source === 'pipeline' && a.severity === 'error'));
   assert.ok(alerts.some((a) => a.source === 'gateway' && a.title.includes('quota')));
+});
+
+test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and graceful fallback', () => {
+  const nowIso = '2026-12-30T12:00:00Z';
+  const doc = {
+    schema: 'agent-priority/v1',
+    generated_at: 1767096000,
+    generated_at_iso: nowIso,
+    recommended_next: {
+      review: {
+        tool: 'opencode', model: 'openkodo/deepseek-v4.1-flash-1214', variant: 'high', host: 'dell-worker',
+        seat: 'opencode:t3', pool_id: 'openkodo', tier: 'subscription', group: 'paid_subscriptions',
+        badge: 'est. $0.008 quota value · 0.24% 5h cap · off-peak', freshness: 'available',
+        observed_at: '2026-12-30T11:56:00Z', observed_age_s: 240, secret: 'must-not-leak',
+        launch_spec: { model: 'openkodo/deepseek-v4.1-flash-1214#high', variant: 'high', host: 'dell-worker', seat: 'opencode:t3' },
+      },
+    },
+    groups: {
+      free_pool: [
+        { tool: 'pi', model: 'pi/deepseek-v4.1-flash', variant: 'default', host: 'dell-worker', seat: 'pi:t3', pool_id: 'free-pi', group: 'free_pool', badge: 'free pool · CAP_GAP', freshness: 'CAP_GAP', observed_at: '2026-12-30T11:00:00Z', observed_age_s: 3600 },
+      ],
+      paid_subscriptions: [
+        { tool: 'opencode', model: 'openkodo/deepseek-v4.1-flash-1214', variant: 'default', host: 'dell-worker', seat: 'opencode:t3', pool_id: 'openkodo', group: 'paid_subscriptions', badge: 'est. $0.010 quota value · 0.24% 5h cap', freshness: 'available', observed_at: '2026-12-30T11:58:00Z', observed_age_s: 120 },
+      ],
+      payg: [
+        { tool: 'opencode', model: 'vercel/deepseek/deepseek-v4.1-flash-1214', variant: 'default', host: 'dell-worker', seat: 'opencode:t3', pool_id: 'vercel', group: 'payg', badge: 'est. $0.010 quota value', freshness: 'available', observed_at: '2026-12-30T11:59:00Z', observed_age_s: 60 },
+      ],
+      human_only_unclassified_blocked: [
+        { tool: 'opencode', model: 'openkodo/deepseek-v4-pro-0813', reason: 'blocked' },
+        { tool: 'agy', model: 'gemini-4-neon', reason: 'human_only' },
+      ],
+    },
+    pools: {
+      openkodo: { tier: 'subscription', status: 'available', subscription_status: 'active', freshness: 'available', pressure: 1.3144, tightest_window: '7d', observed_at: '2026-12-30T11:56:00Z' },
+      opendesign: { tier: 'subscription', status: 'subscription_inactive', subscription_status: 'unrenewed', freshness: 'subscription_inactive', pressure: 0, tightest_window: null },
+    },
+  };
+  const n = normalizeAgentPriority(doc);
+  assert.ok(n, 'agent-priority/v1 normalises');
+  assert.equal(n.available, true);
+  assert.equal(n.schema, 'agent-priority/v1');
+  assert.equal(n.generatedAtIso, nowIso);
+  assert.deepEqual(AGENT_PRIORITY_SECTIONS.map((s) => s.label), [
+    'Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Human-Only / Unclassified / Blocked',
+  ]);
+  assert.equal(n.recommendedNext.length, 1);
+  assert.equal(n.recommendedNext[0].tag, 'review');
+  assert.equal(n.recommendedNext[0].model, 'openkodo/deepseek-v4.1-flash-1214#high', 'launch_spec model (with variant)');
+  assert.equal(n.recommendedNext[0].variant, 'high');
+  assert.match(n.recommendedNext[0].badge, /est\. \$0\.008 quota value/);
+  assert.equal(n.recommendedNext[0].observedAt, '2026-12-30T11:56:00Z');
+  assert.equal(n.recommendedNext[0].observedAgeS, 240);
+  assert.equal(n.recommendedNext[0].secret, undefined, 'unknown fields are not passed through');
+  assert.equal(n.sections.free_pool[0].freshness, 'CAP_GAP');
+  assert.match(n.sections.paid_subscriptions[0].badge, /0\.24% 5h cap/);
+  assert.equal(n.sections.payg[0].poolId, 'vercel');
+  assert.deepEqual(n.sections.human_only_unclassified_blocked.map((r) => r.reason), ['blocked', 'human_only']);
+  assert.equal(n.counts.human_only_unclassified_blocked, 2);
+  assert.equal(n.pools.find((p) => p.poolId === 'opendesign').subscriptionStatus, 'unrenewed');
+  assert.equal(n.pools.find((p) => p.poolId === 'openkodo').tightestWindow, '7d');
+  assert.equal(JSON.stringify(n).includes('must-not-leak'), false);
+
+  // Graceful fallback when absent or malformed.
+  assert.equal(normalizeAgentPriority(null), null);
+  assert.equal(normalizeAgentPriority({ schema: 'other/v1' }), null);
+  const empty = normalizeAgentPriority({ schema: 'agent-priority/v1' });
+  assert.ok(empty && empty.recommendedNext.length === 0 && empty.counts.free_pool === 0);
+
+  // Snapshot carries it when present, null when absent.
+  const plain = normalizeFleetSnapshot(FLEET_UI_FIXTURE, { now: NOW_924 });
+  assert.equal(plain.agentPriority, null);
+  const withDoc = normalizeFleetSnapshot({ ...FLEET_UI_FIXTURE, unified: { agent_priority: doc } }, { now: NOW_924 });
+  assert.equal(withDoc.agentPriority.counts.paid_subscriptions, 1);
+  assert.equal(withDoc.agentPriority.sections.payg.length, 1);
+
+  // Miniapp markup: the 5 fixed sections and the renderer exist.
+  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
+  for (const label of ['Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Human-Only / Unclassified / Blocked']) {
+    assert.ok(html.includes(label), `fleet.html has section ${label}`);
+  }
+  for (const key of ['recommended', 'free_pool', 'paid_subscriptions', 'payg', 'human_only_unclassified_blocked']) {
+    assert.ok(html.includes(`id="agent-priority-${key}"`), `fleet.html has section container ${key}`);
+  }
+  assert.match(html, /function renderAgentPriority\(\)/);
+  assert.match(html, /No agent-priority snapshot yet/);
+  assert.match(html, /data\.agentPriority/);
 });
 
 test('Fleet UI M22: final tab order, Watch tab and Pending dispatch removed', () => {
