@@ -377,6 +377,9 @@
   .mach .s.warn { color: var(--warn); }
   .mach .s.bad { color: var(--bad); }
   .mach .s .mu { color: var(--muted); }
+  @media (max-width: 380px) {
+    .mh, .mach .g { grid-template-columns: 48px repeat(4, minmax(0, 1fr)); gap: 0 4px; }
+  }
   .mdot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
   .mdot.warn { background: var(--warn); }
   .mdot.bad { background: var(--bad); }
@@ -1865,6 +1868,51 @@
       disk: num(m && m.disk_pct)
     };
   }
+  function _fmtGbPart(mb) {
+    var v = num(mb);
+    if (v === null) return null;
+    var g = v / 1024;
+    if (Math.abs(g) >= 10) return String(Math.round(g));
+    return g.toFixed(1).replace(/\.0$/, '');
+  }
+  function _fmtGbPair(usedMb, totalMb) {
+    var a = _fmtGbPart(usedMb), b = _fmtGbPart(totalMb);
+    if (a === null || b === null) return null;
+    return a + '/' + b + 'G';
+  }
+  function _fmtGbFree(gb) {
+    var v = num(gb);
+    if (v === null) return null;
+    return Math.round(v) + 'G free';
+  }
+  function machineReal(m) {
+    var load = num(m && m.load15);
+    if (load === null) load = num(m && m.load1);
+    var memTotal = num(m && m.mem_total_mb);
+    var memUsed = num(m && m.mem_used_mb);
+    if (memUsed === null && memTotal !== null) {
+      var memAvail = num(m && m.mem_available_mb);
+      if (memAvail !== null) memUsed = Math.max(0, memTotal - memAvail);
+    }
+    var swapUsed = num(m && m.swap_used_mb);
+    var swapTotal = num(m && m.swap_total_mb);
+    var diskUsed = num(m && m.disk_used_mb);
+    var diskTotal = num(m && m.disk_total_mb);
+    var diskFree = num(m && m.disk_free_gb);
+    var ram = _fmtGbPair(memUsed, memTotal);
+    if (ram === null && memUsed !== null) ram = _fmtGbPart(memUsed) + 'G used';
+    var swap = _fmtGbPair(swapUsed, swapTotal);
+    if (swap === null && swapUsed !== null) swap = _fmtGbPart(swapUsed) + 'G used';
+    var disk = _fmtGbPair(diskUsed, diskTotal);
+    if (disk === null && diskFree !== null) disk = _fmtGbFree(diskFree);
+    return {
+      load: load,
+      cpu: load === null ? '\u2014' : 'load ' + load.toFixed(2),
+      ram: ram || '\u2014',
+      swap: swap || '\u2014',
+      disk: disk || '\u2014'
+    };
+  }
   function _svcDomain(item) {
     var cat = String(item.category || '').toLowerCase();
     var nm = String(item.name || item.label || item.id || '').toLowerCase();
@@ -2104,10 +2152,10 @@
       var u = num(sl && sl.used), l = num(sl && sl.limit);
       return u !== null && l !== null && l > 0 && u >= l;
     }
-    function bar(v) {
+    function bar(v, label) {
       var w = v === null ? 0 : Math.max(0, Math.min(100, v));
       var cls = v === null ? '' : (v >= 85 ? ' bad' : (v >= 70 ? ' warn' : ''));
-      var txt = v === null ? '\u2014' : Math.round(v) + '%';
+      var txt = label === null || label === undefined ? '\u2014' : label;
       return '<span class="mcell"><i class="mbar' + cls + '" style="--v:' + w + '%" aria-hidden="true"></i>' +
         '<span class="mval">' + esc(txt) + '</span></span>';
     }
@@ -2121,6 +2169,7 @@
       if (/^vps$/i.test(hostRaw)) host = hostRaw.toUpperCase();
       if (/^dell$/i.test(hostRaw)) host = 'Dell';
       var v = pct(m);
+      var rv = machineReal(m);
       var worst = null;
       [[v.cpuIsLoad ? 'load' : 'CPU', v.cpu], ['RAM', v.ram], ['Swap', v.swap], ['Disk', v.disk]].forEach(function (pair) {
         if (pair[1] !== null && (worst === null || pair[1] > worst[1])) worst = pair;
@@ -2132,21 +2181,23 @@
       // metric in plain words.
       var hasSlots = slots && (num(slots.used) !== null || num(slots.limit) !== null);
       var slotText = hasSlots ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots' : 'no slots';
-      // #1555 M9: a plain-English headline (prototype "Disk 82%", "Swap-out 75%").
-      var status = worst ? (worst[0] + ' ' + Math.round(worst[1]) + '%') : 'no reading';
-      if (worst && worst[0] === 'Swap') status = 'Swap ' + Math.round(worst[1]) + '% used';
+      // #1555 M9: a plain-English headline using real values, not percentages.
+      var status = 'no reading';
+      if (worst) {
+        if (worst[0] === 'Swap') status = 'Swap ' + rv.swap + ' used';
+        else if (worst[0] === 'RAM') status = 'RAM ' + rv.ram;
+        else if (worst[0] === 'Disk') status = 'Disk ' + rv.disk;
+        else status = 'CPU ' + rv.cpu;
+      }
       var healthy = worst === null || worst[1] < 70;
-      var cpuLabel = v.cpuIsLoad ? 'load' : 'CPU';
-      var lab = host + ': ' + cpuLabel + ' ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%') +
-        ', RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%') +
-        ', swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%') +
-        ', disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + '. ' + status + ' \u00b7 ' + slotText;
+      var lab = host + ': CPU ' + rv.cpu + ', RAM ' + rv.ram +
+        ', swap ' + rv.swap + ', disk ' + rv.disk + '. ' + status + ' \u00b7 ' + slotText;
       // Rows are plain divs: the card itself is the button that opens the
       // machines drawer (a button inside role=button is a nested-interactive
       // violation, and the card-level aria-label already names every host).
       return '<div class="mach" data-host="' + esc(hostRaw) + '" title="' + esc(lab) + '">' +
         '<div class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
-        bar(v.cpu) + bar(v.ram) + bar(v.swap) + bar(v.disk) + '</div>' +
+        bar(v.cpu, rv.cpu) + bar(v.ram, rv.ram) + bar(v.swap, rv.swap) + bar(v.disk, rv.disk) + '</div>' +
         (function () {
           var chips = [];
           var b = m && m.battery;
@@ -3813,15 +3864,15 @@
   function machinesView() {
     var u = state.unified || {};
     var rows = canonicalMachines(Array.isArray(u.machines) ? u.machines : []).map(function (m) {
-      var v = machinePct(m);
+      var rv = machineReal(m);
       var host = _fmtHostLabel(m.host);
       var vals = [
-        'CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%'),
-        'RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%'),
-        'Swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%'),
-        'Disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + ' (' + fmt(m.disk_free_gb, 1) + ' GB free)'
+        'CPU ' + rv.cpu,
+        'RAM ' + rv.ram,
+        'Swap ' + rv.swap,
+        'Disk ' + rv.disk
       ];
-      return { title: host, reason: vals.join(' \u00b7 ') + ' \u00b7 load ' + fmt(m.load1, 2) };
+      return { title: host, reason: vals.join(' \u00b7 ') };
     });
     return { title: 'Machines', rows: rows };
   }
