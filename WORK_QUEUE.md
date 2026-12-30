@@ -1,9 +1,9 @@
-# Work queue (generated 2026-12-29T14:31:11Z by scripts/work-queue.mjs — do not hand-edit; rerun --write)
+# Work queue (generated 2026-12-30T13:38:51Z by scripts/work-queue.mjs — do not hand-edit; rerun --write)
 
 ## Ready to merge (2)
 
-- #1042 `task/1035-ratchet-trail` — docs(tui): preserve the 1035 ratchet trail and owner waiver request (owner: Copilot 1.0 (high) VPS; behind main: 24)
-- #1053 `feat/fleet-v14-pause-and-3col-services` — feat(fleet-v14): direct project pause/unpause, clickable daemon tiles, 3-col Services & Schedules (owner: Gemini 3.5 Pro (high) mac; behind main: 0)
+- #1042 `task/1035-ratchet-trail` — docs(tui): preserve the 1035 ratchet trail and owner waiver request (owner: Copilot 1.0 (high) VPS; behind main: 25)
+- #1053 `feat/fleet-v14-pause-and-3col-services` — feat(fleet-v14): direct project pause/unpause, clickable daemon tiles, 3-col Services & Schedules (owner: Gemini 3.5 Pro (high) mac; behind main: 1)
 
 ## In flight (0)
 
