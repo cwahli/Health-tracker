@@ -1314,6 +1314,16 @@ function agentPriorityRow(raw, extra = {}) {
     observedAt: snapshotText(o.observed_at || '', 80),
     observedAgeS: Number.isFinite(age) && age >= 0 ? age : null,
     reason: snapshotText(o.reason || '', 160),
+    modelShort: snapshotText(o.model_short || o.modelShort || String(o.model || '').split('/').pop() || '', 140),
+    workTier: snapshotText(o.work_tier || o.workTier || '', 40),
+    supports: Array.isArray(o.supports) ? o.supports.slice(0, 8).map((x) => snapshotText(x, 24)) : [],
+    vision: o.vision === true || o.vision === false ? o.vision : snapshotText(o.vision || 'unknown', 16),
+    resetAt: snapshotText(o.reset_at || o.resetAt || '', 80),
+    nextCheckAt: snapshotText(o.next_check_at || o.nextCheckAt || '', 80),
+    nextCheckReason: snapshotText(o.next_check_reason || o.nextCheckReason || '', 80),
+    capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
+    nextCapabilityProbeAt: snapshotText(o.next_capability_probe_at || o.nextCapabilityProbeAt || '', 80),
+    source: snapshotText(o.source || '', 40),
   };
 }
 
@@ -1329,6 +1339,53 @@ function agentPriorityEmptyRow(raw) {
     resetAt: snapshotText(o.reset_at || '', 80),
     observedAt: snapshotText(o.observed_at || '', 80),
     source: snapshotText(o.source || '', 30),
+    nextCheckAt: snapshotText(o.next_check_at || o.nextCheckAt || '', 80),
+    nextCheckReason: snapshotText(o.next_check_reason || o.nextCheckReason || '', 80),
+    capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
+    nextCapabilityProbeAt: snapshotText(o.next_capability_probe_at || o.nextCapabilityProbeAt || '', 80),
+  };
+}
+
+function agentPriorityGroupedRaw(raw) {
+  const g = raw && typeof raw === 'object' ? raw : {};
+  const poolId = snapshotText(g.pool_id || g.poolId || '', 60);
+  const workTier = snapshotText(g.work_tier || g.workTier || '', 40);
+  const rawModels = Array.isArray(g.models) ? g.models : [];
+  const models = rawModels.slice(0, 80).map((r) => agentPriorityRow(r));
+  const rawMembers = Array.isArray(g.member_models) ? g.member_models : (Array.isArray(g.memberModels) ? g.memberModels : []);
+  const memberModels = rawMembers.slice(0, 40).map((r) => agentPriorityRow(r));
+  const siblings = Array.isArray(g.siblings) ? g.siblings.slice(0, 40).map((x) => snapshotText(x, 140)) : [];
+  const supports = Array.isArray(g.supports) ? g.supports.slice(0, 8).map((x) => snapshotText(x, 24)) : [];
+  const groupKey = snapshotText(g.group_key || g.groupKey || (poolId && workTier ? `${poolId}:${workTier}` : ''), 100);
+  return {
+    groupKey,
+    poolId,
+    workTier,
+    tier: snapshotText(g.tier || '', 30),
+    modelCount: Number.isFinite(Number(g.model_count ?? g.modelCount)) ? Number(g.model_count ?? g.modelCount) : rawModels.length,
+    poolModelCount: Number.isFinite(Number(g.pool_model_count ?? g.poolModelCount)) ? Number(g.pool_model_count ?? g.poolModelCount) : models.length,
+    supports,
+    primaryModel: snapshotText(g.primary_model || g.primaryModel || '', 140),
+    primaryModelShort: snapshotText(g.primary_model_short || g.primaryModelShort || '', 140),
+    primaryTool: snapshotText(g.primary_tool || g.primaryTool || '', 40),
+    primaryVariant: snapshotText(g.primary_variant || g.primaryVariant || 'default', 40),
+    primaryHost: snapshotText(g.primary_host || g.primaryHost || '', 80),
+    primarySeat: snapshotText(g.primary_seat || g.primarySeat || '', 80),
+    siblings,
+    memberModels,
+    badge: snapshotText(g.badge || '', 240),
+    costBadge: snapshotText(g.cost_badge || g.costBadge || g.badge || '', 240),
+    status: snapshotText(g.status || '', 40),
+    freshness: snapshotText(g.freshness || '', 40),
+    isEmpty: g.is_empty === true || g.isEmpty === true,
+    poolStatus: snapshotText(g.pool_status || g.poolStatus || '', 40),
+    resetAt: snapshotText(g.reset_at || g.resetAt || '', 80),
+    nextCheckAt: snapshotText(g.next_check_at || g.nextCheckAt || '', 80),
+    nextCheckReason: snapshotText(g.next_check_reason || g.nextCheckReason || '', 80),
+    capabilityStatus: snapshotText(g.capability_status || g.capabilityStatus || '', 60),
+    nextCapabilityProbeAt: snapshotText(g.next_capability_probe_at || g.nextCapabilityProbeAt || '', 80),
+    nextFallback: snapshotText(g.next_fallback || g.nextFallback || g.next_fallback_group || '', 100),
+    models,
   };
 }
 
@@ -1398,9 +1455,19 @@ export function normalizeAgentPriority(raw) {
       pressure: Number.isFinite(press) ? press : null,
       tightestWindow: snapshotText(p.tightest_window || '', 20),
       observedAt: snapshotText(p.observed_at || '', 80),
+      resetAt: snapshotText(p.reset_at || '', 80),
+      nextCheckAt: snapshotText(p.next_check_at || '', 80),
+      nextCheckReason: snapshotText(p.next_check_reason || '', 80),
+      capabilityStatus: snapshotText(p.capability_status || '', 60),
+      nextCapabilityProbeAt: snapshotText(p.next_capability_probe_at || '', 80),
       windows,
     };
   });
+  const groupedRaw = Array.isArray(raw.grouped_priority) ? raw.grouped_priority
+    : (Array.isArray(raw.groupedPriority) ? raw.groupedPriority : []);
+  const groupedPriority = groupedRaw.slice(0, 80)
+    .map((g) => agentPriorityGroupedRaw(g))
+    .filter((g) => g.groupKey || g.poolId);
   const generatedAt = Number(raw.generated_at);
   const generatedAtIso = snapshotText(
     raw.generated_at_iso || (Number.isFinite(generatedAt) ? new Date(generatedAt * 1000).toISOString() : ''),
@@ -1414,6 +1481,7 @@ export function normalizeAgentPriority(raw) {
     recommendedNext,
     byTag,
     priorityList,
+    groupedPriority,
     emptyModels,
     sections: {
       free_pool: free.slice(0, 25),
@@ -1429,6 +1497,7 @@ export function normalizeAgentPriority(raw) {
       payg: payg.length,
       empty_models: emptyModels.length,
       priority_list: priorityList.length,
+      grouped_priority: groupedPriority.length,
       human_only_unclassified_blocked: refused.length,
     },
     pools,

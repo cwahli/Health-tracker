@@ -723,6 +723,46 @@
   .ap-dr-row:first-child { border-top: 0; }
   .ap-dr-row .ap-m { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600; color: var(--ink); }
   .ap-dr-row .ap-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  /* M4 mobile-first: task-type filter pills, grouped priority cards & allowance tracker */
+  .ap-filters { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; padding: 2px 0 6px;
+    margin: 0 0 4px; }
+  .ap-filter-pill { flex: none; border: 1px solid var(--line); background: var(--chip); color: var(--muted);
+    border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700; min-height: 34px; cursor: pointer; white-space: nowrap; }
+  .ap-filter-pill[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); background: #1e40af22; }
+  .ap-filter-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap-grouped-list { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .ap-group-card { border-top: 1px solid var(--line); padding: 9px 0; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+  .ap-group-card:first-child { border-top: 0; }
+  .ap-group-card.empty .ap-group-title { color: var(--muted); }
+  .ap-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; font-size: 13px; }
+  .ap-group-title { font-weight: 700; color: var(--ink); font-size: 14px; }
+  .ap-group-count { color: var(--muted); font-size: 13px; }
+  .ap-group-primary { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600;
+    color: var(--ink); margin-top: 4px; }
+  .ap-group-siblings { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .ap-group-meta { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.4; }
+  .ap-group-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .ap-cap { font-size: 13px; padding: 1px 6px; border-radius: 4px; background: var(--chip); color: var(--muted); font-weight: 600; }
+  .ap-cap.vision { color: #c9a8ff; }
+  .ap-cap.review { color: var(--accent); }
+  .ap-cap.deep_debug { color: var(--warn); }
+  .ap-next { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .ap-allowance-list { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .ap-pool-row { display: block; width: 100%; text-align: left; background: none; border: 0;
+    border-top: 1px solid var(--line); color: inherit; font: inherit; padding: 9px 0; min-height: 44px; cursor: pointer; }
+  .ap-pool-row:first-child { border-top: 0; }
+  .ap-pool-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap-pool-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+  .ap-pool-row-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .ap-pool-row-status { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+  .ap-pool-row-status.bad { color: var(--bad); }
+  .ap-pool-row-status.warn { color: var(--warn); }
+  .ap-pool-row-status.ok { color: var(--ok); }
+  .ap-pool-row-meta { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .ap-pool-row-open { color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 2px; }
+  #app.wide #agentsBody > .ap-filters,
+  #app.wide #agentsBody > .ap-grouped-list,
+  #app.wide #agentsBody > .ap-allowance-list { grid-column: 1 / -1; }
   /* #1555 M9: the prototype's agents bar + dot legend + header button. */
   .agent-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden;
     gap: 2px; background: none; margin: 2px 0 6px; }
@@ -2102,10 +2142,20 @@
       var row = {
         tool: o.tool || '', model: spec.model || o.model || '', variant: o.variant || spec.variant || 'default',
         family: o.family || '', host: o.host || o.loc || '', seat: o.seat || '', poolId: o.pool_id || '',
-        tier: o.tier || '', group: o.group || '', badge: o.badge || '', freshness: o.freshness || o.status || '',
+        tier: o.tier || '', group: o.group || '', badge: o.badge || '',
+        status: o.status || o.freshness || 'unknown', freshness: o.freshness || o.status || '',
         capGap: Boolean(o.cap_gap), observedAt: o.observed_at || '',
         observedAgeS: typeof o.observed_age_s === 'number' ? o.observed_age_s : null,
-        score: typeof o.score === 'number' ? o.score : null, reason: o.reason || ''
+        score: typeof o.score === 'number' ? o.score : null, reason: o.reason || '',
+        modelShort: o.model_short || o.modelShort || String(spec.model || o.model || '').split('/').pop() || '',
+        workTier: o.work_tier || o.workTier || '',
+        supports: Array.isArray(o.supports) ? o.supports : [],
+        vision: o.vision === true || o.vision === false ? o.vision : (o.vision || 'unknown'),
+        resetAt: o.reset_at || o.resetAt || '',
+        nextCheckAt: o.next_check_at || o.nextCheckAt || '',
+        nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
+        capabilityStatus: o.capability_status || o.capabilityStatus || '',
+        nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || ''
       };
       if (extra) Object.keys(extra).forEach(function (k) { row[k] = extra[k]; });
       return row;
@@ -2123,7 +2173,10 @@
     var emptyModels = emptyRaw.map(function (o) {
       return { tool: o.tool || '', model: o.model || '', host: o.host || o.loc || '', poolId: o.pool_id || '',
         status: o.status || o.reason || 'exhausted', reason: o.reason || o.status || '',
-        resetAt: o.reset_at || '', observedAt: o.observed_at || '', source: o.source || '' };
+        resetAt: o.reset_at || o.resetAt || '', observedAt: o.observed_at || '', source: o.source || '',
+        nextCheckAt: o.next_check_at || o.nextCheckAt || '', nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
+        capabilityStatus: o.capability_status || o.capabilityStatus || '',
+        nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || '' };
     });
     var poolsRaw = raw.pools && typeof raw.pools === 'object' ? raw.pools : {};
     var pools = Object.keys(poolsRaw).sort().map(function (pid) {
@@ -2137,14 +2190,54 @@
       return { poolId: pid, tier: p.tier || '', status: p.status || '', subscriptionStatus: p.subscription_status || '',
         freshness: p.freshness || '', probeCapability: p.probe_capability || '', capGap: Boolean(p.cap_gap),
         pressure: typeof p.pressure === 'number' ? p.pressure : null, tightestWindow: p.tightest_window || '',
-        observedAt: p.observed_at || '', windows: wins };
+        observedAt: p.observed_at || '', resetAt: p.reset_at || p.resetAt || '',
+        nextCheckAt: p.next_check_at || p.nextCheckAt || '', nextCheckReason: p.next_check_reason || p.nextCheckReason || '',
+        capabilityStatus: p.capability_status || p.capabilityStatus || '',
+        nextCapabilityProbeAt: p.next_capability_probe_at || p.nextCapabilityProbeAt || '',
+        windows: wins };
     });
+    var groupedRaw = Array.isArray(raw.groupedPriority) ? raw.groupedPriority
+      : (Array.isArray(raw.grouped_priority) ? raw.grouped_priority : []);
+    function normGroup(g) {
+      g = g && typeof g === 'object' ? g : {};
+      var rawMembers = Array.isArray(g.memberModels) ? g.memberModels
+        : (Array.isArray(g.member_models) ? g.member_models : []);
+      var rawPoolModels = Array.isArray(g.models) ? g.models : [];
+      var gSupports = Array.isArray(g.supports) ? g.supports : [];
+      return {
+        groupKey: g.groupKey || g.group_key || (g.poolId || g.pool_id || '') + ':' + (g.workTier || g.work_tier || ''),
+        poolId: g.poolId || g.pool_id || '',
+        workTier: g.workTier || g.work_tier || '',
+        tier: g.tier || '',
+        modelCount: typeof g.modelCount === 'number' ? g.modelCount : (typeof g.model_count === 'number' ? g.model_count : rawMembers.length),
+        poolModelCount: typeof g.poolModelCount === 'number' ? g.poolModelCount : (typeof g.pool_model_count === 'number' ? g.pool_model_count : rawPoolModels.length),
+        supports: gSupports,
+        primaryModel: g.primaryModel || g.primary_model || '',
+        primaryModelShort: g.primaryModelShort || g.primary_model_short || '',
+        primaryTool: g.primaryTool || g.primary_tool || '',
+        primaryVariant: g.primaryVariant || g.primary_variant || 'default',
+        primaryHost: g.primaryHost || g.primary_host || '',
+        primarySeat: g.primarySeat || g.primary_seat || '',
+        siblings: Array.isArray(g.siblings) ? g.siblings : [],
+        memberModels: rawMembers.map(function (x) { return normRow(x); }),
+        models: rawPoolModels.map(function (x) { return normRow(x); }),
+        badge: g.badge || '', costBadge: g.costBadge || g.cost_badge || g.badge || '',
+        status: g.status || '', freshness: g.freshness || '', poolStatus: g.poolStatus || g.pool_status || '',
+        resetAt: g.resetAt || g.reset_at || '', nextCheckAt: g.nextCheckAt || g.next_check_at || '',
+        nextCheckReason: g.nextCheckReason || g.next_check_reason || '',
+        capabilityStatus: g.capabilityStatus || g.capability_status || '',
+        nextCapabilityProbeAt: g.nextCapabilityProbeAt || g.next_capability_probe_at || '',
+        nextFallback: g.nextFallback || g.next_fallback || ''
+      };
+    }
+    var groupedPriority = groupedRaw.map(normGroup);
     return {
-      available: true, schema: 'agent-priority/v1', generatedAtIso: raw.generated_at_iso || '',
-      recommendedNext: rec, byTag: byTag, priorityList: prio, emptyModels: emptyModels,
+      available: true, schema: 'agent-priority/v1', generatedAtIso: raw.generated_at_iso || raw.generatedAtIso || '',
+      recommendedNext: rec, byTag: byTag, priorityList: prio, groupedPriority: groupedPriority, emptyModels: emptyModels,
       sections: { free_pool: free, paid_subscriptions: paid, payg: payg, empty_models: emptyModels, human_only_unclassified_blocked: refused },
       counts: { recommended_next: rec.length, free_pool: free.length, paid_subscriptions: paid.length, payg: payg.length,
-        empty_models: emptyModels.length, priority_list: prio.length, human_only_unclassified_blocked: refused.length },
+        empty_models: emptyModels.length, priority_list: prio.length, grouped_priority: groupedPriority.length,
+        human_only_unclassified_blocked: refused.length },
       pools: pools
     };
   }
@@ -2167,7 +2260,7 @@
   function apDotClass(status, capGap) {
     var s = String(status || '').toLowerCase();
     if (s === 'available' || s === 'fresh') return 'ok';
-    if (s === 'exhausted' || s === 'quota_exhausted' || s === 'blocked' || s === 'model_unavailable') return 'bad';
+    if (s.indexOf('exhaust') >= 0 || s.indexOf('quota') >= 0 || s === 'blocked' || s === 'model_unavailable') return 'bad';
     if (s === 'subscription_inactive' || s === 'unrenewed') return '';
     if (capGap || s === 'cap_gap' || s === 'unknown' || s === 'stopped') return 'warn';
     return '';
@@ -2252,6 +2345,257 @@
     }).join('') + '</div>';
   }
 
+  var AP_FILTERS = [
+    { key: 'all', label: 'All' },
+    { key: 'simple', label: 'Simple' },
+    { key: 'normal', label: 'Normal' },
+    { key: 'vision', label: 'Vision' },
+    { key: 'review', label: 'Review' },
+    { key: 'deep_debug', label: 'Deep Debug' }
+  ];
+  var apFilter = 'all';
+  var AP_POOL_LABELS = {
+    openkodo: 'OpenKodo', 'opencode-free': 'OpenCode Free', 'opencode-go': 'OpenCode Go',
+    'opencode-paid': 'OpenCode Paid', 'free-pi': 'Free Pi', freebuff: 'Freebuff',
+    codebuddy: 'CodeBuddy', vercel: 'Vercel', opendesign: 'OpenDesign',
+    tokenharbor: 'TokenHarbor', agy: 'AGY', perch: 'Perch'
+  };
+  function apPoolLabel(pid) {
+    var k = String(pid || '');
+    return AP_POOL_LABELS[k] || k.replace(/[-_]+/g, ' ').replace(/\b\w/g, function (ch) { return ch.toUpperCase(); });
+  }
+  function apFmtWhen(iso) {
+    if (!iso) return 'soon';
+    var d = new Date(iso);
+    if (!isFinite(d.getTime())) return String(iso).replace('T', ' ').replace('Z', ' UTC');
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[d.getUTCMonth()] + ' ' + d.getUTCDate() + ' ' +
+      String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC';
+  }
+  function apTierLabel(workTier, supports) {
+    var s = String(workTier || 'normal');
+    if (s === 'normal' && Array.isArray(supports) && supports.indexOf('vision') >= 0) return 'Normal / Vision';
+    if (s === 'simple') return 'Simple';
+    if (s === 'normal') return 'Normal';
+    if (s === 'vision') return 'Vision';
+    if (s === 'review') return 'Review';
+    if (s === 'deep_debug') return 'Deep Debug';
+    return s.replace(/_/g, ' ');
+  }
+  function apGroupMatches(g, filter) {
+    if (filter === 'all') return true;
+    if (String(g.workTier || '') === filter) return true;
+    return Array.isArray(g.supports) && g.supports.indexOf(filter) >= 0;
+  }
+  function apFmtDay(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (!isFinite(d.getTime())) return String(iso).slice(0, 10);
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[d.getUTCMonth()] + ' ' + d.getUTCDate();
+  }
+  function apCountLabel(n) { return n + (Number(n) === 1 ? ' model' : ' models'); }
+  function apHealthBucket(g) {
+    var st = String((g && g.status) || '').toLowerCase();
+    if ((st === 'available' || st === 'fresh' || st === 'ok') && st.indexOf('unavailable') < 0) return 0;
+    if (/exhaust|quota|empty|stopped|unavailable|unrenewed|subscription_inactive|blocked|excluded|model_unavailable/.test(st)) return 2;
+    return 1;
+  }
+  function apGroupStatusText(g) {
+    var st = String(g.status || g.poolStatus || g.freshness || '').toLowerCase();
+    var when = g.resetAt || g.nextCheckAt || g.nextCapabilityProbeAt;
+    if (st.indexOf('unrenewed') >= 0 || st.indexOf('subscription_inactive') >= 0) return 'EMPTY · Unrenewed · 0 pings';
+    if (st.indexOf('quota') >= 0 || st.indexOf('exhaust') >= 0 || st.indexOf('empty') >= 0) {
+      return g.resetAt ? 'EMPTY · Out of quota · resets ' + apFmtWhen(g.resetAt)
+        : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
+    }
+    if (st === 'stopped' || st === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(g.nextCheckAt || when);
+    if (st === 'available' || st === 'fresh' || st === 'ok') return 'Available';
+    return 'Unknown · next check ' + apFmtWhen(g.nextCheckAt || g.nextCapabilityProbeAt || when);
+  }
+  function apPoolRowStatus(pool) {
+    var sub = String(pool.subscriptionStatus || '').toLowerCase();
+    var st = String(pool.freshness || pool.status || 'unknown').toLowerCase();
+    var rawSt = String(pool.status || '').toLowerCase();
+    var when = pool.nextCheckAt || pool.nextCapabilityProbeAt || pool.resetAt;
+    if (sub === 'unrenewed' || rawSt === 'subscription_inactive' || st === 'subscription_inactive') return 'EMPTY · Unrenewed · 0 pings';
+    if (rawSt === 'quota_exhausted' || rawSt === 'exhausted' || st === 'quota_exhausted' || st === 'exhausted') {
+      return pool.resetAt ? 'EMPTY · Out of quota · resets ' + apFmtWhen(pool.resetAt)
+        : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
+    }
+    if (rawSt === 'stopped' || rawSt === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(pool.nextCheckAt || when);
+    if (pool.capGap) {
+      var kind = String(pool.probeCapability || '') === 'pane_only' ? 'pane check ' : 'probe ';
+      return 'CAP_GAP · ' + kind + apFmtWhen(pool.nextCheckAt || when);
+    }
+    if (st === 'available' || st === 'fresh' || st === 'ok') return 'Available';
+    return 'Unknown · next check ' + apFmtWhen(pool.nextCheckAt || when);
+  }
+  function apPoolModels(ap, pid) {
+    var seen = {}, out = [];
+    ((ap && ap.groupedPriority) || []).forEach(function (g) {
+      if (String(g.poolId || '') !== String(pid || '')) return;
+      (g.models || []).forEach(function (m) {
+        var k = String(m.tool || '') + '|' + String(m.model || m.modelShort || '');
+        if (!seen[k]) { seen[k] = true; out.push(m); }
+      });
+    });
+    if (!out.length && ap) {
+      (ap.priorityList || []).concat(ap.emptyModels || []).forEach(function (m) {
+        if (String(m.poolId || '') !== String(pid || '')) return;
+        var k = String(m.tool || '') + '|' + String(m.model || '');
+        if (!seen[k]) { seen[k] = true; out.push(m); }
+      });
+    }
+    return out;
+  }
+  function apPoolStats(ap, pid) {
+    var models = apPoolModels(ap, pid);
+    var avail = 0, empty = 0;
+    models.forEach(function (m) {
+      var st = String(m.status || m.freshness || '').toLowerCase();
+      if (st === 'available' || st === 'fresh' || st === 'ok') avail++;
+      else if (/exhaust|quota|stopped|unavailable|unrenewed|inactive|blocked|excluded|wallet/.test(st)) empty++;
+    });
+    return { total: models.length, avail: avail, empty: empty, models: models };
+  }
+  function renderGroupedPriorityHtml(ap) {
+    var groups = Array.isArray(ap.groupedPriority) ? ap.groupedPriority : [];
+    var pairs = {};
+    groups.forEach(function (g) { if (g.groupKey) pairs[g.groupKey] = g; });
+    var visible = groups.map(function (g, idx) { return { g: g, idx: idx }; })
+      .filter(function (row) { return apGroupMatches(row.g, apFilter); });
+    if (apFilter === 'simple') {
+      visible.sort(function (a, b) {
+        return (apHealthBucket(a.g) - apHealthBucket(b.g))
+          || ((a.g.workTier === 'simple' ? 0 : 1) - (b.g.workTier === 'simple' ? 0 : 1))
+          || (a.idx - b.idx);
+      });
+    }
+    var filters = '<div class="ap-filters" id="ap-filters" role="group" aria-label="Task type filter">' +
+      AP_FILTERS.map(function (f) {
+        return '<button type="button" class="ap-filter-pill" data-ap-filter="' + esc(f.key) +
+          '" aria-pressed="' + (apFilter === f.key ? 'true' : 'false') + '">' + esc(f.label) + '</button>';
+      }).join('') + '</div>';
+    var cards = visible.map(function (row) {
+      var g = row.g;
+      var dot = apDotClass(g.status || g.freshness, false);
+      var supports = Array.isArray(g.supports) ? g.supports : [];
+      var badges = supports.map(function (s) {
+        return '<span class="ap-cap ' + esc(s) + '">' + esc(s) + '</span>';
+      }).join('');
+      var siblingText = (Array.isArray(g.siblings) ? g.siblings : []).join(' · ');
+      var nextLabel = '';
+      if (g.nextFallback) {
+        var nf = pairs[g.nextFallback];
+        nextLabel = nf ? apPoolLabel(nf.poolId) + ' · ' + apTierLabel(nf.workTier, nf.supports) : g.nextFallback;
+      }
+      var statusText = apGroupStatusText(g);
+      var isUnhealthy = apHealthBucket(g) === 2 || statusText.indexOf('EMPTY') === 0;
+      var reasonText = (g.nextCheckReason && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
+        ? ' · ' + g.nextCheckReason : '';
+      var capUnknown = String(g.capabilityStatus || '') === 'unknown';
+      var showCap = capUnknown && !isUnhealthy && g.nextCapabilityProbeAt
+        && g.nextCapabilityProbeAt !== g.nextCheckAt;
+      var capLine = showCap
+        ? '<div class="ap-group-meta">Vision probe: next test ' + esc(apFmtWhen(g.nextCapabilityProbeAt)) + '</div>'
+        : '';
+      return '<div class="ap-group-card' + (isUnhealthy ? ' empty' : '') + '" data-group-key="' + esc(g.groupKey) + '">' +
+        '<div class="ap-group-head"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' +
+        '<span class="ap-group-title">' + esc(apPoolLabel(g.poolId)) + ' · ' + esc(apTierLabel(g.workTier, supports)) + '</span>' +
+        '<span class="ap-group-count">(' + esc(apCountLabel(g.modelCount || 0)) + ')</span></div>' +
+        '<div class="ap-group-primary">' + esc(g.primaryModelShort || g.primaryModel || '—') + '</div>' +
+        (siblingText ? '<div class="ap-group-siblings">+ ' + esc(siblingText) + '</div>' : '') +
+        (badges ? '<div class="ap-group-badges">' + badges + '</div>' : '') +
+        (g.costBadge || g.badge ? '<div class="ap-group-meta">' + esc(g.costBadge || g.badge) + '</div>' : '') +
+        '<div class="ap-group-meta">' + esc(statusText + reasonText) + '</div>' +
+        capLine +
+        (nextLabel ? '<div class="ap-next">Next: ' + esc(nextLabel) + '</div>' : '') +
+        '</div>';
+    }).join('');
+    if (!cards) cards = '<div class="empty">No groups eligible for this task type.</div>';
+    return filters + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
+  }
+  function renderAllowanceTrackerHtml(ap) {
+    var pools = Array.isArray(ap.pools) ? ap.pools : [];
+    if (!pools.length) return '<div class="empty">No allowance pools reported yet.</div>';
+    return '<div class="ap-allowance-list" id="ap-allowance-list">' + pools.map(function (p) {
+      var stats = apPoolStats(ap, p.poolId);
+      var stTxt = apPoolRowStatus(p);
+      var stLow = stTxt.toLowerCase();
+      if (p.poolId === 'agy') stTxt = 'HUMAN-ONLY · not auto-dispatched';
+      if (stLow.indexOf('available') === 0 && stats.avail === 0) {
+        stTxt = '0 available models';
+        stLow = stTxt.toLowerCase();
+      }
+      var tone = stLow.indexOf('available') === 0 ? 'ok'
+        : ((stLow.indexOf('empty') === 0 || stLow.indexOf('unrenewed') === 0 || stLow === '0 available models' || stLow.indexOf('human-only') === 0) ? ''
+          : ((stLow.indexOf('unknown') === 0 || stLow.indexOf('cap_gap') === 0) ? 'warn' : 'bad'));
+      var dot = tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : (tone === 'bad' ? 'bad' : ''));
+      var wins = Array.isArray(p.windows) ? p.windows : [];
+      var capped = wins.filter(function (w) { return w.capUsd && w.capUsd > 0; });
+      var primary = capped.length ? (capped.filter(function (w) { return w.name === p.tightestWindow; })[0] || capped[0]) : (wins.filter(function (w) { return w.name === '7d'; })[0] || wins[0] || null);
+      var barHtml = '', detail = [];
+      if (primary && primary.capUsd) {
+        var pct = Math.min(100, Math.round(primary.usedUsd / primary.capUsd * 100));
+        var bcls = pct >= 100 ? 'bad' : (pct >= 70 ? 'warn' : '');
+        barHtml = '<div class="ap-pbar"><i class="' + bcls + '" style="width:' + pct + '%"></i></div>';
+        detail.push('$' + primary.usedUsd.toFixed(2) + ' / $' + primary.capUsd.toFixed(2) + ' ' + primary.name);
+        if (primary.resetAt) detail.push('resets ' + apFmtWhen(primary.resetAt));
+      } else if (primary) {
+        detail.push('$' + primary.usedUsd.toFixed(2) + ' ' + primary.name + ' · no cap');
+      }
+      var tierShort = p.poolId === 'agy' ? 'HUMAN-ONLY' : (p.tier === 'subscription' ? 'sub' : (p.tier === 'payg' ? 'payg' : (p.tier || 'pool')));
+      return '<button type="button" class="ap-pool-row" data-allowance-pool="' + esc(p.poolId) + '">' +
+        '<div class="ap-pool-row-top"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' +
+        '<span class="ap-pool-row-name">' + esc(apPoolLabel(p.poolId)) + '</span>' +
+        '<span class="ap-pill ' + (tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : (tone === 'bad' ? 'bad' : ''))) + '">' + esc(tierShort) + '</span>' +
+        '<span class="ap-meta-r" style="margin-left:auto;color:var(--muted);font-size:13px">' + esc(String(stats.avail)) + ' avail · ' + esc(String(stats.empty)) + ' empty/stopped</span></div>' +
+        barHtml +
+        '<div class="ap-pool-row-status ' + tone + '">' + esc(stTxt) + '</div>' +
+        (detail.length ? '<div class="ap-pool-row-meta">' + esc(detail.join(' · ')) + '</div>' : '') +
+        '<div class="ap-pool-row-open">Open ' + esc(apCountLabel(stats.total)) + ' ›</div>' +
+        '</button>';
+    }).join('') + '</div>';
+  }
+  function allowancePoolView(pid) {
+    var u = state.unified || {};
+    var ap = resolvePriorityDoc(u);
+    var pool = null;
+    ((ap && ap.pools) || []).forEach(function (p) { if (String(p.poolId) === String(pid)) pool = p; });
+    pool = pool || { poolId: pid, tier: '', status: 'unknown' };
+    var models = ap ? apPoolModels(ap, pid) : [];
+    var rows = models.map(function (m) {
+      var rawStatus = String(m.status || m.reason || m.freshness || 'unknown');
+      var status = rawStatus.replace(/^pool_quota_exhausted$/, 'exhausted').replace(/^quota_exhausted$/, 'exhausted');
+      var guard = /^(excluded_from_plan|model_unavailable|wallet_required|not_entitled|tier_model_not_entitled)$/.test(status);
+      var bits = [];
+      var nowMs = Date.now();
+      var pastReset = false;
+      if (m.resetAt && !guard) {
+        var rt = Date.parse(m.resetAt);
+        if (isFinite(rt) && rt <= nowMs) {
+          pastReset = true;
+          if (status === 'available' || status === 'fresh' || status === 'ok') status = 'unknown';
+          bits.push('stale reset ' + apFmtDay(m.resetAt) + ' · recheck ' +
+            (m.nextCheckAt ? apFmtWhen(m.nextCheckAt) : 'pending'));
+        } else {
+          bits.push('resets ' + apFmtWhen(m.resetAt));
+        }
+      }
+      if (Array.isArray(m.supports) && m.supports.length) bits.push('caps ' + m.supports.join('/'));
+      if (m.nextCheckAt && !pastReset) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
+      if (m.nextCapabilityProbeAt && !pastReset) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
+      return '<div class="ap-dr-row"><div class="ap-m">' + esc(m.modelShort || m.model || m.tool || '—') + '</div>' +
+        '<div class="ap-sub">' + esc(status + (bits.length ? ' · ' + bits.join(' · ') : '')) + '</div></div>';
+    }).join('');
+    if (!rows) rows = '<div class="empty">No models recorded for this pool.</div>';
+    return {
+      title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
+      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool)) + '</div>' + rows
+    };
+  }
+
   function renderAgents(u) {
     var title = el('agentsTitle');
     var box = el('agentsBody');
@@ -2308,41 +2652,13 @@
       '</span></div>';
 
     var sections = '';
-    if (ap && ap.pools && ap.pools.length) {
-      sections += '<div class="ap-subhdr"><span>Allowance Pools</span><span class="ap-meta-r">' +
-        ap.pools.length + ' pools tracked (auto sync)</span></div>' +
-        '<div class="ap-pool-grid" id="ap-pool-grid">' + ap.pools.map(renderPoolCardHtml).join('') + '</div>';
-    }
     if (ap) {
-      sections += '<div class="ap-subhdr"><span>Task Routing (Basic vs Normal vs Visual)</span><span class="ap-meta-r">Queried by dispatcher, MCP &amp; fleet-run</span></div>' +
-        renderTierStripHtml(ap);
-    }
-    if (emptyModels.length) {
-      sections += '<div class="ap-subhdr"><span>Empty / Exhausted / Stopped Models</span><span class="ap-meta-r">' +
-        emptyModels.length + ' unavailable</span></div>' +
-        '<div class="ap-empty-grid" id="ap-empty-grid">' + emptyModels.slice(0, 12).map(function (m) {
-          var isStopped = String(m.status).indexOf('stopped') >= 0;
-          var rst = m.resetAt ? ' · reset ' + String(m.resetAt).slice(5, 16).replace('T', ' ') : '';
-          return '<div class="ap-empty-row"><i class="ap-dot ' + (isStopped ? 'warn' : 'bad') + '" aria-hidden="true"></i>' +
-            '<span class="ap-em-m">' + esc(m.model) + ' <span class="mu">\u00b7 ' + esc(m.tool) + (m.host ? '@' + esc(m.host) : '') + '</span></span>' +
-            '<span class="ap-em-s ' + (isStopped ? 'stopped' : '') + '">' + esc(m.status + rst) + '</span></div>';
-        }).join('') + '</div>';
-    }
-    if (prioList.length) {
-      sections += '<div class="ap-subhdr"><span>Prioritised Agent List</span><span class="ap-meta-r">Top ' +
-        Math.min(8, prioList.length) + ' of ' + prioList.length + ' ranked tuples</span></div>' +
-        '<div class="ap-prio-list" id="ap-prio-list">' + prioList.slice(0, 8).map(function (r, idx) {
-          var dot = apDotClass(r.freshness, r.capGap);
-          var age = apAgeLabel(r);
-          var freshTxt = [r.freshness || 'unknown', age].filter(Boolean).join(' \u00b7 ');
-          var sub = [r.tool, r.variant && r.variant !== 'default' ? r.variant : '', r.poolId, r.tier, r.host].filter(Boolean).join(' \u00b7 ');
-          return '<div class="ap-prio-row">' +
-            '<span class="ap-rank">#' + (idx + 1) + '</span>' +
-            '<span class="ap-prio-main"><div class="ap-m">' + esc(r.model) + '</div><div class="ap-sub">' + esc(sub) + '</div></span>' +
-            '<span class="ap-prio-badge">' + esc(r.badge || '—') + '</span>' +
-            '<span class="ap-prio-fresh"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' + esc(freshTxt) + '</span>' +
-            '</div>';
-        }).join('') + '</div>';
+      sections += '<div class="ap-subhdr"><span>Grouped Priority List</span><span class="ap-meta-r">' +
+        (ap.groupedPriority || []).length + ' groups · filter by task type</span></div>' +
+        renderGroupedPriorityHtml(ap);
+      sections += '<div class="ap-subhdr"><span>Allowance Tracker</span><span class="ap-meta-r">' +
+        ap.pools.length + ' pools tracked · tap a pool for models</span></div>' +
+        renderAllowanceTrackerHtml(ap);
     }
     var legend = '<div class="legend">' +
       '<span class="lg"><i class="ldot ok"></i>Available <b>' + availCount + '</b></span>' +
@@ -3621,6 +3937,17 @@
     var agents = el('agentsCard');
     if (agents) {
       agents.addEventListener('click', function (ev) {
+        var filterBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ap-filter]') : null;
+        if (filterBtn) {
+          var nextFilter = filterBtn.getAttribute('data-ap-filter') || 'all';
+          if (nextFilter !== apFilter) {
+            apFilter = nextFilter;
+            renderAgents(state.unified || {});
+          }
+          return;
+        }
+        var allowanceRow = ev.target && ev.target.closest ? ev.target.closest('[data-allowance-pool]') : null;
+        if (allowanceRow) { drOpen(allowancePoolView(allowanceRow.getAttribute('data-allowance-pool')), allowanceRow); return; }
         var poolBtn = ev.target && ev.target.closest ? ev.target.closest('[data-agent-pool]') : null;
         if (poolBtn) { drOpen(agentPoolView(), poolBtn); return; }
         var btn = ev.target && ev.target.closest ? ev.target.closest('#agentsAll') : null;
