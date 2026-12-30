@@ -2762,22 +2762,13 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
     }
 
     if (url.pathname === '/fleet/legacy') {
-      const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
-      const verdict = isTestAuth ? { ok: true } : verifyAnyToken(req, url, secret);
-      if (!verdict.ok) {
-        log(`fleet legacy refused (${verdict.reason})`);
-        res.writeHead(401, { 'content-type': 'application/json' });
-        return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
-      }
-      const fleetHtmlPath = path.join(REPO_ROOT, 'src', 'miniapp', 'fleet.html');
-      try {
-        const body = fs.readFileSync(fleetHtmlPath, 'utf8');
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-        return res.end(body);
-      } catch (err) {
-        res.writeHead(404, { 'content-type': 'application/json' });
-        return res.end(JSON.stringify({ ok: false, error: 'fleet.html not found' }));
-      }
+      res.writeHead(410, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({
+        ok: false,
+        error: 'legacy_dashboard_deprecated',
+        message: 'The original 7-tab Fleet dashboard is deprecated. Use /fleet/app (v14).',
+        replacement: '/fleet/app',
+      }));
     }
 
     // #1555 M4: the v14 page shell, served beside the legacy 7-tab view
@@ -2829,23 +2820,27 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         return res.end(JSON.stringify({ ok: false, error: verdict.reason }));
       }
       const persistPath = env.FLEET_SNAPSHOT_CACHE_PATH || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-snapshot.json'));
-      const forceRefresh = url.searchParams.get('refresh') === '1' || req.headers['x-refresh'] === '1';
-      const [tickets, bots] = await Promise.all([
-        getFleetTickets({ env, root: REPO_ROOT, refresh: forceRefresh }),
-        getFleetBots({ root: REPO_ROOT }),
-      ]);
-      const terminals = getFleetNodes({ tickets });
-      const fleet = getFleetSnapshotStatus({ persistPath });
-      // M3 (#1555): the unified fleet-snapshot/v1 document, served beside
-      // the legacy rows so the v14 page can render from one contract.
       const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
         || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
       const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
+      const fleet = env.FLEET_LEGACY_CONNECTORS === '1' ? getFleetSnapshotStatus({ persistPath }) : null;
       const unified = mergeFleetWatchFields(unifiedRaw, fleet);
       const agentPriority = resolveAgentPriorityStatus(unified, { env });
       const pendingMacActions = getPendingMacActionsStatus({ queue: macActionQueue }).map(publicMacAction);
+      const payload = { ok: true, unified, agentPriority, pendingMacActions, generatedAt: new Date().toISOString() };
+      if (env.FLEET_LEGACY_CONNECTORS === '1') {
+        const forceRefresh = url.searchParams.get('refresh') === '1' || req.headers['x-refresh'] === '1';
+        const [tickets, bots] = await Promise.all([
+          getFleetTickets({ env, root: REPO_ROOT, refresh: forceRefresh }),
+          getFleetBots({ root: REPO_ROOT }),
+        ]);
+        payload.tickets = tickets;
+        payload.bots = bots;
+        payload.terminals = getFleetNodes({ tickets });
+        payload.fleet = fleet;
+      }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, unified, agentPriority, pendingMacActions, generatedAt: new Date().toISOString() }));
+      return res.end(JSON.stringify(payload));
     }
 
     if (url.pathname.startsWith('/fleet/api/proof/')) {
@@ -2905,20 +2900,26 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
       fleetSseClients.add(res);
       req.on('close', () => { fleetSseClients.delete(res); });
       const persistPath = env.FLEET_SNAPSHOT_CACHE_PATH || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-snapshot.json'));
-      Promise.all([
-        getFleetTickets({ env, root: REPO_ROOT }),
-        getFleetBots({ root: REPO_ROOT }),
-      ]).then(([tickets, bots]) => {
-        const terminals = getFleetNodes({ tickets });
-        const fleet = getFleetSnapshotStatus({ persistPath });
-        // M3 (#1555): the unified document rides the initial SSE state too.
-        const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
-          || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
+      const unifiedPersist = env.FLEET_UNIFIED_CACHE_PATH
+        || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
+      try {
         const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
-      const unified = mergeFleetWatchFields(unifiedRaw, fleet);
+        const fleet = env.FLEET_LEGACY_CONNECTORS === '1' ? getFleetSnapshotStatus({ persistPath }) : null;
+        const unified = mergeFleetWatchFields(unifiedRaw, fleet);
         const agentPriority = resolveAgentPriorityStatus(unified, { env });
-        res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet, unified, agentPriority })}\n\n`);
-      }).catch(() => {});
+        const ssePayload = { unified, agentPriority };
+        if (env.FLEET_LEGACY_CONNECTORS === '1') {
+          const [tickets, bots] = await Promise.all([
+            getFleetTickets({ env, root: REPO_ROOT }),
+            getFleetBots({ root: REPO_ROOT }),
+          ]);
+          ssePayload.tickets = tickets;
+          ssePayload.bots = bots;
+          ssePayload.terminals = getFleetNodes({ tickets });
+          ssePayload.fleet = fleet;
+        }
+        res.write(`event: state\ndata: ${JSON.stringify(ssePayload)}\n\n`);
+      } catch {}
       return;
     }
 
