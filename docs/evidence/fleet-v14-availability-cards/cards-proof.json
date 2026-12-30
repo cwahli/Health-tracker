@@ -1,0 +1,97 @@
+{
+ "320": {
+  "docW": 320,
+  "innerW": 320,
+  "cards": [
+   {
+    "key": "free-pi:normal",
+    "text": "Free Pi \u00b7 Normal | (1 model) | deepseek-v4.1-flash | Available \u00b7 2,530 free",
+    "lines": 2,
+    "height": 63,
+    "dots": 0,
+    "normalCount": 1
+   },
+   {
+    "key": "vercel:normal",
+    "text": "Vercel \u00b7 Normal | (1 model) | deepseek-v4.1-flash-1214 | Available",
+    "lines": 2,
+    "height": 64,
+    "dots": 0,
+    "normalCount": 1
+   }
+  ],
+  "detail": null
+ },
+ "390": {
+  "docW": 390,
+  "innerW": 390,
+  "cards": [
+   {
+    "key": "free-pi:normal",
+    "text": "Free Pi \u00b7 Normal | (1 model) | deepseek-v4.1-flash | Available \u00b7 2,530 free",
+    "lines": 2,
+    "height": 63,
+    "dots": 0,
+    "normalCount": 1
+   },
+   {
+    "key": "vercel:normal",
+    "text": "Vercel \u00b7 Normal | (1 model) | deepseek-v4.1-flash-1214 | Available",
+    "lines": 2,
+    "height": 64,
+    "dots": 0,
+    "normalCount": 1
+   }
+  ],
+  "detail": {
+   "free-pi:normal": "Free Pi \u00b7 Normal \u00b7 1 model | \u2715 | Available \u00b7 2,530 free | Model | deepseek-v4.1-flash | Also supports | Simple \u00b7 Review \u00b7 Deep Debug | Details | fresh 0m ago | Resets | Dec 31 00:00 UTC | Dispatch | dell-worker \u00b7 pi:t3 \u00b7 low | Fallback | vercel:normal",
+   "vercel:normal": "Vercel \u00b7 Normal \u00b7 1 model | \u2715 | Available | Model | vercel/deepseek/deepseek-v4.1-flash-1214 | Also supports | Simple \u00b7 Review \u00b7 Deep Debug | Details | est. $0.003 quota value \u00b7 off-peak \u00b7 49% cache \u00b7 fresh 0m ago | Dispatch | dell-worker \u00b7 opencode:t3 \u00b7 low | Fallback | opencode-free:simple"
+  }
+ },
+ "768": {
+  "docW": 768,
+  "innerW": 768,
+  "cards": [
+   {
+    "key": "free-pi:normal",
+    "text": "Free Pi \u00b7 Normal | (1 model) | deepseek-v4.1-flash | Available \u00b7 2,530 free",
+    "lines": 2,
+    "height": 63,
+    "dots": 0,
+    "normalCount": 1
+   },
+   {
+    "key": "vercel:normal",
+    "text": "Vercel \u00b7 Normal | (1 model) | deepseek-v4.1-flash-1214 | Available",
+    "lines": 2,
+    "height": 64,
+    "dots": 0,
+    "normalCount": 1
+   }
+  ],
+  "detail": null
+ },
+ "1440": {
+  "docW": 1440,
+  "innerW": 1440,
+  "cards": [
+   {
+    "key": "free-pi:normal",
+    "text": "Free Pi \u00b7 Normal | (1 model) | deepseek-v4.1-flash | Available \u00b7 2,530 free",
+    "lines": 2,
+    "height": 63,
+    "dots": 0,
+    "normalCount": 1
+   },
+   {
+    "key": "vercel:normal",
+    "text": "Vercel \u00b7 Normal | (1 model) | deepseek-v4.1-flash-1214 | Available",
+    "lines": 2,
+    "height": 64,
+    "dots": 0,
+    "normalCount": 1
+   }
+  ],
+  "detail": null
+ }
+}
