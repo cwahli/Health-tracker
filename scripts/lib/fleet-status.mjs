@@ -1279,28 +1279,56 @@ export const AGENT_PRIORITY_SECTIONS = [
   { key: 'free_pool', label: 'Free Pool' },
   { key: 'paid_subscriptions', label: 'Paid Subscriptions' },
   { key: 'payg', label: 'PAYG' },
+  { key: 'empty_models', label: 'Empty / Stopped' },
   { key: 'human_only_unclassified_blocked', label: 'Human-Only / Unclassified / Blocked' },
+];
+
+export const AGENT_PRIORITY_TAGS = [
+  { key: 'simple', label: 'Basic' },
+  { key: 'no-vision', label: 'Normal' },
+  { key: 'vision', label: 'Visual' },
+  { key: 'review', label: 'Review' },
+  { key: 'deep_debug', label: 'Deep Debug' },
 ];
 
 function agentPriorityRow(raw, extra = {}) {
   const o = raw && typeof raw === 'object' ? raw : {};
   const spec = o.launch_spec && typeof o.launch_spec === 'object' ? o.launch_spec : {};
-  const age = Number(o.observed_age_s);
+  const age = o.observed_age_s == null || o.observed_age_s === '' ? NaN : Number(o.observed_age_s);
+  const score = o.score == null || o.score === '' ? NaN : Number(o.score);
   return {
     ...extra,
     tool: snapshotText(o.tool || '', 40),
     model: snapshotText(spec.model || o.model || '', 140),
     variant: snapshotText(o.variant || spec.variant || 'default', 40),
-    host: snapshotText(o.host || '', 80),
+    family: snapshotText(o.family || '', 40),
+    host: snapshotText(o.host || o.loc || '', 80),
     seat: snapshotText(o.seat || '', 80),
     poolId: snapshotText(o.pool_id || '', 60),
     tier: snapshotText(o.tier || '', 40),
     group: snapshotText(o.group || '', 60),
+    score: Number.isFinite(score) ? score : null,
     badge: snapshotText(o.badge || '', 240),
     freshness: snapshotText(o.freshness || o.status || '', 40),
+    capGap: Boolean(o.cap_gap),
     observedAt: snapshotText(o.observed_at || '', 80),
     observedAgeS: Number.isFinite(age) && age >= 0 ? age : null,
     reason: snapshotText(o.reason || '', 160),
+  };
+}
+
+function agentPriorityEmptyRow(raw) {
+  const o = raw && typeof raw === 'object' ? raw : {};
+  return {
+    tool: snapshotText(o.tool || '', 40),
+    model: snapshotText(o.model || '', 140),
+    host: snapshotText(o.host || o.loc || '', 80),
+    poolId: snapshotText(o.pool_id || '', 60),
+    status: snapshotText(o.status || o.reason || 'exhausted', 40),
+    reason: snapshotText(o.reason || o.status || '', 120),
+    resetAt: snapshotText(o.reset_at || '', 80),
+    observedAt: snapshotText(o.observed_at || '', 80),
+    source: snapshotText(o.source || '', 30),
   };
 }
 
@@ -1315,6 +1343,14 @@ export function normalizeAgentPriority(raw) {
     .map((tag) => agentPriorityRow(recRaw[tag], { tag: snapshotText(tag, 40) }))
     .filter((r) => r.model || r.tool)
     .slice(0, 8);
+  const byTagRaw = raw.by_tag && typeof raw.by_tag === 'object' && !Array.isArray(raw.by_tag) ? raw.by_tag : {};
+  const byTag = {};
+  for (const t of AGENT_PRIORITY_TAGS) {
+    byTag[t.key] = (Array.isArray(byTagRaw[t.key]) ? byTagRaw[t.key] : [])
+      .map((r) => agentPriorityRow(r))
+      .filter((r) => r.model || r.tool)
+      .slice(0, 10);
+  }
   const groups = raw.groups && typeof raw.groups === 'object' ? raw.groups : {};
   const free = (Array.isArray(groups.free_pool) ? groups.free_pool : []).map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
   const paid = (Array.isArray(groups.paid_subscriptions) ? groups.paid_subscriptions : []).map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
@@ -1322,19 +1358,47 @@ export function normalizeAgentPriority(raw) {
   const refused = (Array.isArray(groups.human_only_unclassified_blocked) ? groups.human_only_unclassified_blocked
     : (Array.isArray(raw.refused) ? raw.refused : []))
     .map((r) => agentPriorityRow(r)).filter((r) => r.model || r.tool);
+  const priorityList = (Array.isArray(raw.models) ? raw.models : [])
+    .map((r) => agentPriorityRow(r))
+    .filter((r) => r.model || r.tool)
+    .slice(0, 30);
+  const emptyRaw = Array.isArray(raw.empty_models)
+    ? raw.empty_models
+    : refused.filter((r) => /exhausted|stopped|unavailable|inactive|cap_exhausted|excluded_from_plan/i.test(r.reason));
+  const emptyModels = emptyRaw
+    .map((r) => agentPriorityEmptyRow(r))
+    .filter((r) => r.model || r.tool)
+    .slice(0, 40);
   const poolRows = raw.pools && typeof raw.pools === 'object' ? raw.pools : {};
   const pools = Object.keys(poolRows).sort().slice(0, 20).map((pid) => {
     const p = poolRows[pid] && typeof poolRows[pid] === 'object' ? poolRows[pid] : {};
     const press = Number(p.pressure);
+    const wRaw = p.windows && typeof p.windows === 'object' ? p.windows : {};
+    const windows = Object.keys(wRaw).sort().slice(0, 6).map((wn) => {
+      const w = wRaw[wn] && typeof wRaw[wn] === 'object' ? wRaw[wn] : {};
+      const used = Number(w.used_usd);
+      const cap = w.cap_usd == null ? null : Number(w.cap_usd);
+      return {
+        name: snapshotText(wn, 20),
+        usedUsd: Number.isFinite(used) ? used : 0,
+        capUsd: cap !== null && Number.isFinite(cap) && cap > 0 ? cap : null,
+        anchor: snapshotText(w.anchor || '', 24),
+        source: snapshotText(w.source || '', 30),
+        resetAt: snapshotText(w.reset_at || '', 80),
+      };
+    });
     return {
       poolId: snapshotText(pid, 40),
       tier: snapshotText(p.tier || '', 30),
       status: snapshotText(p.status || '', 40),
       subscriptionStatus: snapshotText(p.subscription_status || '', 40),
       freshness: snapshotText(p.freshness || '', 30),
+      probeCapability: snapshotText(p.probe_capability || '', 30),
+      capGap: Boolean(p.cap_gap),
       pressure: Number.isFinite(press) ? press : null,
       tightestWindow: snapshotText(p.tightest_window || '', 20),
       observedAt: snapshotText(p.observed_at || '', 80),
+      windows,
     };
   });
   const generatedAt = Number(raw.generated_at);
@@ -1348,10 +1412,14 @@ export function normalizeAgentPriority(raw) {
     generatedAt: Number.isFinite(generatedAt) ? generatedAt : null,
     generatedAtIso,
     recommendedNext,
+    byTag,
+    priorityList,
+    emptyModels,
     sections: {
       free_pool: free.slice(0, 25),
       paid_subscriptions: paid.slice(0, 25),
       payg: payg.slice(0, 25),
+      empty_models: emptyModels,
       human_only_unclassified_blocked: refused.slice(0, 15),
     },
     counts: {
@@ -1359,6 +1427,8 @@ export function normalizeAgentPriority(raw) {
       free_pool: free.length,
       paid_subscriptions: paid.length,
       payg: payg.length,
+      empty_models: emptyModels.length,
+      priority_list: priorityList.length,
       human_only_unclassified_blocked: refused.length,
     },
     pools,

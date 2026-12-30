@@ -1,6 +1,6 @@
 // #1555 M10 — the cutover assertions, moved out of the M8 suite.
 //
-// CUTOVER: /fleet/app is v14; /fleet/legacy is the rollback view.
+// CUTOVER COMPLETE: /fleet/app is v14 (sole dashboard); /fleet/legacy is deprecated (410).
 //
 // Run: node scripts/assert-fleet-v14-cutover.test.mjs
 import fs from 'node:fs';
@@ -43,8 +43,8 @@ function get(pathname) {
   return res;
 }
 const legacy = get('/fleet/legacy');
-check('/fleet/legacy retains the old 7-tab rollback view',
-  legacy.statusCode === 200 && legacy.body.includes('id="table-fleet"'));
+check('/fleet/legacy is deprecated (410 Gone) pointing to /fleet/app',
+  legacy.statusCode === 410 && legacy.body.includes('legacy_dashboard_deprecated') && legacy.body.includes('/fleet/app'));
 const app = get('/fleet/app');
 check('/fleet/app serves the v14 page after the cutover',
   app.statusCode === 200 && app.body.includes('id="heroCard"') && app.body.includes('id="dr"'));

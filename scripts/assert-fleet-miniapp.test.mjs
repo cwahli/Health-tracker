@@ -254,7 +254,7 @@ test('gateway /fleet routes: landing, auth, app, state, and heartbeat', async ()
     const setCookie = authRes.headers.get('set-cookie') || '';
     assert.ok(setCookie.includes(COOKIE_NAME));
 
-    // 3. GET /fleet/app serves v14 by default; /fleet/legacy keeps the old view.
+    // 3. GET /fleet/app serves v14 (sole dashboard); /fleet/legacy is deprecated (410 Gone).
     const appRes = await fetch(`${base}/fleet/app`);
     assert.equal(appRes.status, 200);
     const appHtml = await appRes.text();
@@ -263,9 +263,10 @@ test('gateway /fleet routes: landing, auth, app, state, and heartbeat', async ()
     assert.equal(appHtml.includes('id="table-fleet"'), false);
 
     const legacyRes = await fetch(`${base}/fleet/legacy`);
-    assert.equal(legacyRes.status, 200);
-    const legacyHtml = await legacyRes.text();
-    assert.ok(legacyHtml.includes('id="table-fleet"'));
+    assert.equal(legacyRes.status, 410);
+    const legacyBody = await legacyRes.json();
+    assert.equal(legacyBody.error, 'legacy_dashboard_deprecated');
+    assert.equal(legacyBody.replacement, '/fleet/app');
 
     // 4. POST /fleet/api/heartbeat records heartbeat
     const beatRes = await fetch(`${base}/fleet/api/heartbeat`, {
@@ -2053,7 +2054,7 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.equal(n.schema, 'agent-priority/v1');
   assert.equal(n.generatedAtIso, nowIso);
   assert.deepEqual(AGENT_PRIORITY_SECTIONS.map((s) => s.label), [
-    'Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Human-Only / Unclassified / Blocked',
+    'Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Empty / Stopped', 'Human-Only / Unclassified / Blocked',
   ]);
   assert.equal(n.recommendedNext.length, 1);
   assert.equal(n.recommendedNext[0].tag, 'review');
@@ -2086,16 +2087,18 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.equal(withDoc.agentPriority.sections.payg.length, 1);
 
   // Miniapp markup: the 5 fixed sections and the renderer exist.
-  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
-  for (const label of ['Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Human-Only / Unclassified / Blocked']) {
-    assert.ok(html.includes(label), `fleet.html has section ${label}`);
+  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet-v14.html'), 'utf8');
+  for (const label of ['Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Empty / Stopped', 'Human-Only / Unclassified / Blocked']) {
+    assert.ok(AGENT_PRIORITY_SECTIONS.some((s) => s.label === label), `AGENT_PRIORITY_SECTIONS has ${label}`);
   }
-  for (const key of ['recommended', 'free_pool', 'paid_subscriptions', 'payg', 'human_only_unclassified_blocked']) {
-    assert.ok(html.includes(`id="agent-priority-${key}"`), `fleet.html has section container ${key}`);
-  }
-  assert.match(html, /function renderAgentPriority\(\)/);
-  assert.match(html, /No agent-priority snapshot yet/);
-  assert.match(html, /data\.agentPriority/);
+  assert.ok(html.includes('id="agentsCard"'));
+  assert.ok(html.includes('id="agentsBody"'));
+  assert.ok(html.includes('Allowance Pools'));
+  assert.ok(html.includes('Task Routing (Basic vs Normal vs Visual)'));
+  assert.ok(html.includes('Empty / Exhausted / Stopped Models'));
+  assert.ok(html.includes('Prioritised Agent List'));
+  assert.ok(html.includes('resolvePriorityDoc'));
+  assert.ok(html.includes('data.agentPriority'));
 });
 
 test('Fleet UI M22: final tab order, Watch tab and Pending dispatch removed', () => {
