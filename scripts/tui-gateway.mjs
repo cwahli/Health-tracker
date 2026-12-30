@@ -1741,6 +1741,35 @@ function publicMacAction(action) {
 
 const MAX_MAC_ACTION_BYTES = 16 * 1024;
 
+/** Read and normalise the local ~/.fleet/agent-priority.json fallback (Dell worker). */
+export function readLocalAgentPriorityStatus({ env = process.env } = {}) {
+  const explicit = String(env?.FLEET_AGENT_PRIORITY_PATH || env?.FLEET_PRIORITY_PATH || '').trim();
+  const home = String(env?.HOME || env?.USERPROFILE || '').trim();
+  const candidates = [];
+  if (explicit) candidates.push(explicit);
+  if (home) candidates.push(path.join(home, '.fleet', 'agent-priority.json'));
+  for (const filePath of candidates) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      const normalized = normalizeAgentPriorityStatus(parsed);
+      if (normalized) return normalized;
+    } catch {
+      // Missing/unreadable/malformed fallback is honest null.
+    }
+  }
+  return null;
+}
+
+/** Prefer the pushed unified snapshot document, then the local Dell fallback. */
+export function resolveAgentPriorityStatus(unified, { env = process.env } = {}) {
+  const fromUnified = normalizeAgentPriorityStatus(
+    unified && typeof unified === 'object'
+      ? (unified.agent_priority ?? unified.agentPriority)
+      : null,
+  );
+  return fromUnified || readLocalAgentPriorityStatus({ env });
+}
+
 export function createGateway({ env = process.env, log = () => {}, forge = null } = {}) {
   const secret = env.TUI_GATEWAY_SECRET || '';
   const isTestAuth = String(env.FLEET_TEST_AUTH || '').trim() === '1';
@@ -2813,7 +2842,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
         || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
       const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
       const unified = mergeFleetWatchFields(unifiedRaw, fleet);
-      const agentPriority = normalizeAgentPriorityStatus(unified && unified.agent_priority);
+      const agentPriority = resolveAgentPriorityStatus(unified, { env });
       const pendingMacActions = getPendingMacActionsStatus({ queue: macActionQueue }).map(publicMacAction);
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ ok: true, tickets, terminals, bots, fleet, unified, agentPriority, pendingMacActions, generatedAt: new Date().toISOString() }));
@@ -2887,7 +2916,7 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           || (isTestAuth ? '' : path.join(REPO_ROOT, '.cache', 'fleet-unified.json'));
         const unifiedRaw = getFleetUnifiedStatus({ persistPath: unifiedPersist });
       const unified = mergeFleetWatchFields(unifiedRaw, fleet);
-        const agentPriority = normalizeAgentPriorityStatus(unified && unified.agent_priority);
+        const agentPriority = resolveAgentPriorityStatus(unified, { env });
         res.write(`event: state\ndata: ${JSON.stringify({ tickets, terminals, bots, fleet, unified, agentPriority })}\n\n`);
       }).catch(() => {});
       return;
@@ -3247,7 +3276,10 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
               const recorded = recordFleetUnifiedStatus(next, { persistPath: unifiedPersist });
               unifiedOk = recorded.ok;
               if (recorded.ok) {
-                broadcastFleetEvent('unified', recorded.unified);
+                broadcastFleetEvent('unified', {
+                  ...recorded.unified,
+                  agentPriority: resolveAgentPriorityStatus(recorded.unified, { env }),
+                });
               }
             }
           }

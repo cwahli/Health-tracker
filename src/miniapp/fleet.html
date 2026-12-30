@@ -1732,16 +1732,30 @@
       '</div>';
   }
 
+  function resetAgentPrioritySections() {
+    var recEl = document.getElementById('agent-priority-recommended');
+    if (recEl) {
+      recEl.className = 'ap-empty';
+      recEl.textContent = 'Not reported';
+    }
+    ['free_pool', 'paid_subscriptions', 'payg', 'human_only_unclassified_blocked'].forEach(function (k) {
+      var el = document.getElementById('agent-priority-' + k);
+      if (el) {
+        el.className = 'ap-empty';
+        el.textContent = 'Not reported';
+      }
+    });
+  }
+
   function renderAgentPriority() {
     var sumEl = document.getElementById('agent-priority-summary');
     var doc = agentPriorityData();
     var keys = ['free_pool', 'paid_subscriptions', 'payg', 'human_only_unclassified_blocked'];
     if (!doc) {
-      if (sumEl) sumEl.innerHTML = state.fleet && state.fleet.stale
+      if (sumEl) sumEl.textContent = state.fleet && state.fleet.stale
         ? 'Agent priority is not in the stale snapshot — reconnecting…'
         : 'No agent-priority snapshot yet (agent-priority/v1 absent).';
-      var recEl = document.getElementById('agent-priority-recommended');
-      if (recEl && !recEl.getAttribute('data-filled')) recEl.textContent = 'Not reported';
+      resetAgentPrioritySections();
       return;
     }
     var rec = Array.isArray(doc.recommendedNext) ? doc.recommendedNext : [];
@@ -1940,8 +1954,13 @@
     if (data.terminals) state.terminals = data.terminals;
     if (data.bots) state.bots = data.bots;
     if (data.fleet !== undefined) state.fleet = data.fleet;
-    if (data.agentPriority !== undefined) state.agentPriority = data.agentPriority;
-    else if (data.fleet && data.fleet.agentPriority) state.agentPriority = data.fleet.agentPriority;
+    if (Object.prototype.hasOwnProperty.call(data, 'agentPriority')) {
+      state.agentPriority = data.agentPriority || null;
+    } else if (data.fleet && Object.prototype.hasOwnProperty.call(data.fleet, 'agentPriority')) {
+      state.agentPriority = data.fleet.agentPriority || null;
+    } else if (!fromCache) {
+      state.agentPriority = null;
+    }
     if (Array.isArray(data.pendingMacActions)) state.pendingMacActions = data.pendingMacActions;
     if (!fromCache) {
       state.cachedAt = data.generatedAt || new Date().toISOString();
@@ -2038,6 +2057,18 @@
           saveOfflineCache();
           updateOfflineBanner(false);
           renderAll();
+        } catch (err) {}
+      });
+      sse.addEventListener('unified', function (e) {
+        try {
+          var doc = JSON.parse(e.data);
+          if (doc && Object.prototype.hasOwnProperty.call(doc, 'agentPriority')) {
+            state.agentPriority = doc.agentPriority || null;
+            state.cachedAt = new Date().toISOString();
+            saveOfflineCache();
+            updateOfflineBanner(false);
+            renderAll();
+          }
         } catch (err) {}
       });
       sse.addEventListener('mac_actions_acknowledged', function (e) {

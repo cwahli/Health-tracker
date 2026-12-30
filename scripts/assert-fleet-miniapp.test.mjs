@@ -48,6 +48,7 @@ import {
   normalizeAgentPriority,
   AGENT_PRIORITY_SECTIONS,
   recordFleetSnapshot,
+  recordFleetUnified,
   getFleetSnapshot,
   normalizeMacTelemetry,
   createMacActionQueue,
@@ -689,6 +690,141 @@ test('pushSnapshot attaches the collected agentwatch section to the gateway payl
   assert.equal(res.ok, true);
   const body = JSON.parse(calls[1].opts.body);
   assert.deepEqual(body.agentwatch, agentwatch);
+});
+
+test('pushSnapshot forwards unified.agent_priority intact (never strips it)', async () => {
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    if (calls.length === 1) throw new Error('local status endpoint offline');
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        ok: true,
+        rows: null,
+        receivedAt: '2026-12-30T12:00:00.000Z',
+        stale: false,
+        pendingActions: [],
+        pendingActionIds: [],
+      }),
+    };
+  };
+  const agentPriority = {
+    schema: 'agent-priority/v1',
+    generated_at: 1767096000,
+    generated_at_iso: '2026-12-30T12:00:00Z',
+    recommended_next: {
+      review: {
+        tool: 'opencode', model: 'openkodo/deepseek-v4.1-flash-1214', variant: 'high',
+        host: 'dell-worker', seat: 'opencode:t3', pool_id: 'openkodo', tier: 'subscription',
+        badge: 'est. $0.008 quota value', freshness: 'available',
+        observed_at: '2026-12-30T11:56:00Z', observed_age_s: 240,
+      },
+    },
+    groups: {
+      free_pool: [{ tool: 'pi', model: 'pi/deepseek-v4.1-flash', badge: 'free pool', freshness: 'CAP_GAP' }],
+      paid_subscriptions: [],
+      payg: [],
+      human_only_unclassified_blocked: [],
+    },
+    pools: { openkodo: { tier: 'subscription', status: 'available', pressure: 1.3144 } },
+  };
+  const unified = {
+    schema: 'fleet-snapshot/v1',
+    machines: [{ host: 'dell-worker' }],
+    pipeline: {},
+    agent_priority: agentPriority,
+  };
+  const res = await pushSnapshot({
+    fetchImpl,
+    fallbackOnSourceError: true,
+    fleetSnapshot: unified,
+    gatewayUrl: 'https://example.test',
+  });
+  assert.equal(res.ok, true);
+  assert.equal(calls.length, 2);
+  assert.ok(calls[1].url.endsWith('/fleet/api/snapshot'));
+  const body = JSON.parse(calls[1].opts.body);
+  assert.deepEqual(body.unified.agent_priority, agentPriority, 'agent_priority arrives intact');
+});
+
+test('gateway /fleet/api/state prefers unified.agent_priority, then local ~/.fleet/agent-priority.json fallback', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-agent-priority-local-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const localDoc = {
+    schema: 'agent-priority/v1',
+    generated_at_iso: '2026-12-30T11:00:00Z',
+    recommended_next: {
+      simple: {
+        tool: 'pi', model: 'pi/local-fallback', variant: 'default', host: 'dell-worker',
+        seat: 'pi:t3', pool_id: 'free-pi', tier: 'free', badge: 'free pool · local',
+        freshness: 'CAP_GAP', observed_at: '2026-12-30T10:58:00Z', observed_age_s: 120,
+      },
+    },
+    groups: {
+      free_pool: [{ tool: 'pi', model: 'pi/local-fallback', badge: 'free pool · local', freshness: 'CAP_GAP' }],
+      paid_subscriptions: [],
+      payg: [],
+      human_only_unclassified_blocked: [],
+    },
+    pools: {},
+  };
+  const unifiedDoc = {
+    schema: 'agent-priority/v1',
+    generated_at_iso: '2026-12-30T12:00:00Z',
+    recommended_next: {
+      review: {
+        tool: 'opencode', model: 'openkodo/unified-model', variant: 'high', host: 'dell-worker',
+        seat: 'opencode:t3', pool_id: 'openkodo', tier: 'subscription', badge: 'est. $0.008 quota value',
+        freshness: 'available', observed_at: '2026-12-30T11:58:00Z', observed_age_s: 60,
+      },
+    },
+    groups: {
+      free_pool: [],
+      paid_subscriptions: [{ tool: 'opencode', model: 'openkodo/unified-model', badge: 'est. $0.008 quota value', freshness: 'available' }],
+      payg: [],
+      human_only_unclassified_blocked: [],
+    },
+    pools: {},
+  };
+  fs.mkdirSync(path.join(tmp, '.fleet'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, '.fleet', 'agent-priority.json'), JSON.stringify(localDoc));
+
+  resetFleetStateForTest();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('network disabled in sensor'); };
+  const handle = createGateway({
+    env: {
+      FLEET_TEST_AUTH: '1',
+      FLEET_TELEMETRY_SECRET: 'state-secret',
+      HOME: tmp,
+      FLEET_AGENT_PRIORITY_PATH: '',
+    },
+  });
+  const server = http.createServer(handle);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const localRes = await realFetch(`${base}/fleet/api/state`);
+    const localData = await localRes.json();
+    assert.equal(localData.agentPriority.schema, 'agent-priority/v1');
+    assert.equal(localData.agentPriority.recommendedNext[0].model, 'pi/local-fallback');
+
+    recordFleetUnified({
+      schema: 'fleet-snapshot/v1',
+      pipeline: {},
+      agent_priority: unifiedDoc,
+    });
+    const unifiedRes = await realFetch(`${base}/fleet/api/state`);
+    const unifiedData = await unifiedRes.json();
+    assert.equal(unifiedData.agentPriority.recommendedNext[0].model, 'openkodo/unified-model');
+    assert.equal(unifiedData.agentPriority.counts.paid_subscriptions, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    server.closeAllConnections?.();
+    server.close();
+  }
 });
 
 test('normalizeFleetSnapshot carries dispatcher and agentwatch sections, capped and allowlisted', () => {
@@ -2078,6 +2214,207 @@ test('Fleet UI M22: every tab renders at 390/768/1024/1440 with no page pan or c
     }
   } finally {
     await browser.close();
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('Fleet UI v2: agent-priority five sections render at 1440x900 and 390x844, and update/clear on state + SSE', async (t) => {
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright'));
+  } catch {
+    t.skip('playwright is not installed');
+    return;
+  }
+  let browser;
+  try {
+    browser = await chromium.launch(
+      fs.existsSync('/usr/bin/google-chrome')
+        ? { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }
+        : {},
+    );
+  } catch {
+    t.skip('chromium/google-chrome is not installed');
+    return;
+  }
+
+  const priorityDoc = {
+    schema: 'agent-priority/v1',
+    generated_at: 1767096000,
+    generated_at_iso: '2026-12-30T12:00:00Z',
+    recommended_next: {
+      review: {
+        tool: 'opencode', model: 'openkodo/deepseek-v4.1-flash-1214', variant: 'high', host: 'dell-worker',
+        seat: 'opencode:t3', pool_id: 'openkodo', tier: 'subscription', group: 'paid_subscriptions',
+        badge: 'est. $0.008 quota value · 0.24% 5h cap · off-peak', freshness: 'available',
+        observed_at: '2026-12-30T11:56:00Z', observed_age_s: 240,
+        launch_spec: { model: 'openkodo/deepseek-v4.1-flash-1214#high', variant: 'high', host: 'dell-worker', seat: 'opencode:t3' },
+      },
+    },
+    groups: {
+      free_pool: [
+        { tool: 'pi', model: 'pi/deepseek-v4.1-flash', variant: 'default', host: 'dell-worker', seat: 'pi:t3', pool_id: 'free-pi', group: 'free_pool', badge: 'free pool · CAP_GAP', freshness: 'CAP_GAP', observed_at: '2026-12-30T11:00:00Z', observed_age_s: 3600 },
+      ],
+      paid_subscriptions: [
+        { tool: 'opencode', model: 'openkodo/deepseek-v4.1-flash-1214', variant: 'default', host: 'dell-worker', seat: 'opencode:t3', pool_id: 'openkodo', group: 'paid_subscriptions', badge: 'est. $0.010 quota value · 0.24% 5h cap', freshness: 'available', observed_at: '2026-12-30T11:58:00Z', observed_age_s: 120 },
+      ],
+      payg: [
+        { tool: 'opencode', model: 'vercel/deepseek/deepseek-v4.1-flash-1214', variant: 'default', host: 'dell-worker', seat: 'opencode:t3', pool_id: 'vercel', group: 'payg', badge: 'est. $0.010 quota value', freshness: 'available', observed_at: '2026-12-30T11:59:00Z', observed_age_s: 60 },
+      ],
+      human_only_unclassified_blocked: [
+        { tool: 'opencode', model: 'openkodo/deepseek-v4-pro-0813', reason: 'blocked' },
+        { tool: 'agy', model: 'gemini-4-neon', reason: 'human_only' },
+      ],
+    },
+    pools: {
+      openkodo: { tier: 'subscription', status: 'available', subscription_status: 'active', freshness: 'available', pressure: 1.3144, tightest_window: '7d', observed_at: '2026-12-30T11:56:00Z' },
+    },
+  };
+  const priority = normalizeAgentPriority(priorityDoc);
+  const snapshot = normalizeFleetSnapshot(FLEET_UI_FIXTURE, { now: NOW_924 });
+  snapshot.ageSec = 5;
+  snapshot.stale = false;
+  const html = fs.readFileSync(path.join(process.cwd(), 'src/miniapp/fleet.html'), 'utf8');
+  const state = { ok: true, fleet: snapshot, agentPriority: priority, tickets: [], terminals: [], bots: [] };
+  const sseClients = new Set();
+  const broadcast = (event, data) => {
+    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const client of [...sseClients]) {
+      try { client.write(payload); } catch { sseClients.delete(client); }
+    }
+  };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/fleet/app' || url.pathname === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    if (url.pathname === '/fleet/api/state') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(state));
+      return;
+    }
+    if (url.pathname === '/fleet/api/events') {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        connection: 'keep-alive',
+      });
+      res.flushHeaders?.();
+      sseClients.add(res);
+      req.on('close', () => sseClients.delete(res));
+      return;
+    }
+    if (url.pathname === '/fleet/sw.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript', 'service-worker-allowed': '/' });
+      res.end("self.addEventListener('install', () => self.skipWaiting());");
+      return;
+    }
+    res.writeHead(204);
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shotDir = process.env.FLEET_AP_SHOT_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-ap-shots-'));
+  fs.mkdirSync(shotDir, { recursive: true });
+  const labels = ['Recommended Next', 'Free Pool', 'Paid Subscriptions', 'PAYG', 'Human-Only / Unclassified / Blocked'];
+  const wait = async (fn, timeout = 5000) => {
+    const started = Date.now();
+    while (Date.now() - started < timeout) {
+      if (await fn()) return true;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return false;
+  };
+  try {
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      const errors = [];
+      page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+      page.on('pageerror', (err) => errors.push(String(err)));
+      await page.route('https://telegram.org/**', (route) => route.fulfill({ contentType: 'application/javascript', body: '' }));
+      await page.goto(`${base}/fleet/app`);
+      await page.waitForSelector('.project-group');
+      await page.evaluate(() => { document.getElementById('btabs-vw-5').checked = true; });
+      await page.waitForFunction(() => {
+        const el = document.getElementById('agent-priority-free_pool');
+        return el && el.textContent.includes('pi/deepseek-v4.1-flash');
+      });
+      const dom = await page.evaluate(() => {
+        const root = document.getElementById('agent-priority-sections');
+        const visible = (el) => Boolean(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+        const headings = [...root.querySelectorAll('.ap-card h3')].map((el) => ({
+          text: el.textContent.trim(), visible: visible(el),
+        }));
+        const sections = ['recommended', 'free_pool', 'paid_subscriptions', 'payg', 'human_only_unclassified_blocked']
+          .map((key) => {
+            const el = document.getElementById('agent-priority-' + key);
+            return { key, visible: visible(el), text: el ? el.textContent : '' };
+          });
+        return {
+          pageWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          viewport: window.innerWidth,
+          summary: document.getElementById('agent-priority-summary').textContent,
+          headings,
+          sections,
+          badges: root.querySelectorAll('.ap-badge').length,
+          fresh: [...root.querySelectorAll('.ap-fresh')].map((el) => el.textContent),
+        };
+      });
+      assert.deepEqual(dom.headings.map((h) => h.text), labels, `${width}px five headings`);
+      assert.ok(dom.headings.every((h) => h.visible), `${width}px headings visible`);
+      assert.ok(dom.sections.every((s) => s.visible), `${width}px sections visible`);
+      assert.ok(dom.sections.find((s) => s.key === 'recommended').text.includes('est. $0.008 quota value'));
+      assert.ok(dom.sections.find((s) => s.key === 'free_pool').text.includes('free pool · CAP_GAP'));
+      assert.ok(dom.sections.find((s) => s.key === 'paid_subscriptions').text.includes('0.24% 5h cap'));
+      assert.ok(dom.sections.find((s) => s.key === 'payg').text.includes('vercel/deepseek/deepseek-v4.1-flash-1214'));
+      assert.ok(dom.sections.find((s) => s.key === 'human_only_unclassified_blocked').text.includes('gemini-4-neon'));
+      assert.ok(dom.badges >= 3, `${width}px cost badges rendered`);
+      assert.ok(dom.fresh.length >= 3, `${width}px freshness timestamps rendered`);
+      assert.ok(dom.fresh.some((f) => f.includes('observed 2026-12-30') && f.includes('UTC')), `${width}px observed timestamp`);
+      assert.ok(dom.summary.includes('Agent priority') && dom.summary.includes('generated 2026-12-30 12:00:00 UTC'));
+      assert.ok(dom.pageWidth <= dom.viewport && dom.bodyWidth <= dom.viewport, `${width}px horizontal overflow ${dom.pageWidth}/${dom.bodyWidth} > ${dom.viewport}`);
+      await page.screenshot({ path: path.join(shotDir, `agent-priority-${width}x${height}.png`), fullPage: true });
+
+      // /fleet/api/state clear + repopulate.
+      state.agentPriority = null;
+      await page.click('#btn-refresh');
+      assert.ok(await wait(() => page.evaluate(() => {
+        const sum = document.getElementById('agent-priority-summary').textContent;
+        return sum.includes('No agent-priority snapshot yet')
+          && document.getElementById('agent-priority-free_pool').textContent === 'Not reported'
+          && document.getElementById('agent-priority-recommended').textContent === 'Not reported';
+      })), `${width}px /fleet/api/state clears agentPriority`);
+      state.agentPriority = priority;
+      await page.click('#btn-refresh');
+      assert.ok(await wait(() => page.evaluate(() => {
+        const el = document.getElementById('agent-priority-free_pool');
+        return el && el.textContent.includes('pi/deepseek-v4.1-flash');
+      })), `${width}px /fleet/api/state repopulates agentPriority`);
+
+      // SSE state clear + repopulate (same applyState path as the live gateway).
+      assert.ok(await wait(() => sseClients.size > 0), `${width}px SSE connected`);
+      broadcast('state', { ...state, agentPriority: null });
+      assert.ok(await wait(() => page.evaluate(() => {
+        const sum = document.getElementById('agent-priority-summary').textContent;
+        return sum.includes('No agent-priority snapshot yet')
+          && document.getElementById('agent-priority-payg').textContent === 'Not reported';
+      })), `${width}px SSE state clears agentPriority`);
+      broadcast('state', { ...state, agentPriority: priority });
+      assert.ok(await wait(() => page.evaluate(() => {
+        const el = document.getElementById('agent-priority-payg');
+        return el && el.textContent.includes('vercel/deepseek/deepseek-v4.1-flash-1214');
+      })), `${width}px SSE state repopulates agentPriority`);
+
+      assert.deepEqual(errors, [], `console errors at ${width}x${height}`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    for (const client of sseClients) { try { client.end(); } catch {} }
     server.closeAllConnections?.();
     server.close();
   }
