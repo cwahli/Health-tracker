@@ -18,9 +18,23 @@ import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
+
+async function loadPlaywright() {
+  try {
+    return await import('playwright');
+  } catch {
+    try {
+      // ESM ignores NODE_PATH; createRequire respects it (e.g. sage node_modules).
+      return createRequire(import.meta.url)('playwright');
+    } catch {
+      return null;
+    }
+  }
+}
 
 import {
   createGateway,
@@ -2103,13 +2117,12 @@ test('Fleet UI M22: final tab order, Watch tab and Pending dispatch removed', ()
 });
 
 test('Fleet UI M22: every tab renders at 390/768/1024/1440 with no page pan or console errors', async (t) => {
-  let chromium;
-  try {
-    ({ chromium } = await import('playwright'));
-  } catch {
+  const playwright = await loadPlaywright();
+  if (!playwright || !playwright.chromium) {
     t.skip('playwright is not installed');
     return;
   }
+  const { chromium } = playwright;
   let browser;
   try {
     browser = await chromium.launch();
@@ -2220,13 +2233,12 @@ test('Fleet UI M22: every tab renders at 390/768/1024/1440 with no page pan or c
 });
 
 test('Fleet UI v2: agent-priority five sections render at 1440x900 and 390x844, and update/clear on state + SSE', async (t) => {
-  let chromium;
-  try {
-    ({ chromium } = await import('playwright'));
-  } catch {
+  const playwright = await loadPlaywright();
+  if (!playwright || !playwright.chromium) {
     t.skip('playwright is not installed');
     return;
   }
+  const { chromium } = playwright;
   let browser;
   try {
     browser = await chromium.launch(
