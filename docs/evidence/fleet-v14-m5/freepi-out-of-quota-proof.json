@@ -1,0 +1,32 @@
+{
+  "available_groups": [
+    "vercel:normal"
+  ],
+  "free_pi_group": {
+    "dispatchable": false,
+    "group_key": "free-pi:normal",
+    "is_empty": true,
+    "last_error": "0 free credits, 0 Premium credits \u00b7 Free credits reset at 8:00 AM+8",
+    "next_check_at": "2026-12-31T00:00:00Z",
+    "next_check_reason": "pane check pending",
+    "remaining_raw": "0 free",
+    "reset_at": "2026-12-31T00:00:00Z",
+    "status": "pool_quota_exhausted",
+    "status_reason": "0 free credits, 0 Premium credits \u00b7 Free credits reset at 8:00 AM+8"
+  },
+  "free_pi_in_available_list": false,
+  "free_pi_kept_in_tracker_pools": true,
+  "free_pi_pool": {
+    "effective_status": "quota_exhausted",
+    "last_error": "0 free credits, 0 Premium credits \u00b7 Free credits reset at 8:00 AM+8",
+    "next_check_at": "2026-12-31T00:00:00Z",
+    "next_check_reason": "pane check pending",
+    "remaining": 0,
+    "remaining_raw": "0 free",
+    "reset_at": "2026-12-31T00:00:00Z",
+    "status": "quota_exhausted",
+    "status_reason": "0 free credits, 0 Premium credits \u00b7 Free credits reset at 8:00 AM+8"
+  },
+  "pane_footer": "0 free credits, 0 Premium credits \u00b7 Free credits reset at 8:00 AM+8",
+  "scenario": "Free Pi out of quota from live vps4 pane footer"
+}

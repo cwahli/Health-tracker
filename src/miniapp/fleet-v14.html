@@ -365,8 +365,10 @@
     border-top: 1px solid var(--line); padding: 7px 0; min-height: 44px; cursor: pointer;
     color: inherit; font: inherit; }
   .mach .g b { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+  .mach .g .mcell { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
   .mach .g i.mbar { display: block; height: 8px; border-radius: 4px; background: var(--line);
-    position: relative; overflow: hidden; }
+    position: relative; overflow: hidden; width: 100%; }
+  .mach .g .mval { font-size: 13px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
   .mach .g i.mbar::after { content: ""; position: absolute; inset: 0; width: var(--v);
     background: var(--ok); }
   .mach .g i.mbar.warn::after { background: var(--warn); }
@@ -746,7 +748,6 @@
   .ap-cap.vision { color: #c9a8ff; }
   .ap-cap.review { color: var(--accent); }
   .ap-cap.deep_debug { color: var(--warn); }
-  .ap-next { color: var(--muted); font-size: 13px; margin-top: 3px; }
   .ap-allowance-list { display: grid; grid-template-columns: 1fr; gap: 0; }
   .ap-pool-row { display: block; width: 100%; text-align: left; background: none; border: 0;
     border-top: 1px solid var(--line); color: inherit; font: inherit; padding: 9px 0; min-height: 44px; cursor: pointer; }
@@ -1772,14 +1773,102 @@
   function _fmtHostLabel(raw) {
     var hRaw = String(raw || '');
     var h = /^vps\d*$/i.test(hRaw) ? hRaw.toUpperCase() : hRaw;
-    if (/^dell$/i.test(hRaw)) h = 'Dell';
+    if (/^dell$/i.test(hRaw) || /^(vps|dell-worker)$/i.test(hRaw)) h = 'Dell';
     if (/^mac$/i.test(hRaw)) h = 'Mac';
     return h || '?';
+  }
+  function _canonicalService(s) {
+    if (!s || typeof s !== 'object') return s;
+    var sid = String(s.id || '').toLowerCase();
+    var detail = String(s.detail || '');
+    var label = String(s.label || '');
+    if (sid === 'novnc' || /novnc\.service/i.test(detail)
+        || (/remote desktop/i.test(label) && /novnc/i.test(sid + ' ' + detail))) {
+      return Object.assign({}, s, {
+        id: 'kasmvnc', detail: 'kasmvnc.service',
+        label: label || 'Remote Desktop', category: s.category || 'access'
+      });
+    }
+    return s;
+  }
+  function _machineHostKey(m) {
+    var h = String((m && m.host) || '').trim().toLowerCase();
+    if (h === 'dell' || h === 'vps' || h === 'dell-worker') return 'dell';
+    return h;
+  }
+  function _machineTs(m) {
+    var t = Number(m && m.updated_at);
+    return isFinite(t) ? t : -1;
+  }
+  function _mergeMachines(a, b) {
+    if (!a) return Object.assign({}, b);
+    if (!b) return Object.assign({}, a);
+    var fresh = _machineTs(a) >= _machineTs(b) ? a : b;
+    var older = fresh === a ? b : a;
+    var out = Object.assign({}, older);
+    Object.keys(fresh).forEach(function (k) {
+      if (fresh[k] !== null && fresh[k] !== undefined) out[k] = fresh[k];
+    });
+    if (fresh.disk_pct !== null && fresh.disk_pct !== undefined) {
+      out.disk_pct = fresh.disk_pct;
+      out.disk_free_gb = fresh.disk_free_gb;
+    } else if (fresh.disk_free_gb !== null && fresh.disk_free_gb !== undefined) {
+      var opct = num(older.disk_pct), ofree = num(older.disk_free_gb), ff = num(fresh.disk_free_gb);
+      if (opct !== null && ofree && ff !== null && opct < 100) {
+        var totalGb = ofree / Math.max(1e-6, 1 - opct / 100);
+        out.disk_free_gb = fresh.disk_free_gb;
+        out.disk_pct = totalGb > 0 ? Math.max(0, Math.min(100, (1 - ff / totalGb) * 100)) : null;
+      } else {
+        out.disk_free_gb = fresh.disk_free_gb;
+        out.disk_pct = null;
+      }
+    }
+    out.host = fresh.host || older.host;
+    if (_machineHostKey(out) === 'dell') {
+      out.host = 'dell';
+      if (!out.name || /^vps$/i.test(String(out.name))) out.name = 'Dell (dell-worker)';
+    }
+    out.updated_at = Math.max(_machineTs(a), _machineTs(b));
+    return out;
+  }
+  function canonicalMachines(list) {
+    var byKey = {}, order = [];
+    (Array.isArray(list) ? list : []).forEach(function (m) {
+      if (!m || typeof m !== 'object') return;
+      var key = _machineHostKey(m) || String(m.host || '?');
+      if (Object.prototype.hasOwnProperty.call(byKey, key)) {
+        byKey[key] = _mergeMachines(byKey[key], m);
+      } else {
+        byKey[key] = _mergeMachines(null, m);
+        order.push(key);
+      }
+    });
+    return order.map(function (k) { return byKey[k]; });
+  }
+  function machinePct(m) {
+    var cpus = num(m && m.cpu);
+    var load1 = num(m && m.load1);
+    var memTot = num(m && m.mem_total_mb);
+    var memAvail = num(m && m.mem_available_mb);
+    var swap = num(m && m.swap_used_mb);
+    var swapTot = num(m && m.swap_total_mb);
+    var cpu = num(m && m.cpu_pct);
+    var cpuIsLoad = false;
+    if (cpu === null && cpus && load1 !== null) { cpu = (load1 / cpus) * 100; cpuIsLoad = true; }
+    if (cpu !== null) cpu = Math.max(0, Math.min(100, cpu));
+    var swapPct = null;
+    if (swapTot && swap !== null) swapPct = Math.max(0, Math.min(100, (swap / swapTot) * 100));
+    return {
+      cpu: cpu, cpuIsLoad: cpuIsLoad,
+      ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
+      swap: swapPct,
+      disk: num(m && m.disk_pct)
+    };
   }
   function _svcDomain(item) {
     var cat = String(item.category || '').toLowerCase();
     var nm = String(item.name || item.label || item.id || '').toLowerCase();
-    if (cat === 'access' || /tunnel|ssh|novnc|remote desktop|cloudflared|relay/.test(nm)) return 'Access & Tunnels';
+    if (cat === 'access' || /tunnel|ssh|novnc|kasmvnc|remote desktop|cloudflared|relay/.test(nm)) return 'Access & Tunnels';
     if (cat === 'watch' || /eurostar|site-watch|watcher|alerts hub|health-alerts|abort-alert|smoke-session/.test(nm)) return 'Watchers & Alerts';
     if (cat === 'autonomy' || cat === 'power' || /screen-off|earlyoom|battery|net-selfheal|nvme-smart|idle-power|backup|hygiene|reaper|disk-watch|prune|sysstat|ua-timer|launchpadlib|updater|cleanup/.test(nm)) return 'Host & OS';
     if (cat === 'fleet' || cat === 'publish' || /pump|lander|direct-lane|autopublish|ht-ship|gh-mirror|digest|doctor|allowance|dashboard|snapshot|janitor|delivery-batch|agent-watch|skills-sync/.test(nm)) return 'Fleet & Publish';
@@ -1865,7 +1954,7 @@
     var cnt = el('svcCount');
     var filtersEl = el('svcFilters');
     if (!card || !box) return;
-    var daemons = (u && Array.isArray(u.services)) ? u.services : [];
+    var daemons = (u && Array.isArray(u.services)) ? u.services.map(_canonicalService) : [];
     var cronJobs = (u && u.cron && Array.isArray(u.cron.jobs)) ? u.cron.jobs : [];
     var nonSys = cronJobs.filter(function (j) { return j && j.enabled === true && String(j.category || '').toLowerCase() !== 'system'; });
     var sysJobs = cronJobs.filter(function (j) { return j && String(j.category || '').toLowerCase() === 'system'; });
@@ -2002,7 +2091,7 @@
   function renderMachines(u) {
     var box = el('machBody');
     if (!box) return;
-    var list = u && Array.isArray(u.machines) ? u.machines : [];
+    var list = canonicalMachines(u && Array.isArray(u.machines) ? u.machines : []);
     if (!list.length) {
       box.innerHTML = '<div class="empty">No machines reported yet</div>';
       return;
@@ -2010,32 +2099,7 @@
     // #1555 M9: the prototype's compact machine table — ONE shared header
     // (CPU / RAM / Swap / Disk) and one row per host with four mini-bars.
     // Disk appears once per host, as one of the four columns.
-    function pct(m) {
-      var cpus = num(m.cpu);
-      var load1 = num(m.load1);
-      var memTot = num(m.mem_total_mb);
-      var memAvail = num(m.mem_available_mb);
-      var swap = num(m.swap_used_mb);
-      var swapTot = num(m.swap_total_mb);
-      // #1555 M10: CPU is the producer's own cpu_pct when it has one; else
-      // load1/cpus, capped at 100 (a load above the core count is 100% busy,
-      // never "133%"). Swap is a share of the swap TOTAL (not of RAM):
-      // 2582% of RAM was the swap counter divided by the wrong denominator.
-      var cpu = num(m.cpu_pct);
-      // #1555 M10: when there is no cpu_pct, load/cpus is a LOAD, not a CPU
-      // percentage — the label says "load" so the number is explainable.
-      var cpuIsLoad = false;
-      if (cpu === null && cpus && load1 !== null) { cpu = (load1 / cpus) * 100; cpuIsLoad = true; }
-      if (cpu !== null) cpu = Math.max(0, Math.min(100, cpu));
-      var swapPct = null;
-      if (swapTot && swap !== null) swapPct = Math.max(0, Math.min(100, (swap / swapTot) * 100));
-      return {
-        cpu: cpu, cpuIsLoad: cpuIsLoad,
-        ram: (memTot && memAvail !== null) ? ((memTot - memAvail) / memTot) * 100 : null,
-        swap: swapPct,
-        disk: num(m.disk_pct)
-      };
-    }
+    function pct(m) { return machinePct(m); }
     function slotsBusy(sl) {
       var u = num(sl && sl.used), l = num(sl && sl.limit);
       return u !== null && l !== null && l > 0 && u >= l;
@@ -2043,7 +2107,9 @@
     function bar(v) {
       var w = v === null ? 0 : Math.max(0, Math.min(100, v));
       var cls = v === null ? '' : (v >= 85 ? ' bad' : (v >= 70 ? ' warn' : ''));
-      return '<i class="mbar' + cls + '" style="--v:' + w + '%"></i>';
+      var txt = v === null ? '\u2014' : Math.round(v) + '%';
+      return '<span class="mcell"><i class="mbar' + cls + '" style="--v:' + w + '%" aria-hidden="true"></i>' +
+        '<span class="mval">' + esc(txt) + '</span></span>';
     }
     var head = '<div class="mh" aria-hidden="true"><span></span><span>CPU</span>' +
       '<span>RAM</span><span>Swap</span><span>Disk</span></div>';
@@ -2152,6 +2218,12 @@
         supports: Array.isArray(o.supports) ? o.supports : [],
         vision: o.vision === true || o.vision === false ? o.vision : (o.vision || 'unknown'),
         resetAt: o.reset_at || o.resetAt || '',
+        resetHint: o.reset_hint || o.resetHint || '',
+        remaining: typeof o.remaining === 'number' ? o.remaining : null,
+        remainingRaw: o.remaining_raw || o.remainingRaw || '',
+        statusReason: o.status_reason || o.statusReason || '',
+        lastError: o.last_error || o.lastError || '',
+        dispatchable: typeof o.dispatchable === 'boolean' ? o.dispatchable : undefined,
         nextCheckAt: o.next_check_at || o.nextCheckAt || '',
         nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
         capabilityStatus: o.capability_status || o.capabilityStatus || '',
@@ -2174,6 +2246,8 @@
       return { tool: o.tool || '', model: o.model || '', host: o.host || o.loc || '', poolId: o.pool_id || '',
         status: o.status || o.reason || 'exhausted', reason: o.reason || o.status || '',
         resetAt: o.reset_at || o.resetAt || '', observedAt: o.observed_at || '', source: o.source || '',
+        remainingRaw: o.remaining_raw || o.remainingRaw || '', statusReason: o.status_reason || o.statusReason || '',
+        lastError: o.last_error || o.lastError || '',
         nextCheckAt: o.next_check_at || o.nextCheckAt || '', nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
         capabilityStatus: o.capability_status || o.capabilityStatus || '',
         nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || '' };
@@ -2191,6 +2265,12 @@
         freshness: p.freshness || '', probeCapability: p.probe_capability || '', capGap: Boolean(p.cap_gap),
         pressure: typeof p.pressure === 'number' ? p.pressure : null, tightestWindow: p.tightest_window || '',
         observedAt: p.observed_at || '', resetAt: p.reset_at || p.resetAt || '',
+        resetHint: p.reset_hint || p.resetHint || '',
+        remaining: typeof p.remaining === 'number' ? p.remaining : null,
+        remainingRaw: p.remaining_raw || p.remainingRaw || '',
+        statusReason: p.status_reason || p.statusReason || '',
+        lastError: p.last_error || p.lastError || '',
+        dispatchable: typeof p.dispatchable === 'boolean' ? p.dispatchable : undefined,
         nextCheckAt: p.next_check_at || p.nextCheckAt || '', nextCheckReason: p.next_check_reason || p.nextCheckReason || '',
         capabilityStatus: p.capability_status || p.capabilityStatus || '',
         nextCapabilityProbeAt: p.next_capability_probe_at || p.nextCapabilityProbeAt || '',
@@ -2223,7 +2303,13 @@
         models: rawPoolModels.map(function (x) { return normRow(x); }),
         badge: g.badge || '', costBadge: g.costBadge || g.cost_badge || g.badge || '',
         status: g.status || '', freshness: g.freshness || '', poolStatus: g.poolStatus || g.pool_status || '',
-        resetAt: g.resetAt || g.reset_at || '', nextCheckAt: g.nextCheckAt || g.next_check_at || '',
+        resetAt: g.resetAt || g.reset_at || '', resetHint: g.resetHint || g.reset_hint || '',
+        remaining: typeof g.remaining === 'number' ? g.remaining : null,
+        remainingRaw: g.remainingRaw || g.remaining_raw || '',
+        statusReason: g.statusReason || g.status_reason || '',
+        lastError: g.lastError || g.last_error || '',
+        dispatchable: typeof g.dispatchable === 'boolean' ? g.dispatchable : undefined,
+        nextCheckAt: g.nextCheckAt || g.next_check_at || '',
         nextCheckReason: g.nextCheckReason || g.next_check_reason || '',
         capabilityStatus: g.capabilityStatus || g.capability_status || '',
         nextCapabilityProbeAt: g.nextCapabilityProbeAt || g.next_capability_probe_at || '',
@@ -2350,8 +2436,7 @@
     { key: 'simple', label: 'Simple' },
     { key: 'normal', label: 'Normal' },
     { key: 'vision', label: 'Vision' },
-    { key: 'review', label: 'Review' },
-    { key: 'deep_debug', label: 'Deep Debug' }
+    { key: 'review', label: 'Review' }
   ];
   var apFilter = 'all';
   var AP_POOL_LABELS = {
@@ -2387,6 +2472,17 @@
     if (String(g.workTier || '') === filter) return true;
     return Array.isArray(g.supports) && g.supports.indexOf(filter) >= 0;
   }
+  function apGroupDispatchable(g) {
+    if (typeof g.dispatchable === 'boolean') return g.dispatchable;
+    var st = String((g && g.status) || '').toLowerCase();
+    return (st === 'available' || st === 'fresh' || st === 'ok')
+      && !g.isEmpty && apHealthBucket(g) === 0;
+  }
+  function apErrText(obj) {
+    var e = String((obj && (obj.statusReason || obj.lastError)) || '').trim();
+    if (e.length > 120) e = e.slice(0, 119) + '…';
+    return e;
+  }
   function apFmtDay(iso) {
     if (!iso) return '';
     var d = new Date(iso);
@@ -2410,7 +2506,9 @@
         : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
     }
     if (st === 'stopped' || st === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(g.nextCheckAt || when);
-    if (st === 'available' || st === 'fresh' || st === 'ok') return 'Available';
+    if (st === 'available' || st === 'fresh' || st === 'ok') {
+      return g.remainingRaw ? 'Available · ' + g.remainingRaw : 'Available';
+    }
     return 'Unknown · next check ' + apFmtWhen(g.nextCheckAt || g.nextCapabilityProbeAt || when);
   }
   function apPoolRowStatus(pool) {
@@ -2420,15 +2518,29 @@
     var when = pool.nextCheckAt || pool.nextCapabilityProbeAt || pool.resetAt;
     if (sub === 'unrenewed' || rawSt === 'subscription_inactive' || st === 'subscription_inactive') return 'EMPTY · Unrenewed · 0 pings';
     if (rawSt === 'quota_exhausted' || rawSt === 'exhausted' || st === 'quota_exhausted' || st === 'exhausted') {
-      return pool.resetAt ? 'EMPTY · Out of quota · resets ' + apFmtWhen(pool.resetAt)
-        : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
+      var parts = ['EMPTY · Out of quota'];
+      var err = apErrText(pool);
+      if (err) parts.push(err);
+      parts.push(pool.resetAt ? 'resets ' + apFmtWhen(pool.resetAt) : 'next check ' + apFmtWhen(when));
+      return parts.join(' · ');
     }
-    if (rawSt === 'stopped' || rawSt === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(pool.nextCheckAt || when);
-    if (pool.capGap) {
+    if (rawSt === 'stopped' || rawSt === 'unavailable') {
+      var sp = ['EMPTY · Stopped'];
+      var serr = apErrText(pool);
+      if (serr) sp.push(serr);
+      sp.push('next check ' + apFmtWhen(pool.nextCheckAt || when));
+      return sp.join(' · ');
+    }
+    if (pool.capGap && st !== 'available' && st !== 'fresh' && st !== 'ok') {
       var kind = String(pool.probeCapability || '') === 'pane_only' ? 'pane check ' : 'probe ';
       return 'CAP_GAP · ' + kind + apFmtWhen(pool.nextCheckAt || when);
     }
-    if (st === 'available' || st === 'fresh' || st === 'ok') return 'Available';
+    if (st === 'available' || st === 'fresh' || st === 'ok') {
+      var bits = ['Available'];
+      if (pool.remainingRaw) bits.push(pool.remainingRaw);
+      if (pool.resetAt) bits.push('resets ' + apFmtWhen(pool.resetAt));
+      return bits.join(' · ');
+    }
     return 'Unknown · next check ' + apFmtWhen(pool.nextCheckAt || when);
   }
   function apPoolModels(ap, pid) {
@@ -2461,10 +2573,8 @@
   }
   function renderGroupedPriorityHtml(ap) {
     var groups = Array.isArray(ap.groupedPriority) ? ap.groupedPriority : [];
-    var pairs = {};
-    groups.forEach(function (g) { if (g.groupKey) pairs[g.groupKey] = g; });
     var visible = groups.map(function (g, idx) { return { g: g, idx: idx }; })
-      .filter(function (row) { return apGroupMatches(row.g, apFilter); });
+      .filter(function (row) { return apGroupDispatchable(row.g) && apGroupMatches(row.g, apFilter); });
     if (apFilter === 'simple') {
       visible.sort(function (a, b) {
         return (apHealthBucket(a.g) - apHealthBucket(b.g))
@@ -2485,18 +2595,15 @@
         return '<span class="ap-cap ' + esc(s) + '">' + esc(s) + '</span>';
       }).join('');
       var siblingText = (Array.isArray(g.siblings) ? g.siblings : []).join(' · ');
-      var nextLabel = '';
-      if (g.nextFallback) {
-        var nf = pairs[g.nextFallback];
-        nextLabel = nf ? apPoolLabel(nf.poolId) + ' · ' + apTierLabel(nf.workTier, nf.supports) : g.nextFallback;
-      }
       var statusText = apGroupStatusText(g);
       var isUnhealthy = apHealthBucket(g) === 2 || statusText.indexOf('EMPTY') === 0;
-      var reasonText = (g.nextCheckReason && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
+      var reasonText = (statusText.indexOf('Available') !== 0 && g.nextCheckReason
+        && String(g.nextCheckReason).toLowerCase().indexOf('budgeted ping scheduled') < 0
+        && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
         ? ' · ' + g.nextCheckReason : '';
       var capUnknown = String(g.capabilityStatus || '') === 'unknown';
-      var showCap = capUnknown && !isUnhealthy && g.nextCapabilityProbeAt
-        && g.nextCapabilityProbeAt !== g.nextCheckAt;
+      var showCap = capUnknown && !isUnhealthy && !apGroupDispatchable(g)
+        && g.nextCapabilityProbeAt && g.nextCapabilityProbeAt !== g.nextCheckAt;
       var capLine = showCap
         ? '<div class="ap-group-meta">Vision probe: next test ' + esc(apFmtWhen(g.nextCapabilityProbeAt)) + '</div>'
         : '';
@@ -2510,10 +2617,9 @@
         (g.costBadge || g.badge ? '<div class="ap-group-meta">' + esc(g.costBadge || g.badge) + '</div>' : '') +
         '<div class="ap-group-meta">' + esc(statusText + reasonText) + '</div>' +
         capLine +
-        (nextLabel ? '<div class="ap-next">Next: ' + esc(nextLabel) + '</div>' : '') +
         '</div>';
     }).join('');
-    if (!cards) cards = '<div class="empty">No groups eligible for this task type.</div>';
+    if (!cards) cards = '<div class="empty">No available groups for this task type.</div>';
     return filters + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
   }
   function renderAllowanceTrackerHtml(ap) {
@@ -2571,6 +2677,10 @@
       var guard = /^(excluded_from_plan|model_unavailable|wallet_required|not_entitled|tier_model_not_entitled)$/.test(status);
       var bits = [];
       var nowMs = Date.now();
+      if (!guard && status !== 'available' && status !== 'fresh' && status !== 'ok') {
+        var merr = apErrText(m);
+        if (merr) bits.push(merr);
+      }
       var pastReset = false;
       if (m.resetAt && !guard) {
         var rt = Date.parse(m.resetAt);
@@ -2583,6 +2693,7 @@
           bits.push('resets ' + apFmtWhen(m.resetAt));
         }
       }
+      if (m.remainingRaw && (status === 'available' || status === 'fresh' || status === 'ok')) bits.push(m.remainingRaw);
       if (Array.isArray(m.supports) && m.supports.length) bits.push('caps ' + m.supports.join('/'));
       if (m.nextCheckAt && !pastReset) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
       if (m.nextCapabilityProbeAt && !pastReset) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
@@ -2653,8 +2764,9 @@
 
     var sections = '';
     if (ap) {
-      sections += '<div class="ap-subhdr"><span>Grouped Priority List</span><span class="ap-meta-r">' +
-        (ap.groupedPriority || []).length + ' groups · filter by task type</span></div>' +
+      var availGroups = (ap.groupedPriority || []).filter(apGroupDispatchable).length;
+      sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-meta-r">' +
+        availGroups + ' available · filter by task type</span></div>' +
         renderGroupedPriorityHtml(ap);
       sections += '<div class="ap-subhdr"><span>Allowance Tracker</span><span class="ap-meta-r">' +
         ap.pools.length + ' pools tracked · tap a pool for models</span></div>' +
@@ -3700,9 +3812,16 @@
 
   function machinesView() {
     var u = state.unified || {};
-    var rows = (Array.isArray(u.machines) ? u.machines : []).map(function (m) {
-      return { title: m.host, reason: 'cpu ' + fmt(m.cpu) + ' \u00b7 load ' + fmt(m.load1, 2) +
-        ' \u00b7 disk ' + fmt(m.disk_free_gb, 1) + ' GB free' };
+    var rows = canonicalMachines(Array.isArray(u.machines) ? u.machines : []).map(function (m) {
+      var v = machinePct(m);
+      var host = _fmtHostLabel(m.host);
+      var vals = [
+        'CPU ' + (v.cpu === null ? '\u2014' : Math.round(v.cpu) + '%'),
+        'RAM ' + (v.ram === null ? '\u2014' : Math.round(v.ram) + '%'),
+        'Swap ' + (v.swap === null ? '\u2014' : Math.round(v.swap) + '%'),
+        'Disk ' + (v.disk === null ? '\u2014' : Math.round(v.disk) + '%') + ' (' + fmt(m.disk_free_gb, 1) + ' GB free)'
+      ];
+      return { title: host, reason: vals.join(' \u00b7 ') + ' \u00b7 load ' + fmt(m.load1, 2) };
     });
     return { title: 'Machines', rows: rows };
   }
