@@ -1330,6 +1330,7 @@ function agentPriorityRow(raw, extra = {}) {
     nextCheckReason: snapshotText(o.next_check_reason || o.nextCheckReason || '', 80),
     capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
     nextCapabilityProbeAt: snapshotText(o.next_capability_probe_at || o.nextCapabilityProbeAt || '', 80),
+    flaggedAt: snapshotText(o.flagged_at || o.flaggedAt || '', 80),
     source: snapshotText(o.source || '', 40),
   };
 }
@@ -1353,6 +1354,7 @@ function agentPriorityEmptyRow(raw) {
     nextCheckReason: snapshotText(o.next_check_reason || o.nextCheckReason || '', 80),
     capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
     nextCapabilityProbeAt: snapshotText(o.next_capability_probe_at || o.nextCapabilityProbeAt || '', 80),
+    flaggedAt: snapshotText(o.flagged_at || o.flaggedAt || '', 80),
   };
 }
 
@@ -1406,6 +1408,14 @@ function agentPriorityGroupedRaw(raw) {
     nextCheckReason: snapshotText(g.next_check_reason || g.nextCheckReason || '', 80),
     capabilityStatus: snapshotText(g.capability_status || g.capabilityStatus || '', 60),
     nextCapabilityProbeAt: snapshotText(g.next_capability_probe_at || g.nextCapabilityProbeAt || '', 80),
+    flaggedAt: snapshotText(g.flagged_at || g.flaggedAt || '', 80),
+    quotaGroups: Array.isArray(g.quota_groups) ? g.quota_groups.slice(0, 8).map((q) => ({
+      name: snapshotText(q?.name || '', 60),
+      weeklyRemainingPct: Number.isFinite(Number(q?.weekly_remaining_pct)) ? Number(q.weekly_remaining_pct) : null,
+      weeklyResetAt: snapshotText(q?.weekly_reset_at || '', 80),
+      fiveHourRemainingPct: Number.isFinite(Number(q?.five_hour_remaining_pct)) ? Number(q.five_hour_remaining_pct) : null,
+      fiveHourResetAt: snapshotText(q?.five_hour_reset_at || '', 80),
+    })) : [],
     nextFallback: snapshotText(g.next_fallback || g.nextFallback || g.next_fallback_group || '', 100),
     models,
   };
@@ -1457,10 +1467,15 @@ export function normalizeAgentPriority(raw) {
       const w = wRaw[wn] && typeof wRaw[wn] === 'object' ? wRaw[wn] : {};
       const used = Number(w.used_usd);
       const cap = w.cap_usd == null ? null : Number(w.cap_usd);
+      const usedPctRaw = w.used_pct ?? w.usedPct;
+      const usedPct = usedPctRaw == null ? NaN : Number(usedPctRaw);
       return {
         name: snapshotText(wn, 20),
         usedUsd: Number.isFinite(used) ? used : 0,
         capUsd: cap !== null && Number.isFinite(cap) && cap > 0 ? cap : null,
+        usedPct: Number.isFinite(usedPct) ? usedPct : null,
+        usedPt: Number.isFinite(Number(w.used_pt)) ? Number(w.used_pt) : null,
+        capPt: Number.isFinite(Number(w.cap_pt)) ? Number(w.cap_pt) : null,
         anchor: snapshotText(w.anchor || '', 24),
         source: snapshotText(w.source || '', 30),
         resetAt: snapshotText(w.reset_at || '', 80),
@@ -1489,6 +1504,15 @@ export function normalizeAgentPriority(raw) {
       nextCheckReason: snapshotText(p.next_check_reason || '', 80),
       capabilityStatus: snapshotText(p.capability_status || '', 60),
       nextCapabilityProbeAt: snapshotText(p.next_capability_probe_at || '', 80),
+      flaggedAt: snapshotText(p.flagged_at || '', 80),
+      lastUsedAt: snapshotText(p.last_used_at || '', 80),
+      quotaGroups: Array.isArray(p.quota_groups) ? p.quota_groups.slice(0, 8).map((q) => ({
+        name: snapshotText(q?.name || '', 60),
+        weeklyRemainingPct: Number.isFinite(Number(q?.weekly_remaining_pct)) ? Number(q.weekly_remaining_pct) : null,
+        weeklyResetAt: snapshotText(q?.weekly_reset_at || '', 80),
+        fiveHourRemainingPct: Number.isFinite(Number(q?.five_hour_remaining_pct)) ? Number(q.five_hour_remaining_pct) : null,
+        fiveHourResetAt: snapshotText(q?.five_hour_reset_at || '', 80),
+      })) : [],
       windows,
     };
   });
