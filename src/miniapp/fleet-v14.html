@@ -364,6 +364,8 @@
   .mach { display: block; width: 100%; text-align: left; background: none; border: 0;
     border-top: 1px solid var(--line); padding: 7px 0; min-height: 44px; cursor: pointer;
     color: inherit; font: inherit; }
+  .mach:hover { background: var(--chip); }
+  .mach:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mach .g b { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
   .mach .g .mcell { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
   .mach .g i.mbar { display: block; height: 8px; border-radius: 4px; background: var(--line);
@@ -796,7 +798,11 @@
   .ap-pool-row-status.warn { color: var(--warn); }
   .ap-pool-row-status.ok { color: var(--ok); }
   .ap-pool-row-meta { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-  .ap-pool-row-open { color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .ap-pool-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted); flex: none; }
+  .ap-pool-dot.ok { background: var(--ok); }
+  .ap-pool-dot.warn { background: var(--warn); }
+  .ap-pool-dot.bad { background: var(--bad); }
   #app.wide #agentsBody > .ap-filters,
   #app.wide #agentsBody > .ap-grouped-list,
   #app.wide #agentsBody > .ap-allowance-list { grid-column: 1 / -1; }
@@ -964,8 +970,8 @@
       <div id="healBody"></div>
     </section>
 
-    <div class="card full" id="machCard" data-dr="machines" tabindex="0" role="button">
-      <h2><span>Machines</span><span class="x mu">tap for detail</span></h2>
+    <div class="card full" id="machCard">
+      <h2><span>Machines</span><span class="x mu">tap a machine for detail</span></h2>
       <div class="mach-grid" id="machBody"></div>
     </div>
 
@@ -1988,8 +1994,17 @@
       rows: [], count: 0, html: html,
       wire: function (body) {
         var b = body.querySelector('[data-daemon-machines]');
-        if (b && typeof machinesView === 'function') {
-          b.addEventListener('click', function () { drOpen(machinesView(), b); });
+        if (b) {
+          b.addEventListener('click', function () {
+            var list = canonicalMachines(Array.isArray((state.unified || {}).machines) ? state.unified.machines : []);
+            var want = String((s && s.host) || '').toLowerCase();
+            var match = null;
+            list.forEach(function (m) {
+              if (!match && String((m && m.host) || '').toLowerCase() === want) match = m;
+            });
+            if (match) drOpen(machineDetailsView(match), b);
+            else if (typeof machinesView === 'function') drOpen(machinesView(), b);
+          });
         }
       },
     };
@@ -2194,7 +2209,7 @@
     }
     var head = '<div class="mh" aria-hidden="true"><span></span><span>CPU</span>' +
       '<span>RAM</span><span>Swap</span><span>Disk</span></div>';
-    function rowFor(m) {
+    function rowFor(m, idx) {
       // #1555 M9: the prototype's host labels — "Mac", "VPS4" (not raw ids).
       var hostRaw = m && m.host ? String(m.host) : '?';
       var host = /^vps\d+$/i.test(hostRaw) ? hostRaw.toUpperCase()
@@ -2214,23 +2229,25 @@
       // metric in plain words.
       var hasSlots = slots && (num(slots.used) !== null || num(slots.limit) !== null);
       var slotText = hasSlots ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots' : 'no slots';
+      // CPU shows both the real load and the % by default.
+      var cpuLbl = rv.cpu;
+      if (v.cpu !== null) cpuLbl += (cpuLbl === '\u2014' ? '' : ' \u00b7 ') + Math.round(v.cpu) + '%';
       // #1555 M9: a plain-English headline using real values, not percentages.
       var status = 'no reading';
       if (worst) {
         if (worst[0] === 'Swap') status = 'Swap ' + rv.swap + ' used';
         else if (worst[0] === 'RAM') status = 'RAM ' + rv.ram;
         else if (worst[0] === 'Disk') status = 'Disk ' + rv.disk;
-        else status = 'CPU ' + rv.cpu;
+        else status = 'CPU ' + cpuLbl;
       }
       var healthy = worst === null || worst[1] < 70;
-      var lab = host + ': CPU ' + rv.cpu + ', RAM ' + rv.ram +
+      var lab = host + ': CPU ' + cpuLbl + ', RAM ' + rv.ram +
         ', swap ' + rv.swap + ', disk ' + rv.disk + '. ' + status + ' \u00b7 ' + slotText;
-      // Rows are plain divs: the card itself is the button that opens the
-      // machines drawer (a button inside role=button is a nested-interactive
-      // violation, and the card-level aria-label already names every host).
-      return '<div class="mach" data-host="' + esc(hostRaw) + '" title="' + esc(lab) + '">' +
-        '<div class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
-        bar(v.cpu, rv.cpu) + bar(v.ram, rv.ram) + bar(v.swap, rv.swap) + bar(v.disk, rv.disk) + '</div>' +
+      // Each machine row is a real button: tapping it opens that machine's full
+      // detail directly (no intermediate summary screen).
+      return '<button type="button" class="mach" data-host="' + esc(hostRaw) + '" data-machine-index="' + idx + '" title="' + esc(lab) + '" aria-label="' + esc(host + ' full detail') + '">' +
+        '<span class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
+        bar(v.cpu, cpuLbl) + bar(v.ram, rv.ram) + bar(v.swap, rv.swap) + bar(v.disk, rv.disk) + '</span>' +
         (function () {
           var chips = [];
           var b = m && m.battery;
@@ -2255,17 +2272,17 @@
             var fan = num(th.fanRpm) !== null ? ' ' + Math.round(num(th.fanRpm)) + 'rpm' : '';
             chips.push('<span class="mu' + tCls + '">' + esc(Math.round(ct) + '\u00b0C' + fan) + '</span>');
           }
-          return chips.length ? '<div class="s" style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px">' + chips.join('') + '</div>' : '';
+          return chips.length ? '<span class="s" style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px">' + chips.join('') + '</span>' : '';
         }()) +
         (healthy
           ? ''
-          : '<div class="s' + tone + '">' + esc(status) + ' \u00b7 <span class="mu">' + esc(slotText) + '</span></div>') +
-        '</div>';
+          : '<span class="s' + tone + '">' + esc(status) + ' \u00b7 <span class="mu">' + esc(slotText) + '</span></span>') +
+        '</button>';
     }
     // Two column divs, each with its own header (the prototype's .mcols).
     var half = Math.ceil(list.length / 2);
-    var colA = list.slice(0, half).map(rowFor).join('');
-    var colB = list.slice(half).map(rowFor).join('');
+    var colA = list.slice(0, half).map(function (m, i) { return rowFor(m, i); }).join('');
+    var colB = list.slice(half).map(function (m, i) { return rowFor(m, half + i); }).join('');
     box.innerHTML = '<div>' + head + colA + '</div>' +
       (colB ? '<div>' + head + colB + '</div>' : '');
   }
@@ -2300,6 +2317,10 @@
         modelShort: o.model_short || o.modelShort || String(spec.model || o.model || '').split('/').pop() || '',
         workTier: o.work_tier || o.workTier || '',
         supports: Array.isArray(o.supports) ? o.supports : [],
+        tags: Array.isArray(o.tags) ? o.tags : [],
+        defaultThinking: o.default_thinking || o.defaultThinking || 'default',
+        priority: typeof o.priority === 'number' && isFinite(o.priority) ? o.priority
+          : (o.priority != null && o.priority !== '' && isFinite(Number(o.priority)) ? Number(o.priority) : null),
         vision: o.vision === true || o.vision === false ? o.vision : (o.vision || 'unknown'),
         resetAt: o.reset_at || o.resetAt || '',
         resetHint: o.reset_hint || o.resetHint || '',
@@ -2417,9 +2438,16 @@
       };
     }
     var groupedPriority = groupedRaw.map(normGroup);
+    var mdRaw = raw.model_discovery || raw.modelDiscovery || {};
+    var modelDiscovery = {
+      generatedAt: mdRaw.generated_at || mdRaw.generatedAt || '',
+      nextCheckAt: mdRaw.next_check_at || mdRaw.nextCheckAt || '',
+      newModels: Array.isArray(mdRaw.new_models) ? mdRaw.new_models : (Array.isArray(mdRaw.newModels) ? mdRaw.newModels : [])
+    };
     return {
       available: true, schema: 'agent-priority/v1', generatedAtIso: raw.generated_at_iso || raw.generatedAtIso || '',
       recommendedNext: rec, byTag: byTag, priorityList: prio, groupedPriority: groupedPriority, emptyModels: emptyModels,
+      modelDiscovery: modelDiscovery,
       sections: { free_pool: free, paid_subscriptions: paid, payg: payg, empty_models: emptyModels, human_only_unclassified_blocked: refused },
       counts: { recommended_next: rec.length, free_pool: free.length, paid_subscriptions: paid.length, payg: payg.length,
         empty_models: emptyModels.length, priority_list: prio.length, grouped_priority: groupedPriority.length,
@@ -2792,6 +2820,12 @@
         if (!seen[k]) { seen[k] = true; out.push(m); }
       });
     }
+    out = out.map(function (m, i) { return { m: m, i: i }; }).sort(function (a, b) {
+      var pa = typeof a.m.priority === 'number' ? a.m.priority : 9999;
+      var pb = typeof b.m.priority === 'number' ? b.m.priority : 9999;
+      if (pa !== pb) return pa - pb;
+      return a.i - b.i;
+    }).map(function (x) { return x.m; });
     return out;
   }
   function apPoolStats(ap, pid) {
@@ -2940,28 +2974,21 @@
       var capped = wins.filter(function (w) { return w.capUsd && w.capUsd > 0; });
       var primary = capped.length ? (capped.filter(function (w) { return w.name === p.tightestWindow; })[0] || capped[0])
         : (wins.filter(function (w) { return w.capUsd && w.capUsd > 0; })[0] || wins[0] || null);
-      var barHtml = apPoolRemainingBarHtml(p), detail = [];
-      if (primary && primary.capUsd) {
-        var leftUsd = Math.max(0, primary.capUsd - primary.usedUsd);
-        detail.push('$' + primary.usedUsd.toFixed(2) + ' / $' + primary.capUsd.toFixed(2) + ' ' + apWindowName(primary.name).toLowerCase() +
-          ' · $' + leftUsd.toFixed(2) + ' left');
-        if (primary.resetAt) detail.push('resets ' + apFmtWhen(primary.resetAt));
-      } else if (primary && primary.usedUsd) {
-        detail.push('$' + primary.usedUsd.toFixed(2) + ' ' + apWindowName(primary.name).toLowerCase() + ' · no cap');
-      }
+      // Compact row: the bar stays visible; status/windows/detail live in the
+      // overlay that opens when the row is tapped. Colour stays on the row,
+      // the dot and the tier pill.
+      var barHtml = apPoolRemainingBarHtml(p);
       var tierShort = p.poolId === 'agy' ? 'human-only' : (p.tier === 'subscription' ? 'sub' : (p.tier === 'payg' ? 'payg' : (p.tier || 'pool')));
       var countTxt = p.poolId === 'agy' ? 'not auto-dispatched'
         : (String(stats.avail) + ' avail · ' + String(stats.empty) + ' empty/stopped');
-      return '<button type="button" class="ap-pool-row ' + tone + '" data-allowance-pool="' + esc(p.poolId) + '">' +
+      var tierTone = tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : 'bad');
+      return '<button type="button" class="ap-pool-row ' + tone + '" data-allowance-pool="' + esc(p.poolId) + '" title="' + esc(stTxt) + '">' +
         '<div class="ap-pool-row-top">' +
+        '<span class="ap-pool-dot ' + tierTone + '" aria-hidden="true"></span>' +
         '<span class="ap-pool-row-name">' + esc(apPoolLabel(p.poolId)) + '</span>' +
-        '<span class="ap-pill ' + (tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : 'bad')) + '">' + esc(tierShort) + '</span>' +
+        '<span class="ap-pill ' + tierTone + '">' + esc(tierShort) + '</span>' +
         '<span class="ap-meta-r" style="margin-left:auto;color:var(--muted);font-size:13px">' + esc(countTxt) + '</span></div>' +
         barHtml +
-        '<div class="ap-pool-row-status ' + tone + '">' + esc(stTxt) + '</div>' +
-        apPoolWindowsHtml(p) +
-        (detail.length ? '<div class="ap-pool-row-meta">' + esc(detail.join(' · ')) + '</div>' : '') +
-        '<div class="ap-pool-row-open">Open ' + esc(apCountLabel(stats.total)) + ' ›</div>' +
         '</button>';
     }).join('') + '</div>';
   }
@@ -3025,10 +3052,15 @@
         }
       }
       if (m.remainingRaw && isAvail) bits.push(m.remainingRaw);
-      if (Array.isArray(m.supports) && m.supports.length) bits.push('caps ' + m.supports.join('/'));
       if (m.nextCheckAt && !pastReset && !isAvail) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
       if (m.nextCapabilityProbeAt && !pastReset && isAvail) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
-      return '<div class="ap-dr-row"><div class="ap-m">' + esc(m.modelShort || m.model || m.tool || '—') + '</div>' +
+      var usage = (Array.isArray(m.supports) && m.supports.length ? m.supports
+        : (m.workTier ? [m.workTier] : [])).map(function (t) { return apCapabilityLabel(t); }).join(' · ') || '—';
+      var think = m.defaultThinking || 'default';
+      var vis = m.vision === true ? 'yes' : (m.vision === false ? 'no' : (m.vision || 'unknown'));
+      var pref = typeof m.priority === 'number' && isFinite(m.priority) ? '#' + m.priority + ' ' : '';
+      return '<div class="ap-dr-row"><div class="ap-m">' + esc(pref + (m.modelShort || m.model || m.tool || '—')) + '</div>' +
+        '<div class="ap-sub">' + esc('Types: ' + usage + ' · Thinking: ' + think + ' · Vision: ' + vis) + '</div>' +
         '<div class="ap-sub">' + esc(status + (bits.length ? ' · ' + bits.join(' · ') : '')) + '</div></div>';
     }).join('');
     if (!rows) rows = '<div class="empty">No models recorded for this pool.</div>';
@@ -3105,9 +3137,19 @@
       sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-meta-r">' +
         availGroups + ' available · filter by task type</span></div>' +
         renderGroupedPriorityHtml(ap);
+      var md = ap.modelDiscovery || {};
+      var mdNew = Array.isArray(md.newModels) ? md.newModels : [];
+      var mdMeta = '';
+      if (mdNew.length) mdMeta += ' · ' + mdNew.length + ' new model' + (mdNew.length === 1 ? '' : 's');
+      if (md.nextCheckAt) mdMeta += ' · next model check ' + apFmtWhen(md.nextCheckAt);
       sections += '<div class="ap-subhdr"><span>Allowance Tracker</span><span class="ap-meta-r">' +
-        ap.pools.length + ' pools tracked · tap a pool for models</span></div>' +
-        renderAllowanceTrackerHtml(ap);
+        ap.pools.length + ' pools tracked · tap a pool for models' + esc(mdMeta) + '</span></div>';
+      if (mdNew.length) {
+        sections += '<div class="ap-pool-meta">New models found: ' + esc(mdNew.slice(0, 8).map(function (m) {
+          return (m.tool ? m.tool + '/' : '') + (m.modelShort || m.model || '');
+        }).join(' · ')) + '</div>';
+      }
+      sections += renderAllowanceTrackerHtml(ap);
     }
     var legend = '<div class="legend">' +
       '<span class="lg"><i class="ldot ok"></i>Available <b>' + availCount + '</b></span>' +
@@ -3691,7 +3733,8 @@
           return '<div class="ap-dr-row"><div class="ap-m">' + esc(r.model) + '</div>' +
             '<div class="ap-sub">' + esc([r.tool, r.host, r.poolId, r.status, r.resetAt ? 'reset ' + r.resetAt : ''].filter(Boolean).join(' \u00b7 ')) + '</div></div>';
         }
-        var prefix = tab === 'priority' ? '#' + (idx + 1) + ' ' : '';
+        var prefix = tab === 'priority'
+          ? '#' + (typeof r.priority === 'number' && isFinite(r.priority) ? r.priority : (idx + 1)) + ' ' : '';
         var sub = [r.tool, r.variant && r.variant !== 'default' ? r.variant : '', r.poolId, r.host, r.freshness || r.reason || ''].filter(Boolean).join(' \u00b7 ');
         return '<div class="ap-dr-row"><div class="ap-m">' + esc(prefix + r.model) + '</div>' +
           '<div class="ap-sub">' + esc(sub) + '</div>' +
@@ -4185,8 +4228,10 @@
     var pct = machinePct(m);
     var html = '';
     var cpuBits = [];
+    var pctM = machinePct(m);
     if (num(m.cpu) !== null) cpuBits.push(fmt(num(m.cpu)) + ' cores');
     if (num(m.cpu_pct) !== null) cpuBits.push(num(m.cpu_pct).toFixed(1) + '% used');
+    else if (pctM.cpu !== null) cpuBits.push(Math.round(pctM.cpu) + '% used' + (pctM.cpuIsLoad ? ' (load)' : ''));
     if (num(m.load1) !== null) cpuBits.push('load1 ' + num(m.load1).toFixed(2));
     if (num(m.load5) !== null) cpuBits.push('load5 ' + num(m.load5).toFixed(2));
     if (num(m.load15) !== null) cpuBits.push('load15 ' + num(m.load15).toFixed(2));
@@ -4646,12 +4691,16 @@
         drOpen({ title: 'Unlabelled \u00b7 #' + n, rows: rows, count: rows.length }, t);
       });
     }
-    // Machines card opens the machine list.
+    // Clicking a machine row opens that machine's full detail directly.
     var mach = el('machCard');
     if (mach) {
       mach.addEventListener('click', function (ev) {
-        var target = ev.target && ev.target.closest ? ev.target.closest('[data-dr="machines"]') : null;
-        if (target) drOpen(machinesView(), target);
+        var target = ev.target && ev.target.closest ? ev.target.closest('[data-machine-index]') : null;
+        if (!target) return;
+        var idx = Number(target.getAttribute('data-machine-index'));
+        var current = canonicalMachines(Array.isArray((state.unified || {}).machines) ? state.unified.machines : []);
+        var machine = current[idx];
+        if (machine) drOpen(machineDetailsView(machine), target);
       });
     }
   }

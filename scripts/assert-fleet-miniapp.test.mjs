@@ -2025,6 +2025,8 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
         seat: 'opencode:t3', pool_id: 'openkodo', tier: 'subscription', group: 'paid_subscriptions',
         badge: 'est. $0.008 quota value · 0.24% 5h cap · off-peak', freshness: 'available',
         observed_at: '2026-12-30T11:56:00Z', observed_age_s: 240, secret: 'must-not-leak',
+        work_tier: 'normal', supports: ['simple', 'normal', 'review', 'deep_debug'],
+        tags: ['simple', 'no-vision', 'review', 'deep_debug'], default_thinking: 'high', priority: 1,
         launch_spec: { model: 'openkodo/deepseek-v4.1-flash-1214#high', variant: 'high', host: 'dell-worker', seat: 'opencode:t3' },
       },
     },
@@ -2047,6 +2049,11 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
       openkodo: { tier: 'subscription', status: 'available', subscription_status: 'active', freshness: 'available', pressure: 1.3144, tightest_window: '7d', observed_at: '2026-12-30T11:56:00Z' },
       opendesign: { tier: 'subscription', status: 'subscription_inactive', subscription_status: 'unrenewed', freshness: 'subscription_inactive', pressure: 0, tightest_window: null },
     },
+    model_discovery: {
+      generated_at: nowIso,
+      next_check_at: '2027-01-01T12:00:00Z',
+      new_models: [{ tool: 'freebuff', pool_id: 'freebuff', model: 'freebuff/new-model', model_short: 'new-model', source: 't3_freebuff_models' }],
+    },
   };
   const n = normalizeAgentPriority(doc);
   assert.ok(n, 'agent-priority/v1 normalises');
@@ -2064,6 +2071,12 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.equal(n.recommendedNext[0].observedAt, '2026-12-30T11:56:00Z');
   assert.equal(n.recommendedNext[0].observedAgeS, 240);
   assert.equal(n.recommendedNext[0].secret, undefined, 'unknown fields are not passed through');
+  assert.deepEqual(n.recommendedNext[0].supports, ['simple', 'normal', 'review', 'deep_debug']);
+  assert.equal(n.recommendedNext[0].workTier, 'normal');
+  assert.equal(n.recommendedNext[0].defaultThinking, 'high');
+  assert.equal(n.recommendedNext[0].priority, 1);
+  assert.equal(n.modelDiscovery.nextCheckAt, '2027-01-01T12:00:00Z');
+  assert.equal(n.modelDiscovery.newModels[0].modelShort, 'new-model');
   assert.equal(n.sections.free_pool[0].freshness, 'CAP_GAP');
   assert.match(n.sections.paid_subscriptions[0].badge, /0\.24% 5h cap/);
   assert.equal(n.sections.payg[0].poolId, 'vercel');
@@ -2106,6 +2119,13 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.ok(html.includes('kasmvnc.service'));
   assert.ok(html.includes('_canonicalService'));
   assert.ok(html.includes('data-allowance-pool'));
+  assert.ok(html.includes('data-machine-index'));
+  assert.ok(html.includes('defaultThinking'));
+  assert.ok(html.includes('ap-pool-dot'));
+  assert.ok(!html.includes('ap-pool-row-open'));
+  assert.ok(html.includes('Types: '));
+  assert.ok(html.includes('Thinking: '));
+  assert.ok(html.includes('modelDiscovery'));
   assert.ok(!html.includes('Empty / Exhausted / Stopped Models'));
   assert.ok(html.includes('EMPTY · Out of quota'));
   assert.ok(html.includes('EMPTY · Unrenewed'));

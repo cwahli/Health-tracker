@@ -260,29 +260,30 @@ if (chromium) {
         mach.hosts.join(',') === 'vps2,vps3,vps4,mac', mach.hosts.join(','));
       check('machines has a shared header and four bars per host (disk once)',
         mach.heads >= 1 && mach.bars.every((n) => n === 4), JSON.stringify(mach));
-      check('machines show real values (load / G), not percentages',
-        mach.labels.every((row) => row.length === 4 && row.every((t) => t && !t.endsWith('%')))
-        && mach.labels[0][0].startsWith('load ') && /G/.test(mach.labels[0][1]) && /G free/.test(mach.labels[0][3]),
+      check('machines show real values plus CPU % by default',
+        mach.labels.every((row) => row.length === 4 && row[0].startsWith('load ') && / \d+%$/.test(row[0])
+          && row.slice(1).every((t) => t && !t.includes('%')))
+        && /G/.test(mach.labels[0][1]) && /G free/.test(mach.labels[0][3]),
         JSON.stringify(mach.labels));
       check('machines titles carry the real values too',
         mach.titles.every((t) => /load \d/.test(t) && / \d+(?:\.\d+)?\/\d+(?:\.\d+)?G/.test(t) && /G free/.test(t)),
         JSON.stringify(mach.titles));
 
-      // M10: the machine card shows real readings, not percentages.
+      // M10: the machine card shows real readings plus CPU % by default.
       const machReal = await page.evaluate(() => [...document.querySelectorAll('#machBody .mach')].map((el) => ({
         host: el.getAttribute('data-host'),
         vals: [...el.querySelectorAll('.mval')].map((n) => n.textContent),
       })));
-      check('machine values show real readings rather than percentages',
+      check('machine values show real readings plus CPU % by default',
         machReal.length === 4 && machReal.every((m) => m.vals.length === 4
-          && m.vals.every((t) => t && !t.includes('%'))
-          && /^load \d+\.\d\d$/.test(m.vals[0])
+          && /^load \d+\.\d\d · \d+%$/.test(m.vals[0])
+          && m.vals.slice(1).every((t) => t && !t.includes('%'))
           && /^[\d.]+\/[\d.]+G$/.test(m.vals[1])
           && /^(?:[\d.]+\/[\d.]+G|[\d.]+G used)$/.test(m.vals[2])
           && /^\d+G free$/.test(m.vals[3])),
         JSON.stringify(machReal));
-      check('machine values carry the vps2 real readings (load 2.00, 4/8GB RAM, 107GB free)',
-        machReal.find((m) => m.host === 'vps2')?.vals.join('|') === 'load 2.00|4/8G|0G used|107G free',
+      check('machine values carry the vps2 real readings (load 2.00 · 25%, 4/8GB RAM, 107GB free)',
+        machReal.find((m) => m.host === 'vps2')?.vals.join('|') === 'load 2.00 · 25%|4/8G|0G used|107G free',
         JSON.stringify(machReal.find((m) => m.host === 'vps2')));
 
       // --- pipeline: horizontal, counts per stage, codes secondary ---
