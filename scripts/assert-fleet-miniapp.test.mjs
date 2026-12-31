@@ -978,6 +978,66 @@ test('action receipt store deduplicates completed actions, retries deferred acti
   assert.equal(fs.statSync(filePath).mode & 0o777, 0o600);
 });
 
+test('#2188 executeMacAction allowance_refresh enforces 1h cooldown and force bypasses', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-allowance-refresh-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const home = tmp;
+  const toolingDir = path.join(home, '.fleet', 'runtime', 'tooling', 'fleet');
+  fs.mkdirSync(toolingDir, { recursive: true });
+  for (const name of ['fleet-model-doctor.py', 'allowance-manager.py', 'agent-prioritizer.py', 'fleet-snapshot-produce.py']) {
+    fs.writeFileSync(path.join(toolingDir, name), '');
+  }
+  const configDir = path.join(home, '.config', 'health-tracker');
+  fs.mkdirSync(configDir, { recursive: true });
+  fs.writeFileSync(path.join(configDir, 'fleet-snapshot-push.mjs'), '');
+  const allowancePath = path.join(home, '.fleet', 'allowance.json');
+  const priorityPath = path.join(home, '.fleet', 'agent-priority.json');
+  fs.writeFileSync(allowancePath, JSON.stringify({
+    last_allowance_check_at: '2026-12-31T12:00:00Z', pools: {}, models: {},
+  }));
+  const calls = [];
+  const fakeRun = (cmd, args = []) => {
+    calls.push([cmd, ...args]);
+    return '';
+  };
+  const base = { home, allowancePath, priorityPath, toolingDir, runCmd: fakeRun };
+  const at1230 = Date.parse('2026-12-31T12:30:00Z');
+  const cooling = await executeMacAction({ id: 'act-allowance-cool', type: 'allowance_refresh', force: false, actor: 'fleet-v14' },
+    { ...base, now: at1230 });
+  assert.equal(cooling.ok, true);
+  assert.equal(cooling.skipped, 'cooldown');
+  assert.equal(cooling.nextAutoCheckAt, '2026-12-31T13:00:00.000Z');
+  assert.equal(calls.length, 0, 'cooldown does not run doctor or scraping');
+
+  const receiptPath = path.join(home, 'receipts.json');
+  const receiptStore = createActionReceiptStore({ filePath: receiptPath });
+  const receiptOutcome = await receiptStore.execute({ id: 'act-allowance-receipt' }, async () => cooling);
+  assert.equal(receiptOutcome.skipped, 'cooldown');
+  assert.equal(receiptOutcome.nextAutoCheckAt, '2026-12-31T13:00:00.000Z');
+
+  const forced = await executeMacAction({ id: 'act-allowance-force', type: 'allowance_refresh', force: true, actor: 'fleet-v14' },
+    { ...base, now: at1230 });
+  assert.equal(forced.ok, true);
+  assert.equal(forced.skipped, undefined);
+  assert.equal(forced.checkedAt, '2026-12-31T12:30:00.000Z');
+  const joined = calls.map((c) => c.join(' '));
+  assert.ok(joined.some((s) => s.includes('fleet-model-doctor.py') && s.includes('--apply')));
+  assert.ok(joined.some((s) => s.includes('allowance-manager.py') && s.includes('--sniff-errors')));
+  assert.ok(joined.some((s) => s.includes('agent-prioritizer.py') && s.includes('publish')));
+  assert.ok(joined.some((s) => s.includes('fleet-snapshot-produce.py')));
+  assert.ok(joined.some((s) => s.includes('fleet-snapshot-push.mjs') && s.includes('--once') && s.includes('--no-actions')));
+  const updated = JSON.parse(fs.readFileSync(allowancePath, 'utf8'));
+  assert.equal(updated.last_allowance_check_at, '2026-12-31T12:30:00.000Z');
+
+  calls.length = 0;
+  const autoLater = await executeMacAction({ id: 'act-allowance-later', type: 'allowance_refresh', force: false },
+    { ...base, now: Date.parse('2026-12-31T13:31:00Z') });
+  assert.equal(autoLater.ok, true);
+  assert.equal(autoLater.skipped, undefined);
+  assert.equal(autoLater.checkedAt, '2026-12-31T13:31:00.000Z');
+  assert.ok(calls.length > 0, 'expired cooldown runs the check chain');
+});
+
 test('action receipt store converts interrupted delivery to an explicit no-retry result', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-action-interrupted-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -2025,6 +2085,8 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
         seat: 'opencode:t3', pool_id: 'openkodo', tier: 'subscription', group: 'paid_subscriptions',
         badge: 'est. $0.008 quota value · 0.24% 5h cap · off-peak', freshness: 'available',
         observed_at: '2026-12-30T11:56:00Z', observed_age_s: 240, secret: 'must-not-leak',
+        work_tier: 'normal', supports: ['simple', 'normal', 'review', 'deep_debug'],
+        tags: ['simple', 'no-vision', 'review', 'deep_debug'], default_thinking: 'high', priority: 1,
         launch_spec: { model: 'openkodo/deepseek-v4.1-flash-1214#high', variant: 'high', host: 'dell-worker', seat: 'opencode:t3' },
       },
     },
@@ -2047,6 +2109,11 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
       openkodo: { tier: 'subscription', status: 'available', subscription_status: 'active', freshness: 'available', pressure: 1.3144, tightest_window: '7d', observed_at: '2026-12-30T11:56:00Z' },
       opendesign: { tier: 'subscription', status: 'subscription_inactive', subscription_status: 'unrenewed', freshness: 'subscription_inactive', pressure: 0, tightest_window: null },
     },
+    model_discovery: {
+      generated_at: nowIso,
+      next_check_at: '2027-01-01T12:00:00Z',
+      new_models: [{ tool: 'freebuff', pool_id: 'freebuff', model: 'freebuff/new-model', model_short: 'new-model', source: 't3_freebuff_models' }],
+    },
   };
   const n = normalizeAgentPriority(doc);
   assert.ok(n, 'agent-priority/v1 normalises');
@@ -2064,6 +2131,12 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.equal(n.recommendedNext[0].observedAt, '2026-12-30T11:56:00Z');
   assert.equal(n.recommendedNext[0].observedAgeS, 240);
   assert.equal(n.recommendedNext[0].secret, undefined, 'unknown fields are not passed through');
+  assert.deepEqual(n.recommendedNext[0].supports, ['simple', 'normal', 'review', 'deep_debug']);
+  assert.equal(n.recommendedNext[0].workTier, 'normal');
+  assert.equal(n.recommendedNext[0].defaultThinking, 'high');
+  assert.equal(n.recommendedNext[0].priority, 1);
+  assert.equal(n.modelDiscovery.nextCheckAt, '2027-01-01T12:00:00Z');
+  assert.equal(n.modelDiscovery.newModels[0].modelShort, 'new-model');
   assert.equal(n.sections.free_pool[0].freshness, 'CAP_GAP');
   assert.match(n.sections.paid_subscriptions[0].badge, /0\.24% 5h cap/);
   assert.equal(n.sections.payg[0].poolId, 'vercel');
@@ -2096,6 +2169,11 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.ok(html.includes('Agent Availability List'));
   assert.ok(!html.includes('Grouped Priority List'));
   assert.ok(html.includes('Allowance Tracker'));
+  assert.ok(html.includes('id="allowance-refresh"'));
+  assert.ok(html.includes('id="allowance-check-status"'));
+  assert.ok(html.includes("kind: 'allowance_refresh'"));
+  assert.ok(html.includes('function maybeAutoAllowanceRefresh'));
+  assert.ok(html.includes('auto-check paused 1h'));
   assert.ok(html.includes('ap-filters'));
   assert.ok(!html.includes("key: 'deep_debug', label: 'Deep Debug'"));
   assert.ok(!html.includes('ap-next'));
@@ -2106,6 +2184,13 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.ok(html.includes('kasmvnc.service'));
   assert.ok(html.includes('_canonicalService'));
   assert.ok(html.includes('data-allowance-pool'));
+  assert.ok(html.includes('data-machine-index'));
+  assert.ok(html.includes('defaultThinking'));
+  assert.ok(html.includes('ap-pool-dot'));
+  assert.ok(!html.includes('ap-pool-row-open'));
+  assert.ok(html.includes('Types: '));
+  assert.ok(html.includes('Thinking: '));
+  assert.ok(html.includes('modelDiscovery'));
   assert.ok(!html.includes('Empty / Exhausted / Stopped Models'));
   assert.ok(html.includes('EMPTY · Out of quota'));
   assert.ok(html.includes('EMPTY · Unrenewed'));

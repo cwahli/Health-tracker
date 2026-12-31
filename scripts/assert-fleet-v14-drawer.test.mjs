@@ -315,14 +315,22 @@ if (chromium) {
         doneRow && doneRow.line.startsWith('7 items') && doneRow.line.includes('showing 0'),
         JSON.stringify(doneRow));
 
-      // --- machines drawer count equals the machines card count ---
-      await page.click('#machCard');
+      // --- a machine row opens its full detail directly (no summary screen) ---
+      const machCards = await page.evaluate(() => document.querySelectorAll('#machBody .mach').length);
+      const machBodyTxt = await page.evaluate(() => document.getElementById('machBody').textContent);
+      check('machine rows show CPU % by default', machCards === 2 && machBodyTxt.includes('%'), machBodyTxt);
+      await page.click('#machBody .mach[data-host="mac"]');
       const mach = await page.evaluate(() => ({
+        open: !document.getElementById('dr').hidden,
+        title: document.getElementById('dr-title').textContent,
         items: document.querySelectorAll('#dr-body .dr-item').length,
-        cards: document.querySelectorAll('#machBody .mach').length,
+        summaryList: document.querySelectorAll('#dr-body .mach-list').length,
+        bodyText: document.getElementById('dr-body').textContent,
       }));
-      check('the machines drawer list count equals the machines card count (2 == 2)',
-        mach.items === 2 && mach.cards === 2, JSON.stringify(mach));
+      check('clicking a machine row opens its full detail directly (no machine summary list)',
+        machCards === 2 && mach.open && mach.summaryList === 0 && mach.title.includes('Mac') && mach.items > 0,
+        JSON.stringify(mach));
+      check('machine detail shows CPU % by default', mach.bodyText.includes('% used'), mach.bodyText.slice(0, 200));
       await page.keyboard.press('Escape');
 
       // --- drawer is a right-side overlay, not inline ---
