@@ -332,6 +332,13 @@ if (chromium) {
         machCards === 2 && mach.open && mach.summaryList === 0 && mach.title.includes('Mac') && mach.items > 0,
         JSON.stringify(mach));
       check('machine detail shows CPU % by default', mach.bodyText.includes('% used'), mach.bodyText.slice(0, 200));
+      const machCpu = await page.evaluate(() => {
+        const items = [...document.querySelectorAll('#dr-body .dr-item')];
+        const cpu = items.find((i) => i.querySelector('.t')?.textContent === 'CPU');
+        return cpu?.querySelector('.m')?.textContent || '';
+      });
+      check('machine detail CPU line does not repeat load or percent',
+        (machCpu.match(/load\s+\d/g) || []).length <= 1 && (machCpu.match(/%/g) || []).length <= 1, machCpu);
       await page.keyboard.press('Escape');
 
       // --- drawer is a right-side overlay, not inline ---
