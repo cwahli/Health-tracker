@@ -681,10 +681,29 @@
   .ap-pill.ok { color: var(--ok); }
   .ap-pill.warn { color: var(--warn); }
   .ap-pill.bad { color: var(--bad); }
-  .ap-pbar { height: 6px; border-radius: 3px; background: var(--bar); overflow: hidden; margin: 5px 0 3px; }
+  .ap-pbar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0 3px; }
+  .ap-pbar-row .ap-pbar { flex: 1; min-width: 80px; margin: 0; }
+  .ap-pbar { height: 6px; border-radius: 3px; background: var(--bar); overflow: hidden; }
   .ap-pbar > i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
   .ap-pbar > i.warn { background: var(--warn); }
   .ap-pbar > i.bad { background: var(--bad); }
+  .ap-pbar.track-zero { box-shadow: inset 0 0 0 1px var(--bad); }
+  .ap-pbar.track-empty { background: repeating-linear-gradient(90deg, var(--bar) 0 6px, transparent 6px 10px); }
+  .ap-pbar-lbl { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .dr-allow-bar { margin: 4px 0 10px; }
+  .mach-list { display: flex; flex-direction: column; gap: 8px; }
+  .mach-dr-btn { display: block; width: 100%; text-align: left; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit;
+    font: inherit; cursor: pointer; }
+  .mach-dr-btn:hover { border-color: var(--accent); }
+  .mach-dr-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mach-dr-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 700; }
+  .mach-dr-name { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: auto; overflow-wrap: anywhere; }
+  .mach-dr-sub { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+  .mach-dr-sec { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line);
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .mach-dr-raw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.45;
+    color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
   .ap-pool-meta { font-size: 13px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
   .ap-tier-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 1000px) { .ap-tier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -2582,6 +2601,68 @@
     if (monthly) return apWindowRemainingPct(monthly);
     return null;
   }
+  // Consistent remaining-allowance bar for every pool: use the tightest known
+  // period (5h / weekly / monthly / daily), regardless of whether the pool is
+  // capped in USD, points, percent, hours or free credits.
+  function apPoolRemainingInfo(p) {
+    if (!p) return null;
+    var cands = [];
+    var wins = Array.isArray(p.windows) ? p.windows : [];
+    wins.forEach(function (w) {
+      var rem = apWindowRemainingPct(w);
+      if (rem != null) cands.push({ pct: rem, label: apWindowName(w.name) });
+    });
+    var groups = Array.isArray(p.quotaGroups) ? p.quotaGroups : [];
+    groups.forEach(function (q) {
+      var nm = String(q.name || '').replace(/ Models$/i, '').replace(/ and /g, '/');
+      if (q.weeklyRemainingPct != null && isFinite(q.weeklyRemainingPct)) {
+        cands.push({ pct: Math.max(0, Math.min(100, Math.round(Number(q.weeklyRemainingPct)))),
+          label: nm ? nm + ' weekly' : 'Weekly' });
+      }
+      if (q.fiveHourRemainingPct != null && isFinite(q.fiveHourRemainingPct)) {
+        cands.push({ pct: Math.max(0, Math.min(100, Math.round(Number(q.fiveHourRemainingPct)))),
+          label: nm ? nm + ' 5h' : '5h' });
+      }
+    });
+    var raw = String(p.remainingRaw || '');
+    var hours = /(\d+):(\d{2})\s*\/\s*(\d+):(\d{2})/.exec(raw);
+    if (hours) {
+      var usedH = Number(hours[1]) + Number(hours[2]) / 60;
+      var limitH = Number(hours[3]) + Number(hours[4]) / 60;
+      if (limitH > 0) cands.push({ pct: Math.max(0, Math.min(100, Math.round((limitH - usedH) / limitH * 100))), label: 'Daily' });
+    } else if (String(p.poolId) === 'free-pi' && p.remaining != null && isFinite(Number(p.remaining))) {
+      // Free Pi's free daily allowance is 4,000 credits.
+      var credits = Math.max(0, Number(p.remaining));
+      cands.push({ pct: Math.max(0, Math.min(100, Math.round(credits / 4000 * 100))), label: 'Daily' });
+    }
+    if (!cands.length && raw) {
+      var pm = /(\d+(?:\.\d+)?)\s*%/.exec(raw);
+      if (pm) cands.push({ pct: Math.max(0, Math.min(100, Math.round(Number(pm[1])))), label: '' });
+    }
+    if (!cands.length) return null;
+    cands.sort(function (a, b) { return a.pct - b.pct; });
+    return { pct: cands[0].pct, label: cands[0].label, items: cands };
+  }
+  function apPoolRemainingBarHtml(p) {
+    var info = apPoolRemainingInfo(p);
+    var rawSt = String((p && p.status) || '').toLowerCase();
+    var st = String((p && (p.freshness || p.status)) || '').toLowerCase();
+    var bad = /exhaust|quota|stopped|unavailable|unrenewed|subscription_inactive/.test(rawSt)
+      || /exhaust|quota|stopped|unavailable|unrenewed|subscription_inactive/.test(st)
+      || String((p && p.subscriptionStatus) || '').toLowerCase() === 'unrenewed';
+    if (!info && bad) info = { pct: 0, label: '', items: [] };
+    if (!info) {
+      return '<div class="ap-pbar-row"><div class="ap-pbar track-empty" aria-hidden="true"><i style="width:0%"></i></div>' +
+        '<span class="ap-pbar-lbl">no cap data</span></div>';
+    }
+    var pct = Math.max(0, Math.min(100, info.pct));
+    var cls = pct <= 0 ? 'bad' : (pct <= 20 ? 'warn' : '');
+    var lbl = pct + '% left' + (info.label ? ' · ' + info.label : '');
+    return '<div class="ap-pbar-row"><div class="ap-pbar' + (pct <= 0 ? ' track-zero' : '') +
+      '" role="progressbar" aria-label="Remaining allowance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct +
+      '"><i class="' + cls + '" style="width:' + pct + '%"></i></div>' +
+      '<span class="ap-pbar-lbl">' + esc(lbl) + '</span></div>';
+  }
   function apPoolLabel(pid) {
     var k = String(pid || '');
     return AP_POOL_LABELS[k] || k.replace(/[-_]+/g, ' ').replace(/\b\w/g, function (ch) { return ch.toUpperCase(); });
@@ -2859,11 +2940,8 @@
       var capped = wins.filter(function (w) { return w.capUsd && w.capUsd > 0; });
       var primary = capped.length ? (capped.filter(function (w) { return w.name === p.tightestWindow; })[0] || capped[0])
         : (wins.filter(function (w) { return w.capUsd && w.capUsd > 0; })[0] || wins[0] || null);
-      var barHtml = '', detail = [];
+      var barHtml = apPoolRemainingBarHtml(p), detail = [];
       if (primary && primary.capUsd) {
-        var pct = Math.min(100, Math.round(primary.usedUsd / primary.capUsd * 100));
-        var bcls = pct >= 100 ? 'bad' : (pct >= 70 ? 'warn' : '');
-        barHtml = '<div class="ap-pbar"><i class="' + bcls + '" style="width:' + pct + '%"></i></div>';
         var leftUsd = Math.max(0, primary.capUsd - primary.usedUsd);
         detail.push('$' + primary.usedUsd.toFixed(2) + ' / $' + primary.capUsd.toFixed(2) + ' ' + apWindowName(primary.name).toLowerCase() +
           ' · $' + leftUsd.toFixed(2) + ' left');
@@ -2961,7 +3039,8 @@
     var errHtml = err ? '<div class="dr-count">' + esc(err.length > 260 ? err.slice(0, 259) + '…' : err) + '</div>' : '';
     return {
       title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
-      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool)) + '</div>' + errHtml + winLines + rows
+      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool)) + '</div>' +
+        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool) + '</div>' + errHtml + winLines + rows
     };
   }
 
@@ -4068,20 +4147,159 @@
     };
   }
 
+  function _machVal(v) {
+    if (v === null || v === undefined || v === '') return '\u2014';
+    if (typeof v === 'boolean') return v ? 'yes' : 'no';
+    if (typeof v === 'number') return isFinite(v) ? String(Math.round(v * 100) / 100) : '\u2014';
+    if (typeof v === 'object') {
+      try { return JSON.stringify(v); } catch (e) { return String(v); }
+    }
+    return String(v);
+  }
+  function _machKv(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    return Object.keys(obj).sort().map(function (k) {
+      var v = obj[k];
+      if (v === null || v === undefined || v === '') return '';
+      if (v && typeof v === 'object') {
+        if (Array.isArray(v)) return k + ': ' + v.map(_machVal).join(', ');
+        return k + ' {' + _machKv(v) + '}';
+      }
+      return k + ': ' + _machVal(v);
+    }).filter(Boolean).join(' \u00b7 ');
+  }
+  function _machItem(label, value) {
+    if (value === null || value === undefined || value === '') return '';
+    return '<div class="dr-item"><div class="t">' + esc(label) + '</div><div class="m">' +
+      esc(String(value)) + '</div></div>';
+  }
+  function _machSection(label, value) {
+    if (!value) return '';
+    return '<div class="mach-dr-sec">' + esc(label) + '</div>' +
+      '<div class="mach-dr-raw">' + esc(String(value)) + '</div>';
+  }
+  function machineDetailsView(m) {
+    m = m && typeof m === 'object' ? m : {};
+    var host = _fmtHostLabel(m.host);
+    var rv = machineReal(m);
+    var pct = machinePct(m);
+    var html = '';
+    var cpuBits = [];
+    if (num(m.cpu) !== null) cpuBits.push(fmt(num(m.cpu)) + ' cores');
+    if (num(m.cpu_pct) !== null) cpuBits.push(num(m.cpu_pct).toFixed(1) + '% used');
+    if (num(m.load1) !== null) cpuBits.push('load1 ' + num(m.load1).toFixed(2));
+    if (num(m.load5) !== null) cpuBits.push('load5 ' + num(m.load5).toFixed(2));
+    if (num(m.load15) !== null) cpuBits.push('load15 ' + num(m.load15).toFixed(2));
+    html += _machItem('CPU', cpuBits.join(' \u00b7 ') || rv.cpu);
+    var memTotal = num(m.mem_total_mb), memAvail = num(m.mem_available_mb), memUsed = num(m.mem_used_mb);
+    if (memUsed === null && memTotal !== null && memAvail !== null) memUsed = Math.max(0, memTotal - memAvail);
+    var ramBits = [];
+    if (memUsed !== null && memTotal !== null) ramBits.push(_fmtGbPart(memUsed) + ' / ' + _fmtGbPart(memTotal) + ' GB used');
+    if (memAvail !== null) ramBits.push(_fmtGbPart(memAvail) + ' GB available');
+    if (pct.ram !== null) ramBits.push(Math.round(pct.ram) + '% used');
+    html += _machItem('RAM', ramBits.join(' \u00b7 ') || rv.ram);
+    var swapUsed = num(m.swap_used_mb), swapTotal = num(m.swap_total_mb);
+    var swapBits = [];
+    if (swapUsed !== null && swapTotal !== null) swapBits.push(_fmtGbPart(swapUsed) + ' / ' + _fmtGbPart(swapTotal) + ' GB used');
+    else if (swapUsed !== null) swapBits.push(_fmtGbPart(swapUsed) + ' GB used');
+    if (pct.swap !== null) swapBits.push(Math.round(pct.swap) + '% used');
+    html += _machItem('Swap', swapBits.join(' \u00b7 ') || rv.swap);
+    var diskBits = [];
+    if (m.disk_used_mb != null && m.disk_total_mb != null) diskBits.push(_fmtGbPart(m.disk_used_mb) + ' / ' + _fmtGbPart(m.disk_total_mb) + ' GB used');
+    if (m.disk_free_gb != null) diskBits.push(_fmtGbVal(m.disk_free_gb) + ' GB free');
+    if (m.disk_pct != null) diskBits.push(_machVal(m.disk_pct) + '% used');
+    html += _machItem('Disk', diskBits.join(' \u00b7 ') || rv.disk);
+    if (m.slots && typeof m.slots === 'object') {
+      var sb = [];
+      if (m.slots.used != null) sb.push(_machVal(m.slots.used));
+      if (m.slots.limit != null) sb.push(_machVal(m.slots.limit));
+      html += _machItem('Slots', sb.length ? sb.join(' / ') + ' used' : _machKv(m.slots));
+    } else if ('slots' in m) {
+      html += _machItem('Slots', 'none');
+    }
+    if (m.name) html += _machItem('Name', m.name);
+    if (m.host) html += _machItem('Host', m.host);
+    if (m.updated_at != null) {
+      var ts = _machineTs(m);
+      html += _machItem('Updated', ts ? new Date(ts * 1000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : _machVal(m.updated_at));
+    }
+    ['battery', 'smart', 'screen', 'gpu'].forEach(function (key) {
+      if (m[key] && typeof m[key] === 'object') {
+        html += _machSection(key === 'smart' ? 'NVMe SMART' : key.charAt(0).toUpperCase() + key.slice(1), _machKv(m[key]));
+      }
+    });
+    if (m.thermals && typeof m.thermals === 'object') {
+      var th = m.thermals;
+      var thermBits = _machKv(Object.keys(th).reduce(function (o, k) {
+        if (k !== 'zones' && k !== 'throttle') o[k] = th[k];
+        return o;
+      }, {}));
+      html += _machSection('Thermals', thermBits);
+      if (th.zones && typeof th.zones === 'object') html += _machSection('Thermal zones', _machKv(th.zones));
+      if (th.throttle && typeof th.throttle === 'object') html += _machSection('Throttle counters', _machKv(th.throttle));
+    }
+    var known = { host: 1, name: 1, cpu: 1, cpu_pct: 1, load1: 1, load5: 1, load15: 1,
+      mem_total_mb: 1, mem_available_mb: 1, mem_used_mb: 1, swap_total_mb: 1, swap_used_mb: 1,
+      disk_total_mb: 1, disk_used_mb: 1, disk_free_gb: 1, disk_pct: 1, slots: 1, updated_at: 1,
+      battery: 1, smart: 1, thermals: 1, screen: 1, gpu: 1 };
+    Object.keys(m).sort().forEach(function (k) {
+      if (known[k]) return;
+      var v = m[k];
+      if (v === null || v === undefined || v === '') return;
+      html += _machItem(k, v && typeof v === 'object' ? _machKv(v) : _machVal(v));
+    });
+    return {
+      title: host + (m.name && String(m.name) !== host ? ' \u00b7 ' + m.name : ''),
+      html: html || '<div class="empty">No readings reported for this machine.</div>'
+    };
+  }
+  function _fmtGbVal(v) {
+    var g = num(v);
+    if (g === null) return '\u2014';
+    return Math.abs(g) >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
+  }
   function machinesView() {
     var u = state.unified || {};
-    var rows = canonicalMachines(Array.isArray(u.machines) ? u.machines : []).map(function (m) {
-      var rv = machineReal(m);
-      var host = _fmtHostLabel(m.host);
-      var vals = [
-        'CPU ' + rv.cpu,
-        'RAM ' + rv.ram,
-        'Swap ' + rv.swap,
-        'Disk ' + rv.disk
-      ];
-      return { title: host, reason: vals.join(' \u00b7 ') };
-    });
-    return { title: 'Machines', rows: rows };
+    var list = canonicalMachines(Array.isArray(u.machines) ? u.machines : []);
+    if (!list.length) return { title: 'Machines', html: '<div class="empty">No machines reported yet</div>' };
+    var html = '<div class="dr-count">' + list.length + ' machine' + (list.length === 1 ? '' : 's') +
+      ' \u00b7 tap a machine for full detail</div><div class="mach-list">' + list.map(function (m, i) {
+        var rv = machineReal(m);
+        var host = _fmtHostLabel(m.host);
+        var vals = ['CPU ' + rv.cpu, 'RAM ' + rv.ram, 'Swap ' + rv.swap, 'Disk ' + rv.disk];
+        var extra = [];
+        var pct = machinePct(m);
+        if (m.slots && typeof m.slots === 'object' && (m.slots.used != null || m.slots.limit != null)) {
+          extra.push(fmt(m.slots.used) + '/' + fmt(m.slots.limit) + ' slots');
+        }
+        if (m.battery && typeof m.battery === 'object' && num(m.battery.capacity) !== null) {
+          extra.push('battery ' + Math.round(num(m.battery.capacity)) + '%');
+        }
+        if (m.thermals && typeof m.thermals === 'object' && num(m.thermals.cpuTempC) !== null) {
+          extra.push(Math.round(num(m.thermals.cpuTempC)) + '\u00b0C');
+        }
+        if (m.smart && typeof m.smart === 'object' && num(m.smart.percentageUsed) !== null) {
+          extra.push('NVMe ' + Math.round(num(m.smart.percentageUsed)) + '%');
+        }
+        return '<button type="button" class="mach-dr-btn dr-item" data-machine-index="' + i + '" aria-label="' + esc(host + ' full detail') + '">' +
+          '<span class="mach-dr-top"><span>' + esc(host) + '</span>' +
+          (m.name ? '<span class="mach-dr-name">' + esc(m.name) + '</span>' : '') + '</span>' +
+          '<span class="mach-dr-sub">' + esc(vals.join(' \u00b7 ') + (extra.length ? ' \u00b7 ' + extra.join(' \u00b7 ') : '')) + '</span></button>';
+      }).join('') + '</div>';
+    return {
+      title: 'Machines', html: html,
+      wire: function (body) {
+        Array.prototype.forEach.call(body.querySelectorAll('[data-machine-index]'), function (btn) {
+          btn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var idx = Number(btn.getAttribute('data-machine-index'));
+            var current = canonicalMachines(Array.isArray((state.unified || {}).machines) ? state.unified.machines : []);
+            var machine = current[idx];
+            if (machine) drOpen(machineDetailsView(machine), btn);
+          });
+        });
+      }
+    };
   }
 
   // ---- M7: the settings drawer --------------------------------------------
