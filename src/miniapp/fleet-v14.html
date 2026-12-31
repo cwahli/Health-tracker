@@ -759,8 +759,16 @@
   .ap-cap.deep_debug { color: var(--warn); }
   .ap-allowance-list { display: grid; grid-template-columns: 1fr; gap: 0; }
   .ap-pool-row { display: block; width: 100%; text-align: left; background: none; border: 0;
-    border-top: 1px solid var(--line); color: inherit; font: inherit; padding: 9px 0; min-height: 44px; cursor: pointer; }
+    border-top: 1px solid var(--line); border-left: 3px solid transparent; color: inherit; font: inherit; padding: 9px 0 9px 9px; min-height: 44px; cursor: pointer; }
   .ap-pool-row:first-child { border-top: 0; }
+  .ap-pool-row.ok { border-left-color: var(--ok); background: #22c55e0d; }
+  .ap-pool-row.bad { border-left-color: var(--bad); background: #ef44440d; }
+  .ap-pool-row.warn { border-left-color: var(--warn); background: #f59e0b0d; }
+  .ap-pool-row-win { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.45; overflow-wrap: anywhere; }
+  .ap-pool-row-win b { color: var(--ink); font-weight: 600; }
+  .ap-pool-row-win .wbad { color: var(--bad); }
+  .ap-pool-row-win .warn { color: var(--warn); }
+  .ap-pool-row-win .wok { color: var(--ok); }
   .ap-pool-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ap-pool-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
   .ap-pool-row-name { font-size: 14px; font-weight: 700; color: var(--ink); }
@@ -2280,6 +2288,7 @@
         remainingRaw: o.remaining_raw || o.remainingRaw || '',
         statusReason: o.status_reason || o.statusReason || '',
         lastError: o.last_error || o.lastError || '',
+        flaggedAt: o.flagged_at || o.flaggedAt || o.flagged_at || '',
         dispatchable: typeof o.dispatchable === 'boolean' ? o.dispatchable : undefined,
         nextCheckAt: o.next_check_at || o.nextCheckAt || '',
         nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
@@ -2307,7 +2316,8 @@
         lastError: o.last_error || o.lastError || '',
         nextCheckAt: o.next_check_at || o.nextCheckAt || '', nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
         capabilityStatus: o.capability_status || o.capabilityStatus || '',
-        nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || '' };
+        nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || '',
+        flaggedAt: o.flagged_at || o.flaggedAt || '' };
     });
     var poolsRaw = raw.pools && typeof raw.pools === 'object' ? raw.pools : {};
     var pools = Object.keys(poolsRaw).sort().map(function (pid) {
@@ -2316,7 +2326,17 @@
       var wins = Object.keys(wRaw).sort().map(function (wn) {
         var w = wRaw[wn] || {};
         return { name: wn, usedUsd: Number(w.used_usd) || 0, capUsd: w.cap_usd == null ? null : Number(w.cap_usd),
+          usedPct: w.usedPct == null && w.used_pct == null ? null : Number(w.usedPct != null ? w.usedPct : w.used_pct),
+          usedPt: w.used_pt == null ? null : Number(w.used_pt), capPt: w.cap_pt == null ? null : Number(w.cap_pt),
           anchor: w.anchor || '', source: w.source || '', resetAt: w.reset_at || '' };
+      });
+      var qGroups = (Array.isArray(p.quotaGroups) ? p.quotaGroups : (Array.isArray(p.quota_groups) ? p.quota_groups : [])).map(function (q) {
+        q = q || {};
+        return { name: q.name || '',
+          weeklyRemainingPct: q.weeklyRemainingPct != null ? q.weeklyRemainingPct : (q.weekly_remaining_pct != null ? q.weekly_remaining_pct : null),
+          weeklyResetAt: q.weeklyResetAt || q.weekly_reset_at || '',
+          fiveHourRemainingPct: q.fiveHourRemainingPct != null ? q.fiveHourRemainingPct : (q.five_hour_remaining_pct != null ? q.five_hour_remaining_pct : null),
+          fiveHourResetAt: q.fiveHourResetAt || q.five_hour_reset_at || '' };
       });
       return { poolId: pid, tier: p.tier || '', status: p.status || '', subscriptionStatus: p.subscription_status || '',
         freshness: p.freshness || '', probeCapability: p.probe_capability || '', capGap: Boolean(p.cap_gap),
@@ -2327,10 +2347,13 @@
         remainingRaw: p.remaining_raw || p.remainingRaw || '',
         statusReason: p.status_reason || p.statusReason || '',
         lastError: p.last_error || p.lastError || '',
+        flaggedAt: p.flagged_at || p.flaggedAt || '',
+        lastUsedAt: p.last_used_at || p.lastUsedAt || '',
         dispatchable: typeof p.dispatchable === 'boolean' ? p.dispatchable : undefined,
         nextCheckAt: p.next_check_at || p.nextCheckAt || '', nextCheckReason: p.next_check_reason || p.nextCheckReason || '',
         capabilityStatus: p.capability_status || p.capabilityStatus || '',
         nextCapabilityProbeAt: p.next_capability_probe_at || p.nextCapabilityProbeAt || '',
+        quotaGroups: qGroups,
         windows: wins };
     });
     var groupedRaw = Array.isArray(raw.groupedPriority) ? raw.groupedPriority
@@ -2365,6 +2388,7 @@
         remainingRaw: g.remainingRaw || g.remaining_raw || '',
         statusReason: g.statusReason || g.status_reason || '',
         lastError: g.lastError || g.last_error || '',
+        flaggedAt: g.flaggedAt || g.flagged_at || '',
         dispatchable: typeof g.dispatchable === 'boolean' ? g.dispatchable : undefined,
         nextCheckAt: g.nextCheckAt || g.next_check_at || '',
         nextCheckReason: g.nextCheckReason || g.next_check_reason || '',
@@ -2497,11 +2521,67 @@
   ];
   var apFilter = 'all';
   var AP_POOL_LABELS = {
-    openkodo: 'OpenKodo', 'opencode-free': 'OpenCode Free', 'opencode-go': 'OpenCode Go',
-    'opencode-paid': 'OpenCode Paid', 'free-pi': 'Free Pi', freebuff: 'Freebuff',
+    openkodo: 'OpenKodo', 'opencode-free': 'OpenCode Free', 'opencode-free-mac': 'OpenCode Free (Mac)',
+    'opencode-go': 'OpenCode Go', 'free-pi': 'Free Pi', freebuff: 'Freebuff',
     codebuddy: 'CodeBuddy', vercel: 'Vercel', opendesign: 'OpenDesign',
-    tokenharbor: 'TokenHarbor', agy: 'AGY', perch: 'Perch'
+    tokenharbor: 'TokenHarbor', agy: 'Antigravity (AGY)', perch: 'Perch'
   };
+  function apWindowName(name) {
+    var n = String(name || '').toLowerCase();
+    if (n === '5h') return '5h';
+    if (n === '7d' || n === 'weekly') return 'Weekly';
+    if (n === 'monthly' || n === 'month') return 'Monthly';
+    return name;
+  }
+  function apWindowRemainingPct(w) {
+    if (!w) return null;
+    if (w.usedPct != null && isFinite(w.usedPct)) return Math.max(0, Math.min(100, Math.round(100 - w.usedPct)));
+    if (w.capUsd && w.capUsd > 0) return Math.max(0, Math.min(100, Math.round((1 - w.usedUsd / w.capUsd) * 100)));
+    if (w.capPt && w.capPt > 0 && w.usedPt != null) return Math.max(0, Math.min(100, Math.round((1 - w.usedPt / w.capPt) * 100)));
+    return null;
+  }
+  function apPctTone(remainingPct) {
+    if (remainingPct == null) return '';
+    return remainingPct <= 0 ? 'wbad' : (remainingPct <= 20 ? 'warn' : 'wok');
+  }
+  function apPoolWindowTexts(p) {
+    var bits = [];
+    var wins = Array.isArray(p.windows) ? p.windows : [];
+    var order = { '5h': 0, weekly: 1, '7d': 1, monthly: 2 };
+    wins.slice().sort(function (a, b) {
+      return (order[String(a.name || '').toLowerCase()] || 9) - (order[String(b.name || '').toLowerCase()] || 9);
+    }).forEach(function (w) {
+      var rem = apWindowRemainingPct(w);
+      if (rem == null) return;
+      bits.push({ text: apWindowName(w.name) + ' ' + rem + '% left', tone: apPctTone(rem) });
+    });
+    var groups = Array.isArray(p.quotaGroups) ? p.quotaGroups : [];
+    groups.forEach(function (q) {
+      var nm = String(q.name || '').replace(/ Models$/i, '').replace(/ and /g, '/');
+      if (q.weeklyRemainingPct != null && isFinite(q.weeklyRemainingPct)) {
+        bits.push({ text: nm + ' weekly ' + Math.round(q.weeklyRemainingPct) + '% left', tone: apPctTone(Number(q.weeklyRemainingPct)) });
+      }
+      if (q.fiveHourRemainingPct != null && isFinite(q.fiveHourRemainingPct)) {
+        bits.push({ text: nm + ' 5h ' + Math.round(q.fiveHourRemainingPct) + '% left', tone: apPctTone(Number(q.fiveHourRemainingPct)) });
+      }
+    });
+    return bits;
+  }
+  function apPoolWindowsHtml(p) {
+    var bits = apPoolWindowTexts(p);
+    if (!bits.length) return '';
+    return '<div class="ap-pool-row-win">' + bits.map(function (b) {
+      return '<span class="' + b.tone + '">' + esc(b.text) + '</span>';
+    }).join(' · ') + '</div>';
+  }
+  function apPoolPercentLeft(p) {
+    if (!p) return null;
+    var wins = Array.isArray(p.windows) ? p.windows : [];
+    var monthly = null;
+    wins.forEach(function (w) { if (String(w.name).toLowerCase() === 'monthly' || String(w.name).toLowerCase() === 'month') monthly = w; });
+    if (monthly) return apWindowRemainingPct(monthly);
+    return null;
+  }
   function apPoolLabel(pid) {
     var k = String(pid || '');
     return AP_POOL_LABELS[k] || k.replace(/[-_]+/g, ' ').replace(/\b\w/g, function (ch) { return ch.toUpperCase(); });
@@ -2568,21 +2648,26 @@
     }
     return 'Unknown · next check ' + apFmtWhen(g.nextCheckAt || g.nextCapabilityProbeAt || when);
   }
+  function apFlaggedText(pool) {
+    return pool && pool.flaggedAt ? ' · flagged empty ' + apFmtWhen(pool.flaggedAt) : '';
+  }
   function apPoolRowStatus(pool) {
     var sub = String(pool.subscriptionStatus || '').toLowerCase();
     var st = String(pool.freshness || pool.status || 'unknown').toLowerCase();
     var rawSt = String(pool.status || '').toLowerCase();
     var when = pool.nextCheckAt || pool.nextCapabilityProbeAt || pool.resetAt;
-    if (sub === 'unrenewed' || rawSt === 'subscription_inactive' || st === 'subscription_inactive') return 'EMPTY · Unrenewed · 0 pings';
+    if (sub === 'unrenewed' || rawSt === 'subscription_inactive' || st === 'subscription_inactive') {
+      return 'EMPTY · Unrenewed · 0 pings' + apFlaggedText(pool);
+    }
     if (rawSt === 'quota_exhausted' || rawSt === 'exhausted' || st === 'quota_exhausted' || st === 'exhausted') {
-      var parts = ['EMPTY · Out of quota'];
+      var parts = ['EMPTY · Out of quota' + apFlaggedText(pool)];
       var err = apErrText(pool);
       if (err) parts.push(err);
       parts.push(pool.resetAt ? 'resets ' + apFmtWhen(pool.resetAt) : 'next check ' + apFmtWhen(when));
       return parts.join(' · ');
     }
     if (rawSt === 'stopped' || rawSt === 'unavailable') {
-      var sp = ['EMPTY · Stopped'];
+      var sp = ['EMPTY · Stopped' + apFlaggedText(pool)];
       var serr = apErrText(pool);
       if (serr) sp.push(serr);
       sp.push('next check ' + apFmtWhen(pool.nextCheckAt || when));
@@ -2594,7 +2679,13 @@
     }
     if (st === 'available' || st === 'fresh' || st === 'ok') {
       var bits = ['Available'];
-      if (pool.remainingRaw) bits.push(pool.remainingRaw);
+      if (pool.poolId === 'vercel') {
+        var pctLeft = apPoolPercentLeft(pool);
+        if (pctLeft != null) bits.push(pctLeft + '% left');
+        else if (pool.remainingRaw) bits.push(pool.remainingRaw);
+      } else if (pool.remainingRaw) {
+        bits.push(pool.remainingRaw);
+      }
       if (pool.resetAt) bits.push('resets ' + apFmtWhen(pool.resetAt));
       return bits.join(' · ');
     }
@@ -2753,46 +2844,80 @@
     return filters + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
   }
   function renderAllowanceTrackerHtml(ap) {
-    var pools = Array.isArray(ap.pools) ? ap.pools : [];
+    var pools = (Array.isArray(ap.pools) ? ap.pools : []).filter(function (p) {
+      return p && String(p.poolId) !== 'opencode-paid';
+    });
     if (!pools.length) return '<div class="empty">No allowance pools reported yet.</div>';
     return '<div class="ap-allowance-list" id="ap-allowance-list">' + pools.map(function (p) {
       var stats = apPoolStats(ap, p.poolId);
       var stTxt = apPoolRowStatus(p);
       var stLow = stTxt.toLowerCase();
-      if (p.poolId === 'agy') stTxt = 'HUMAN-ONLY · not auto-dispatched';
-      if (stLow.indexOf('available') === 0 && stats.avail === 0) {
-        stTxt = '0 available models';
-        stLow = stTxt.toLowerCase();
-      }
+      var statusIsBad = stLow.indexOf('empty') === 0 || stLow.indexOf('unrenewed') === 0;
       var tone = stLow.indexOf('available') === 0 ? 'ok'
-        : ((stLow.indexOf('empty') === 0 || stLow.indexOf('unrenewed') === 0 || stLow === '0 available models' || stLow.indexOf('human-only') === 0) ? ''
-          : ((stLow.indexOf('unknown') === 0 || stLow.indexOf('cap_gap') === 0) ? 'warn' : 'bad'));
-      var dot = tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : (tone === 'bad' ? 'bad' : ''));
+        : ((stLow.indexOf('unknown') === 0 || stLow.indexOf('cap_gap') === 0) ? 'warn' : (statusIsBad ? 'bad' : 'bad'));
       var wins = Array.isArray(p.windows) ? p.windows : [];
       var capped = wins.filter(function (w) { return w.capUsd && w.capUsd > 0; });
-      var primary = capped.length ? (capped.filter(function (w) { return w.name === p.tightestWindow; })[0] || capped[0]) : (wins.filter(function (w) { return w.name === '7d'; })[0] || wins[0] || null);
+      var primary = capped.length ? (capped.filter(function (w) { return w.name === p.tightestWindow; })[0] || capped[0])
+        : (wins.filter(function (w) { return w.capUsd && w.capUsd > 0; })[0] || wins[0] || null);
       var barHtml = '', detail = [];
       if (primary && primary.capUsd) {
         var pct = Math.min(100, Math.round(primary.usedUsd / primary.capUsd * 100));
         var bcls = pct >= 100 ? 'bad' : (pct >= 70 ? 'warn' : '');
         barHtml = '<div class="ap-pbar"><i class="' + bcls + '" style="width:' + pct + '%"></i></div>';
-        detail.push('$' + primary.usedUsd.toFixed(2) + ' / $' + primary.capUsd.toFixed(2) + ' ' + primary.name);
+        var leftUsd = Math.max(0, primary.capUsd - primary.usedUsd);
+        detail.push('$' + primary.usedUsd.toFixed(2) + ' / $' + primary.capUsd.toFixed(2) + ' ' + apWindowName(primary.name).toLowerCase() +
+          ' · $' + leftUsd.toFixed(2) + ' left');
         if (primary.resetAt) detail.push('resets ' + apFmtWhen(primary.resetAt));
-      } else if (primary) {
-        detail.push('$' + primary.usedUsd.toFixed(2) + ' ' + primary.name + ' · no cap');
+      } else if (primary && primary.usedUsd) {
+        detail.push('$' + primary.usedUsd.toFixed(2) + ' ' + apWindowName(primary.name).toLowerCase() + ' · no cap');
       }
-      var tierShort = p.poolId === 'agy' ? 'HUMAN-ONLY' : (p.tier === 'subscription' ? 'sub' : (p.tier === 'payg' ? 'payg' : (p.tier || 'pool')));
-      return '<button type="button" class="ap-pool-row" data-allowance-pool="' + esc(p.poolId) + '">' +
+      var tierShort = p.poolId === 'agy' ? 'human-only' : (p.tier === 'subscription' ? 'sub' : (p.tier === 'payg' ? 'payg' : (p.tier || 'pool')));
+      var countTxt = p.poolId === 'agy' ? 'not auto-dispatched'
+        : (String(stats.avail) + ' avail · ' + String(stats.empty) + ' empty/stopped');
+      return '<button type="button" class="ap-pool-row ' + tone + '" data-allowance-pool="' + esc(p.poolId) + '">' +
         '<div class="ap-pool-row-top">' +
         '<span class="ap-pool-row-name">' + esc(apPoolLabel(p.poolId)) + '</span>' +
-        '<span class="ap-pill ' + (tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : (tone === 'bad' ? 'bad' : ''))) + '">' + esc(tierShort) + '</span>' +
-        '<span class="ap-meta-r" style="margin-left:auto;color:var(--muted);font-size:13px">' + esc(String(stats.avail)) + ' avail · ' + esc(String(stats.empty)) + ' empty/stopped</span></div>' +
+        '<span class="ap-pill ' + (tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : 'bad')) + '">' + esc(tierShort) + '</span>' +
+        '<span class="ap-meta-r" style="margin-left:auto;color:var(--muted);font-size:13px">' + esc(countTxt) + '</span></div>' +
         barHtml +
         '<div class="ap-pool-row-status ' + tone + '">' + esc(stTxt) + '</div>' +
+        apPoolWindowsHtml(p) +
         (detail.length ? '<div class="ap-pool-row-meta">' + esc(detail.join(' · ')) + '</div>' : '') +
         '<div class="ap-pool-row-open">Open ' + esc(apCountLabel(stats.total)) + ' ›</div>' +
         '</button>';
     }).join('') + '</div>';
+  }
+  function apPoolWindowDetails(pool) {
+    var lines = [];
+    var wins = Array.isArray(pool.windows) ? pool.windows : [];
+    var order = { '5h': 0, weekly: 1, '7d': 1, monthly: 2 };
+    wins.slice().sort(function (a, b) {
+      return (order[String(a.name || '').toLowerCase()] || 9) - (order[String(b.name || '').toLowerCase()] || 9);
+    }).forEach(function (w) {
+      var rem = apWindowRemainingPct(w);
+      var bits = [];
+      if (w.capUsd && w.capUsd > 0) {
+        bits.push('$' + w.usedUsd.toFixed(2) + ' / $' + w.capUsd.toFixed(2) + ' used');
+        bits.push('$' + Math.max(0, w.capUsd - w.usedUsd).toFixed(2) + ' left');
+      } else if (w.capPt && w.capPt > 0 && w.usedPt != null) {
+        bits.push(w.usedPt.toLocaleString() + ' / ' + w.capPt.toLocaleString() + ' PT used');
+      } else if (w.usedPct != null) {
+        bits.push(w.usedPct + '% used');
+      } else if (w.usedUsd) {
+        bits.push('$' + w.usedUsd.toFixed(2) + ' used');
+      }
+      if (rem != null) bits.push(rem + '% left');
+      if (w.resetAt) bits.push('resets ' + apFmtWhen(w.resetAt));
+      if (bits.length) lines.push({ label: apWindowName(w.name), text: bits.join(' · ') });
+    });
+    var groups = Array.isArray(pool.quotaGroups) ? pool.quotaGroups : [];
+    groups.forEach(function (q) {
+      var bits = [];
+      if (q.weeklyRemainingPct != null) bits.push('weekly ' + Math.round(q.weeklyRemainingPct) + '% left' + (q.weeklyResetAt ? ' (resets ' + apFmtWhen(q.weeklyResetAt) + ')' : ''));
+      if (q.fiveHourRemainingPct != null) bits.push('5h ' + Math.round(q.fiveHourRemainingPct) + '% left' + (q.fiveHourResetAt ? ' (resets ' + apFmtWhen(q.fiveHourResetAt) + ')' : ''));
+      if (bits.length) lines.push({ label: q.name || 'Quota', text: bits.join(' · ') });
+    });
+    return lines;
   }
   function allowancePoolView(pid) {
     var u = state.unified || {};
@@ -2807,33 +2932,36 @@
       var guard = /^(excluded_from_plan|model_unavailable|wallet_required|not_entitled|tier_model_not_entitled)$/.test(status);
       var bits = [];
       var nowMs = Date.now();
-      if (!guard && status !== 'available' && status !== 'fresh' && status !== 'ok') {
-        var merr = apErrText(m);
-        if (merr) bits.push(merr);
-      }
+      var isAvail = status === 'available' || status === 'fresh' || status === 'ok';
+      if (!guard && !isAvail && m.flaggedAt) bits.push('flagged empty ' + apFmtWhen(m.flaggedAt));
       var pastReset = false;
       if (m.resetAt && !guard) {
         var rt = Date.parse(m.resetAt);
         if (isFinite(rt) && rt <= nowMs) {
           pastReset = true;
-          if (status === 'available' || status === 'fresh' || status === 'ok') status = 'unknown';
+          if (isAvail) status = 'unknown';
           bits.push('stale reset ' + apFmtDay(m.resetAt) + ' · recheck ' +
             (m.nextCheckAt ? apFmtWhen(m.nextCheckAt) : 'pending'));
         } else {
           bits.push('resets ' + apFmtWhen(m.resetAt));
         }
       }
-      if (m.remainingRaw && (status === 'available' || status === 'fresh' || status === 'ok')) bits.push(m.remainingRaw);
+      if (m.remainingRaw && isAvail) bits.push(m.remainingRaw);
       if (Array.isArray(m.supports) && m.supports.length) bits.push('caps ' + m.supports.join('/'));
-      if (m.nextCheckAt && !pastReset) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
-      if (m.nextCapabilityProbeAt && !pastReset) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
+      if (m.nextCheckAt && !pastReset && !isAvail) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
+      if (m.nextCapabilityProbeAt && !pastReset && isAvail) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
       return '<div class="ap-dr-row"><div class="ap-m">' + esc(m.modelShort || m.model || m.tool || '—') + '</div>' +
         '<div class="ap-sub">' + esc(status + (bits.length ? ' · ' + bits.join(' · ') : '')) + '</div></div>';
     }).join('');
     if (!rows) rows = '<div class="empty">No models recorded for this pool.</div>';
+    var winLines = apPoolWindowDetails(pool).map(function (w) {
+      return '<div class="dr-item"><div class="t">' + esc(w.label) + '</div><div class="m">' + esc(w.text) + '</div></div>';
+    }).join('');
+    var err = String(pool.statusReason || pool.lastError || '').trim();
+    var errHtml = err ? '<div class="dr-count">' + esc(err.length > 260 ? err.slice(0, 259) + '…' : err) + '</div>' : '';
     return {
       title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
-      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool)) + '</div>' + rows
+      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool)) + '</div>' + errHtml + winLines + rows
     };
   }
 
