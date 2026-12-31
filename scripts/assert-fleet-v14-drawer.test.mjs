@@ -181,6 +181,7 @@ if (chromium) {
           closeOutlineColor: getComputedStyle(closeEl).outlineColor,
         });
         const prevTheme = document.documentElement.dataset.theme;
+        document.documentElement.dataset.theme = 'light';
         const light = readWarn();
         document.documentElement.dataset.theme = 'dark';
         const dark = readWarn();

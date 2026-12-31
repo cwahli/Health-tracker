@@ -261,7 +261,7 @@ if (chromium) {
       check('machines has a shared header and four bars per host (disk once)',
         mach.heads >= 1 && mach.bars.every((n) => n === 4), JSON.stringify(mach));
       check('machines show real values plus CPU % by default',
-        mach.labels.every((row) => row.length === 4 && row[0].startsWith('load ') && / \d+%$/.test(row[0])
+        mach.labels.every((row) => row.length === 4 && /^\d+%(?: · [\d.]+)?$/.test(row[0])
           && row.slice(1).every((t) => t && !t.includes('%')))
         && /G/.test(mach.labels[0][1]) && /G free/.test(mach.labels[0][3]),
         JSON.stringify(mach.labels));
@@ -276,14 +276,14 @@ if (chromium) {
       })));
       check('machine values show real readings plus CPU % by default',
         machReal.length === 4 && machReal.every((m) => m.vals.length === 4
-          && /^load \d+\.\d\d · \d+%$/.test(m.vals[0])
+          && /^\d+% · \d+\.\d\d$/.test(m.vals[0])
           && m.vals.slice(1).every((t) => t && !t.includes('%'))
           && /^[\d.]+\/[\d.]+G$/.test(m.vals[1])
           && /^(?:[\d.]+\/[\d.]+G|[\d.]+G used)$/.test(m.vals[2])
           && /^\d+G free$/.test(m.vals[3])),
         JSON.stringify(machReal));
-      check('machine values carry the vps2 real readings (load 2.00 · 25%, 4/8GB RAM, 107GB free)',
-        machReal.find((m) => m.host === 'vps2')?.vals.join('|') === 'load 2.00 · 25%|4/8G|0G used|107G free',
+      check('machine values carry the vps2 real readings (25% · 2.00, 4/8GB RAM, 107GB free)',
+        machReal.find((m) => m.host === 'vps2')?.vals.join('|') === '25% · 2.00|4/8G|0G used|107G free',
         JSON.stringify(machReal.find((m) => m.host === 'vps2')));
 
       // --- pipeline: horizontal, counts per stage, codes secondary ---
@@ -417,7 +417,7 @@ if (chromium) {
         title: document.getElementById('agentsTitle').textContent,
         rows: [...document.querySelectorAll('#agentsBody .agent-row')].map((el) => el.textContent),
       }));
-      check('agents title counts the agents (Agents · 2)', agents.title === 'Agents · 2', agents.title);
+      check('agents title counts the agents (Agents & Allowance · 2 active)', agents.title === 'Agents & Allowance · 2 active', agents.title);
       check('an agent row names its ticket and its current step',
         agents.rows.some((r) => r.includes('#1555') && r.includes('in-progress')),
         JSON.stringify(agents.rows));
