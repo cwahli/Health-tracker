@@ -1524,6 +1524,7 @@ export function normalizeAgentPriority(raw) {
       capGap: Boolean(p.cap_gap),
       pressure: Number.isFinite(press) ? press : null,
       tightestWindow: snapshotText(p.tightest_window || '', 20),
+      concurrency: Number.isFinite(Number(p.concurrency)) ? Number(p.concurrency) : null,
       observedAt: snapshotText(p.observed_at || '', 80),
       resetAt: snapshotText(p.reset_at || '', 80),
       resetHint: snapshotText(p.reset_hint || '', 80),

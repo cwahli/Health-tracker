@@ -6,10 +6,9 @@
 <title>Fleet</title>
 <script>
   try {
+    // Fleet v14 is dark by default. Only an explicit saved 'light' switches it.
     var savedTheme = localStorage.getItem('fleetTheme');
-    var theme = savedTheme === 'light' || savedTheme === 'dark'
-      ? savedTheme
-      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    var theme = savedTheme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
   } catch (e) {}
 </script>
@@ -166,8 +165,8 @@
      each column carrying its own shared header. */
   .mach-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
   #app.wide .mach-grid { grid-template-columns: 1fr 1fr; column-gap: 28px; }
-  #app.phone .mach-grid > div + div .mh { display: none; }
-  #app.phone .mach-grid > div + div .mach:first-of-type { border-top: 1px solid var(--line); }
+  #app:not(.wide) .mach-grid > div + div .mh { display: none; }
+  #app:not(.wide) .mach-grid > div + div .mach:first-of-type { border-top: 1px solid var(--line); }
   .mach { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
   .mach .host { font-weight: 700; font-size: 14px; }
   .metric { margin-top: 8px; }
@@ -211,7 +210,7 @@
   .dr-item:first-child { border-top: 0; }
   .dr-item .t { font-weight: 600; overflow-wrap: anywhere; }
   .dr-item .m { color: var(--muted); overflow-wrap: anywhere; }
-  .dr-count { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .dr-count { color: var(--muted); font-size: 13px; margin-bottom: 6px; line-height: 1.4; overflow-wrap: anywhere; }
   /* Browser drawer: usage-aware cards (Playwright/Chromium, in use/idle/orphan/queued). */
   .br-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
   .br-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
@@ -371,6 +370,7 @@
   .mach .g i.mbar { display: block; height: 8px; border-radius: 4px; background: var(--line);
     position: relative; overflow: hidden; width: 100%; }
   .mach .g .mval { font-size: 13px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #app:not(.wide) .mach .g .mcell { min-width: 0; }
   .mach .g i.mbar::after { content: ""; position: absolute; inset: 0; width: var(--v);
     background: var(--ok); }
   .mach .g i.mbar.warn::after { background: var(--warn); }
@@ -379,8 +379,17 @@
   .mach .s.warn { color: var(--warn); }
   .mach .s.bad { color: var(--bad); }
   .mach .s .mu { color: var(--muted); }
+  /* 390px single-column: one header, four tidy columns on one line. */
+  #app:not(.wide) .mh, #app:not(.wide) .mach .g {
+    grid-template-columns: 54px minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+  #app:not(.wide) .mach .g .mval { font-size: 12px; white-space: nowrap; letter-spacing: -.01em; }
   @media (max-width: 380px) {
-    .mh, .mach .g { grid-template-columns: 48px repeat(4, minmax(0, 1fr)); gap: 0 4px; }
+    #app:not(.wide) .mh, #app:not(.wide) .mach .g {
+      grid-template-columns: 46px minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)); gap: 0 5px;
+    }
+    #app:not(.wide) .mach .g .mval { font-size: 11px; }
   }
   .mdot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
   .mdot.warn { background: var(--warn); }
@@ -673,9 +682,15 @@
   .ap-subhdr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
     margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line);
     font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  .ap-subhdr .ap-meta-r { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+  .ap-subhdr > span:first-child { white-space: nowrap; }
+  .ap-subhdr .ap-meta-r { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px;
+    white-space: nowrap; flex: none; }
+  .ap-subhdr.ap-subhdr-allowance { align-items: center; }
   .ap-subhdr .ap-allowance-actions { display: flex; align-items: center; justify-content: flex-end;
-    gap: 8px; flex-wrap: wrap; }
+    gap: 8px; flex-wrap: nowrap; flex: none; }
+  .ap-allowance-submeta { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 6px;
+    font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .ap-allowance-submeta .ap-check-status { white-space: normal; }
   .ap-check-status { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .ap-refresh-btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--line);
     border-radius: 10px; background: var(--chip); color: var(--ink); font: inherit;
@@ -699,6 +714,10 @@
   .ap-pbar.track-zero { box-shadow: inset 0 0 0 1px var(--bad); }
   .ap-pbar.track-empty { background: repeating-linear-gradient(90deg, var(--bar) 0 6px, transparent 6px 10px); }
   .ap-pbar-lbl { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ap-conc-lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .ap-conc-lbl.at-limit { color: var(--bad); font-weight: 700; }
+  .ap-conc-lbl.human { color: var(--muted); }
+  .ap-conc-note { margin: 0 0 4px; color: var(--warn); }
   .dr-allow-bar { margin: 4px 0 10px; }
   .mach-list { display: flex; flex-direction: column; gap: 8px; }
   .mach-dr-btn { display: block; width: 100%; text-align: left; padding: 10px 12px;
@@ -713,7 +732,7 @@
     font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   .mach-dr-raw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.45;
     color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
-  .ap-pool-meta { font-size: 13px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+  .ap-pool-meta { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; margin-bottom: 2px; }
   .ap-tier-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 1000px) { .ap-tier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 480px) { .ap-tier-grid { grid-template-columns: 1fr; } }
@@ -772,7 +791,12 @@
   .ap-group-card.empty .ap-group-title { color: var(--muted); }
   .ap-group-line { display: flex; align-items: baseline; gap: 7px; min-width: 0;
     white-space: nowrap; overflow: hidden; }
-  .ap-group-line2 { margin-top: 4px; }
+  .ap-group-line2 { margin-top: 4px; flex-wrap: wrap; white-space: normal; overflow: visible; row-gap: 2px; }
+  .ap-group-line2 .ap-group-primary { flex: 0 1 auto; max-width: 100%; }
+  .ap-group-line2 .ap-group-status { flex: 1 1 140px; min-width: 0; white-space: normal;
+    overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  #app:not(.wide) .ap-group-line2 { flex-direction: column; align-items: flex-start; gap: 2px; }
+  #app:not(.wide) .ap-group-line2 .ap-group-status { flex: none; }
   .ap-group-title { font-weight: 700; color: var(--ink); font-size: 14px; flex: 0 0 auto; }
   .ap-group-count { color: var(--muted); font-size: 13px; flex: 0 0 auto; }
   .ap-group-primary { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600;
@@ -798,8 +822,14 @@
   .ap-pool-row-win .warn { color: var(--warn); }
   .ap-pool-row-win .wok { color: var(--ok); }
   .ap-pool-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .ap-pool-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
-  .ap-pool-row-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .ap-pool-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; font-size: 13px; min-width: 0; }
+  .ap-pool-row-name { font-size: 14px; font-weight: 700; color: var(--ink); min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ap-pool-row-top .ap-meta-r { margin-left: auto; flex: none; white-space: nowrap; font-size: 12px; color: var(--muted); }
+  @media (max-width: 430px) {
+    .ap-pool-row-name { font-size: 13px; }
+    .ap-pool-row-top .ap-pill { font-size: 11px; padding: 0 4px; }
+  }
   .ap-pool-row-status { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 3px; }
   .ap-pool-row-status.bad { color: var(--bad); }
   .ap-pool-row-status.warn { color: var(--warn); }
@@ -2236,9 +2266,15 @@
       // metric in plain words.
       var hasSlots = slots && (num(slots.used) !== null || num(slots.limit) !== null);
       var slotText = hasSlots ? fmt(slots.used) + '/' + fmt(slots.limit) + ' slots' : 'no slots';
-      // CPU shows both the real load and the % by default.
+      // CPU shows both the real load and the % by default. The narrow mobile
+      // bar cell uses the compact "7% · 1.81" form; title/detail keep full text.
       var cpuLbl = rv.cpu;
       if (v.cpu !== null) cpuLbl += (cpuLbl === '\u2014' ? '' : ' \u00b7 ') + Math.round(v.cpu) + '%';
+      var cpuNumTxt = String(rv.cpu || '').replace(/^load\s*/i, '');
+      var cpuBarLbl = cpuNumTxt;
+      if (v.cpu !== null) {
+        cpuBarLbl = Math.round(v.cpu) + '%' + (cpuNumTxt && cpuNumTxt !== '\u2014' ? ' \u00b7 ' + cpuNumTxt : '');
+      }
       // #1555 M9: a plain-English headline using real values, not percentages.
       var status = 'no reading';
       if (worst) {
@@ -2252,9 +2288,9 @@
         ', swap ' + rv.swap + ', disk ' + rv.disk + '. ' + status + ' \u00b7 ' + slotText;
       // Each machine row is a real button: tapping it opens that machine's full
       // detail directly (no intermediate summary screen).
-      return '<button type="button" class="mach" data-host="' + esc(hostRaw) + '" data-machine-index="' + idx + '" title="' + esc(lab) + '" aria-label="' + esc(host + ' full detail') + '">' +
+      return '<button type="button" class="mach" data-host="' + esc(hostRaw) + '" data-machine-index="' + idx + '" title="' + esc(lab) + '" aria-label="' + esc(lab) + '">' +
         '<span class="g"><b><span class="mdot' + tone + '"></span>' + esc(host) + '</b>' +
-        bar(v.cpu, cpuLbl) + bar(v.ram, rv.ram) + bar(v.swap, rv.swap) + bar(v.disk, rv.disk) + '</span>' +
+        bar(v.cpu, cpuBarLbl) + bar(v.ram, rv.ram) + bar(v.swap, rv.swap) + bar(v.disk, rv.disk) + '</span>' +
         (function () {
           var chips = [];
           var b = m && m.battery;
@@ -2459,6 +2495,7 @@
       return { poolId: pid, tier: p.tier || '', status: p.status || '', subscriptionStatus: p.subscription_status || '',
         freshness: p.freshness || '', probeCapability: p.probe_capability || '', capGap: Boolean(p.cap_gap),
         pressure: typeof p.pressure === 'number' ? p.pressure : null, tightestWindow: p.tightest_window || '',
+        concurrency: p.concurrency != null && p.concurrency !== '' && isFinite(Number(p.concurrency)) ? Number(p.concurrency) : null,
         observedAt: p.observed_at || '', resetAt: p.reset_at || p.resetAt || '',
         resetHint: p.reset_hint || p.resetHint || '',
         remaining: typeof p.remaining === 'number' ? p.remaining : null,
@@ -2652,6 +2689,115 @@
     codebuddy: 'CodeBuddy', vercel: 'Vercel', opendesign: 'OpenDesign',
     tokenharbor: 'TokenHarbor', agy: 'Antigravity (AGY)', perch: 'Perch'
   };
+  // Max agents that may work in the same pool at the same time. The backend
+  // billing-catalog publishes `concurrency` on each pool; this is the fallback
+  // for older snapshots (freebuff=2 from the owner, openkodo=3 from the plan).
+  var AP_POOL_CONCURRENCY = {
+    'opencode-free': 1, 'opencode-free-mac': 1, 'free-pi': 1, freebuff: 2,
+    codebuddy: 1, perch: 1, opendesign: 1, agy: 0,
+    openkodo: 3, vercel: 2, 'opencode-go': 1, tokenharbor: 1
+  };
+  function apPoolLimit(p) {
+    if (!p) return 1;
+    var c = p.concurrency;
+    if (c !== null && c !== undefined && c !== '' && isFinite(Number(c))) {
+      return Math.max(0, Math.floor(Number(c)));
+    }
+    var pid = String(p.poolId || p.pool_id || '');
+    return Object.prototype.hasOwnProperty.call(AP_POOL_CONCURRENCY, pid) ? AP_POOL_CONCURRENCY[pid] : 1;
+  }
+  function apPoolLimitById(ap, pid) {
+    var row = null;
+    ((ap && ap.pools) || []).forEach(function (p) {
+      if (String(p.poolId || p.pool_id || '') === String(pid || '')) row = p;
+    });
+    if (row) return apPoolLimit(row);
+    return Object.prototype.hasOwnProperty.call(AP_POOL_CONCURRENCY, String(pid || ''))
+      ? AP_POOL_CONCURRENCY[String(pid || '')] : 1;
+  }
+  function apAgentWorking(a) {
+    if (!a || typeof a !== 'object') return false;
+    if (a.usable === false) return false;
+    var st = String(a.state || a.status || '').toLowerCase();
+    if (st && /idle|offline|closed|done|finished|failed|stopped|available/.test(st)) return false;
+    if (a.working === true || a.busy === true) return true;
+    if (/in-progress|working|busy|building|running|review/.test(st)) return true;
+    return a.working_no_ticket === true;
+  }
+  // Map a model tail to the pool(s) that list it, so a working agent's model
+  // can be counted even when an older snapshot omitted agent.pool_id.
+  function apPoolModelIndex(u, ap) {
+    var byModel = {};
+    function add(model, pid) {
+      var key = String(model || '').split('#')[0].split('/').pop().toLowerCase();
+      if (!key || !pid) return;
+      byModel[key] = byModel[key] || {};
+      byModel[key][String(pid)] = true;
+    }
+    ((ap && ap.groupedPriority) || []).forEach(function (g) {
+      var pid = g.poolId || g.pool_id;
+      (g.models || []).forEach(function (m) { add(m.model || m.modelShort, pid); });
+      (g.memberModels || []).forEach(function (m) { add(m.model || m.modelShort, pid); });
+    });
+    ((ap && ap.priorityList) || []).forEach(function (m) { add(m.model || m.modelShort, m.poolId); });
+    ((ap && ap.emptyModels) || []).forEach(function (m) { add(m.model || m.modelShort, m.poolId); });
+    ((u && Array.isArray(u.agent_pool)) ? u.agent_pool : []).forEach(function (m) {
+      add(m.model, m.pool_id || m.poolId);
+    });
+    return byModel;
+  }
+  function apPoolWorkingCounts(u, ap) {
+    var counts = {};
+    var idx = apPoolModelIndex(u, ap);
+    var agents = (u && Array.isArray(u.agents)) ? u.agents : [];
+    agents.forEach(function (a) {
+      if (!apAgentWorking(a)) return;
+      var pid = String(a.poolId || a.pool_id || a.pool || '').trim();
+      if (!pid) {
+        var tail = String(a.model || '').split('#')[0].split('/').pop().toLowerCase();
+        var set = idx[tail] ? Object.keys(idx[tail]) : [];
+        if (set.length === 1) pid = set[0];
+        else if (set.length > 1 && a.tool) {
+          var tool = String(a.tool).toLowerCase();
+          var match = set.filter(function (id) {
+            return ((u && Array.isArray(u.agent_pool)) ? u.agent_pool : []).some(function (x) {
+              return String(x.pool_id || x.poolId) === id && String(x.tool || '').toLowerCase() === tool;
+            });
+          });
+          if (match.length === 1) pid = match[0];
+        }
+      }
+      if (pid) counts[pid] = (counts[pid] || 0) + 1;
+    });
+    return counts;
+  }
+  function apPoolConcInfo(p, workingCounts) {
+    var pid = String((p && (p.poolId || p.pool_id)) || '');
+    var limit = apPoolLimit(p);
+    var w = 0;
+    if (workingCounts && typeof workingCounts === 'object') {
+      w = Number(workingCounts[pid] || 0);
+    } else if (workingCounts != null) {
+      w = Number(workingCounts);
+    }
+    if (!isFinite(w) || w < 0) w = 0;
+    var atLimit = limit === 0 ? true : w >= limit;
+    return { poolId: pid, working: w, limit: limit, atLimit: atLimit, human: pid === 'agy' };
+  }
+  function apPoolAtLimit(pid, ap, workingCounts) {
+    var key = String(pid || '');
+    var limit = apPoolLimitById(ap, key);
+    if (limit === 0) return true;
+    var w = Number((workingCounts || {})[key] || 0);
+    if (!isFinite(w)) w = 0;
+    return w >= limit;
+  }
+  function apConcLabelHtml(conc) {
+    if (!conc) return '';
+    var cls = conc.human ? 'human' : (conc.atLimit ? 'at-limit' : '');
+    return ' · <span class="ap-conc-lbl' + (cls ? ' ' + cls : '') + '">' +
+      esc(String(conc.working) + '/' + String(conc.limit) + ' working') + '</span>';
+  }
   function apWindowName(name) {
     var n = String(name || '').toLowerCase();
     if (n === '5h') return '5h';
@@ -2750,7 +2896,7 @@
     cands.sort(function (a, b) { return a.pct - b.pct; });
     return { pct: cands[0].pct, label: cands[0].label, items: cands };
   }
-  function apPoolRemainingBarHtml(p) {
+  function apPoolRemainingBarHtml(p, conc) {
     var info = apPoolRemainingInfo(p);
     var rawSt = String((p && p.status) || '').toLowerCase();
     var st = String((p && (p.freshness || p.status)) || '').toLowerCase();
@@ -2760,7 +2906,7 @@
     if (!info && bad) info = { pct: 0, label: '', items: [] };
     if (!info) {
       return '<div class="ap-pbar-row"><div class="ap-pbar track-empty" aria-hidden="true"><i style="width:0%"></i></div>' +
-        '<span class="ap-pbar-lbl">no cap data</span></div>';
+        '<span class="ap-pbar-lbl">no cap data' + apConcLabelHtml(conc) + '</span></div>';
     }
     var pct = Math.max(0, Math.min(100, info.pct));
     var cls = pct <= 0 ? 'bad' : (pct <= 20 ? 'warn' : '');
@@ -2768,7 +2914,7 @@
     return '<div class="ap-pbar-row"><div class="ap-pbar' + (pct <= 0 ? ' track-zero' : '') +
       '" role="progressbar" aria-label="Remaining allowance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct +
       '"><i class="' + cls + '" style="width:' + pct + '%"></i></div>' +
-      '<span class="ap-pbar-lbl">' + esc(lbl) + '</span></div>';
+      '<span class="ap-pbar-lbl">' + esc(lbl) + apConcLabelHtml(conc) + '</span></div>';
   }
   function apPoolLabel(pid) {
     var k = String(pid || '');
@@ -2839,7 +2985,8 @@
   function apFlaggedText(pool) {
     return pool && pool.flaggedAt ? ' · flagged empty ' + apFmtWhen(pool.flaggedAt) : '';
   }
-  function apPoolRowStatus(pool) {
+  function apPoolRowStatus(pool, includeError) {
+    var withErr = includeError !== false;
     var sub = String(pool.subscriptionStatus || '').toLowerCase();
     var st = String(pool.freshness || pool.status || 'unknown').toLowerCase();
     var rawSt = String(pool.status || '').toLowerCase();
@@ -2849,14 +2996,14 @@
     }
     if (rawSt === 'quota_exhausted' || rawSt === 'exhausted' || st === 'quota_exhausted' || st === 'exhausted') {
       var parts = ['EMPTY · Out of quota' + apFlaggedText(pool)];
-      var err = apErrText(pool);
+      var err = withErr ? apErrText(pool) : '';
       if (err) parts.push(err);
       parts.push(pool.resetAt ? 'resets ' + apFmtWhen(pool.resetAt) : 'next check ' + apFmtWhen(when));
       return parts.join(' · ');
     }
     if (rawSt === 'stopped' || rawSt === 'unavailable') {
       var sp = ['EMPTY · Stopped' + apFlaggedText(pool)];
-      var serr = apErrText(pool);
+      var serr = withErr ? apErrText(pool) : '';
       if (serr) sp.push(serr);
       sp.push('next check ' + apFmtWhen(pool.nextCheckAt || when));
       return sp.join(' · ');
@@ -3000,10 +3147,19 @@
       html: html
     };
   }
-  function renderGroupedPriorityHtml(ap) {
+  function renderGroupedPriorityHtml(ap, workingCounts) {
     var groups = Array.isArray(ap.groupedPriority) ? ap.groupedPriority : [];
+    var atLimitPids = [];
+    groups.forEach(function (g) {
+      if (!apGroupDispatchable(g)) return;
+      var pid = String(g.poolId || '');
+      if (apPoolAtLimit(pid, ap, workingCounts) && atLimitPids.indexOf(pid) < 0) atLimitPids.push(pid);
+    });
     var visible = groups.map(function (g, idx) { return { g: g, idx: idx }; })
-      .filter(function (row) { return apGroupDispatchable(row.g) && apGroupMatches(row.g, apFilter); });
+      .filter(function (row) {
+        return apGroupDispatchable(row.g) && apGroupMatches(row.g, apFilter)
+          && !apPoolAtLimit(row.g.poolId, ap, workingCounts);
+      });
     if (apFilter === 'simple') {
       visible.sort(function (a, b) {
         return (apHealthBucket(a.g) - apHealthBucket(b.g))
@@ -3035,9 +3191,18 @@
         '</button>';
     }).join('');
     if (!cards) cards = '<div class="empty">No available groups for this task type.</div>';
-    return filters + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
+    var concNote = '';
+    if (atLimitPids.length) {
+      concNote = '<div class="ap-pool-meta ap-conc-note">At concurrency limit (hidden until a slot frees): ' +
+        atLimitPids.map(function (pid) {
+          var limit = apPoolLimitById(ap, pid);
+          var w = Number((workingCounts || {})[pid] || 0);
+          return apPoolLabel(pid) + ' (' + w + '/' + limit + ' working)';
+        }).join(' · ') + '</div>';
+    }
+    return filters + concNote + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
   }
-  function renderAllowanceTrackerHtml(ap) {
+  function renderAllowanceTrackerHtml(ap, workingCounts) {
     var pools = (Array.isArray(ap.pools) ? ap.pools : []).filter(function (p) {
       return p && String(p.poolId) !== 'opencode-paid';
     });
@@ -3056,17 +3221,19 @@
       // Compact row: the bar stays visible; status/windows/detail live in the
       // overlay that opens when the row is tapped. Colour stays on the row,
       // the dot and the tier pill.
-      var barHtml = apPoolRemainingBarHtml(p);
+      var conc = apPoolConcInfo(p, workingCounts);
+      var barHtml = apPoolRemainingBarHtml(p, conc);
       var tierShort = p.poolId === 'agy' ? 'human-only' : (p.tier === 'subscription' ? 'sub' : (p.tier === 'payg' ? 'payg' : (p.tier || 'pool')));
       var countTxt = p.poolId === 'agy' ? 'not auto-dispatched'
-        : (String(stats.avail) + ' avail · ' + String(stats.empty) + ' empty/stopped');
+        : (Number(stats.empty) === 0 ? String(stats.avail) + ' avail'
+          : String(stats.avail) + ' avail · ' + String(stats.empty) + ' empty');
       var tierTone = tone === 'ok' ? 'ok' : (tone === 'warn' ? 'warn' : 'bad');
       return '<button type="button" class="ap-pool-row ' + tone + '" data-allowance-pool="' + esc(p.poolId) + '" title="' + esc(stTxt) + '">' +
         '<div class="ap-pool-row-top">' +
         '<span class="ap-pool-dot ' + tierTone + '" aria-hidden="true"></span>' +
         '<span class="ap-pool-row-name">' + esc(apPoolLabel(p.poolId)) + '</span>' +
         '<span class="ap-pill ' + tierTone + '">' + esc(tierShort) + '</span>' +
-        '<span class="ap-meta-r" style="margin-left:auto;color:var(--muted);font-size:13px">' + esc(countTxt) + '</span></div>' +
+        '<span class="ap-meta-r">' + esc(countTxt) + '</span></div>' +
         barHtml +
         '</button>';
     }).join('') + '</div>';
@@ -3110,6 +3277,9 @@
     ((ap && ap.pools) || []).forEach(function (p) { if (String(p.poolId) === String(pid)) pool = p; });
     pool = pool || { poolId: pid, tier: '', status: 'unknown' };
     var models = ap ? apPoolModels(ap, pid) : [];
+    var workingCounts = apPoolWorkingCounts(u, ap);
+    var conc = apPoolConcInfo(pool, workingCounts);
+    var poolErr = String(pool.statusReason || pool.lastError || '').trim();
     var rows = models.map(function (m) {
       var rawStatus = String(m.status || m.reason || m.freshness || 'unknown');
       var status = rawStatus.replace(/^pool_quota_exhausted$/, 'exhausted').replace(/^quota_exhausted$/, 'exhausted');
@@ -3131,27 +3301,35 @@
         }
       }
       if (m.remainingRaw && isAvail) bits.push(m.remainingRaw);
-      if (m.nextCheckAt && !pastReset && !isAvail) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
+      if (m.nextCheckAt && !pastReset && !isAvail && !m.resetAt) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
       if (m.nextCapabilityProbeAt && !pastReset && isAvail) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
       var usage = (Array.isArray(m.supports) && m.supports.length ? m.supports
         : (m.workTier ? [m.workTier] : [])).map(function (t) { return apCapabilityLabel(t); }).join(' · ') || '—';
       var think = m.defaultThinking || 'default';
       var vis = m.vision === true ? 'yes' : (m.vision === false ? 'no' : (m.vision || 'unknown'));
       var pref = typeof m.priority === 'number' && isFinite(m.priority) ? '#' + m.priority + ' ' : '';
+      var statusLabel = status;
+      if (!guard && !isAvail && /quota|exhaust|stopped|unavailable|empty/i.test(status)) statusLabel = 'EMPTY';
+      // Only repeat a model error when it differs from the pool-level error
+      // already shown once at the top of this drawer.
+      var mErr = String(m.statusReason || m.lastError || '').trim();
+      var errBit = (mErr && mErr !== poolErr)
+        ? ' · ' + (mErr.length > 160 ? mErr.slice(0, 159) + '…' : mErr) : '';
       return '<div class="ap-dr-row"><div class="ap-m">' + esc(pref + (m.modelShort || m.model || m.tool || '—')) + '</div>' +
         '<div class="ap-sub">' + esc('Types: ' + usage + ' · Thinking: ' + think + ' · Vision: ' + vis) + '</div>' +
-        '<div class="ap-sub">' + esc(status + (bits.length ? ' · ' + bits.join(' · ') : '')) + '</div></div>';
+        '<div class="ap-sub">' + esc(statusLabel + (bits.length ? ' · ' + bits.join(' · ') : '') + errBit) + '</div></div>';
     }).join('');
     if (!rows) rows = '<div class="empty">No models recorded for this pool.</div>';
     var winLines = apPoolWindowDetails(pool).map(function (w) {
       return '<div class="dr-item"><div class="t">' + esc(w.label) + '</div><div class="m">' + esc(w.text) + '</div></div>';
     }).join('');
-    var err = String(pool.statusReason || pool.lastError || '').trim();
-    var errHtml = err ? '<div class="dr-count">' + esc(err.length > 260 ? err.slice(0, 259) + '…' : err) + '</div>' : '';
+    var errHtml = poolErr ? '<div class="dr-count ap-dr-err">' + esc(poolErr) + '</div>' : '';
     return {
       title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
-      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool)) + '</div>' +
-        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool) + '</div>' + errHtml + winLines + rows
+      html: '<div class="dr-count">' + esc(apPoolRowStatus(pool, false)) + '</div>' +
+        '<div class="dr-count ap-conc-detail">Working now: ' + esc(String(conc.working) + ' of ' + String(conc.limit)) +
+        (conc.human ? ' (human-only, not auto-dispatched)' : '') + '</div>' +
+        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, conc) + '</div>' + errHtml + winLines + rows
     };
   }
 
@@ -3162,10 +3340,16 @@
     var list = u && Array.isArray(u.agents) ? u.agents : [];
     var pool = (u && Array.isArray(u.agent_pool)) ? u.agent_pool : [];
     var ap = resolvePriorityDoc(u);
+    var poolWorking = ap ? apPoolWorkingCounts(u, ap) : {};
+    var dispGroupsAll = ap ? (ap.groupedPriority || []).filter(apGroupDispatchable) : [];
+    var shownGroups = dispGroupsAll.filter(function (g) { return !apPoolAtLimit(g.poolId, ap, poolWorking); });
     var emptyModels = resolveEmptyModels(u, ap);
     var prioList = (ap && Array.isArray(ap.priorityList) && ap.priorityList.length) ? ap.priorityList : [];
     var availCount = prioList.length || (pool.length ? pool.filter(function (x) { return x && x.available === true; }).length : list.filter(function (a) { return a && a.usable === true; }).length);
-    var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : 0);
+    if (ap && shownGroups.length < dispGroupsAll.length) {
+      availCount = Math.max(0, availCount - (dispGroupsAll.length - shownGroups.length));
+    }
+    var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : list.filter(function (a) { return a && a.usable === false; }).length);
     if (title) title.textContent = 'Agents & Allowance \u00b7 ' + list.length + ' active';
     var allBtn = el('agentsAll');
     if (allBtn) {
@@ -3212,27 +3396,32 @@
 
     var sections = '';
     if (ap) {
-      var availGroups = (ap.groupedPriority || []).filter(apGroupDispatchable).length;
+      var availGroups = shownGroups.length;
       sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-meta-r">' +
-        availGroups + ' available · filter by task type</span></div>' +
-        renderGroupedPriorityHtml(ap);
+        availGroups + ' available</span></div>' +
+        renderGroupedPriorityHtml(ap, poolWorking);
       var md = ap.modelDiscovery || {};
       var mdNew = Array.isArray(md.newModels) ? md.newModels : [];
       var mdMeta = '';
-      if (mdNew.length) mdMeta += ' · ' + mdNew.length + ' new model' + (mdNew.length === 1 ? '' : 's');
-      if (md.nextCheckAt) mdMeta += ' · next model check ' + apFmtWhen(md.nextCheckAt);
+      if (mdNew.length) mdMeta += (mdMeta ? ' · ' : '') + mdNew.length + ' new model' + (mdNew.length === 1 ? '' : 's');
+      if (md.nextCheckAt) mdMeta += (mdMeta ? ' · ' : '') + 'next model check ' + apFmtWhen(md.nextCheckAt);
+      var checkTxt = apAllowanceStatusText(u, ap);
       sections += '<div class="ap-subhdr ap-subhdr-allowance"><span>Allowance Tracker</span>' +
-        '<span class="ap-meta-r ap-allowance-actions">' +
-        '<span class="ap-check-status" id="allowance-check-status">' + esc(apAllowanceStatusText(u, ap)) + '</span>' +
+        '<span class="ap-allowance-actions">' +
         '<button type="button" class="ap-refresh-btn" id="allowance-refresh" aria-label="Refresh allowance">Refresh</button>' +
-        esc(mdMeta) +
-        '</span></div>';
+        '</span></div>' +
+        '<div class="ap-allowance-submeta">' +
+        '<span class="ap-check-status" id="allowance-check-status">' + esc(checkTxt) + '</span>' +
+        (mdMeta ? '<span class="ap-discovery-meta">' + esc((checkTxt ? '· ' : '') + mdMeta) + '</span>' : '') +
+        '</div>';
       if (mdNew.length) {
-        sections += '<div class="ap-pool-meta">New models found: ' + esc(mdNew.slice(0, 8).map(function (m) {
+        var shownNew = mdNew.slice(0, 5).map(function (m) {
           return (m.tool ? m.tool + '/' : '') + (m.modelShort || m.model || '');
-        }).join(' · ')) + '</div>';
+        });
+        if (mdNew.length > 5) shownNew.push('+' + (mdNew.length - 5) + ' more');
+        sections += '<div class="ap-pool-meta">New models found: ' + esc(shownNew.join(' · ')) + '</div>';
       }
-      sections += renderAllowanceTrackerHtml(ap);
+      sections += renderAllowanceTrackerHtml(ap, poolWorking);
     }
     var legend = '<div class="legend">' +
       '<span class="lg"><i class="ldot ok"></i>Available <b>' + availCount + '</b></span>' +
@@ -4312,6 +4501,10 @@
     var html = '';
     var cpuBits = [];
     var pctM = machinePct(m);
+    // Keep the full "load X · Y%" reading in the detail overlay too.
+    if (rv.cpu && rv.cpu !== '\u2014') {
+      cpuBits.push(rv.cpu + (pctM.cpu !== null ? ' \u00b7 ' + Math.round(pctM.cpu) + '%' : ''));
+    }
     if (num(m.cpu) !== null) cpuBits.push(fmt(num(m.cpu)) + ' cores');
     if (num(m.cpu_pct) !== null) cpuBits.push(num(m.cpu_pct).toFixed(1) + '% used');
     else if (pctM.cpu !== null) cpuBits.push(Math.round(pctM.cpu) + '% used' + (pctM.cpuIsLoad ? ' (load)' : ''));

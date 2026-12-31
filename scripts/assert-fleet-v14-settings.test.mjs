@@ -651,7 +651,7 @@ if (chromium) {
           && agentUi.summary.includes('unmeasured 1'), agentUi.summary);
       check('#1027 the agent select offers available agents and marks the current one',
         agentUi.selects.length === 2
-          && agentUi.selects.some((s) => s.key === 'vps2|system|agent-cost.timer'
+          && agentUi.selects.some((s) => s.key === 'dell|system|agent-cost.timer'
             && s.value === 'opencode:big-pickle'
             && s.options.includes('opencode:big-pickle') && s.options.includes('pi:sonnet'))
           && agentUi.selects.some((s) => s.key === 'mac|user|agent-unmeasured.timer'
@@ -660,26 +660,26 @@ if (chromium) {
 
       const beforeRefresh = stateRequests;
       await page.evaluate(() => {
-        const sel = document.querySelector('select[data-cron-agent="vps2|system|agent-cost.timer"]');
+        const sel = document.querySelector('select[data-cron-agent="dell|system|agent-cost.timer"]');
         sel.value = 'pi:sonnet';
         sel.dispatchEvent(new Event('change', { bubbles: true }));
       });
       await page.waitForFunction(() =>
-        document.querySelector('[data-cron-agent-msg="vps2|system|agent-cost.timer"]')?.textContent === 'Saved');
+        document.querySelector('[data-cron-agent-msg="dell|system|agent-cost.timer"]')?.textContent === 'Saved');
       await page.waitForTimeout(150);
       const saveOutcome = await page.evaluate(() => {
-        const sel = document.querySelector('select[data-cron-agent="vps2|system|agent-cost.timer"]');
+        const sel = document.querySelector('select[data-cron-agent="dell|system|agent-cost.timer"]');
         return {
           value: sel.value,
           prev: sel.getAttribute('data-prev'),
           current: sel.getAttribute('data-current'),
           disabled: sel.disabled,
-          msg: document.querySelector('[data-cron-agent-msg="vps2|system|agent-cost.timer"]')?.textContent,
-          msgClass: document.querySelector('[data-cron-agent-msg="vps2|system|agent-cost.timer"]')?.className,
+          msg: document.querySelector('[data-cron-agent-msg="dell|system|agent-cost.timer"]')?.textContent,
+          msgClass: document.querySelector('[data-cron-agent-msg="dell|system|agent-cost.timer"]')?.className,
         };
       });
       check('#1027 changing the select posts kind=cron_set_agent with the job, scope and agent',
-        posted.some((p) => p.kind === 'cron_set_agent' && p.machine === 'vps2'
+        posted.some((p) => p.kind === 'cron_set_agent' && p.machine === 'dell'
           && p.job === 'agent-cost.timer' && p.scope === 'system'
           && p.agent === 'pi:sonnet' && p.actor === 'fleet-v14'), JSON.stringify(posted));
       check('#1027 a saved agent change shows Saved and refreshes the snapshot',

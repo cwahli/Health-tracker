@@ -122,7 +122,7 @@ if (chromium) {
           bars: rows.map((r) => r.querySelectorAll('.ap-pbar').length),
           badRow: !!document.querySelector('[data-allowance-pool="codebuddy"]')?.classList.contains('bad'),
           badDot: !!document.querySelector('[data-allowance-pool="codebuddy"] .ap-pool-dot.bad'),
-          trackerMeta: document.querySelectorAll('.ap-subhdr .ap-meta-r')[1]?.textContent || '',
+          trackerMeta: document.querySelector('.ap-allowance-submeta')?.textContent || '',
           discovery: document.getElementById('agentsBody').textContent.includes('New models found: freebuff/new-model'),
         };
       });

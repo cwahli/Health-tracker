@@ -2175,7 +2175,8 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.ok(html.includes('function maybeAutoAllowanceRefresh'));
   assert.ok(html.includes('auto-check paused 1h'));
   assert.ok(html.includes('ap-filters'));
-  assert.ok(!html.includes("key: 'deep_debug', label: 'Deep Debug'"));
+  const filterBlock = (html.match(/var AP_FILTERS = \[([\s\S]*?)\];/) || [])[1] || '';
+  assert.ok(!filterBlock.includes('deep_debug'), 'filter pills do not offer deep_debug');
   assert.ok(!html.includes('ap-next'));
   assert.ok(html.includes('function apGroupDispatchable'));
   assert.ok(html.includes('No available groups'));
@@ -2195,10 +2196,10 @@ test('Fleet UI v2: agent-priority/v1 five sections, badges, freshness and gracef
   assert.ok(html.includes('EMPTY · Out of quota'));
   assert.ok(html.includes('EMPTY · Unrenewed'));
   assert.ok(html.includes('stale reset '));
-  assert.ok(html.includes('HUMAN-ONLY'));
-  assert.ok(html.includes('0 available models'));
+  assert.ok(html.includes('human-only'));
+  assert.ok(html.includes('No available groups for this task type.'));
   assert.ok(html.includes('function apCountLabel'));
-  assert.ok(html.includes('Vision probe: next test'));
+  assert.ok(html.includes('next capability probe'));
   assert.ok(html.includes('resolvePriorityDoc'));
   assert.ok(html.includes('data.agentPriority'));
 });
