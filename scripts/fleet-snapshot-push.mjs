@@ -723,6 +723,91 @@ export async function executeMacAction(action, options = {}) {
       return { id, ok: false, message: `Unsupported switch toggle: ${target}`, at };
     }
 
+    // #2188: on-demand allowance check with a one-hour automatic cooldown.
+    if (action.type === 'allowance_refresh') {
+      const nowMs = typeof options.now === 'number' ? options.now
+        : (options.now instanceof Date ? options.now.getTime() : Date.now());
+      const allowancePath = options.allowancePath
+        || process.env.FLEET_ALLOWANCE_PATH
+        || path.join(home, '.fleet', 'allowance.json');
+      const priorityPath = options.priorityPath
+        || process.env.FLEET_AGENT_PRIORITY_PATH
+        || path.join(home, '.fleet', 'agent-priority.json');
+      const run = options.runCmd || runCmd;
+      const force = action.force === true;
+      const COOLDOWN_MS = 3600 * 1000;
+      const current = readJsonSafe(allowancePath) || {};
+      const lastStamp = String(current.last_allowance_check_at || current.lastAllowanceCheckAt || '');
+      const lastMs = Date.parse(lastStamp);
+      if (!force && Number.isFinite(lastMs) && lastMs + COOLDOWN_MS > nowMs) {
+        const nextAutoCheckAt = new Date(lastMs + COOLDOWN_MS).toISOString();
+        return {
+          id, ok: true, skipped: 'cooldown', nextAutoCheckAt,
+          message: `Allowance check paused until ${nextAutoCheckAt}`, at,
+        };
+      }
+      const toolingCandidates = [
+        options.toolingDir,
+        process.env.FLEET_SAGE_TOOLING_ROOT,
+        process.env.FLEET_ALLOWANCE_TOOLING_DIR,
+        path.join(home, '.fleet', 'runtime', 'tooling', 'fleet'),
+        path.join(home, 'sage-prototypes', 'tooling', 'fleet'),
+        path.join(home, 'src', 'work', 'sage-prototypes', 'tooling', 'fleet'),
+        path.join(home, 'src', 'sage-prototypes', 'tooling', 'fleet'),
+      ].filter(Boolean);
+      const toolingDir = toolingCandidates.find((dir) =>
+        fs.existsSync(path.join(dir, 'fleet-model-doctor.py'))
+        && fs.existsSync(path.join(dir, 'allowance-manager.py'))
+        && fs.existsSync(path.join(dir, 'agent-prioritizer.py')));
+      if (!toolingDir) {
+        return { id, ok: false, message: 'Allowance tooling is not installed', at };
+      }
+      const python = process.env.PYTHON || 'python3';
+      const doctor = path.join(toolingDir, 'fleet-model-doctor.py');
+      const manager = path.join(toolingDir, 'allowance-manager.py');
+      const prioritizer = path.join(toolingDir, 'agent-prioritizer.py');
+      const checkedAt = new Date(nowMs).toISOString();
+      const failures = [];
+      run(python, [doctor, '--apply'], 180000);
+      run(python, [manager, '--state', allowancePath, '--sniff-errors'], 180000);
+      const latest = readJsonSafe(allowancePath) || {};
+      latest.last_allowance_check_at = checkedAt;
+      try {
+        fs.mkdirSync(path.dirname(allowancePath), { recursive: true });
+        const tmp = `${allowancePath}.${process.pid}.${Date.now()}.tmp`;
+        fs.writeFileSync(tmp, JSON.stringify(latest, null, 2) + '\n', { mode: 0o600 });
+        fs.renameSync(tmp, allowancePath);
+      } catch (err) {
+        failures.push(`timestamp write failed: ${err.message}`);
+      }
+      run(python, [prioritizer, 'publish', '--allowance', allowancePath, '--out', priorityPath], 120000);
+      const produceCandidates = [
+        options.produceScript,
+        process.env.FLEET_SNAPSHOT_PRODUCE_SCRIPT,
+        path.join(home, 'bin', 'fleet-snapshot-produce.py'),
+        path.join(toolingDir, 'fleet-snapshot-produce.py'),
+      ].filter(Boolean);
+      const produceScript = produceCandidates.find((candidate) => fs.existsSync(candidate));
+      if (produceScript) run(python, [produceScript], 180000);
+      const pushCandidates = [
+        options.pushScript,
+        process.env.FLEET_SNAPSHOT_PUSH_SCRIPT,
+        path.join(home, '.config', 'health-tracker', 'fleet-snapshot-push.mjs'),
+        path.join(home, 'Health-tracker', 'scripts', 'fleet-snapshot-push.mjs'),
+        path.join(home, 'src', 'Health-tracker', 'scripts', 'fleet-snapshot-push.mjs'),
+        path.join(home, 'src', 'work', 'Health-tracker', 'scripts', 'fleet-snapshot-push.mjs'),
+      ].filter(Boolean);
+      const pushScript = pushCandidates.find((candidate) => fs.existsSync(candidate));
+      if (pushScript) run(process.execPath, [pushScript, '--once', '--no-actions'], 180000);
+      if (failures.length) {
+        return {
+          id, ok: false, checkedAt,
+          message: `Allowance check finished with errors: ${failures.join('; ')}`, at,
+        };
+      }
+      return { id, ok: true, message: `Allowance checked at ${checkedAt}`, checkedAt, at };
+    }
+
     // M7 (#1555): settings mutations. Each calls the CANONICAL writer — the
     // gh-mirror gateway on Dell (POST /refresh-policy, /project-policy on
     // 127.0.0.1:8794) or gh for an owner marker — never a second writer of
@@ -1464,6 +1549,9 @@ export function createActionReceiptStore({ filePath = ACTION_RECEIPTS } = {}) {
         message: String(outcome?.message || 'Action completed without a result').slice(0, 220),
         at: String(outcome?.at || new Date().toISOString()),
         ...(outcome?.stoppingReporter ? { stoppingReporter: true } : {}),
+        ...(outcome?.skipped ? { skipped: outcome.skipped } : {}),
+        ...(outcome?.nextAutoCheckAt ? { nextAutoCheckAt: outcome.nextAutoCheckAt } : {}),
+        ...(outcome?.checkedAt ? { checkedAt: outcome.checkedAt } : {}),
       };
       const completed = new Map(receipts);
       completed.set(id, { id, state: 'completed', outcome: completedOutcome });
@@ -1486,6 +1574,8 @@ async function main() {
   const secret = getArg('secret', process.env.FLEET_SECRET_MAC || fileEnv.FLEET_SECRET_MAC || process.env.FLEET_TELEMETRY_SECRET || process.env.TUI_GATEWAY_SECRET || fileEnv.FLEET_TELEMETRY_SECRET || '');
   const interval = Math.max(1000, Number(getArg('interval', '5000')) || 5000);
   const once = process.argv.includes('--once');
+  const noActions = process.argv.includes('--no-actions')
+    || String(process.env.FLEET_SNAPSHOT_NO_ACTIONS || '') === '1';
 
   let lastState = '';
   let lastActionResult = null;
@@ -1523,7 +1613,7 @@ async function main() {
         }
       }
       if (res.ok && Array.isArray(res.pendingActionIds)) actionReceipts.prune(res.pendingActionIds);
-      if (res.ok && Array.isArray(res.pendingActions) && res.pendingActions.length > 0) {
+      if (!noActions && res.ok && Array.isArray(res.pendingActions) && res.pendingActions.length > 0) {
         for (const act of res.pendingActions) {
           const outcome = await actionReceipts.execute(act);
           if (outcome.deferred === true) {

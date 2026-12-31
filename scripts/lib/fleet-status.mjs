@@ -592,6 +592,13 @@ function storedMacAction(action) {
       status: action.status, requestedAt: action.requestedAt,
     };
   }
+  if (action.type === 'allowance_refresh') {
+    return {
+      id: action.id, type: action.type,
+      force: action.force === true, actor: action.actor,
+      status: action.status, requestedAt: action.requestedAt,
+    };
+  }
   if (action.type === 'cron_set_agent') {
     if (!/^(dell|vps4|vps3|mac)$/.test(String(action.machine || '').trim().toLowerCase())
         || !/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$/.test(String(action.job || '').trim()))
@@ -753,6 +760,8 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     'cron_change', 'cron_check', 'cron_pause', 'cron_delete', 'cron_refresh',
     // #1027 cron agent selection
     'cron_set_agent',
+    // #2188 on-demand allowance refresh
+    'allowance_refresh',
   ]);
   if (!allowedTypes.has(type)) {
     return { ok: false, error: 'unsupported action type' };
@@ -792,6 +801,26 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
       rowId,
       sessionId,
       message,
+      status: 'queued',
+      requestedAt: new Date(now).toISOString(),
+    };
+    queue.replace([...pendingActions, item]);
+    return { ok: true, action: item, pending: pendingActions.length + 1 };
+  }
+  if (type === 'allowance_refresh') {
+    if (action.force !== undefined && typeof action.force !== 'boolean') {
+      return { ok: false, error: 'allowance force must be boolean' };
+    }
+    const force = action.force === true;
+    const actor = String(action.actor || 'fleet-v14').trim().slice(0, 80);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,79}$/.test(actor)) {
+      return { ok: false, error: 'allowance actor is invalid' };
+    }
+    const item = {
+      id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      force,
+      actor,
       status: 'queued',
       requestedAt: new Date(now).toISOString(),
     };
@@ -1531,6 +1560,7 @@ export function normalizeAgentPriority(raw) {
     schema: 'agent-priority/v1',
     generatedAt: Number.isFinite(generatedAt) ? generatedAt : null,
     generatedAtIso,
+    lastAllowanceCheckAt: snapshotText(raw.last_allowance_check_at || raw.lastAllowanceCheckAt || '', 80),
     recommendedNext,
     byTag,
     priorityList,

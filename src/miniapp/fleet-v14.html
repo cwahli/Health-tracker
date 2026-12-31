@@ -672,6 +672,13 @@
     margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--line);
     font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   .ap-subhdr .ap-meta-r { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+  .ap-subhdr .ap-allowance-actions { display: flex; align-items: center; justify-content: flex-end;
+    gap: 8px; flex-wrap: wrap; }
+  .ap-check-status { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .ap-refresh-btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--chip); color: var(--ink); font: inherit;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  .ap-refresh-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ap-pool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px 14px; }
   .ap-pool { padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; }
   .ap-pool-top { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -2279,6 +2286,77 @@
     { key: 'deep_debug', label: 'Deep Debug' }
   ];
 
+  var ALLOWANCE_AUTO_KEY = 'fleet_allowance_auto_check_at';
+  var allowanceRefresh = { checking: false, lastSeenStamp: '', error: '' };
+  var allowanceAutoAttempted = false;
+
+  function apLastAllowanceCheckAt(u, ap) {
+    var v = (ap && (ap.lastAllowanceCheckAt || ap.last_allowance_check_at))
+      || (state.agentPriority && (state.agentPriority.lastAllowanceCheckAt || state.agentPriority.last_allowance_check_at))
+      || (u && u.agent_priority && (u.agent_priority.last_allowance_check_at || u.agent_priority.lastAllowanceCheckAt))
+      || (u && u.allowance && (u.allowance.last_allowance_check_at || u.allowance.lastAllowanceCheckAt))
+      || '';
+    return typeof v === 'string' ? v : '';
+  }
+
+  function apAllowanceAutoPaused() {
+    try {
+      var at = Number(localStorage.getItem(ALLOWANCE_AUTO_KEY) || 0);
+      return isFinite(at) && at > 0 && (Date.now() - at) < 3600000;
+    } catch (e) { return false; }
+  }
+
+  function apAllowanceStatusText(u, ap) {
+    if (allowanceRefresh.checking) return 'Checking\u2026';
+    if (allowanceRefresh.error) return 'Refresh failed: ' + allowanceRefresh.error;
+    var stamp = apLastAllowanceCheckAt(u, ap);
+    var t = stamp ? Date.parse(stamp) : NaN;
+    if (!isFinite(t)) return 'Not checked yet \u00b7 auto-check on open';
+    var age = Math.max(0, Date.now() - t);
+    var label = age >= 3600000 ? Math.round(age / 3600000) + 'h ago'
+      : (age >= 60000 ? Math.round(age / 60000) + 'm ago' : 'just now');
+    if (age < 3600000) return 'Checked ' + label + ' \u00b7 auto-check paused 1h';
+    return 'Checked ' + label + ' \u00b7 auto-check due';
+  }
+
+  function triggerAllowanceRefresh(force) {
+    if (allowanceRefresh.checking && force !== true) return;
+    var u = state.unified || {};
+    var ap = resolvePriorityDoc(u);
+    allowanceRefresh.checking = true;
+    allowanceRefresh.lastSeenStamp = apLastAllowanceCheckAt(u, ap);
+    allowanceRefresh.error = '';
+    try { localStorage.setItem(ALLOWANCE_AUTO_KEY, String(Date.now())); } catch (e) {}
+    renderAgents(state.unified);
+    postSetting({ kind: 'allowance_refresh', force: force === true, actor: 'fleet-v14' }).then(function (r) {
+      if (!r || r.ok !== true) {
+        allowanceRefresh.checking = false;
+        allowanceRefresh.error = (r && r.error) || 'refused';
+        renderAgents(state.unified);
+        return;
+      }
+      setTimeout(function () {
+        if (allowanceRefresh.checking) {
+          allowanceRefresh.checking = false;
+          allowanceRefresh.error = 'waiting for snapshot';
+          renderAgents(state.unified);
+        }
+      }, 45000);
+    });
+  }
+
+  function maybeAutoAllowanceRefresh() {
+    if (allowanceAutoAttempted || !state.unified) return;
+    allowanceAutoAttempted = true;
+    var u = state.unified;
+    var ap = resolvePriorityDoc(u);
+    var stamp = apLastAllowanceCheckAt(u, ap);
+    var t = stamp ? Date.parse(stamp) : NaN;
+    var stale = !isFinite(t) || (Date.now() - t) >= 3600000;
+    if (!stale || apAllowanceAutoPaused()) return;
+    triggerAllowanceRefresh(false);
+  }
+
   function resolvePriorityDoc(u) {
     if (state.agentPriority && state.agentPriority.schema === 'agent-priority/v1') return state.agentPriority;
     var raw = u && (u.agent_priority || u.agentPriority);
@@ -2419,6 +2497,7 @@
     var groupedPriority = groupedRaw.map(normGroup);
     return {
       available: true, schema: 'agent-priority/v1', generatedAtIso: raw.generated_at_iso || raw.generatedAtIso || '',
+      lastAllowanceCheckAt: raw.last_allowance_check_at || raw.lastAllowanceCheckAt || '',
       recommendedNext: rec, byTag: byTag, priorityList: prio, groupedPriority: groupedPriority, emptyModels: emptyModels,
       sections: { free_pool: free, paid_subscriptions: paid, payg: payg, empty_models: emptyModels, human_only_unclassified_blocked: refused },
       counts: { recommended_next: rec.length, free_pool: free.length, paid_subscriptions: paid.length, payg: payg.length,
@@ -3105,8 +3184,11 @@
       sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-meta-r">' +
         availGroups + ' available · filter by task type</span></div>' +
         renderGroupedPriorityHtml(ap);
-      sections += '<div class="ap-subhdr"><span>Allowance Tracker</span><span class="ap-meta-r">' +
-        ap.pools.length + ' pools tracked · tap a pool for models</span></div>' +
+      sections += '<div class="ap-subhdr ap-subhdr-allowance"><span>Allowance Tracker</span>' +
+        '<span class="ap-meta-r ap-allowance-actions">' +
+        '<span class="ap-check-status" id="allowance-check-status">' + esc(apAllowanceStatusText(u, ap)) + '</span>' +
+        '<button type="button" class="ap-refresh-btn" id="allowance-refresh" aria-label="Refresh allowance">Refresh</button>' +
+        '</span></div>' +
         renderAllowanceTrackerHtml(ap);
     }
     var legend = '<div class="legend">' +
@@ -4449,6 +4531,15 @@
     if (e.close) e.close.addEventListener('click', drClose);
     var settingsBtn = el('btn-settings');
     if (settingsBtn) settingsBtn.addEventListener('click', function () { drOpen(settingsView(), settingsBtn); });
+    var agentsBody = el('agentsBody');
+    if (agentsBody) {
+      agentsBody.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('#allowance-refresh') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        triggerAllowanceRefresh(true);
+      });
+    }
     if (e.back) e.back.addEventListener('click', drBack);
     if (e.scrim) e.scrim.addEventListener('click', drClose);
     document.addEventListener('keydown', function (ev) {
@@ -4670,11 +4761,23 @@
 
   function applyState(data) {
     if (!data) return;
+    var prevStamp = allowanceRefresh.lastSeenStamp;
     if (data.unified !== undefined) state.unified = data.unified || null;
     if ('agentPriority' in data) state.agentPriority = data.agentPriority || null;
     if (data.generatedAt) state.cachedAt = data.generatedAt;
+    if (allowanceRefresh.checking) {
+      var newStamp = apLastAllowanceCheckAt(state.unified, resolvePriorityDoc(state.unified));
+      var newMs = newStamp ? Date.parse(newStamp) : NaN;
+      var oldMs = prevStamp ? Date.parse(prevStamp) : NaN;
+      if (newStamp && newStamp !== prevStamp
+          && (!isFinite(oldMs) || !isFinite(newMs) || newMs >= oldMs)) {
+        allowanceRefresh.checking = false;
+        allowanceRefresh.error = '';
+      }
+    }
     syncRefreshInterval(state.unified);
     renderAll();
+    maybeAutoAllowanceRefresh();
   }
 
   function fetchState(force) {

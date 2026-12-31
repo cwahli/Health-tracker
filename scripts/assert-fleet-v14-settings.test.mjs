@@ -58,6 +58,18 @@ check('Fleet refresh reconnects on visibility and online',
 check('the Cron panel posts the existing settings action door',
   html.includes("kind: 'cron_change'") && html.includes("kind: 'cron_check'")
     && html.includes("kind: 'cron_pause'") && html.includes("kind: 'cron_refresh'"));
+check('#2188 the Allowance Tracker header has a Refresh button and live status',
+  html.includes('id="allowance-refresh"') && html.includes('>Refresh</button>')
+    && html.includes('id="allowance-check-status"')
+    && html.includes('Checking\\u2026')
+    && html.includes('auto-check paused 1h')
+    && html.includes("kind: 'allowance_refresh'"));
+check('#2188 the page auto-checks on open only when stale and pauses for 1h',
+  html.includes('function maybeAutoAllowanceRefresh')
+    && html.includes('function triggerAllowanceRefresh')
+    && html.includes('ALLOWANCE_AUTO_KEY')
+    && html.includes('Date.now() - t) >= 3600000')
+    && html.includes('force: force === true'));
 check('Cron actions carry the discovered systemd scope',
   html.includes('data-scope=')
     && html.includes("var scope = btn.getAttribute('data-scope') || 'system'")
@@ -95,6 +107,21 @@ const pushSrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'fleet-snaps
 const statusSrc = fs.readFileSync(path.join(process.cwd(), 'scripts', 'lib', 'fleet-status.mjs'), 'utf8');
 check('#1027 the gateway routes kind=cron_set_agent to the queue',
   gatewaySrc.includes("kind === 'cron_set_agent'") && gatewaySrc.includes("type: 'cron_set_agent'"));
+check('#2188 the gateway routes kind=allowance_refresh with force boolean',
+  gatewaySrc.includes("kind === 'allowance_refresh'")
+    && gatewaySrc.includes("type: 'allowance_refresh'")
+    && gatewaySrc.includes('force: parsed.force === true'));
+check('#2188 fleet-snapshot-push enforces the 1h cooldown and runs the check chain',
+  pushSrc.includes("action.type === 'allowance_refresh'")
+    && pushSrc.includes("'cooldown'")
+    && pushSrc.includes('3600 * 1000')
+    && pushSrc.includes('nextAutoCheckAt')
+    && pushSrc.includes("'--apply'")
+    && pushSrc.includes("'--sniff-errors'")
+    && pushSrc.includes("'publish'")
+    && pushSrc.includes('last_allowance_check_at')
+    && statusSrc.includes("'allowance_refresh'")
+    && statusSrc.includes('lastAllowanceCheckAt'));
 check('#1027 set-agent travels to the gh-mirror /cron/action writer',
   pushSrc.includes("action.type === 'cron_set_agent'")
     && pushSrc.includes("action: 'set-agent'")
@@ -123,6 +150,20 @@ check('#1027 set-agent travels to the gh-mirror /cron/action writer',
   check('set_watch accepts on=true', okWatch.ok === true);
   const badWatch = queueMacAction({ type: 'set_watch', on: 'yes' }, { queue: q });
   check('set_watch refuses a non-boolean', badWatch.ok === false);
+  const okAllowanceForce = queueMacAction({
+    type: 'allowance_refresh', force: true, actor: 'test'
+  }, { queue: q });
+  check('allowance_refresh accepts force=true',
+    okAllowanceForce.ok === true && okAllowanceForce.action?.force === true);
+  const okAllowanceAuto = queueMacAction({
+    type: 'allowance_refresh', force: false, actor: 'test'
+  }, { queue: q });
+  check('allowance_refresh defaults force=false',
+    okAllowanceAuto.ok === true && okAllowanceAuto.action?.force === false);
+  const badAllowanceForce = queueMacAction({
+    type: 'allowance_refresh', force: 'yes', actor: 'test'
+  }, { queue: q });
+  check('allowance_refresh refuses a non-boolean force', badAllowanceForce.ok === false);
   const okCronChange = queueMacAction({
     type: 'cron_change', machine: 'dell', job: 'digest.timer',
     interval_s: 600, actor: 'test'
@@ -234,6 +275,20 @@ check('the refresh action is queued with interval_s 45',
   JSON.parse(refresh.body).action?.type === 'set_refresh'
   && JSON.parse(refresh.body).action?.interval_s === 45);
 
+const allowanceRefresh = await post({
+  kind: 'allowance_refresh', force: true, actor: 'test'
+});
+check('#2188 an authenticated allowance_refresh POST queues force=true',
+  allowanceRefresh.statusCode === 200
+    && JSON.parse(allowanceRefresh.body).action?.type === 'allowance_refresh'
+    && JSON.parse(allowanceRefresh.body).action?.force === true);
+const allowanceAuto = await post({
+  kind: 'allowance_refresh', actor: 'test'
+});
+check('#2188 an allowance_refresh POST without force queues force=false',
+  allowanceAuto.statusCode === 200
+    && JSON.parse(allowanceAuto.body).action?.type === 'allowance_refresh'
+    && JSON.parse(allowanceAuto.body).action?.force === false);
 const cronChange = await post({
   kind: 'cron_change', machine: 'dell', job: 'digest.timer',
   interval_s: 600, actor: 'test'
@@ -354,6 +409,13 @@ if (chromium) {
       scorecard: { measured: false }, heals: [], error_log: [],
       projects: [{ slug: 'fleet', name: 'Fleet', paused: false, dod: null }],
       unlabelled: [], allowance: { models: {} }, capacity: null,
+      agent_priority: {
+        schema: 'agent-priority/v1', generated_at_iso: '2026-12-21T19:00:00Z',
+        last_allowance_check_at: '2026-12-20T00:00:00Z',
+        recommended_next: {}, by_tag: {}, models: [], empty_models: [], grouped_priority: [],
+        groups: { free_pool: [], paid_subscriptions: [], payg: [], human_only_unclassified_blocked: [] },
+        pools: { 'free-pi': { tier: 'free', status: 'quota_exhausted', observed_at: '2026-12-20T00:00:00Z' } },
+      },
     };
     const posted = [];
     let stateRequests = 0;
@@ -415,6 +477,28 @@ if (chromium) {
       await page.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
       await page.goto(`${base}/fleet/v14`);
       await page.waitForFunction(() => document.getElementById('heroCount')?.textContent === '0');
+      await page.waitForFunction(() => !!document.getElementById('allowance-refresh'));
+      const allowanceUi = await page.evaluate(() => {
+        const btn = document.getElementById('allowance-refresh');
+        const status = document.getElementById('allowance-check-status');
+        return {
+          exists: !!btn, text: btn?.textContent.trim() || '',
+          visible: !!btn && btn.offsetParent !== null,
+          status: status?.textContent.trim() || '',
+        };
+      });
+      check('#2188 the Allowance Tracker header shows a visible Refresh button',
+        allowanceUi.exists && allowanceUi.visible && allowanceUi.text === 'Refresh', JSON.stringify(allowanceUi));
+      await page.waitForTimeout(250);
+      check('#2188 a stale last_allowance_check_at auto-triggers force=false on page open',
+        posted.some((p) => p.kind === 'allowance_refresh' && p.force === false), JSON.stringify(posted));
+      const statusBeforeClick = await page.evaluate(() => document.getElementById('allowance-check-status')?.textContent.trim() || '');
+      check('#2188 live status shows Checking while a refresh is in flight',
+        /Checking/.test(statusBeforeClick), statusBeforeClick);
+      await page.click('#allowance-refresh');
+      await page.waitForTimeout(150);
+      check('#2188 clicking Refresh posts allowance_refresh with force=true',
+        posted.some((p) => p.kind === 'allowance_refresh' && p.force === true), JSON.stringify(posted));
 
       await page.click('#btn-settings');
       const opened = await page.evaluate(() => ({
