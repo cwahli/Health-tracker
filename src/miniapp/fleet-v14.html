@@ -3165,7 +3165,7 @@
     var emptyModels = resolveEmptyModels(u, ap);
     var prioList = (ap && Array.isArray(ap.priorityList) && ap.priorityList.length) ? ap.priorityList : [];
     var availCount = prioList.length || (pool.length ? pool.filter(function (x) { return x && x.available === true; }).length : list.filter(function (a) { return a && a.usable === true; }).length);
-    var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : 0);
+    var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : list.filter(function (a) { return a && a.usable === false; }).length);
     if (title) title.textContent = 'Agents & Allowance \u00b7 ' + list.length + ' active';
     var allBtn = el('agentsAll');
     if (allBtn) {

@@ -417,7 +417,7 @@ if (chromium) {
         title: document.getElementById('agentsTitle').textContent,
         rows: [...document.querySelectorAll('#agentsBody .agent-row')].map((el) => el.textContent),
       }));
-      check('agents title counts the agents (Agents · 2)', agents.title === 'Agents · 2', agents.title);
+      check('agents title counts the agents (Agents & Allowance · 2 active)', agents.title === 'Agents & Allowance · 2 active', agents.title);
       check('an agent row names its ticket and its current step',
         agents.rows.some((r) => r.includes('#1555') && r.includes('in-progress')),
         JSON.stringify(agents.rows));

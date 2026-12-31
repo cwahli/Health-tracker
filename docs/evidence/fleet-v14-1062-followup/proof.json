@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-31T20:54:09.124Z",
+  "source": "Health-tracker origin/main e2185483 (PR #1062)",
+  "viewports": {
+    "390": {
+      "title": "Agents & Allowance · 2 active",
+      "overflowX": false,
+      "refresh": true,
+      "checkStatus": "Refresh failed: network",
+      "machineRows": 2,
+      "machineText": "CPURAMSwapDiskVPS2load 2.00 · 8%4/8G0G used107G freeCPURAMSwapDiskMacload 1.20 · 10%7.2/16G0G used240G free",
+      "allowanceRows": 2,
+      "priorityRows": 0,
+      "bodyBg": "rgb(238, 242, 247)",
+      "errors": []
+    },
+    "768": {
+      "title": "Agents & Allowance · 2 active",
+      "overflowX": false,
+      "refresh": true,
+      "checkStatus": "Refresh failed: network",
+      "machineRows": 2,
+      "machineText": "CPURAMSwapDiskVPS2load 2.00 · 8%4/8G0G used107G freeCPURAMSwapDiskMacload 1.20 · 10%7.2/16G0G used240G free",
+      "allowanceRows": 2,
+      "priorityRows": 0,
+      "bodyBg": "rgb(238, 242, 247)",
+      "errors": []
+    },
+    "1024": {
+      "title": "Agents & Allowance · 2 active",
+      "overflowX": false,
+      "refresh": true,
+      "checkStatus": "Refresh failed: network",
+      "machineRows": 2,
+      "machineText": "CPURAMSwapDiskVPS2load 2.00 · 8%4/8G0G used107G freeCPURAMSwapDiskMacload 1.20 · 10%7.2/16G0G used240G free",
+      "allowanceRows": 2,
+      "priorityRows": 0,
+      "bodyBg": "rgb(238, 242, 247)",
+      "errors": []
+    },
+    "1440": {
+      "title": "Agents & Allowance · 2 active",
+      "overflowX": false,
+      "refresh": true,
+      "checkStatus": "Refresh failed: network",
+      "machineRows": 2,
+      "machineText": "CPURAMSwapDiskVPS2load 2.00 · 8%4/8G0G used107G freeCPURAMSwapDiskMacload 1.20 · 10%7.2/16G0G used240G free",
+      "allowanceRows": 2,
+      "priorityRows": 0,
+      "bodyBg": "rgb(238, 242, 247)",
+      "errors": []
+    }
+  }
+}

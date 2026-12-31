@@ -362,12 +362,13 @@ if (chromium) {
         values.excluded.includes('+40 not work'), values.excluded);
       check('machines render one card per host',
         values.machines.join(',') === 'vps2,mac', values.machines.join(','));
-      check('agents title carries the real count', values.agentsTitle === 'Agents · 3', values.agentsTitle);
+      check('agents title carries the real count', values.agentsTitle === 'Agents & Allowance · 3 active', values.agentsTitle);
       check('agents list shows building and working-no-ticket rows',
         values.agents.includes('Building') && values.agents.includes('Working, no ticket'),
         values.agents.slice(0, 200));
       check('agents legend counts usable and unusable',
-        /Available\s*1/.test(values.agents) && /Out of quota\s*1/.test(values.agents));
+        /Available\s*1/.test(values.agents) && /Empty \/ stopped\s*1/.test(values.agents),
+        values.agents.slice(0, 300));
       await page.close();
 
       // --- 320px: no horizontal scroll ---
