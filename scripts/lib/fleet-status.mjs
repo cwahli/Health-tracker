@@ -1346,6 +1346,10 @@ function agentPriorityRow(raw, extra = {}) {
     modelShort: snapshotText(o.model_short || o.modelShort || String(o.model || '').split('/').pop() || '', 140),
     workTier: snapshotText(o.work_tier || o.workTier || '', 40),
     supports: Array.isArray(o.supports) ? o.supports.slice(0, 8).map((x) => snapshotText(x, 24)) : [],
+    tags: Array.isArray(o.tags) ? o.tags.slice(0, 8).map((x) => snapshotText(x, 24)) : [],
+    defaultThinking: snapshotText(o.default_thinking || o.defaultThinking || 'default', 40),
+    priority: o.priority == null || o.priority === '' || !Number.isFinite(Number(o.priority))
+      ? null : Number(o.priority),
     vision: o.vision === true || o.vision === false ? o.vision : snapshotText(o.vision || 'unknown', 16),
     resetAt: snapshotText(o.reset_at || o.resetAt || '', 80),
     resetHint: snapshotText(o.reset_hint || o.resetHint || '', 80),
@@ -1555,6 +1559,20 @@ export function normalizeAgentPriority(raw) {
     raw.generated_at_iso || (Number.isFinite(generatedAt) ? new Date(generatedAt * 1000).toISOString() : ''),
     80,
   );
+  const mdRaw = raw.model_discovery && typeof raw.model_discovery === 'object' ? raw.model_discovery : {};
+  const modelDiscovery = {
+    generatedAt: snapshotText(mdRaw.generated_at || '', 80),
+    nextCheckAt: snapshotText(mdRaw.next_check_at || '', 80),
+    newModels: Array.isArray(mdRaw.new_models) ? mdRaw.new_models.slice(0, 40).map((m) => ({
+      tool: snapshotText(m?.tool || '', 40),
+      poolId: snapshotText(m?.pool_id || '', 60),
+      model: snapshotText(m?.model || '', 140),
+      modelShort: snapshotText(m?.model_short || m?.modelShort || '', 140),
+      source: snapshotText(m?.source || '', 40),
+      firstSeen: snapshotText(m?.first_seen || m?.firstSeen || '', 80),
+      lastSeen: snapshotText(m?.last_seen || m?.lastSeen || '', 80),
+    })).filter((m) => m.model || m.modelShort) : [],
+  };
   return {
     available: true,
     schema: 'agent-priority/v1',
@@ -1566,6 +1584,7 @@ export function normalizeAgentPriority(raw) {
     priorityList,
     groupedPriority,
     emptyModels,
+    modelDiscovery,
     sections: {
       free_pool: free.slice(0, 25),
       paid_subscriptions: paid.slice(0, 25),
