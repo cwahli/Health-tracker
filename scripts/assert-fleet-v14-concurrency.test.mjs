@@ -55,6 +55,9 @@ const apRaw = {
     { tool: 'freebuff', model: 'deepseek-v4.1-flash', model_short: 'deepseek-v4.1-flash', pool_id: 'freebuff',
       tier: 'free', status: 'available', freshness: 'available', work_tier: 'normal',
       supports: ['simple', 'normal'], priority: 1 },
+    { tool: 'freebuff', model: 'deepseek-v4.1-flash-efficient', model_short: 'deepseek-v4.1-flash-efficient', pool_id: 'freebuff',
+      tier: 'free', status: 'available', freshness: 'available', work_tier: 'normal',
+      supports: ['normal'], priority: 2 },
     { tool: 'opencode', model: 'openkodo/glm-5.3', model_short: 'glm-5.3', pool_id: 'openkodo',
       tier: 'subscription', status: 'available', freshness: 'available', work_tier: 'normal',
       supports: ['simple', 'normal'], priority: 1 },
@@ -65,6 +68,9 @@ const apRaw = {
     freebuff: { tier: 'free', status: 'available', freshness: 'available', remaining_raw: '7:00/21:00 hours' },
     openkodo: { tier: 'subscription', status: 'available', freshness: 'available', concurrency: 2,
       windows: { weekly: { cap_usd: 10, used_usd: 6, reset_at: '2027-01-04T11:27:00Z' } } },
+    'free-pi': { tier: 'free', status: 'quota_exhausted', freshness: 'quota_exhausted',
+      remaining_raw: '2,530 free', windows: { weekly: { used_pct: 46 } } },
+    agy: { tier: 'free', status: 'available', freshness: 'available', concurrency: 0 },
   },
   grouped_priority: [
     { group_key: 'freebuff:normal', pool_id: 'freebuff', work_tier: 'normal', status: 'available',
@@ -83,6 +89,13 @@ const apRaw = {
       models: [
         { tool: 'opencode', model: 'openkodo/glm-5.3', model_short: 'glm-5.3', pool_id: 'openkodo',
           status: 'available', freshness: 'available', work_tier: 'normal', supports: ['simple', 'normal'], priority: 1 },
+      ] },
+    { group_key: 'agy:normal', pool_id: 'agy', work_tier: 'normal', status: 'available',
+      dispatchable: true, model_count: 1, supports: ['normal'],
+      primary_model: 'agy/gemini', primary_model_short: 'gemini',
+      models: [
+        { tool: 'agy', model: 'agy/gemini', model_short: 'gemini', pool_id: 'agy',
+          status: 'available', freshness: 'available', work_tier: 'normal', supports: ['normal'], priority: 1 },
       ] },
   ],
   model_discovery: {},
@@ -139,6 +152,14 @@ if (chromium) {
         freebuffBar: document.querySelector('[data-allowance-pool="freebuff"] .ap-pbar-lbl')?.textContent.trim() || '',
         freebuffConcClass: document.querySelector('[data-allowance-pool="freebuff"] .ap-conc-lbl')?.className || '',
         openkodoBar: document.querySelector('[data-allowance-pool="openkodo"] .ap-pbar-lbl')?.textContent.trim() || '',
+        freePiBar: {
+          lbl: document.querySelector('[data-allowance-pool="free-pi"] .ap-pbar-lbl')?.textContent.trim() || '',
+          now: document.querySelector('[data-allowance-pool="free-pi"] .ap-pbar')?.getAttribute('aria-valuenow') || '',
+          width: document.querySelector('[data-allowance-pool="free-pi"] .ap-pbar > i')?.style.width || '',
+          cls: document.querySelector('[data-allowance-pool="free-pi"] .ap-pbar > i')?.className || '',
+        },
+        summary: document.querySelector('.agent-pool-summary')?.textContent.trim() || '',
+        legendAvail: [...document.querySelectorAll('.legend .lg')].find((x) => x.textContent.includes('Available'))?.textContent.trim() || '',
         overflow: document.documentElement.scrollWidth > window.innerWidth,
       }));
       check('a pool at its concurrency limit is hidden from the availability list',
@@ -146,7 +167,15 @@ if (chromium) {
       check('the availability header counts only dispatchable groups',
         atLimit.headerMeta === '1 available', atLimit.headerMeta);
       check('the hidden pool is explained in a concurrency note',
-        atLimit.note.includes('At concurrency limit') && atLimit.note.includes('Freebuff (2/2 working)'), atLimit.note);
+        atLimit.note.includes('At concurrency limit') && atLimit.note.includes('Freebuff (2/2 working)')
+          && !atLimit.note.includes('Antigravity'), atLimit.note);
+      check('an exhausted pool forces a 0% bar even with stale window data',
+        atLimit.freePiBar.now === '0' && atLimit.freePiBar.width === '0%'
+          && atLimit.freePiBar.cls.includes('bad') && atLimit.freePiBar.lbl.startsWith('0% left')
+          && atLimit.freePiBar.lbl.includes('Weekly'), JSON.stringify(atLimit.freePiBar));
+      check('available count filters the priority list by pool limit',
+        atLimit.summary.startsWith('1 available') && atLimit.legendAvail === 'Available 1',
+        JSON.stringify({ summary: atLimit.summary, legend: atLimit.legendAvail }));
       check('the allowance bar shows working/max and marks the limit',
         atLimit.freebuffBar.includes('2/2 working') && atLimit.freebuffConcClass.includes('at-limit'),
         JSON.stringify({ bar: atLimit.freebuffBar, cls: atLimit.freebuffConcClass }));
@@ -160,9 +189,9 @@ if (chromium) {
         title: document.getElementById('dr-title').textContent,
         body: document.getElementById('dr-body').textContent,
       }));
-      check('the pool drawer states how many agents are working now',
+      check('the pool drawer states how many agents are working now once',
         drawer.title.includes('Freebuff') && drawer.body.includes('Working now: 2 of 2')
-          && drawer.body.includes('2/2 working'),
+          && !drawer.body.includes('2/2 working'),
         JSON.stringify(drawer));
       await page.keyboard.press('Escape');
 
@@ -176,13 +205,15 @@ if (chromium) {
         headerMeta: document.querySelector('.ap-subhdr .ap-meta-r')?.textContent.trim() || '',
         note: document.querySelector('.ap-conc-note')?.textContent.trim() || '',
         freebuffBar: document.querySelector('[data-allowance-pool="freebuff"] .ap-pbar-lbl')?.textContent.trim() || '',
+        legendAvail: [...document.querySelectorAll('.legend .lg')].find((x) => x.textContent.includes('Available'))?.textContent.trim() || '',
       }));
       check('when a slot frees, the pool is added back to the availability list',
         freed.cards.includes('freebuff:normal') && freed.cards.includes('openkodo:normal')
           && freed.headerMeta === '2 available',
         JSON.stringify(freed));
       check('the concurrency note disappears when the pool is under its limit',
-        freed.note === '' && freed.freebuffBar.includes('1/2 working'), JSON.stringify(freed));
+        freed.note === '' && freed.freebuffBar.includes('1/2 working')
+          && freed.legendAvail === 'Available 3', JSON.stringify(freed));
       check('no console errors', errors.length === 0, JSON.stringify(errors));
       await page.close();
     } finally {

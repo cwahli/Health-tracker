@@ -2903,7 +2903,10 @@
     var bad = /exhaust|quota|stopped|unavailable|unrenewed|subscription_inactive/.test(rawSt)
       || /exhaust|quota|stopped|unavailable|unrenewed|subscription_inactive/.test(st)
       || String((p && p.subscriptionStatus) || '').toLowerCase() === 'unrenewed';
-    if (!info && bad) info = { pct: 0, label: '', items: [] };
+    if (bad) {
+      var keepLabel = info && info.label ? info.label : '';
+      info = { pct: 0, label: keepLabel, items: info && Array.isArray(info.items) ? info.items : [] };
+    }
     if (!info) {
       return '<div class="ap-pbar-row"><div class="ap-pbar track-empty" aria-hidden="true"><i style="width:0%"></i></div>' +
         '<span class="ap-pbar-lbl">no cap data' + apConcLabelHtml(conc) + '</span></div>';
@@ -3153,6 +3156,7 @@
     groups.forEach(function (g) {
       if (!apGroupDispatchable(g)) return;
       var pid = String(g.poolId || '');
+      if (apPoolLimitById(ap, pid) === 0) return;
       if (apPoolAtLimit(pid, ap, workingCounts) && atLimitPids.indexOf(pid) < 0) atLimitPids.push(pid);
     });
     var visible = groups.map(function (g, idx) { return { g: g, idx: idx }; })
@@ -3329,7 +3333,7 @@
       html: '<div class="dr-count">' + esc(apPoolRowStatus(pool, false)) + '</div>' +
         '<div class="dr-count ap-conc-detail">Working now: ' + esc(String(conc.working) + ' of ' + String(conc.limit)) +
         (conc.human ? ' (human-only, not auto-dispatched)' : '') + '</div>' +
-        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, conc) + '</div>' + errHtml + winLines + rows
+        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, null) + '</div>' + errHtml + winLines + rows
     };
   }
 
@@ -3345,10 +3349,13 @@
     var shownGroups = dispGroupsAll.filter(function (g) { return !apPoolAtLimit(g.poolId, ap, poolWorking); });
     var emptyModels = resolveEmptyModels(u, ap);
     var prioList = (ap && Array.isArray(ap.priorityList) && ap.priorityList.length) ? ap.priorityList : [];
-    var availCount = prioList.length || (pool.length ? pool.filter(function (x) { return x && x.available === true; }).length : list.filter(function (a) { return a && a.usable === true; }).length);
-    if (ap && shownGroups.length < dispGroupsAll.length) {
-      availCount = Math.max(0, availCount - (dispGroupsAll.length - shownGroups.length));
-    }
+    var availCount = prioList.length
+      ? prioList.filter(function (m) {
+          var pid = String((m && (m.poolId || m.pool_id)) || '');
+          return !ap || !pid || !apPoolAtLimit(pid, ap, poolWorking);
+        }).length
+      : (pool.length ? pool.filter(function (x) { return x && x.available === true; }).length
+        : list.filter(function (a) { return a && a.usable === true; }).length);
     var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : list.filter(function (a) { return a && a.usable === false; }).length);
     if (title) title.textContent = 'Agents & Allowance \u00b7 ' + list.length + ' active';
     var allBtn = el('agentsAll');
@@ -4501,16 +4508,17 @@
     var html = '';
     var cpuBits = [];
     var pctM = machinePct(m);
-    // Keep the full "load X · Y%" reading in the detail overlay too.
-    if (rv.cpu && rv.cpu !== '\u2014') {
-      cpuBits.push(rv.cpu + (pctM.cpu !== null ? ' \u00b7 ' + Math.round(pctM.cpu) + '%' : ''));
-    }
-    if (num(m.cpu) !== null) cpuBits.push(fmt(num(m.cpu)) + ' cores');
+    // One concise CPU line: load once, percent used once, cores once.
+    if (rv.cpu && rv.cpu !== '\u2014') cpuBits.push(rv.cpu);
     if (num(m.cpu_pct) !== null) cpuBits.push(num(m.cpu_pct).toFixed(1) + '% used');
     else if (pctM.cpu !== null) cpuBits.push(Math.round(pctM.cpu) + '% used' + (pctM.cpuIsLoad ? ' (load)' : ''));
-    if (num(m.load1) !== null) cpuBits.push('load1 ' + num(m.load1).toFixed(2));
-    if (num(m.load5) !== null) cpuBits.push('load5 ' + num(m.load5).toFixed(2));
-    if (num(m.load15) !== null) cpuBits.push('load15 ' + num(m.load15).toFixed(2));
+    if (num(m.cpu) !== null) cpuBits.push(fmt(num(m.cpu)) + ' cores');
+    [['load1', 'load1'], ['load5', 'load5'], ['load15', 'load15']].forEach(function (pair) {
+      var v = num(m[pair[0]]);
+      if (v === null) return;
+      if (rv.load !== null && Math.abs(v - rv.load) < 0.005) return;
+      cpuBits.push(pair[1] + ' ' + v.toFixed(2));
+    });
     html += _machItem('CPU', cpuBits.join(' \u00b7 ') || rv.cpu);
     var memTotal = num(m.mem_total_mb), memAvail = num(m.mem_available_mb), memUsed = num(m.mem_used_mb);
     if (memUsed === null && memTotal !== null && memAvail !== null) memUsed = Math.max(0, memTotal - memAvail);
