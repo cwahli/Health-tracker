@@ -3349,7 +3349,7 @@
     if (ap && shownGroups.length < dispGroupsAll.length) {
       availCount = Math.max(0, availCount - (dispGroupsAll.length - shownGroups.length));
     }
-    var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : 0);
+    var emptyCount = emptyModels.length || (pool.length ? pool.filter(function (x) { return x && x.out_of_quota === true; }).length : list.filter(function (a) { return a && a.usable === false; }).length);
     if (title) title.textContent = 'Agents & Allowance \u00b7 ' + list.length + ' active';
     var allBtn = el('agentsAll');
     if (allBtn) {
