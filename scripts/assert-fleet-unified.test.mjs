@@ -264,14 +264,23 @@ check('a legacy-only push leaves the unified cache intact',
     }
     return { ok: false, status: 404 };  // no status.json on this host
   };
+  const countFile = path.join(tmp, 'fleet-snapshot-count.json');
+  fs.writeFileSync(countFile, JSON.stringify({
+    ...UNIFIED,
+    pipeline: { stages: [
+      { id: 'ready', count: 2, items: [{ number: 1 }, { number: 2 }] },
+      { id: 'done', count: 1, items: [{ number: 3 }] },
+    ] },
+  }), 'utf8');
   const out = await pushSnapshot({
     sourceUrl: 'http://127.0.0.1:1/status.json',
     gatewayUrl: 'http://gateway.test',
     fetchImpl: stub,
     fallbackOnSourceError: true,
-    fleetSnapshotFile: pushFile,
+    fleetSnapshotFile: countFile,
   });
   check('pushSnapshot with no status.json sends unified-only', out.ok === true && out.unifiedOnly === true);
+  check('the unified-only push reports the real row count, never null', out.rows === 3, String(out.rows));
   check('the unified-only body carries no empty channels[]', body && !('status' in body),
     JSON.stringify(body).slice(0, 120));
   check('the unified-only body carries the unified document',
