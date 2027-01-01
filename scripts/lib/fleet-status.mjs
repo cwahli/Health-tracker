@@ -1502,13 +1502,24 @@ export function normalizeAgentPriority(raw) {
       const cap = w.cap_usd == null ? null : Number(w.cap_usd);
       const usedPctRaw = w.used_pct ?? w.usedPct;
       const usedPct = usedPctRaw == null ? NaN : Number(usedPctRaw);
+      const remainingPctRaw = w.remaining_pct ?? w.remainingPct;
+      const usedPt = Number(w.used_pt);
+      const capPt = Number(w.cap_pt);
+      let remainingPct = remainingPctRaw == null || remainingPctRaw === '' ? null : Number(remainingPctRaw);
+      if (!Number.isFinite(remainingPct)) {
+        if (Number.isFinite(usedPct)) remainingPct = 100 - usedPct;
+        else if (cap > 0 && Number.isFinite(used)) remainingPct = (1 - used / cap) * 100;
+        else if (capPt > 0 && Number.isFinite(usedPt)) remainingPct = (1 - usedPt / capPt) * 100;
+      }
+      if (Number.isFinite(remainingPct)) remainingPct = Math.max(0, Math.min(100, Math.round(remainingPct)));
       return {
         name: snapshotText(wn, 20),
         usedUsd: Number.isFinite(used) ? used : 0,
         capUsd: cap !== null && Number.isFinite(cap) && cap > 0 ? cap : null,
         usedPct: Number.isFinite(usedPct) ? usedPct : null,
-        usedPt: Number.isFinite(Number(w.used_pt)) ? Number(w.used_pt) : null,
-        capPt: Number.isFinite(Number(w.cap_pt)) ? Number(w.cap_pt) : null,
+        remainingPct: Number.isFinite(remainingPct) ? remainingPct : null,
+        usedPt: Number.isFinite(usedPt) ? usedPt : null,
+        capPt: Number.isFinite(capPt) ? capPt : null,
         anchor: snapshotText(w.anchor || '', 24),
         source: snapshotText(w.source || '', 30),
         resetAt: snapshotText(w.reset_at || '', 80),
@@ -1524,6 +1535,10 @@ export function normalizeAgentPriority(raw) {
       capGap: Boolean(p.cap_gap),
       pressure: Number.isFinite(press) ? press : null,
       tightestWindow: snapshotText(p.tightest_window || '', 20),
+      bindingWindow: snapshotText(p.binding_window || p.bindingWindow || '', 20),
+      bindingResetAt: snapshotText(p.binding_reset_at || p.bindingResetAt || '', 80),
+      remainingPct: Number.isFinite(Number(p.remaining_pct ?? p.remainingPct))
+        ? Number(p.remaining_pct ?? p.remainingPct) : null,
       concurrency: Number.isFinite(Number(p.concurrency)) ? Number(p.concurrency) : null,
       observedAt: snapshotText(p.observed_at || '', 80),
       resetAt: snapshotText(p.reset_at || '', 80),

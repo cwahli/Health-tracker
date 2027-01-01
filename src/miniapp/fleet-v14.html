@@ -2518,6 +2518,7 @@
         var w = wRaw[wn] || {};
         return { name: wn, usedUsd: Number(w.used_usd) || 0, capUsd: w.cap_usd == null ? null : Number(w.cap_usd),
           usedPct: w.usedPct == null && w.used_pct == null ? null : Number(w.usedPct != null ? w.usedPct : w.used_pct),
+          remainingPct: w.remainingPct == null && w.remaining_pct == null ? null : Number(w.remainingPct != null ? w.remainingPct : w.remaining_pct),
           usedPt: w.used_pt == null ? null : Number(w.used_pt), capPt: w.cap_pt == null ? null : Number(w.cap_pt),
           anchor: w.anchor || '', source: w.source || '', resetAt: w.reset_at || '' };
       });
@@ -2532,6 +2533,9 @@
       return { poolId: pid, tier: p.tier || '', status: p.status || '', subscriptionStatus: p.subscription_status || '',
         freshness: p.freshness || '', probeCapability: p.probe_capability || '', capGap: Boolean(p.cap_gap),
         pressure: typeof p.pressure === 'number' ? p.pressure : null, tightestWindow: p.tightest_window || '',
+        bindingWindow: p.binding_window || p.bindingWindow || '',
+        bindingResetAt: p.binding_reset_at || p.bindingResetAt || '',
+        remainingPct: p.remaining_pct != null && isFinite(Number(p.remaining_pct)) ? Number(p.remaining_pct) : null,
         concurrency: p.concurrency != null && p.concurrency !== '' && isFinite(Number(p.concurrency)) ? Number(p.concurrency) : null,
         observedAt: p.observed_at || '', resetAt: p.reset_at || p.resetAt || '',
         resetHint: p.reset_hint || p.resetHint || '',
@@ -2868,6 +2872,7 @@
   }
   function apWindowRemainingPct(w) {
     if (!w) return null;
+    if (w.remainingPct != null && isFinite(w.remainingPct)) return Math.max(0, Math.min(100, Math.round(w.remainingPct)));
     if (w.usedPct != null && isFinite(w.usedPct)) return Math.max(0, Math.min(100, Math.round(100 - w.usedPct)));
     if (w.capUsd && w.capUsd > 0) return Math.max(0, Math.min(100, Math.round((1 - w.usedUsd / w.capUsd) * 100)));
     if (w.capPt && w.capPt > 0 && w.usedPt != null) return Math.max(0, Math.min(100, Math.round((1 - w.usedPt / w.capPt) * 100)));
@@ -3293,6 +3298,11 @@
         ? ' · ' + g.nextCheckReason : '';
       var groupChecked = apGroupObservedAt(ap, g);
       var checkedText = groupChecked ? ' · checked ' + apAgeLabel({ observedAt: groupChecked }) : '';
+      var groupPool = null;
+      ((ap && ap.pools) || []).forEach(function (p) {
+        if (p && String(p.poolId) === String(g.poolId)) groupPool = p;
+      });
+      var windowLine = groupPool ? apPoolWindowLine(groupPool) : '';
       return '<button type="button" class="ap-group-card' + (isUnhealthy ? ' empty' : '') + '" data-group-key="' + esc(g.groupKey) + '">' +
         '<span class="ap-group-line ap-group-line1"><span class="ap-group-title">' +
           esc(apPoolLabel(g.poolId)) + ' · ' + esc(apTierLabel(g.workTier, supports)) + '</span>' +
@@ -3300,6 +3310,7 @@
         '<span class="ap-group-line ap-group-line2"><span class="ap-group-primary">' +
           esc(g.primaryModelShort || g.primaryModel || '—') + '</span>' +
           '<span class="ap-group-status">' + esc(statusText + reasonText + checkedText) + '</span></span>' +
+        (windowLine ? '<span class="ap-group-meta">' + esc(windowLine) + '</span>' : '') +
         '</button>';
     }).join('');
     if (!cards) cards = '<div class="empty">No available groups for this task type.</div>';
@@ -3384,8 +3395,7 @@
         '<span class="ap-pill ' + tierTone + '">' + esc(tierShort) + '</span>' +
         '<span class="ap-meta-r">' + esc(countTxt) + '</span></div>' +
         barHtml +
-        (p.poolId === 'vercel' ? apPoolWindowsHtml(p) : '') +
-        (p.poolId === 'agy' ? apAgyQuotaHtml(p) : '') +
+        (p.poolId === 'agy' ? apAgyQuotaHtml(p) : apPoolWindowsHtml(p)) +
         apPoolHostHtml(p) +
         '</button>';
     }

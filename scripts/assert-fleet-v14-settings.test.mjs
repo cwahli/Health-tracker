@@ -64,8 +64,8 @@ check('availability list uses Basic (not Simple) and has an icon refresh button'
 check('expanded group drawer ranks models in use order and shows last check',
   html.includes('use order (first to last)') && html.includes('ap-rank-num')
     && html.includes("item('Last check'") && html.includes("apCheckStampText"));
-check('Vercel compact row shows all allowance windows and ok period details',
-  html.includes("p.poolId === 'vercel' ? apPoolWindowsHtml(p) : ''")
+check('compact allowance rows show window chips for every windowed pool and monthly detail remains available',
+  html.includes("(p.poolId === 'agy' ? apAgyQuotaHtml(p) : apPoolWindowsHtml(p))")
     && html.includes('if (monthly) return apWindowRemainingPct(monthly)'));
 // ---- 2027-01-01: Machines heading and Services filter tags ----
 check('Machines heading and drawer drop the empty tap-a-machine hint',
