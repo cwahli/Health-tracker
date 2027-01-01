@@ -210,6 +210,16 @@
   .dr-item:first-child { border-top: 0; }
   .dr-item .t { font-weight: 600; overflow-wrap: anywhere; }
   .dr-item .m { color: var(--muted); overflow-wrap: anywhere; }
+  .dr-watch-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .dr-watch-head .t { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .dr-watch-status { flex: 0 0 auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .dr-watch-meta { margin-top: 2px; }
+  .dr-watch-metrics { margin-top: 4px; font-variant-numeric: tabular-nums; font-weight: 600; overflow-wrap: anywhere; }
+  .metric-good { color: var(--ok); }
+  .metric-warn { color: var(--warn); }
+  .metric-bad { color: var(--bad); }
+  .metric-muted { color: var(--muted); font-weight: 500; }
+  .metric-sep { color: var(--muted); font-weight: 400; }
   .dr-count { color: var(--muted); font-size: 13px; margin-bottom: 6px; line-height: 1.4; overflow-wrap: anywhere; }
   /* Browser drawer: usage-aware cards (Playwright/Chromium, in use/idle/orphan/queued). */
   .br-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
@@ -278,9 +288,7 @@
   /* #1555 M9: the prototype's group chips — transparent inline buttons with a
      coloured dot, no pill background. */
   .watched-tag {
-    display: inline-flex; align-items: center; min-height: 24px;
-    margin-left: 6px; padding: 2px 7px; border: 1px solid var(--line);
-    border-radius: 999px; color: var(--muted); font-size: 13px; white-space: nowrap;
+    color: var(--muted); font-size: 13px; white-space: nowrap;
   }
   button.chip-btn {
     background: none; border: 0; border-radius: 0; padding: 0 2px;
@@ -1135,31 +1143,40 @@
     return String(Math.round(n));
   }
   // Per-agent turn speed/timing from the universal T3 projection collector.
-  // Quality tags stay visible: ~ / (est.) for estimated, \u2248 for approximate TTFT.
-  function agentMetricsText(agent) {
+  function metricSpeedText(v) {
+    var n = Number(v);
+    if (!Number.isFinite(n)) return '';
+    return Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : fmt(n, 1);
+  }
+  function agentMetricsHtml(agent) {
     var m = agent && agent.metrics && typeof agent.metrics === 'object' ? agent.metrics : null;
     if (!m) return '';
     var bits = [];
     var tokS = num(m.tok_s);
     var tokQ = String(m.tok_s_quality || '').toLowerCase();
-    if (tokS !== null) {
+    if (tokS !== null && tokQ !== 'unavailable') {
       var tokEst = tokQ === 'estimated' || tokQ === 'partial';
-      bits.push((tokEst ? '~' : '') + fmt(tokS, 1) + ' tok/s' + (tokEst ? ' (est.)' : ''));
+      var tokTone = tokS < 30 ? 'metric-bad' : (tokS >= 100 ? 'metric-good' : 'metric-warn');
+      bits.push('<span class="' + tokTone + '">' + (tokEst ? '~' : '') + metricSpeedText(tokS) + ' tok/s</span>');
     } else if (m.running === true) {
-      bits.push('tok/s \u2014');
+      bits.push('<span class="metric-muted">tok/s \u2014</span>');
     }
     var ttft = num(m.ttft_s);
-    if (ttft !== null) bits.push('TTFT \u2248 ' + fmt(ttft, 1) + 's');
-    else if (m.running === true) bits.push('TTFT \u2014');
-    var out = num(m.tokens_out);
-    if (out !== null) {
-      var outQ = String(m.tokens_out_quality || '').toLowerCase();
-      var outEst = outQ === 'estimated' || outQ === 'partial';
-      bits.push((outEst ? '~' : '') + compactCount(out) + ' out' + (outEst ? ' (est.)' : ''));
+    var ttftQ = String(m.ttft_quality || '').toLowerCase();
+    if (ttft !== null && ttftQ !== 'unavailable') {
+      var ttftTone = ttft <= 2 ? 'metric-good' : (ttft <= 8 ? 'metric-warn' : 'metric-bad');
+      bits.push('<span class="' + ttftTone + '">' + fmt(ttft, 1) + 's TTFT</span>');
+    } else if (m.running === true) {
+      bits.push('<span class="metric-muted">TTFT \u2014</span>');
     }
-    var cache = num(m.cache_pct);
-    if (cache !== null) bits.push(fmt(cache, 0) + '% cache');
-    return bits.join(' \u00b7 ');
+    if (!bits.length && m.running !== true) return '';
+    var out = num(m.tokens_out);
+    var outQ = String(m.tokens_out_quality || '').toLowerCase();
+    if (out !== null && outQ !== 'unavailable') {
+      var outEst = outQ === 'estimated' || outQ === 'partial';
+      bits.push('<span class="metric-muted">' + (outEst ? '~' : '') + compactCount(out) + ' out</span>');
+    }
+    return bits.join(' <span class="metric-sep">\u00b7</span> ');
   }
   function setText(id, text) {
     var el = document.getElementById(id);
@@ -1253,7 +1270,7 @@
     var reminder = used !== null && limit !== null
       ? ' · ' + used + '/' + limit + ' reminders'
       : (used !== null ? ' · ' + used + ' reminders' : '');
-    return '<span class="watched-tag">Watched · ' + esc(stateName) + reminder + '</span>';
+    return '<span class="watched-tag">' + esc(stateName) + reminder + '</span>';
   }
 
   // ---- layout class: #app.phone below 1000px, #app.wide at/above ----------
@@ -3954,8 +3971,7 @@
       var since = num(a.since) !== null ? ago(a.since) : '';
       var tk = a.number ? '#' + a.number : '';
       var line2 = [label, tk, title, step].filter(function (x) { return x; }).join(' \u00b7 ');
-      var metricsText = agentMetricsText(a);
-      if (metricsText) line2 = [line2, metricsText].filter(function (x) { return x; }).join(' \u00b7 ');
+      var metricsHtml = agentMetricsHtml(a);
       var tone = a.usable === false ? 'bad' : (a.usable === true ? 'ok' : 'warn');
       var wt = watchedWatchForAgent(u, a);
       var tag = wt ? ' ' + watchTag(wt) : '';
@@ -3963,7 +3979,9 @@
         '<span class="who">' + esc(who) +
         (a.host ? ' <span class="mu">\u00b7 ' + esc(a.host) + '</span>' : '') + '</span>' +
         (since ? ' <span class="tm">' + esc(since) + '</span>' : '') + tag +
-        '<span class="what">' + esc(line2) + '</span></div>';
+        '<span class="what">' + esc(line2) +
+        (metricsHtml ? (line2 ? ' <span class="metric-sep">\u00b7</span> ' : '') + metricsHtml : '') +
+        '</span></div>';
     }
     var activeRows = working.map(function (a) { return row(a, 'Building'); })
       .concat(noTicket.map(function (a) { return row(a, 'Working, no ticket'); }));
@@ -4095,8 +4113,7 @@
     if (row.marker) meta.push(row.marker);
     if (row.status) meta.push(row.status);
     if (row.host) meta.push(row.host);
-    var agentMetrics = agentMetricsText(row);
-    if (agentMetrics) meta.push(agentMetrics);
+    var agentMetrics = agentMetricsHtml(row);
     var why = '';
     if (plain) {
       why = '<div class="why"><b>' + esc(plain[0]) + '</b><div class="m">' + esc(plain[1]) + '</div></div>';
@@ -4115,7 +4132,9 @@
       watchedWatchForAgent(state.unified || {}, row);
     return '<div class="dr-item"><div class="t">' + titleHtml +
       (wt ? ' ' + watchTag(wt) : '') + '</div>' +
-      (meta.length ? '<div class="m">' + esc(meta.join(' · ')) + '</div>' : '') +
+      (meta.length || agentMetrics ? '<div class="m">' + esc(meta.join(' · ')) +
+        (agentMetrics ? (meta.length ? ' <span class="metric-sep">\u00b7</span> ' : '') + agentMetrics : '') +
+        '</div>' : '') +
       why + '</div>';
   }
 
@@ -4146,7 +4165,7 @@
         leadHtml +
         (view.extraHtml || '') +
         '<div class="dr-count">' + countText + '</div>' +
-        (rows.length ? rows.map(drItem).join('')
+        (rows.length ? rows.map(typeof view.rowHtml === 'function' ? view.rowHtml : drItem).join('')
                      : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
     }
     e.back.hidden = drStack.length <= 1;
@@ -4519,6 +4538,14 @@
     };
   }
 
+  function watchedItemHtml(row) {
+    if (!row) row = {};
+    return '<div class="dr-item dr-watch-item">' +
+      '<div class="dr-watch-head"><span class="t">' + esc(row.title || '') + '</span>' +
+      (row.status ? '<span class="dr-watch-status">' + esc(row.status) + '</span>' : '') + '</div>' +
+      (row.meta ? '<div class="m dr-watch-meta">' + esc(row.meta) + '</div>' : '') +
+      '<div class="dr-watch-metrics">' + (row.metricsHtml || '<span class="metric-muted">No live metrics</span>') + '</div></div>';
+  }
   function watchedView() {
     var u = state.unified || {};
     var watches = watchRecords(u);
@@ -4527,18 +4554,18 @@
       var ticket = watchTicket(w);
       var title = ticket ? '#' + ticket : (t.sessionId || t.lane || t.threadId || t.tool || 'Agent watch');
       if (!ticket && t.title) title = t.title;
-      var meta = [t.host, t.tool].filter(function (x) { return x; }).join(' · ');
       var stateName = String(w.state || 'watching').replace(/_/g, ' ');
       var reminders = num(w.remindersUsed);
       var limit = num(w.reminderLimit);
-      var reason = stateName + (reminders !== null && limit !== null
-        ? ' · ' + reminders + '/' + limit + ' reminders' : '') +
-        (meta ? ' · ' + meta : '');
-      var metricsText = agentMetricsText(t) || agentMetricsText(w);
-      if (metricsText) reason += ' · ' + metricsText;
-      return { title: title, reason: reason, number: ticket, session: t.sessionId || t.lane || '' };
+      var status = stateName + (reminders !== null && limit !== null
+        ? ' · ' + reminders + '/' + limit + ' reminders'
+        : (reminders !== null ? ' · ' + reminders + ' reminders' : ''));
+      var meta = [t.host, t.tool].filter(function (x) { return x; }).join(' · ');
+      var metricsHtml = agentMetricsHtml(t) || agentMetricsHtml(w);
+      return { title: title, status: status, meta: meta, metricsHtml: metricsHtml,
+               number: ticket, session: t.sessionId || t.lane || '' };
     });
-    return { title: 'Watched · ' + watches.length, rows: rows, count: rows.length };
+    return { title: 'Watched · ' + watches.length, rows: rows, count: rows.length, rowHtml: watchedItemHtml };
   }
 
   // Browser chip: Playwright MCP activity + Chromium slots/QA jobs + desktop
