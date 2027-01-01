@@ -43,6 +43,40 @@ check('RouterPlus appears beside OpenKodo/Vercel and shows Dell/Mac host status'
     && html.includes('function apPoolHostBits')
     && html.includes('apPoolHostHtml(p)')
     && html.includes('Hosts: '), 'RouterPlus label/concurrency/host status missing');
+check('every non-AGY allowance row renders its 5h/weekly/monthly window chips',
+  html.includes("(p.poolId === 'agy' ? apAgyQuotaHtml(p) : apPoolWindowsHtml(p))"),
+  'allowance pool rows must render window chips for Perch and other windowed pools');
+check('priority group cards render the binding window line',
+  html.includes('var windowLine = groupPool ? apPoolWindowLine(groupPool)')
+    && html.includes("'<span class=\"ap-group-meta\">' + esc(windowLine)"),
+  'priority cards must show window remaining/reset summary');
+
+const perchNorm = normalizeAgentPriority({
+  schema: 'agent-priority/v1',
+  generated_at: 1767096000,
+  pools: {
+    perch: {
+      tier: 'free', status: 'available', freshness: 'available',
+      observed_at: '2027-01-01T19:00:00Z',
+      remaining_pct: 42, binding_window: 'monthly',
+      windows: {
+        '5h': { used_pct: 0, reset_at: '2027-01-01T22:00:00Z' },
+        weekly: { used_pct: 90, reset_at: '2027-01-03T19:00:00Z' },
+        monthly: { used_pct: 58, used_pt: 11688, cap_pt: 20000, reset_at: '2027-01-20T19:00:00Z' },
+      },
+    },
+  },
+});
+const perchPool = (perchNorm?.pools || []).find((p) => p.poolId === 'perch');
+check('Perch 5h/weekly/monthly PT windows normalize with remaining percentages and resets',
+  !!perchPool
+    && perchPool.bindingWindow === 'monthly'
+    && perchPool.remainingPct === 42
+    && perchPool.windows.find((w) => w.name === 'monthly')?.usedPt === 11688
+    && perchPool.windows.find((w) => w.name === 'monthly')?.capPt === 20000
+    && perchPool.windows.find((w) => w.name === 'weekly')?.remainingPct === 10
+    && perchPool.windows.find((w) => w.name === '5h')?.resetAt === '2027-01-01T22:00:00Z',
+  JSON.stringify(perchPool));
 
 
 const FIXTURE = {
