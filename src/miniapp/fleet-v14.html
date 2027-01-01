@@ -1123,6 +1123,40 @@
     if (s < 86400) return Math.round(s / 3600) + 'h ago';
     return Math.round(s / 86400) + 'd ago';
   }
+  function compactCount(value) {
+    var n = num(value);
+    if (n === null) return '';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+    return String(Math.round(n));
+  }
+  // Per-agent turn speed/timing from the universal T3 projection collector.
+  // Quality tags stay visible: ~ / (est.) for estimated, \u2248 for approximate TTFT.
+  function agentMetricsText(agent) {
+    var m = agent && agent.metrics && typeof agent.metrics === 'object' ? agent.metrics : null;
+    if (!m) return '';
+    var bits = [];
+    var tokS = num(m.tok_s);
+    var tokQ = String(m.tok_s_quality || '').toLowerCase();
+    if (tokS !== null) {
+      var tokEst = tokQ === 'estimated' || tokQ === 'partial';
+      bits.push((tokEst ? '~' : '') + fmt(tokS, 1) + ' tok/s' + (tokEst ? ' (est.)' : ''));
+    } else if (m.running === true) {
+      bits.push('tok/s \u2014');
+    }
+    var ttft = num(m.ttft_s);
+    if (ttft !== null) bits.push('TTFT \u2248 ' + fmt(ttft, 1) + 's');
+    else if (m.running === true) bits.push('TTFT \u2014');
+    var out = num(m.tokens_out);
+    if (out !== null) {
+      var outQ = String(m.tokens_out_quality || '').toLowerCase();
+      var outEst = outQ === 'estimated' || outQ === 'partial';
+      bits.push((outEst ? '~' : '') + compactCount(out) + ' out' + (outEst ? ' (est.)' : ''));
+    }
+    var cache = num(m.cache_pct);
+    if (cache !== null) bits.push(fmt(cache, 0) + '% cache');
+    return bits.join(' \u00b7 ');
+  }
   function setText(id, text) {
     var el = document.getElementById(id);
     if (el) el.textContent = text;
@@ -1151,6 +1185,25 @@
       (u.agentwatch && (u.agentwatch.watches || u.agentwatch.watch)) ||
       (u.watcher && u.watcher.watches));
     if (!Array.isArray(candidates)) return [];
+    var seen = {};
+    var out = [];
+    candidates.forEach(function (w) {
+      if (!w || String(w.state || 'watching').toLowerCase() === 'stopped') return;
+      var t = w.target && typeof w.target === 'object' ? w.target : w;
+      var sid = String(t.sessionId || t.session || t.lane || t.threadId || '').trim();
+      var raw = t.ticket != null ? t.ticket : (w.ticket != null ? w.ticket : (w.number != null ? w.number : ''));
+      raw = String(raw || '').replace(/^#/, '').trim();
+      var keys = [];
+      if (sid) keys.push('session:' + sid);
+      if (raw && raw !== '0') keys.push('ticket:' + raw);
+      if (!keys.length) keys.push('id:' + String(w.id || out.length));
+      var dup = false;
+      keys.forEach(function (k) { if (seen[k]) dup = true; });
+      if (dup) return;
+      keys.forEach(function (k) { seen[k] = true; });
+      out.push(w);
+    });
+    candidates = out;
     return candidates.filter(function (w) {
       return w && String(w.state || 'watching').toLowerCase() !== 'stopped';
     });
@@ -3564,6 +3617,8 @@
       var since = num(a.since) !== null ? ago(a.since) : '';
       var tk = a.number ? '#' + a.number : '';
       var line2 = [label, tk, title, step].filter(function (x) { return x; }).join(' \u00b7 ');
+      var metricsText = agentMetricsText(a);
+      if (metricsText) line2 = [line2, metricsText].filter(function (x) { return x; }).join(' \u00b7 ');
       var tone = a.usable === false ? 'bad' : (a.usable === true ? 'ok' : 'warn');
       var wt = watchedWatchForAgent(u, a);
       var tag = wt ? ' ' + watchTag(wt) : '';
@@ -3702,6 +3757,8 @@
     if (row.marker) meta.push(row.marker);
     if (row.status) meta.push(row.status);
     if (row.host) meta.push(row.host);
+    var agentMetrics = agentMetricsText(row);
+    if (agentMetrics) meta.push(agentMetrics);
     var why = '';
     if (plain) {
       why = '<div class="why"><b>' + esc(plain[0]) + '</b><div class="m">' + esc(plain[1]) + '</div></div>';
@@ -4098,6 +4155,7 @@
       var t = watchTarget(w);
       var ticket = watchTicket(w);
       var title = ticket ? '#' + ticket : (t.sessionId || t.lane || t.threadId || t.tool || 'Agent watch');
+      if (!ticket && t.title) title = t.title;
       var meta = [t.host, t.tool].filter(function (x) { return x; }).join(' · ');
       var stateName = String(w.state || 'watching').replace(/_/g, ' ');
       var reminders = num(w.remindersUsed);
