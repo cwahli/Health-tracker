@@ -503,7 +503,7 @@ function storedMacAction(action) {
     if (typeof action.slug !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(action.slug)) {
       throw new Error(`Fleet project-policy action ${action.id} has an invalid slug`);
     }
-    if (!['urgent', 'priority', 'normal', 'paused'].includes(action.tier)) {
+    if (!['urgent', 'priority', 'normal', 'paused', 'archived'].includes(action.tier)) {
       throw new Error(`Fleet project-policy action ${action.id} has an invalid tier`);
     }
     return {
@@ -940,8 +940,8 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     const slug = String(action.slug || '').trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug)) return { ok: false, error: 'invalid project slug' };
     const tier = String(action.tier || '').trim().toLowerCase();
-    if (!['urgent', 'priority', 'normal', 'paused'].includes(tier)) {
-      return { ok: false, error: 'tier must be urgent, priority, normal or paused' };
+    if (!['urgent', 'priority', 'normal', 'paused', 'archived'].includes(tier)) {
+      return { ok: false, error: 'tier must be urgent, priority, normal, paused or archived' };
     }
     const item = {
       id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
@@ -1320,6 +1320,31 @@ export const AGENT_PRIORITY_TAGS = [
   { key: 'deep_debug', label: 'Deep Debug' },
 ];
 
+function agentPrioritySchedule(raw) {
+  const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const interval = Number(s.interval_s ?? s.intervalS);
+  const offsetRaw = s.offset_hours ?? s.offsetHours;
+  const offset = offsetRaw == null || offsetRaw === '' ? NaN : Number(offsetRaw);
+  const evidence = Array.isArray(s.evidence) ? s.evidence : [];
+  return {
+    kind: snapshotText(s.kind || 'unknown', 24),
+    intervalS: Number.isFinite(interval) && interval > 0 ? interval : null,
+    atUtc: snapshotText(s.at_utc || s.atUtc || '', 12),
+    offsetHours: Number.isFinite(offset) ? offset : null,
+    nextResetAt: snapshotText(s.next_reset_at || s.nextResetAt || '', 80),
+    nextRefreshAt: snapshotText(s.next_refresh_at || s.nextRefreshAt || '', 80),
+    confidence: snapshotText(s.confidence || 'none', 16),
+    source: snapshotText(s.source || 'none', 60),
+    evidence: evidence.slice(-20).map((row) => ({
+      at: snapshotText(row?.at || '', 80),
+      event: snapshotText(row?.event || '', 24),
+      source: snapshotText(row?.source || '', 40),
+      resetAt: snapshotText(row?.reset_at || '', 80),
+      hint: snapshotText(row?.hint || '', 80),
+    })),
+  };
+}
+
 function agentPriorityRow(raw, extra = {}) {
   const o = raw && typeof raw === 'object' ? raw : {};
   const spec = o.launch_spec && typeof o.launch_spec === 'object' ? o.launch_spec : {};
@@ -1364,6 +1389,12 @@ function agentPriorityRow(raw, extra = {}) {
     capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
     nextCapabilityProbeAt: snapshotText(o.next_capability_probe_at || o.nextCapabilityProbeAt || '', 80),
     flaggedAt: snapshotText(o.flagged_at || o.flaggedAt || '', 80),
+    emptySinceAt: snapshotText(o.empty_since_at || o.emptySinceAt || o.flagged_at || '', 80),
+    nextResetAt: snapshotText(o.next_reset_at || o.nextResetAt || '', 80),
+    nextPingAt: snapshotText(o.next_ping_at || o.nextPingAt || '', 80),
+    resetIntervalS: Number.isFinite(Number(o.reset_interval_s ?? o.resetIntervalS))
+      && Number(o.reset_interval_s ?? o.resetIntervalS) > 0 ? Number(o.reset_interval_s ?? o.resetIntervalS) : null,
+    schedule: agentPrioritySchedule(o.schedule),
     source: snapshotText(o.source || '', 40),
   };
 }
@@ -1388,6 +1419,11 @@ function agentPriorityEmptyRow(raw) {
     capabilityStatus: snapshotText(o.capability_status || o.capabilityStatus || '', 60),
     nextCapabilityProbeAt: snapshotText(o.next_capability_probe_at || o.nextCapabilityProbeAt || '', 80),
     flaggedAt: snapshotText(o.flagged_at || o.flaggedAt || '', 80),
+    emptySinceAt: snapshotText(o.empty_since_at || o.emptySinceAt || o.flagged_at || '', 80),
+    resetHint: snapshotText(o.reset_hint || o.resetHint || '', 80),
+    nextResetAt: snapshotText(o.next_reset_at || o.nextResetAt || '', 80),
+    nextPingAt: snapshotText(o.next_ping_at || o.nextPingAt || '', 80),
+    schedule: agentPrioritySchedule(o.schedule),
   };
 }
 
@@ -1442,6 +1478,12 @@ function agentPriorityGroupedRaw(raw) {
     capabilityStatus: snapshotText(g.capability_status || g.capabilityStatus || '', 60),
     nextCapabilityProbeAt: snapshotText(g.next_capability_probe_at || g.nextCapabilityProbeAt || '', 80),
     flaggedAt: snapshotText(g.flagged_at || g.flaggedAt || '', 80),
+    emptySinceAt: snapshotText(g.empty_since_at || g.emptySinceAt || g.flagged_at || '', 80),
+    nextResetAt: snapshotText(g.next_reset_at || g.nextResetAt || '', 80),
+    nextPingAt: snapshotText(g.next_ping_at || g.nextPingAt || '', 80),
+    resetIntervalS: Number.isFinite(Number(g.reset_interval_s ?? g.resetIntervalS))
+      && Number(g.reset_interval_s ?? g.resetIntervalS) > 0 ? Number(g.reset_interval_s ?? g.resetIntervalS) : null,
+    schedule: agentPrioritySchedule(g.schedule),
     quotaGroups: Array.isArray(g.quota_groups) ? g.quota_groups.slice(0, 8).map((q) => ({
       name: snapshotText(q?.name || '', 60),
       weeklyRemainingPct: Number.isFinite(Number(q?.weekly_remaining_pct)) ? Number(q.weekly_remaining_pct) : null,
@@ -1554,6 +1596,12 @@ export function normalizeAgentPriority(raw) {
       capabilityStatus: snapshotText(p.capability_status || '', 60),
       nextCapabilityProbeAt: snapshotText(p.next_capability_probe_at || '', 80),
       flaggedAt: snapshotText(p.flagged_at || '', 80),
+      emptySinceAt: snapshotText(p.empty_since_at || p.emptySinceAt || p.flagged_at || '', 80),
+      nextResetAt: snapshotText(p.next_reset_at || p.nextResetAt || '', 80),
+      nextPingAt: snapshotText(p.next_ping_at || p.nextPingAt || '', 80),
+      resetIntervalS: Number.isFinite(Number(p.reset_interval_s ?? p.resetIntervalS))
+        && Number(p.reset_interval_s ?? p.resetIntervalS) > 0 ? Number(p.reset_interval_s ?? p.resetIntervalS) : null,
+      schedule: agentPrioritySchedule(p.schedule),
       lastUsedAt: snapshotText(p.last_used_at || '', 80),
       quotaGroups: Array.isArray(p.quota_groups) ? p.quota_groups.slice(0, 8).map((q) => ({
         name: snapshotText(q?.name || '', 60),
@@ -1882,7 +1930,7 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
     let group = projectMap.get(key);
     if (!group) {
       group = {
-        name: key, status: 'idle', paused: false,
+        name: key, status: 'idle', paused: false, archived: false,
         counts: Object.fromEntries(PROJECT_COUNT_KEYS.map((k) => [k, 0])),
         sessionCount: 0, lastActivityMs: 0, lastActivity: '',
       };
@@ -1910,6 +1958,10 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
     const group = ensureProject(raw.name || raw.project || 'Unassigned');
     if (raw.status) group.status = snapshotText(raw.status, 40);
     if (raw.paused === true || String(raw.status || '').toLowerCase() === 'paused') group.paused = true;
+    if (raw.archived === true || String(raw.status || '').toLowerCase() === 'archived') {
+      group.archived = true;
+      group.paused = false;
+    }
     if (raw.counts && typeof raw.counts === 'object') {
       for (const key of PROJECT_COUNT_KEYS) {
         const value = Number(raw.counts[key] ?? raw.counts[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())]);
@@ -1920,10 +1972,12 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
     if (at > group.lastActivityMs) { group.lastActivityMs = at; group.lastActivity = new Date(at).toISOString(); }
   }
   const projects = [...projectMap.values()]
-    .sort((x, y) => (x.paused - y.paused) || (y.lastActivityMs - x.lastActivityMs) || x.name.localeCompare(y.name))
+    .sort((x, y) => ((x.archived ? 2 : (x.paused ? 1 : 0)) - (y.archived ? 2 : (y.paused ? 1 : 0)))
+      || (y.lastActivityMs - x.lastActivityMs) || x.name.localeCompare(y.name))
     .map(({ lastActivityMs, ...group }) => ({
       ...group,
-      status: group.status !== 'idle' ? group.status : (group.paused ? 'paused' : (group.counts.working ? 'working' : 'idle')),
+      status: group.status !== 'idle' ? group.status
+        : (group.archived ? 'archived' : (group.paused ? 'paused' : (group.counts.working ? 'working' : 'idle'))),
       counts: { ...group.counts },
     }));
 

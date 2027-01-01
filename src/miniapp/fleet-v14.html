@@ -696,6 +696,10 @@
     border-radius: 10px; background: var(--chip); color: var(--ink); font: inherit;
     font-size: 13px; font-weight: 600; cursor: pointer; }
   .ap-refresh-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap-refresh-btn:disabled { opacity: .65; cursor: default; }
+  .ap-drawer-refresh { align-items: center; justify-content: space-between; gap: 8px 12px; margin: 4px 0 8px; }
+  .ap-drawer-refresh .ap-check-status { flex: 1; min-width: 0; }
+  .ap-empty-since .m, .ap-schedule-item .m { overflow-wrap: anywhere; }
   .ap-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
     padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--chip); color: var(--ink);
     font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
@@ -1587,8 +1591,13 @@
     // #1555 M9: the prototype's two groups — active projects first, then an
     // "Idle & paused" group at the bottom. The snapshot already sorts active
     // before paused; this also pulls the idle ones out of the active list.
-    function isDormant(p) {
+    function isArchived(p) {
       if (!p) return false;
+      if (p.archived === true) return true;
+      return String(p.status || '').toLowerCase() === 'archived';
+    }
+    function isDormant(p) {
+      if (!p || isArchived(p)) return false;
       if (p.paused === true) return true;
       return String(p.status || '').toLowerCase() === 'idle';
     }
@@ -1605,7 +1614,8 @@
     list = list.filter(function (p) {
       return String((p && p.slug) || '').toLowerCase() !== 'other';
     });
-    var activeList = list.filter(function (p) { return !isDormant(p); });
+    var archivedList = list.filter(isArchived);
+    var activeList = list.filter(function (p) { return !isDormant(p) && !isArchived(p); });
     var dormantList = list.filter(isDormant);
     var html = activeList.map(function (p) {
       var name = p && p.name ? String(p.name) : (p && p.slug ? p.slug : '?');
@@ -1729,19 +1739,37 @@
         dormantList.length + '"><span>Idle &amp; paused projects \u00b7 ' +
         dormantList.length + '</span><span class="chev" aria-hidden="true">\u203a</span></button></div>';
     }
+    if (archivedList.length) {
+      // Archived projects are held out of the active/dormant lists and sit
+      // behind their own compact row, with Unarchive in the drawer.
+      html += '<div class="proj-dormant proj-archived"><button type="button" class="proj-dormant-toggle"' +
+        ' data-archived-projects="1" aria-label="Archived projects \u00b7 ' +
+        archivedList.length + '"><span>Archived projects \u00b7 ' +
+        archivedList.length + '</span><span class="chev" aria-hidden="true">\u203a</span></button></div>';
+    }
     body.innerHTML = html;
   }
 
   // #1005: the idle & paused drawer lists the same dormant projects without
   // crowding the landing page.
-  function isDormantProject(p) {
+  function isArchivedProject(p) {
     if (!p) return false;
+    if (p.archived === true) return true;
+    return String(p.status || '').toLowerCase() === 'archived';
+  }
+  function isDormantProject(p) {
+    if (!p || isArchivedProject(p)) return false;
     if (p.paused === true) return true;
     return String(p.status || '').toLowerCase() === 'idle';
   }
   function _applyProjectPolicyUi(slug, tier, msgFn, btn) {
     var prevText = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = tier === 'paused' ? 'Pausing…' : 'Unpausing…'; }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = tier === 'archived' ? 'Archiving…'
+        : (tier === 'paused' ? 'Pausing…'
+          : (/unarchive/i.test(prevText) ? 'Unarchiving…' : 'Unpausing…'));
+    }
     return postSetting({ kind: 'project_policy', slug: slug, tier: tier }).then(function (r) {
       if (btn) btn.disabled = false;
       if (r.ok) {
@@ -1749,21 +1777,41 @@
         var projs = Array.isArray(u.projects) ? u.projects : [];
         projs.forEach(function (item) {
           if (!item || String(item.slug || '').toLowerCase() !== String(slug).toLowerCase()) return;
-          if (tier === 'paused') {
+          if (tier === 'archived') {
+            item.archived = true;
+            item.paused = false;
+            item.status = 'archived';
+          } else if (tier === 'paused') {
+            item.archived = false;
             item.paused = true;
             item.status = 'paused';
           } else {
             item.paused = false;
-            if (String(item.status || '').toLowerCase() === 'paused') {
+            item.archived = false;
+            var curSt = String(item.status || '').toLowerCase();
+            if (curSt === 'paused' || curSt === 'idle' || curSt === 'archived') {
               item.status = (item.blocked || item.needs_you) ? 'pending' : 'idle';
             }
           }
         });
         if (btn) {
-          var nowPaused = tier === 'paused';
-          btn.setAttribute('data-next-tier', nowPaused ? 'normal' : 'paused');
-          btn.className = 'dormant-btn ' + (nowPaused ? 'unpause' : 'pause');
-          btn.textContent = nowPaused ? 'Unpause' : 'Pause';
+          if (tier === 'archived') {
+            btn.setAttribute('data-next-tier', 'normal');
+            btn.className = 'dormant-btn unpause';
+            btn.textContent = 'Unarchive';
+          } else if (tier === 'paused') {
+            btn.setAttribute('data-next-tier', 'normal');
+            btn.className = 'dormant-btn unpause';
+            btn.textContent = 'Unpause';
+          } else if (/unarchive/i.test(prevText)) {
+            btn.setAttribute('data-next-tier', 'archived');
+            btn.className = 'dormant-btn pause';
+            btn.textContent = 'Archive';
+          } else {
+            btn.setAttribute('data-next-tier', 'paused');
+            btn.className = 'dormant-btn pause';
+            btn.textContent = 'Pause';
+          }
         }
         renderProjects(state.unified);
         msgFn('queued: ' + slug + ' \u2192 ' + tier + ' (applying\u2026)', true);
@@ -1832,6 +1880,60 @@
                   if (pill) pill.textContent = statusLbl;
                   if (sub) sub.textContent = slug + ' \u00b7 ' + statusLbl;
                 }
+              }
+            });
+          });
+        });
+      },
+    };
+  }
+
+  function archivedProjectsView() {
+    var u = state.unified || {};
+    var projects = Array.isArray(u.projects) ? u.projects : [];
+    var items = projects.filter(function (p) {
+      return isArchivedProject(p)
+        && String((p && p.slug) || '').toLowerCase() !== 'other';
+    });
+    var html = '<div class="dr-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div>' +
+      '<div class="set-msg" id="archived-proj-msg"></div>' +
+      (items.length
+        ? items.map(function (p) {
+            var slug = String(p.slug || '').toLowerCase();
+            return '<div class="dormant-row" data-archived-slug="' + esc(slug) + '">' +
+              '<button type="button" class="dormant-open" data-open-proj="' + esc(slug) + '">' +
+                '<span class="dormant-head"><span class="dormant-name">' + esc(p.name || slug || '?') + '</span>' +
+                '<span class="pill">archived</span></span>' +
+                '<span class="dormant-sub">' + esc(slug + ' \u00b7 archived') + '</span>' +
+              '</button>' +
+              '<button type="button" class="dormant-btn unpause"' +
+                ' data-proj-archive="' + esc(slug) + '" data-next-tier="normal">' +
+                'Unarchive</button>' +
+            '</div>';
+          }).join('')
+        : '<div class="empty">No archived projects right now</div>');
+    return {
+      title: 'Archived projects \u00b7 ' + items.length,
+      rows: [], count: items.length, html: html,
+      wire: function (body) {
+        function msg(text, ok) {
+          var m = body.querySelector('#archived-proj-msg');
+          if (m) { m.textContent = text; m.className = 'set-msg ' + (ok ? 'ok' : 'bad'); }
+        }
+        Array.prototype.forEach.call(body.querySelectorAll('[data-open-proj]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var slug = btn.getAttribute('data-open-proj');
+            if (slug) drOpen(projectView(slug), btn);
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-proj-archive]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var slug = btn.getAttribute('data-proj-archive');
+            var nextTier = btn.getAttribute('data-next-tier') || 'normal';
+            _applyProjectPolicyUi(slug, nextTier, msg, btn).then(function (r) {
+              if (r && r.ok) {
+                var row = body.querySelector('[data-archived-slug="' + slug + '"]');
+                if (row && row.parentNode) row.parentNode.removeChild(row);
               }
             });
           });
@@ -2471,11 +2573,13 @@
     allowanceRefresh.error = '';
     try { localStorage.setItem(ALLOWANCE_AUTO_KEY, String(Date.now())); } catch (e) {}
     renderAgents(state.unified);
+    drRefreshOpen();
     postSetting({ kind: 'allowance_refresh', force: force === true, actor: 'fleet-v14' }).then(function (r) {
       if (!r || r.ok !== true) {
         allowanceRefresh.checking = false;
         allowanceRefresh.error = (r && r.error) || 'refused';
         renderAgents(state.unified);
+        drRefreshOpen();
         return;
       }
       setTimeout(function () {
@@ -2483,6 +2587,7 @@
           allowanceRefresh.checking = false;
           allowanceRefresh.error = 'waiting for snapshot';
           renderAgents(state.unified);
+          drRefreshOpen();
         }
       }, 45000);
     });
@@ -2507,6 +2612,24 @@
     if (Array.isArray(raw.priorityList)) return raw;
     var recRaw = raw.recommended_next && typeof raw.recommended_next === 'object' ? raw.recommended_next : {};
     var groups = raw.groups && typeof raw.groups === 'object' ? raw.groups : {};
+    function normSchedule(sc) {
+      var sc0 = sc && typeof sc === 'object' ? sc : {};
+      var iv = Number(sc0.intervalS != null ? sc0.intervalS : sc0.interval_s);
+      var off = sc0.offsetHours != null ? sc0.offsetHours : sc0.offset_hours;
+      return {
+        kind: String(sc0.kind || 'unknown'),
+        intervalS: isFinite(iv) && iv > 0 ? iv : null,
+        atUtc: sc0.atUtc || sc0.at_utc || '',
+        offsetHours: off == null || off === '' || !isFinite(Number(off)) ? null : Number(off),
+        nextResetAt: sc0.nextResetAt || sc0.next_reset_at || '',
+        nextRefreshAt: sc0.nextRefreshAt || sc0.next_refresh_at || '',
+        confidence: String(sc0.confidence || 'none'),
+        source: String(sc0.source || 'none'),
+        evidence: Array.isArray(sc0.evidence) ? sc0.evidence : [],
+        evidenceCount: Array.isArray(sc0.evidence) ? sc0.evidence.length
+          : (typeof sc0.evidenceCount === 'number' ? sc0.evidenceCount : 0)
+      };
+    }
     function normRow(o, extra) {
       o = o && typeof o === 'object' ? o : {};
       var spec = o.launch_spec && typeof o.launch_spec === 'object' ? o.launch_spec : {};
@@ -2532,7 +2655,14 @@
         remainingRaw: o.remaining_raw || o.remainingRaw || '',
         statusReason: o.status_reason || o.statusReason || '',
         lastError: o.last_error || o.lastError || '',
-        flaggedAt: o.flagged_at || o.flaggedAt || o.flagged_at || '',
+        flaggedAt: o.flagged_at || o.flaggedAt || '',
+        emptySinceAt: o.empty_since_at || o.emptySinceAt || o.flagged_at || o.flaggedAt || '',
+        nextResetAt: o.next_reset_at || o.nextResetAt || '',
+        nextPingAt: o.next_ping_at || o.nextPingAt || '',
+        resetIntervalS: isFinite(Number(o.reset_interval_s != null ? o.reset_interval_s : o.resetIntervalS))
+          && Number(o.reset_interval_s != null ? o.reset_interval_s : o.resetIntervalS) > 0
+          ? Number(o.reset_interval_s != null ? o.reset_interval_s : o.resetIntervalS) : null,
+        schedule: normSchedule(o.schedule),
         dispatchable: typeof o.dispatchable === 'boolean' ? o.dispatchable : undefined,
         nextCheckAt: o.next_check_at || o.nextCheckAt || '',
         nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
@@ -2561,7 +2691,12 @@
         nextCheckAt: o.next_check_at || o.nextCheckAt || '', nextCheckReason: o.next_check_reason || o.nextCheckReason || '',
         capabilityStatus: o.capability_status || o.capabilityStatus || '',
         nextCapabilityProbeAt: o.next_capability_probe_at || o.nextCapabilityProbeAt || '',
-        flaggedAt: o.flagged_at || o.flaggedAt || '' };
+        flaggedAt: o.flagged_at || o.flaggedAt || '',
+        emptySinceAt: o.empty_since_at || o.emptySinceAt || o.flagged_at || o.flaggedAt || '',
+        resetHint: o.reset_hint || o.resetHint || '',
+        nextResetAt: o.next_reset_at || o.nextResetAt || '',
+        nextPingAt: o.next_ping_at || o.nextPingAt || '',
+        schedule: normSchedule(o.schedule) };
     });
     var poolsRaw = raw.pools && typeof raw.pools === 'object' ? raw.pools : {};
     var pools = Object.keys(poolsRaw).sort().map(function (pid) {
@@ -2597,6 +2732,13 @@
         statusReason: p.status_reason || p.statusReason || '',
         lastError: p.last_error || p.lastError || '',
         flaggedAt: p.flagged_at || p.flaggedAt || '',
+        emptySinceAt: p.empty_since_at || p.emptySinceAt || p.flagged_at || p.flaggedAt || '',
+        nextResetAt: p.next_reset_at || p.nextResetAt || '',
+        nextPingAt: p.next_ping_at || p.nextPingAt || '',
+        resetIntervalS: isFinite(Number(p.reset_interval_s != null ? p.reset_interval_s : p.resetIntervalS))
+          && Number(p.reset_interval_s != null ? p.reset_interval_s : p.resetIntervalS) > 0
+          ? Number(p.reset_interval_s != null ? p.reset_interval_s : p.resetIntervalS) : null,
+        schedule: normSchedule(p.schedule),
         lastUsedAt: p.last_used_at || p.lastUsedAt || '',
         dispatchable: typeof p.dispatchable === 'boolean' ? p.dispatchable : undefined,
         nextCheckAt: p.next_check_at || p.nextCheckAt || '', nextCheckReason: p.next_check_reason || p.nextCheckReason || '',
@@ -2639,6 +2781,13 @@
         statusReason: g.statusReason || g.status_reason || '',
         lastError: g.lastError || g.last_error || '',
         flaggedAt: g.flaggedAt || g.flagged_at || '',
+        emptySinceAt: g.emptySinceAt || g.empty_since_at || g.flagged_at || g.flaggedAt || '',
+        nextResetAt: g.nextResetAt || g.next_reset_at || '',
+        nextPingAt: g.nextPingAt || g.next_ping_at || '',
+        resetIntervalS: isFinite(Number(g.reset_interval_s != null ? g.reset_interval_s : g.resetIntervalS))
+          && Number(g.reset_interval_s != null ? g.reset_interval_s : g.resetIntervalS) > 0
+          ? Number(g.reset_interval_s != null ? g.reset_interval_s : g.resetIntervalS) : null,
+        schedule: normSchedule(g.schedule),
         dispatchable: typeof g.dispatchable === 'boolean' ? g.dispatchable : undefined,
         nextCheckAt: g.nextCheckAt || g.next_check_at || '',
         nextCheckReason: g.nextCheckReason || g.next_check_reason || '',
@@ -2835,7 +2984,9 @@
   }
   function apAgentWorking(a) {
     if (!a || typeof a !== 'object') return false;
-    if (a.usable === false) return false;
+    // A live turn still occupies the pool even when its quota is exhausted
+    // (`usable: false`): count who is working, not whether the pool can take
+    // another dispatch.
     var st = String(a.state || a.status || '').toLowerCase();
     if (st && /idle|offline|closed|done|finished|failed|stopped|available/.test(st)) return false;
     if (a.working === true || a.busy === true) return true;
@@ -3116,7 +3267,8 @@
     var when = g.resetAt || g.nextCheckAt || g.nextCapabilityProbeAt;
     if (st.indexOf('unrenewed') >= 0 || st.indexOf('subscription_inactive') >= 0) return 'EMPTY · Unrenewed · 0 pings';
     if (st.indexOf('quota') >= 0 || st.indexOf('exhaust') >= 0 || st.indexOf('empty') >= 0) {
-      return g.resetAt ? 'EMPTY · Out of quota · resets ' + apFmtWhen(g.resetAt)
+      var gNext = g.resetAt || g.nextResetAt || (g.schedule && (g.schedule.nextResetAt || g.schedule.next_reset_at)) || '';
+      return gNext ? 'EMPTY · Out of quota · resets ' + apFmtWhen(gNext)
         : 'EMPTY · Out of quota · next check ' + apFmtWhen(when);
     }
     if (st === 'stopped' || st === 'unavailable') return 'EMPTY · Stopped · next check ' + apFmtWhen(g.nextCheckAt || when);
@@ -3126,7 +3278,150 @@
     return 'Unknown · next check ' + apFmtWhen(g.nextCheckAt || g.nextCapabilityProbeAt || when);
   }
   function apFlaggedText(pool) {
-    return pool && pool.flaggedAt ? ' · flagged empty ' + apFmtWhen(pool.flaggedAt) : '';
+    var at = pool && (pool.emptySinceAt || pool.flaggedAt);
+    return at ? ' · flagged empty ' + apFmtWhen(at) : '';
+  }
+  function apPoolGroup(ap, pid) {
+    var out = null;
+    ((ap && ap.groupedPriority) || []).forEach(function (g) {
+      if (!out && String(g.poolId || '') === String(pid || '')) out = g;
+    });
+    return out;
+  }
+  function apEarliestIso(values) {
+    var best = '', bestMs = Infinity;
+    (values || []).forEach(function (v) {
+      if (!v) return;
+      var t = Date.parse(v);
+      if (isFinite(t) && t < bestMs) { bestMs = t; best = v; }
+    });
+    return best;
+  }
+  // Earliest known exhaustion time: pool timestamp or any exhausted model's
+  // timestamp (the pool flag can be stamped later than the first model flag).
+  function apPoolEmptySince(ap, pool, models) {
+    var pid = String((pool && (pool.poolId || pool.pool_id)) || '');
+    var group = apPoolGroup(ap, pid) || {};
+    var rows = models || apPoolModels(ap, pid);
+    var vals = [pool && (pool.emptySinceAt || pool.flaggedAt), group.emptySinceAt, group.flaggedAt];
+    rows.forEach(function (m) {
+      var st = String(m.status || m.freshness || '').toLowerCase();
+      if (st === 'available' || st === 'fresh' || st === 'ok') return;
+      vals.push(m.emptySinceAt, m.flaggedAt);
+    });
+    ((ap && ap.emptyModels) || []).forEach(function (m) {
+      if (String(m.poolId || '') === pid) vals.push(m.emptySinceAt, m.flaggedAt);
+    });
+    return apEarliestIso(vals);
+  }
+  function apScheduleOf(obj) {
+    var s = obj && obj.schedule;
+    if (!s || typeof s !== 'object') return null;
+    var ivRaw = s.intervalS != null ? s.intervalS : s.interval_s;
+    var iv = ivRaw == null || ivRaw === '' ? NaN : Number(ivRaw);
+    var offRaw = s.offsetHours != null ? s.offsetHours : s.offset_hours;
+    var off = offRaw == null || offRaw === '' ? NaN : Number(offRaw);
+    var ev = Array.isArray(s.evidence) ? s.evidence : [];
+    return {
+      kind: String(s.kind || 'unknown').toLowerCase(),
+      intervalS: isFinite(iv) && iv > 0 ? iv : null,
+      atUtc: s.atUtc || s.at_utc || '',
+      offsetHours: isFinite(off) ? off : null,
+      nextResetAt: s.nextResetAt || s.next_reset_at || '',
+      nextRefreshAt: s.nextRefreshAt || s.next_refresh_at || '',
+      confidence: String(s.confidence || 'none').toLowerCase(),
+      source: String(s.source || 'none'),
+      evidence: ev,
+      evidenceCount: typeof s.evidenceCount === 'number' ? s.evidenceCount : ev.length
+    };
+  }
+  function apPoolSchedule(ap, pool, models) {
+    var pid = String((pool && (pool.poolId || pool.pool_id)) || '');
+    var group = apPoolGroup(ap, pid) || {};
+    var rows = models || apPoolModels(ap, pid);
+    var cands = [apScheduleOf(pool), apScheduleOf(group)];
+    rows.forEach(function (m) { cands.push(apScheduleOf(m)); });
+    var chosen = null;
+    cands.forEach(function (c) { if (!chosen && c && c.kind !== 'unknown') chosen = c; });
+    if (!chosen) cands.forEach(function (c) { if (!chosen && c && c.kind) chosen = c; });
+    var out = chosen || { kind: 'unknown', intervalS: null, atUtc: '', offsetHours: null,
+      nextResetAt: '', nextRefreshAt: '', confidence: 'none', source: 'none', evidence: [], evidenceCount: 0 };
+    if (!out.kind) out.kind = 'unknown';
+    if (!out.nextResetAt) out.nextResetAt = (pool && pool.nextResetAt) || group.nextResetAt || '';
+    if (!out.nextResetAt && knowableResetAt(pool)) out.nextResetAt = knowableResetAt(pool);
+    if (!out.nextRefreshAt) out.nextRefreshAt = (pool && pool.nextResetAt) || out.nextResetAt || '';
+    if (!out.nextPingAt) {
+      var ping = (pool && (pool.nextPingAt || pool.nextCheckAt)) || group.nextPingAt || group.nextCheckAt || '';
+      if (ping) out.nextPingAt = ping;
+    }
+    return out;
+  }
+  function knowableResetAt(pool) {
+    if (!pool) return '';
+    var ra = pool.resetAt || '';
+    if (ra) {
+      var t = Date.parse(ra);
+      if (!isFinite(t) || t > Date.now()) return ra;
+    }
+    return '';
+  }
+  function apFmtInterval(seconds) {
+    var s = Number(seconds);
+    if (!isFinite(s) || s <= 0) return '';
+    if (s >= 86400 && s % 86400 === 0) { var d = s / 86400; return d + 'd'; }
+    if (s >= 3600) { var h = s / 3600; return (h === Math.round(h) ? String(h) : h.toFixed(1)) + 'h'; }
+    var m = Math.round(s / 60);
+    return (m || 1) + 'm';
+  }
+  function apScheduleSourceLabel(src) {
+    return String(src || '').split('+').map(function (part) {
+      var k = String(part || '').trim();
+      if (k === 'reset_hint') return 'provider reset hint';
+      if (k === 'observed_renewal') return 'deduced from observed renewals';
+      if (k === 'source_reset_at') return 'reset time reported by source';
+      if (k === 'learned_interval') return 'learned reset interval';
+      if (k === 'none' || !k) return '';
+      return k.replace(/_/g, ' ');
+    }).filter(function (x) { return !!x; }).join(' + ');
+  }
+  function apScheduleSummary(ap, pool, models) {
+    var sched = apPoolSchedule(ap, pool, models);
+    var kind = sched.kind || 'unknown';
+    var headline = '';
+    if (kind === 'daily_clock') {
+      var at = sched.atUtc || '';
+      if (!at && sched.nextResetAt) {
+        var d = new Date(sched.nextResetAt);
+        if (isFinite(d.getTime())) {
+          at = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+        }
+      }
+      var every = sched.intervalS && sched.intervalS !== 86400 ? ' every ' + apFmtInterval(sched.intervalS) : ' daily';
+      headline = at ? ('Resets' + every + ' at ' + at + ' UTC') : ('Resets' + every);
+      if (sched.offsetHours != null && sched.offsetHours !== 0) {
+        var oh = Number(sched.offsetHours);
+        headline += ' (source clock UTC' + (oh > 0 ? '+' : '') + oh + ')';
+      }
+    } else if (kind === 'interval') {
+      headline = sched.intervalS ? ('Resets every ' + apFmtInterval(sched.intervalS)) : 'Resets on a learned interval';
+    } else if (kind === 'explicit') {
+      headline = sched.nextResetAt ? ('Reset scheduled ' + apFmtWhen(sched.nextResetAt)) : 'Reset scheduled by source';
+    } else {
+      headline = 'Reset time not deduced yet';
+    }
+    var detail = [];
+    var srcLabel = apScheduleSourceLabel(sched.source);
+    if (srcLabel) detail.push(srcLabel);
+    if (sched.confidence && sched.confidence !== 'none') detail.push(sched.confidence + ' confidence');
+    var ev = sched.evidenceCount || 0;
+    if (ev) detail.push(ev + ' observation' + (ev === 1 ? '' : 's'));
+    if (kind === 'unknown') detail.push('learned from observed exhaustions and renewals, no provider clock assumed');
+    return {
+      headline: headline, detail: detail.join(' · '), kind: kind,
+      confidence: sched.confidence, sourceLabel: srcLabel, evidenceCount: ev,
+      nextResetAt: sched.nextResetAt || '', nextRefreshAt: sched.nextRefreshAt || '',
+      nextPingAt: sched.nextPingAt || ''
+    };
   }
   function apPoolRowStatus(pool, includeError) {
     var withErr = includeError !== false;
@@ -3141,7 +3436,10 @@
       var parts = ['EMPTY · Out of quota' + apFlaggedText(pool)];
       var err = withErr ? apErrText(pool) : '';
       if (err) parts.push(err);
-      parts.push(pool.resetAt ? 'resets ' + apFmtWhen(pool.resetAt) : 'next check ' + apFmtWhen(when));
+      var schedNext = pool.nextResetAt || knowableResetAt(pool)
+        || (pool.schedule && (pool.schedule.nextResetAt || pool.schedule.next_reset_at)) || '';
+      parts.push(schedNext ? 'resets ' + apFmtWhen(schedNext) + (pool.resetAt ? '' : ' (deduced)')
+        : 'next check ' + apFmtWhen(when));
       return parts.join(' · ');
     }
     if (rawSt === 'stopped' || rawSt === 'unavailable') {
@@ -3512,6 +3810,8 @@
     var conc = apPoolConcInfo(pool, workingCounts);
     var poolErr = String(pool.statusReason || pool.lastError || '').trim();
     var hostBits = apPoolHostBits(pool);
+    var emptySince = apPoolEmptySince(ap, pool, models);
+    var sched = apScheduleSummary(ap, pool, models);
     var rows = models.map(function (m, idx) {
       var rawStatus = String(m.status || m.reason || m.freshness || 'unknown');
       var status = rawStatus.replace(/^pool_quota_exhausted$/, 'exhausted').replace(/^quota_exhausted$/, 'exhausted');
@@ -3519,21 +3819,23 @@
       var bits = [];
       var nowMs = Date.now();
       var isAvail = status === 'available' || status === 'fresh' || status === 'ok';
-      if (!guard && !isAvail && m.flaggedAt) bits.push('flagged empty ' + apFmtWhen(m.flaggedAt));
+      var mEmptyAt = m.emptySinceAt || m.flaggedAt;
+      if (!guard && !isAvail && mEmptyAt) bits.push('flagged empty ' + apFmtWhen(mEmptyAt));
+      var mResetAt = m.resetAt || m.nextResetAt || (m.schedule && m.schedule.nextResetAt) || '';
       var pastReset = false;
-      if (m.resetAt && !guard) {
-        var rt = Date.parse(m.resetAt);
+      if (mResetAt && !guard) {
+        var rt = Date.parse(mResetAt);
         if (isFinite(rt) && rt <= nowMs) {
           pastReset = true;
           if (isAvail) status = 'unknown';
-          bits.push('stale reset ' + apFmtDay(m.resetAt) + ' · recheck ' +
+          bits.push('stale reset ' + apFmtDay(mResetAt) + ' · recheck ' +
             (m.nextCheckAt ? apFmtWhen(m.nextCheckAt) : 'pending'));
         } else {
-          bits.push('resets ' + apFmtWhen(m.resetAt));
+          bits.push('resets ' + apFmtWhen(mResetAt));
         }
       }
       if (m.remainingRaw && isAvail) bits.push(m.remainingRaw);
-      if (m.nextCheckAt && !pastReset && !isAvail && !m.resetAt) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
+      if (m.nextCheckAt && !pastReset && !isAvail && !mResetAt) bits.push('next check ' + apFmtWhen(m.nextCheckAt));
       if (m.nextCapabilityProbeAt && !pastReset && isAvail) bits.push('next capability probe ' + apFmtWhen(m.nextCapabilityProbeAt));
       var usage = (Array.isArray(m.supports) && m.supports.length ? m.supports
         : (m.workTier ? [m.workTier] : [])).map(function (t) { return apCapabilityLabel(t); }).join(' · ') || '—';
@@ -3560,13 +3862,48 @@
     var poolAvailable = String(pool.status || '').toLowerCase() === 'available';
     var errHtml = (poolErr && !poolAvailable) ? '<div class="dr-count ap-dr-err">' + esc(poolErr) + '</div>' : '';
     var lastCheck = pool.observedAt ? apCheckStampText(pool.observedAt) : '';
+    var checkTxt = apAllowanceStatusText(u, ap);
+    var emptyHtml = '';
+    if (emptySince) {
+      emptyHtml = '<div class="dr-item ap-empty-since"><div class="t">Empty since</div><div class="m">' +
+        esc(apFmtWhen(emptySince) + ' (' + apAgeLabel({ observedAt: emptySince }) + ')') + '</div></div>';
+    }
+    var schedHtml = '<div class="dr-item ap-schedule-item"><div class="t">Reset schedule</div>' +
+      '<div class="m">' + esc(sched.headline) + '</div>' +
+      (sched.detail ? '<div class="m">' + esc(sched.detail) + '</div>' : '') + '</div>';
+    var nextLines = [];
+    if (sched.nextResetAt) {
+      nextLines.push({ label: 'Next reset', text: apFmtWhen(sched.nextResetAt) });
+    }
+    if (sched.nextRefreshAt && sched.nextRefreshAt !== sched.nextResetAt
+        && sched.nextRefreshAt !== sched.nextPingAt) {
+      nextLines.push({ label: 'Next refresh', text: apFmtWhen(sched.nextRefreshAt) });
+    }
+    if (sched.nextPingAt) {
+      nextLines.push({ label: 'Next ping', text: apFmtWhen(sched.nextPingAt) +
+        ' (probe checks whether the pool is back)' });
+    }
+    var nextHtml = nextLines.map(function (n) {
+      return '<div class="dr-item"><div class="t">' + esc(n.label) + '</div><div class="m">' + esc(n.text) + '</div></div>';
+    }).join('');
+    var refreshHtml = '<div class="ap-allowance-submeta ap-drawer-refresh">' +
+      '<span class="ap-check-status ap-drawer-check-status">' + esc(checkTxt) + '</span>' +
+      '<button type="button" class="ap-refresh-btn" id="drawer-allowance-refresh" aria-label="Refresh allowance"' +
+      (allowanceRefresh.checking ? ' disabled aria-busy="true"' : '') + '>Refresh</button></div>';
     return {
       title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
       html: '<div class="dr-count">' + esc(apPoolRowStatus(pool, false)) + '</div>' +
         '<div class="dr-count ap-conc-detail">Working now: ' + esc(String(conc.working) + ' of ' + String(conc.limit)) +
-        (conc.human ? ' (human-only, not auto-dispatched)' : '') + '</div>' +
-        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, null) + '</div>' + errHtml + winLines + rows +
-        (lastCheck ? '<div class="dr-item"><div class="t">Last check</div><div class="m">' + esc(lastCheck) + '</div></div>' : '')
+        ' working' + (conc.human ? ' (human-only, not auto-dispatched)' : '') + '</div>' +
+        refreshHtml +
+        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, null) + '</div>' + errHtml +
+        emptyHtml + schedHtml + nextHtml + winLines + rows +
+        (lastCheck ? '<div class="dr-item"><div class="t">Last check</div><div class="m">' + esc(lastCheck) + '</div></div>' : ''),
+      wire: function (body) {
+        var btn = body && body.querySelector ? body.querySelector('#drawer-allowance-refresh') : null;
+        if (btn) btn.addEventListener('click', function () { triggerAllowanceRefresh(true); });
+      },
+      refresh: function () { return allowancePoolView(pid); }
     };
   }
 
@@ -3674,6 +4011,7 @@
       '<span class="lg"><i class="ldot bad"></i>Empty / stopped <b>' + emptyCount + '</b></span>' +
       '</div>';
     box.innerHTML = bar + activeRows.join('') + summary + sections + legend;
+    if (typeof drRefreshOpen === 'function') drRefreshOpen();
   }
 
   // ---- M5: the drawer (#dr) with a back stack ------------------------------
@@ -3846,6 +4184,18 @@
   function drIsOpen() {
     var e = drEls();
     return !!(e.dr && !e.dr.hidden);
+  }
+
+  // Re-render an open drawer in place when its view exposes refresh() (e.g.
+  // the allowance pool drawer after a Refresh or a new snapshot arrives).
+  function drRefreshOpen() {
+    if (!drStack.length || !drIsOpen()) return;
+    var top = drStack[drStack.length - 1];
+    if (!top || typeof top.refresh !== 'function') return;
+    var next = top.refresh();
+    if (!next) return;
+    drStack[drStack.length - 1] = next;
+    drView(next);
   }
 
   // The six needs-you groups: the hero chip count == the drawer list count.
@@ -4052,12 +4402,18 @@
     };
 
     var dod = p.dod && typeof p.dod === 'object' ? p.dod : null;
-    var isProjPaused = p.paused === true;
+    var isProjArchived = isArchivedProject(p);
+    var isProjPaused = !isProjArchived && p.paused === true;
     var projNextTier = isProjPaused ? 'normal' : 'paused';
     var h = '<div class="proj-policy-bar">' +
-      '<button type="button" class="dormant-btn ' + (isProjPaused ? 'unpause' : 'pause') + '"' +
-      ' data-proj-toggle="' + esc(slug) + '" data-next-tier="' + esc(projNextTier) + '">' +
-      (isProjPaused ? 'Unpause project' : 'Pause project') + '</button>' +
+      (isProjArchived
+        ? '<button type="button" class="dormant-btn unpause"' +
+          ' data-proj-archive="' + esc(slug) + '" data-next-tier="normal">Unarchive project</button>'
+        : '<button type="button" class="dormant-btn ' + (isProjPaused ? 'unpause' : 'pause') + '"' +
+          ' data-proj-toggle="' + esc(slug) + '" data-next-tier="' + esc(projNextTier) + '">' +
+          (isProjPaused ? 'Unpause project' : 'Pause project') + '</button>' +
+          '<button type="button" class="dormant-btn pause"' +
+          ' data-proj-archive="' + esc(slug) + '" data-next-tier="archived">Archive project</button>') +
       '<span class="set-msg" id="proj-policy-msg"></span></div>';
     if (dod && Array.isArray(dod.items) && dod.items.length) {
       h += '<div class="sec"><h4>DoD \u00b7 ' + (dod.done || 0) + '/' + dod.total + ' milestones</h4>' +
@@ -4111,6 +4467,21 @@
             }, pToggle).then(function (r) {
               if (r && r.ok) {
                 pToggle.textContent = nextTier === 'paused' ? 'Unpause project' : 'Pause project';
+              }
+            });
+          });
+        }
+        var pArchive = body.querySelector('[data-proj-archive]');
+        if (pArchive) {
+          pArchive.addEventListener('click', function () {
+            var nextTier = pArchive.getAttribute('data-next-tier') || 'archived';
+            _applyProjectPolicyUi(slug, nextTier, function (text, ok) {
+              var m = body.querySelector('#proj-policy-msg');
+              if (m) { m.textContent = text; m.className = 'set-msg ' + (ok ? 'ok' : 'bad'); }
+            }, pArchive).then(function (r) {
+              if (r && r.ok) {
+                pArchive.textContent = nextTier === 'archived' ? 'Unarchive project' : 'Archive project';
+                pArchive.setAttribute('data-next-tier', nextTier === 'archived' ? 'normal' : 'archived');
               }
             });
           });
@@ -4998,9 +5369,16 @@
         projects.map(function (p) {
           var slug = String(p.slug || '');
           var paused = p.paused === true;
+          var archived = isArchivedProject(p);
           return '<div class="set-proj"><span>' + esc(p.name || slug) + '</span>' +
-            '<button type="button" class="set-btn" data-proj="' + esc(slug) + '" data-tier="' +
-            (paused ? 'normal' : 'paused') + '">' + (paused ? 'Unpause' : 'Pause') + '</button></div>';
+            (archived
+              ? '<button type="button" class="set-btn" data-proj-archive="' + esc(slug) +
+                '" data-tier="normal">Unarchive</button>'
+              : '<button type="button" class="set-btn" data-proj="' + esc(slug) + '" data-tier="' +
+                (paused ? 'normal' : 'paused') + '">' + (paused ? 'Unpause' : 'Pause') + '</button>' +
+                '<button type="button" class="set-btn" data-proj-archive="' + esc(slug) +
+                '" data-tier="archived">Archive</button>') +
+            '</div>';
         }).join('') +
         '<div class="set-msg" id="set-proj-msg"></div>' +
       '</div>' +
@@ -5079,6 +5457,22 @@
                 btn.setAttribute('data-tier', nowPaused ? 'normal' : 'paused');
                 btn.className = 'set-btn';
                 btn.textContent = nowPaused ? 'Unpause' : 'Pause';
+              }
+            });
+          });
+        });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-proj-archive]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var slug = btn.getAttribute('data-proj-archive');
+            var nextTier = btn.getAttribute('data-tier') || 'archived';
+            _applyProjectPolicyUi(slug, nextTier, function (text, ok) {
+              msg('set-proj-msg', text, ok);
+            }, btn).then(function (r) {
+              if (r && r.ok) {
+                var nowArchived = nextTier === 'archived';
+                btn.setAttribute('data-tier', nowArchived ? 'normal' : 'archived');
+                btn.className = 'set-btn';
+                btn.textContent = nowArchived ? 'Unarchive' : 'Archive';
               }
             });
           });
@@ -5287,6 +5681,8 @@
     var projBody1 = el('projBody');
     if (projBody1) {
       projBody1.addEventListener('click', function (ev) {
+        var archivedRow = ev.target && ev.target.closest ? ev.target.closest('[data-archived-projects]') : null;
+        if (archivedRow) { drOpen(archivedProjectsView(), archivedRow); return; }
         var dormant = ev.target && ev.target.closest ? ev.target.closest('[data-dormant-projects]') : null;
         if (dormant) { drOpen(dormantProjectsView(), dormant); return; }
         var t = ev.target && ev.target.closest ? ev.target.closest('.proj[data-slug]') : null;

@@ -166,7 +166,8 @@ if (chromium) {
   if (!browser) {
     console.log('  SKIP  chromium is not installed (browser checks skipped)');
   } else {
-    const state = { ok: true, unified: FIXTURE, agentPriority: normalizeAgentPriority(apRaw), generatedAt: '2026-12-30T12:00:00Z' };
+    const state = { ok: true, unified: FIXTURE, agentPriority: normalizeAgentPriority(apRaw),
+      generatedAt: '2026-12-30T12:00:00Z', settingsActions: [] };
     const server = http.createServer((req, res) => {
       const u = new URL(req.url, 'http://127.0.0.1');
       if (u.pathname === '/fleet/v14' || u.pathname === '/') {
@@ -176,6 +177,16 @@ if (chromium) {
       if (u.pathname === '/fleet/api/state') {
         res.writeHead(200, { 'content-type': 'application/json' });
         return res.end(JSON.stringify(state));
+      }
+      if (u.pathname === '/fleet/api/settings' && req.method === 'POST') {
+        let body = '';
+        req.on('data', (c) => { body += c; });
+        req.on('end', () => {
+          try { state.settingsActions.push(JSON.parse(body)); } catch { state.settingsActions.push({ raw: body }); }
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ ok: true }));
+        });
+        return;
       }
       res.writeHead(204); res.end();
     });
@@ -328,6 +339,182 @@ if (chromium) {
         expanded.open === true && expanded.visible === true, JSON.stringify(expanded));
       check('expired group page has no console errors', expErrors.length === 0, JSON.stringify(expErrors));
       await expPage.close();
+
+      // 2027-01-01: allowance pool popup — empty-since, working count, refresh,
+      // and deduced reset schedule for every pool (no hardcoded provider clock).
+      const schedRaw = {
+        schema: 'agent-priority/v1',
+        generated_at: 1798840800,
+        generated_at_iso: '2027-01-01T22:00:00Z',
+        last_allowance_check_at: '2027-01-01T21:59:00Z',
+        models: [],
+        groups: { free_pool: [], paid_subscriptions: [], payg: [], human_only_unclassified_blocked: [] },
+        pools: {
+          freebuff: {
+            tier: 'free', status: 'quota_exhausted', freshness: 'quota_exhausted',
+            observed_at: '2027-01-01T22:01:20Z', concurrency: 2,
+            flagged_at: '2027-01-01T18:46:00Z',
+            empty_since_at: '2027-01-01T18:27:30Z',
+            next_check_at: '2027-01-02T00:00:00Z',
+            next_ping_at: '2027-01-02T00:00:00Z',
+            status_reason: '0:00/21:00 hours remaining',
+            schedule: { kind: 'unknown', confidence: 'none', source: 'none', interval_s: null,
+              at_utc: null, offset_hours: null, next_reset_at: null,
+              next_refresh_at: '2027-01-02T00:00:00Z',
+              evidence: [
+                { at: '2026-12-31T02:26:03Z', event: 'exhausted' },
+                { at: '2027-01-01T18:27:30Z', event: 'exhausted' },
+              ] },
+          },
+          'free-pi': {
+            tier: 'free', status: 'quota_exhausted', freshness: 'quota_exhausted',
+            observed_at: '2027-01-01T22:01:00Z', concurrency: 1,
+            flagged_at: '2027-01-01T21:47:35Z',
+            empty_since_at: '2027-01-01T21:47:35Z',
+            reset_hint: 'reset at 8:00 AM+8', reset_interval_s: 86400,
+            next_reset_at: '2027-01-02T00:00:00Z', next_ping_at: '2027-01-02T00:00:00Z',
+            schedule: { kind: 'daily_clock', interval_s: 86400, at_utc: '00:00',
+              offset_hours: 8, next_reset_at: '2027-01-02T00:00:00Z',
+              next_refresh_at: '2027-01-02T00:00:00Z', confidence: 'medium',
+              source: 'reset_hint', evidence: [
+                { at: '2026-12-31T17:36:47Z', event: 'renewed' },
+                { at: '2027-01-01T21:47:35Z', event: 'exhausted' },
+              ] },
+          },
+        },
+        grouped_priority: [
+          { group_key: 'freebuff:normal', pool_id: 'freebuff', work_tier: 'normal',
+            status: 'pool_quota_exhausted', dispatchable: false, model_count: 1,
+            flagged_at: '2027-01-01T18:46:00Z', empty_since_at: '2027-01-01T18:27:30Z',
+            next_check_at: '2027-01-02T00:00:00Z', next_ping_at: '2027-01-02T00:00:00Z',
+            schedule: { kind: 'unknown', confidence: 'none', source: 'none',
+              next_refresh_at: '2027-01-02T00:00:00Z',
+              evidence: [{ at: '2026-12-31T02:26:03Z', event: 'exhausted' },
+                { at: '2027-01-01T18:27:30Z', event: 'exhausted' }] },
+            models: [{
+              tool: 'freebuff', model: 'freebuff/deepseek-v4.1-flash-efficient',
+              model_short: 'deepseek-v4.1-flash-efficient', pool_id: 'freebuff',
+              status: 'stopped', freshness: 'stopped', priority: 1,
+              flagged_at: '2027-01-01T18:27:30Z', empty_since_at: '2027-01-01T18:27:30Z',
+            }] },
+          { group_key: 'free-pi:normal', pool_id: 'free-pi', work_tier: 'normal',
+            status: 'pool_quota_exhausted', dispatchable: false, model_count: 1,
+            flagged_at: '2027-01-01T21:47:35Z', empty_since_at: '2027-01-01T21:47:35Z',
+            reset_hint: 'reset at 8:00 AM+8', next_reset_at: '2027-01-02T00:00:00Z',
+            next_ping_at: '2027-01-02T00:00:00Z',
+            schedule: { kind: 'daily_clock', interval_s: 86400, at_utc: '00:00',
+              offset_hours: 8, next_reset_at: '2027-01-02T00:00:00Z',
+              next_refresh_at: '2027-01-02T00:00:00Z', confidence: 'medium',
+              source: 'reset_hint',
+              evidence: [{ at: '2026-12-31T17:36:47Z', event: 'renewed' }] },
+            models: [{
+              tool: 'free-pi', model: 'pi/free', model_short: 'free', pool_id: 'free-pi',
+              status: 'stopped', freshness: 'stopped', priority: 1,
+              flagged_at: '2027-01-01T21:47:35Z',
+            }] },
+        ],
+        model_discovery: { generated_at: '2027-01-01T22:00:00Z',
+          next_check_at: '2027-01-02T22:00:00Z', new_models: [] },
+      };
+      state.unified = {
+        ...FIXTURE,
+        agents: [{
+          model: 'deepseek-v4.1-flash-efficient', pool_id: 'freebuff',
+          state: 'in-progress', usable: false, unusable_reason: 'pool_quota_exhausted',
+          working_no_ticket: true, session: '5f4c4884-86b4-4a56-b2d1-ea4276b391e7',
+        }],
+        agent_pool: [], allowance: { models: {} },
+      };
+      state.agentPriority = normalizeAgentPriority(schedRaw);
+      state.generatedAt = '2027-01-01T22:00:00Z';
+      state.settingsActions = [];
+      const schedPage = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+      const schedErrors = [];
+      schedPage.on('console', (m) => { if (m.type() === 'error') schedErrors.push(m.text()); });
+      schedPage.on('pageerror', (e) => schedErrors.push(String(e)));
+      await schedPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await schedPage.goto(`${base}/fleet/v14`);
+      await schedPage.waitForFunction(() => !!document.querySelector('[data-allowance-pool="freebuff"]'));
+      const compactFreebuff = await schedPage.evaluate(() => {
+        const row = document.querySelector('[data-allowance-pool="freebuff"]');
+        return { text: row?.textContent || '' };
+      });
+      check('compact freebuff row counts the working agent even when usable is false',
+        /1\/2 working/.test(compactFreebuff.text), compactFreebuff.text);
+
+      await schedPage.click('[data-allowance-pool="freebuff"]');
+      const fb = await schedPage.evaluate(() => ({
+        open: !document.getElementById('dr').hidden,
+        title: document.getElementById('dr-title').textContent,
+        body: document.getElementById('dr-body').textContent,
+        hasRefresh: !!document.getElementById('drawer-allowance-refresh'),
+      }));
+      check('freebuff popup shows working count, earliest empty-since, deduced schedule and next ping',
+        fb.open && fb.title.includes('Freebuff')
+        && fb.body.includes('Working now: 1 of 2 working')
+        && fb.body.includes('Empty since') && fb.body.includes('Jan 1 18:27 UTC')
+        && !fb.body.includes('Jan 1 18:46 UTC')
+        && fb.body.includes('Reset schedule') && fb.body.includes('Reset time not deduced yet')
+        && fb.body.includes('2 observations')
+        && fb.body.includes('Next ping') && fb.body.includes('Jan 2 00:00 UTC')
+        && fb.body.includes('probe checks whether the pool is back')
+        && fb.hasRefresh,
+        JSON.stringify(fb));
+      check('freebuff model row uses the earliest empty timestamp',
+        fb.body.includes('flagged empty Jan 1 18:27 UTC'), fb.body);
+
+      await schedPage.click('#drawer-allowance-refresh');
+      await schedPage.waitForFunction(() => {
+        const s = document.querySelector('.ap-drawer-check-status');
+        return s && s.textContent.includes('Checking');
+      });
+      const duringRefresh = await schedPage.evaluate(() => ({
+        btnDisabled: document.getElementById('drawer-allowance-refresh')?.disabled,
+        status: document.querySelector('.ap-drawer-check-status')?.textContent || '',
+      }));
+      check('drawer Refresh sets checking state and queues allowance_refresh force=true',
+        duringRefresh.btnDisabled === true && /Checking/.test(duringRefresh.status)
+        && state.settingsActions.some((a) => a.kind === 'allowance_refresh' && a.force === true),
+        JSON.stringify({ duringRefresh, actions: state.settingsActions }));
+      state.agentPriority = normalizeAgentPriority({
+        ...schedRaw, last_allowance_check_at: new Date().toISOString(),
+      });
+      await schedPage.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await schedPage.waitForFunction(() => {
+        const s = document.querySelector('.ap-drawer-check-status');
+        return s && !s.textContent.includes('Checking');
+      });
+      const afterRefresh = await schedPage.evaluate(() => ({
+        open: !document.getElementById('dr').hidden,
+        btnDisabled: document.getElementById('drawer-allowance-refresh')?.disabled,
+        status: document.querySelector('.ap-drawer-check-status')?.textContent || '',
+        body: document.getElementById('dr-body').textContent,
+      }));
+      check('drawer re-renders after a fresh snapshot and clears the checking state',
+        afterRefresh.open && afterRefresh.btnDisabled === false
+        && /just now/.test(afterRefresh.status)
+        && afterRefresh.body.includes('Resets') === false && afterRefresh.body.includes('Reset time not deduced yet'),
+        JSON.stringify(afterRefresh));
+      await schedPage.keyboard.press('Escape');
+
+      await schedPage.click('[data-allowance-pool="free-pi"]');
+      const fpi = await schedPage.evaluate(() => ({
+        title: document.getElementById('dr-title').textContent,
+        body: document.getElementById('dr-body').textContent,
+      }));
+      check('free-pi popup shows the deduced daily clock, offset and source (not hardcoded)',
+        fpi.title.includes('Free Pi') || /Free Pi|Free-pi/i.test(fpi.title)
+          || fpi.title.toLowerCase().includes('free-pi') || fpi.title.toLowerCase().includes('free pi'),
+        JSON.stringify(fpi.title));
+      check('free-pi popup shows daily 00:00 UTC clock with provider hint offset and confidence',
+        fpi.body.includes('Resets daily at 00:00 UTC (source clock UTC+8)')
+        && fpi.body.includes('provider reset hint') && fpi.body.includes('medium confidence')
+        && fpi.body.includes('Next reset') && fpi.body.includes('Jan 2 00:00 UTC')
+        && fpi.body.includes('Empty since') && fpi.body.includes('Jan 1 21:47 UTC'),
+        JSON.stringify(fpi.body));
+      await schedPage.keyboard.press('Escape');
+      check('allowance popup page has no console errors', schedErrors.length === 0, JSON.stringify(schedErrors));
+      await schedPage.close();
     } finally {
       await browser.close();
       server.closeAllConnections?.();

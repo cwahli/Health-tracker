@@ -1081,7 +1081,7 @@ export async function executeMacAction(action, options = {}) {
     if (action.type === 'set_project_policy') {
       const slug = String(action.slug || '').trim().toLowerCase();
       const tier = String(action.tier || '').trim().toLowerCase();
-      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug) || !['urgent', 'priority', 'normal', 'paused'].includes(tier)) {
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug) || !['urgent', 'priority', 'normal', 'paused', 'archived'].includes(tier)) {
         return { id, ok: false, message: `Refused invalid project policy ${slug}/${tier}`, at };
       }
       const mirrorPort = String(process.env.GH_MIRROR_PORT || '8794').replace(/[^0-9]/g, '') || '8794';
