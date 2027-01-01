@@ -3091,7 +3091,7 @@
     var wins = Array.isArray(p.windows) ? p.windows : [];
     var order = { '5h': 0, weekly: 1, '7d': 1, monthly: 2 };
     wins.slice().sort(function (a, b) {
-      return (order[String(a.name || '').toLowerCase()] || 9) - (order[String(b.name || '').toLowerCase()] || 9);
+      return (order[String(a.name || '').toLowerCase()] != null ? order[String(a.name || '').toLowerCase()] : 9) - (order[String(b.name || '').toLowerCase()] != null ? order[String(b.name || '').toLowerCase()] : 9);
     }).forEach(function (w) {
       var rem = apWindowRemainingPct(w);
       if (rem == null) return;
@@ -3772,7 +3772,7 @@
     var wins = Array.isArray(pool.windows) ? pool.windows : [];
     var order = { '5h': 0, weekly: 1, '7d': 1, monthly: 2 };
     wins.slice().sort(function (a, b) {
-      return (order[String(a.name || '').toLowerCase()] || 9) - (order[String(b.name || '').toLowerCase()] || 9);
+      return (order[String(a.name || '').toLowerCase()] != null ? order[String(a.name || '').toLowerCase()] : 9) - (order[String(b.name || '').toLowerCase()] != null ? order[String(b.name || '').toLowerCase()] : 9);
     }).forEach(function (w) {
       var rem = apWindowRemainingPct(w);
       var bits = [];
