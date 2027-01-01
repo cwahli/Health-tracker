@@ -37,6 +37,13 @@ check('active pools sort by remaining allowance highest first, available before 
     && html.includes('function apPoolSortCompare')
     && html.includes('(a.rank - b.rank) || (b.pct - a.pct) || (a.idx - b.idx)')
     && html.includes('entries.filter(function (e) { return !apPoolIsExpired(e.p); }).sort(apPoolSortCompare)'));
+check('RouterPlus appears beside OpenKodo/Vercel and shows Dell/Mac host status',
+  html.includes("routerplus: 'RouterPlus'")
+    && html.includes('routerplus: 5')
+    && html.includes('function apPoolHostBits')
+    && html.includes('apPoolHostHtml(p)')
+    && html.includes('Hosts: '), 'RouterPlus label/concurrency/host status missing');
+
 
 const FIXTURE = {
   schema: 'fleet-snapshot/v1',
@@ -91,6 +98,25 @@ const apRaw = {
     new_models: [{ tool: 'freebuff', pool_id: 'freebuff', model: 'freebuff/new-model', model_short: 'new-model' }],
   },
 };
+
+const rpNorm = normalizeAgentPriority({
+  ...apRaw,
+  pools: {
+    ...apRaw.pools,
+    routerplus: {
+      tier: 'subscription', status: 'available', freshness: 'available',
+      observed_at: '2026-12-30T11:57:00Z',
+      hosts: {
+        'dell-worker': { status: 'available', observed_at: '2026-12-30T11:57:00Z', source: 't3' },
+        mac: { status: 'unknown', observed_at: '2026-12-30T11:50:00Z', source: 'mac-snapshot' },
+      },
+    },
+  },
+});
+const rpPool = (rpNorm?.pools || []).find((p) => p.poolId === 'routerplus');
+check('normalizeAgentPriority keeps RouterPlus per-host availability for Dell and Mac',
+  !!rpPool && rpPool.hosts?.['dell-worker']?.status === 'available'
+    && rpPool.hosts?.mac?.status === 'unknown', JSON.stringify(rpPool?.hosts));
 
 let chromium;
 try {

@@ -2546,6 +2546,7 @@
         capabilityStatus: p.capability_status || p.capabilityStatus || '',
         nextCapabilityProbeAt: p.next_capability_probe_at || p.nextCapabilityProbeAt || '',
         quotaGroups: qGroups,
+        hosts: p.hosts && typeof p.hosts === 'object' && !Array.isArray(p.hosts) ? p.hosts : {},
         windows: wins };
     });
     var groupedRaw = Array.isArray(raw.groupedPriority) ? raw.groupedPriority
@@ -2674,6 +2675,8 @@
     } else {
       detail.push(statusTxt);
     }
+    var hostBits = apPoolHostBits(p);
+    if (hostBits.length) detail.push(hostBits.join(' \u00b7 '));
     var age = apAgeLabel(p);
     if (age) detail.push(age);
     else if (p.capGap) detail.push('observed via pane');
@@ -2721,15 +2724,36 @@
   ];
   var apFilter = 'all';
   var AP_POOL_LABELS = {
+    routerplus: 'RouterPlus',
     openkodo: 'OpenKodo', 'opencode-free': 'OpenCode Free', 'opencode-free-mac': 'OpenCode Free (Mac)',
     'opencode-go': 'OpenCode Go', 'free-pi': 'Free Pi', freebuff: 'Freebuff',
     codebuddy: 'CodeBuddy', vercel: 'Vercel', opendesign: 'OpenDesign',
     tokenharbor: 'TokenHarbor', agy: 'Antigravity (AGY)', perch: 'Perch'
   };
+  function apHostName(host) {
+    var h = String(host || '').toLowerCase();
+    if (h === 'dell' || h === 'dell-worker' || h === 'vps') return 'Dell';
+    if (h === 'mac') return 'Mac';
+    if (h === 'vps4' || h === 'vps3') return h.toUpperCase();
+    return String(host || '');
+  }
+  function apPoolHostBits(p) {
+    var hosts = p && p.hosts && typeof p.hosts === 'object' && !Array.isArray(p.hosts) ? p.hosts : {};
+    return Object.keys(hosts).sort().map(function (h) {
+      var info = hosts[h] && typeof hosts[h] === 'object' ? hosts[h] : {};
+      return apHostName(h) + ': ' + String(info.status || 'unknown');
+    });
+  }
+  function apPoolHostHtml(p) {
+    var bits = apPoolHostBits(p);
+    if (!bits.length) return '';
+    return '<div class="ap-pool-meta ap-host-status">Hosts: ' + esc(bits.join(' \u00b7 ')) + '</div>';
+  }
   // Max agents that may work in the same pool at the same time. The backend
   // billing-catalog publishes `concurrency` on each pool; this is the fallback
   // for older snapshots (freebuff=2 from the owner, openkodo=3 from the plan).
   var AP_POOL_CONCURRENCY = {
+    routerplus: 5,
     'opencode-free': 1, 'opencode-free-mac': 1, 'free-pi': 1, freebuff: 2,
     codebuddy: 1, perch: 1, opendesign: 1, agy: 0,
     openkodo: 3, vercel: 2, 'opencode-go': 1, tokenharbor: 1
@@ -3362,6 +3386,7 @@
         barHtml +
         (p.poolId === 'vercel' ? apPoolWindowsHtml(p) : '') +
         (p.poolId === 'agy' ? apAgyQuotaHtml(p) : '') +
+        apPoolHostHtml(p) +
         '</button>';
     }
     var entries = pools.map(function (p, idx) {
@@ -3423,6 +3448,7 @@
     var workingCounts = apPoolWorkingCounts(u, ap);
     var conc = apPoolConcInfo(pool, workingCounts);
     var poolErr = String(pool.statusReason || pool.lastError || '').trim();
+    var hostBits = apPoolHostBits(pool);
     var rows = models.map(function (m, idx) {
       var rawStatus = String(m.status || m.reason || m.freshness || 'unknown');
       var status = rawStatus.replace(/^pool_quota_exhausted$/, 'exhausted').replace(/^quota_exhausted$/, 'exhausted');
@@ -3463,6 +3489,8 @@
         '<div class="ap-sub">' + esc(statusLabel + (bits.length ? ' · ' + bits.join(' · ') : '') + errBit) + '</div></div>';
     }).join('');
     if (!rows) rows = '<div class="empty">No models recorded for this pool.</div>';
+    var hostDetailHtml = hostBits.length ? '<div class="dr-item"><div class="t">Hosts</div><div class="m">' + esc(hostBits.join(' \u00b7 ')) + '</div></div>' : '';
+    if (hostDetailHtml) rows = hostDetailHtml + rows;
     var winLines = apPoolWindowDetails(pool).map(function (w) {
       return '<div class="dr-item"><div class="t">' + esc(w.label) + '</div><div class="m">' + esc(w.text) + '</div></div>';
     }).join('');

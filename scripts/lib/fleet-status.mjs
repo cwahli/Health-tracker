@@ -1547,6 +1547,15 @@ export function normalizeAgentPriority(raw) {
         fiveHourRemainingPct: Number.isFinite(Number(q?.five_hour_remaining_pct)) ? Number(q.five_hour_remaining_pct) : null,
         fiveHourResetAt: snapshotText(q?.five_hour_reset_at || '', 80),
       })) : [],
+      hosts: p.hosts && typeof p.hosts === 'object' && !Array.isArray(p.hosts)
+        ? Object.fromEntries(Object.keys(p.hosts).slice(0, 8).map((host) => {
+            const hr = p.hosts[host] && typeof p.hosts[host] === 'object' ? p.hosts[host] : {};
+            return [snapshotText(host, 40), {
+              status: snapshotText(hr.status || 'unknown', 40),
+              observedAt: snapshotText(hr.observed_at || hr.observedAt || '', 80),
+              source: snapshotText(hr.source || '', 40),
+            }];
+          })) : {},
       windows,
     };
   });
