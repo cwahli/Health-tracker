@@ -1545,8 +1545,10 @@ export function normalizeAgentPriority(raw) {
       const usedPctRaw = w.used_pct ?? w.usedPct;
       const usedPct = usedPctRaw == null ? NaN : Number(usedPctRaw);
       const remainingPctRaw = w.remaining_pct ?? w.remainingPct;
-      const usedPt = Number(w.used_pt);
-      const capPt = Number(w.cap_pt);
+      const usedPtRaw = w.used_pt ?? w.usedPt;
+      const capPtRaw = w.cap_pt ?? w.capPt;
+      const usedPt = usedPtRaw == null || usedPtRaw === '' ? NaN : Number(usedPtRaw);
+      const capPt = capPtRaw == null || capPtRaw === '' ? NaN : Number(capPtRaw);
       let remainingPct = remainingPctRaw == null || remainingPctRaw === '' ? null : Number(remainingPctRaw);
       if (!Number.isFinite(remainingPct)) {
         if (Number.isFinite(usedPct)) remainingPct = 100 - usedPct;
@@ -1579,8 +1581,10 @@ export function normalizeAgentPriority(raw) {
       tightestWindow: snapshotText(p.tightest_window || '', 20),
       bindingWindow: snapshotText(p.binding_window || p.bindingWindow || '', 20),
       bindingResetAt: snapshotText(p.binding_reset_at || p.bindingResetAt || '', 80),
-      remainingPct: Number.isFinite(Number(p.remaining_pct ?? p.remainingPct))
-        ? Number(p.remaining_pct ?? p.remainingPct) : null,
+      remainingPct: (() => {
+        const raw = p.remaining_pct ?? p.remainingPct;
+        return raw == null || raw === '' || !Number.isFinite(Number(raw)) ? null : Number(raw);
+      })(),
       concurrency: Number.isFinite(Number(p.concurrency)) ? Number(p.concurrency) : null,
       observedAt: snapshotText(p.observed_at || '', 80),
       resetAt: snapshotText(p.reset_at || '', 80),

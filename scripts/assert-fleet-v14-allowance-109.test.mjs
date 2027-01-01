@@ -46,6 +46,10 @@ check('RouterPlus appears beside OpenKodo/Vercel and shows Dell/Mac host status'
 check('every non-AGY allowance row renders its 5h/weekly/monthly window chips',
   html.includes("(p.poolId === 'agy' ? apAgyQuotaHtml(p) : apPoolWindowsHtml(p))"),
   'allowance pool rows must render window chips for Perch and other windowed pools');
+const orderGuardMatches = html.match(/order\[String\(a\.name \|\| ''\)\.toLowerCase\(\)\] != null \?/g) || [];
+check('allowance window chips sort 5h (index 0) before Weekly/Monthly without || 9 turning 0 into 9',
+  orderGuardMatches.length >= 2 && !/order\[[^\]]+\]\s*\|\|\s*9/.test(html),
+  `guards=${orderGuardMatches.length}`);
 check('priority group cards render the binding window line',
   html.includes('var windowLine = groupPool ? apPoolWindowLine(groupPool)')
     && html.includes("'<span class=\"ap-group-meta\">' + esc(windowLine)"),
@@ -78,6 +82,30 @@ check('Perch 5h/weekly/monthly PT windows normalize with remaining percentages a
     && perchPool.windows.find((w) => w.name === '5h')?.resetAt === '2027-01-01T22:00:00Z',
   JSON.stringify(perchPool));
 
+
+const nullRemNorm = normalizeAgentPriority({
+  schema: 'agent-priority/v1',
+  generated_at: 1767096000,
+  pools: {
+    perch: {
+      tier: 'free', status: 'quota_exhausted', freshness: 'quota_exhausted',
+      observed_at: '2027-01-01T19:00:00Z', remaining_pct: null, remainingPct: null,
+      binding_window: '5h',
+      windows: {
+        '5h': { used_pct: null, remaining_pct: null, used_pt: null, cap_pt: null,
+      reset_at: '2027-01-02T00:35:00Z' },
+      },
+    },
+  },
+});
+const nullRemPool = (nullRemNorm?.pools || []).find((p) => p.poolId === 'perch');
+check('null remaining_pct and null PT fields stay null (not coerced to 0)',
+  !!nullRemPool
+    && nullRemPool.remainingPct === null
+    && nullRemPool.windows[0]?.remainingPct === null
+    && nullRemPool.windows[0]?.usedPt === null
+    && nullRemPool.windows[0]?.capPt === null,
+  JSON.stringify(nullRemPool));
 
 const FIXTURE = {
   schema: 'fleet-snapshot/v1',
