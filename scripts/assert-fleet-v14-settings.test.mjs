@@ -67,6 +67,17 @@ check('expanded group drawer ranks models in use order and shows last check',
 check('Vercel compact row shows all allowance windows and ok period details',
   html.includes("p.poolId === 'vercel' ? apPoolWindowsHtml(p) : ''")
     && html.includes('if (monthly) return apWindowRemainingPct(monthly)'));
+// ---- 2027-01-01: Machines heading and Services filter tags ----
+check('Machines heading and drawer drop the empty tap-a-machine hint',
+  !html.includes('tap a machine for detail')
+    && !html.includes('tap a machine for full detail')
+    && html.includes('<h2><span>Machines</span></h2>'));
+check('daemon and schedule counts move from the Services heading into the filter tags',
+  !html.includes("' daemons \\u00b7 '")
+    && !html.includes("' daemons · '")
+    && html.includes("daemonBtn.textContent = 'Daemons ' + activeDaemons + '/' + daemons.length")
+    && html.includes("schedBtn.textContent = 'Schedules ' + enabledNonSys")
+    && html.includes("if (cnt) cnt.textContent = '';"));
 check('#2188 the Allowance Tracker header has a Refresh button and live status',
   html.includes('id="allowance-refresh"') && html.includes('>Refresh</button>')
     && html.includes('id="allowance-check-status"')
@@ -415,6 +426,7 @@ if (chromium) {
       pipeline: { stages: [], counts: {}, moves: { merged_today: 0, done_24h: 0 },
         excluded: { not_work: 0, types: [] }, ready_by_hold: {} },
       needs_you: [], blocked_causes: [], awaiting_unset: [], agents: [], machines: [],
+      services: Array.from({ length: 24 }, (_, i) => ({ id: 'svc-' + i, label: 'svc-' + i, host: 'dell', state: 'active' })),
       scorecard: { measured: false }, heals: [], error_log: [],
       projects: [{ slug: 'fleet', name: 'Fleet', paused: false, dod: null }],
       unlabelled: [], allowance: { models: {} }, capacity: null,
@@ -501,6 +513,18 @@ if (chromium) {
       await page.waitForTimeout(250);
       check('#2188 a stale last_allowance_check_at auto-triggers force=false on page open',
         posted.some((p) => p.kind === 'allowance_refresh' && p.force === false), JSON.stringify(posted));
+      const svcUi = await page.evaluate(() => ({
+        headerCount: document.getElementById('svcCount')?.textContent.trim() || '',
+        daemons: document.querySelector('#svcFilters [data-svc-filter="daemons"]')?.textContent.trim() || '',
+        schedules: document.querySelector('#svcFilters [data-svc-filter="schedules"]')?.textContent.trim() || '',
+        machTitle: document.querySelector('#machCard h2')?.textContent.trim() || '',
+      }));
+      check('daemon and schedule counts live in the filter tags, not the header',
+        svcUi.headerCount === '' && svcUi.daemons === 'Daemons 24/24'
+          && /^Schedules \d+$/.test(svcUi.schedules),
+        JSON.stringify(svcUi));
+      check('Machines heading has no tap-a-machine hint',
+        svcUi.machTitle === 'Machines', JSON.stringify(svcUi));
       const statusBeforeClick = await page.evaluate(() => document.getElementById('allowance-check-status')?.textContent.trim() || '');
       check('#2188 live status shows Checking while a refresh is in flight',
         /Checking/.test(statusBeforeClick), statusBeforeClick);

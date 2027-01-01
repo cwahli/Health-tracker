@@ -849,6 +849,14 @@
   .ap-pool-row-status.warn { color: var(--warn); }
   .ap-pool-row-status.ok { color: var(--ok); }
   .ap-pool-row-meta { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .ap-expired-group { border-top: 1px solid var(--line); }
+  .ap-expired-summary { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 9px 0 9px 9px;
+    cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .ap-expired-summary::-webkit-details-marker { display: none; }
+  .ap-expired-summary::before { content: '\25B8'; display: inline-block; width: 12px; color: var(--muted); }
+  .ap-expired-group[open] > .ap-expired-summary::before { content: '\25BE'; }
+  .ap-expired-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap-expired-list .ap-pool-row { border-top: 1px solid var(--line); }
   .ap-pool-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     background: var(--muted); flex: none; }
   .ap-pool-dot.ok { background: var(--ok); }
@@ -1022,7 +1030,7 @@
     </section>
 
     <div class="card full" id="machCard">
-      <h2><span>Machines</span><span class="x mu">tap a machine for detail</span></h2>
+      <h2><span>Machines</span></h2>
       <div class="mach-grid" id="machBody"></div>
     </div>
 
@@ -2139,9 +2147,13 @@
       var p = _schedProblem(j);
       return p && p !== 'disabled';
     }).length;
-    var summary = activeDaemons + '/' + daemons.length + ' daemons · ' + enabledNonSys + ' schedules';
-    if (issueTiles.length) summary += ' · ' + issueTiles.length + ' issue' + (issueTiles.length === 1 ? '' : 's');
-    if (cnt) cnt.textContent = summary;
+    if (cnt) cnt.textContent = '';
+    if (filtersEl) {
+      var daemonBtn = filtersEl.querySelector('[data-svc-filter="daemons"]');
+      var schedBtn = filtersEl.querySelector('[data-svc-filter="schedules"]');
+      if (daemonBtn) daemonBtn.textContent = 'Daemons ' + activeDaemons + '/' + daemons.length;
+      if (schedBtn) schedBtn.textContent = 'Schedules ' + enabledNonSys;
+    }
 
     var htmlOut = '';
     if ((svcFilter === 'overview' || svcFilter === 'schedules') && issueTiles.length) {
@@ -3267,22 +3279,40 @@
     }
     return filters + concNote + '<div class="ap-grouped-list" id="ap-grouped-list">' + cards + '</div>';
   }
+  function apPoolIsExpired(p) {
+    if (!p) return false;
+    var sub = String(p.subscriptionStatus || '').toLowerCase();
+    var raw = String(p.status || '').toLowerCase();
+    var st = String(p.freshness || p.status || '').toLowerCase();
+    if (sub === 'unrenewed' || /^(expired|unrenewed|subscription_inactive)$/.test(raw)
+        || /^(expired|unrenewed|subscription_inactive)$/.test(st)) return true;
+    return String(p.tier || '').toLowerCase() === 'subscription'
+      && !p.observedAt && (raw === 'unknown' || !raw)
+      && st !== 'available' && st !== 'fresh' && st !== 'ok';
+  }
+  function apPoolSortMeta(p, idx) {
+    var raw = String(p && p.status || '').toLowerCase();
+    var st = String(p && (p.freshness || p.status) || '').toLowerCase();
+    var bad = /quota|exhaust|empty|stopped|unavailable|unrenewed|subscription_inactive/.test(raw + ' ' + st);
+    var info = apPoolRemainingInfo(p);
+    var pct = info && info.pct != null && isFinite(info.pct) ? info.pct : -1;
+    return { rank: bad ? 1 : 0, pct: pct, idx: idx };
+  }
+  function apPoolSortCompare(a, b) {
+    return (a.rank - b.rank) || (b.pct - a.pct) || (a.idx - b.idx);
+  }
   function renderAllowanceTrackerHtml(ap, workingCounts) {
     var pools = (Array.isArray(ap.pools) ? ap.pools : []).filter(function (p) {
       return p && String(p.poolId) !== 'opencode-paid';
     });
     if (!pools.length) return '<div class="empty">No allowance pools reported yet.</div>';
-    return '<div class="ap-allowance-list" id="ap-allowance-list">' + pools.map(function (p) {
+    function rowHtml(p) {
       var stats = apPoolStats(ap, p.poolId);
       var stTxt = apPoolRowStatus(p);
       var stLow = stTxt.toLowerCase();
       var statusIsBad = stLow.indexOf('empty') === 0 || stLow.indexOf('unrenewed') === 0;
       var tone = stLow.indexOf('available') === 0 ? 'ok'
         : ((stLow.indexOf('unknown') === 0 || stLow.indexOf('cap_gap') === 0) ? 'warn' : (statusIsBad ? 'bad' : 'bad'));
-      var wins = Array.isArray(p.windows) ? p.windows : [];
-      var capped = wins.filter(function (w) { return w.capUsd && w.capUsd > 0; });
-      var primary = capped.length ? (capped.filter(function (w) { return w.name === p.tightestWindow; })[0] || capped[0])
-        : (wins.filter(function (w) { return w.capUsd && w.capUsd > 0; })[0] || wins[0] || null);
       // Compact row: the bar stays visible; status/windows/detail live in the
       // overlay that opens when the row is tapped. Colour stays on the row,
       // the dot and the tier pill.
@@ -3302,7 +3332,23 @@
         barHtml +
         (p.poolId === 'vercel' ? apPoolWindowsHtml(p) : '') +
         '</button>';
-    }).join('') + '</div>';
+    }
+    var entries = pools.map(function (p, idx) {
+      var meta = apPoolSortMeta(p, idx);
+      meta.p = p;
+      return meta;
+    });
+    var active = entries.filter(function (e) { return !apPoolIsExpired(e.p); }).sort(apPoolSortCompare);
+    var expired = entries.filter(function (e) { return apPoolIsExpired(e.p); }).sort(apPoolSortCompare);
+    var activeHtml = active.map(function (e) { return rowHtml(e.p); }).join('');
+    var expiredHtml = '';
+    if (expired.length) {
+      expiredHtml = '<details class="ap-expired-group" id="ap-expired-pools">' +
+        '<summary class="ap-expired-summary"><span>Expired (' + expired.length + ')</span></summary>' +
+        '<div class="ap-expired-list">' + expired.map(function (e) { return rowHtml(e.p); }).join('') + '</div>' +
+        '</details>';
+    }
+    return '<div class="ap-allowance-list" id="ap-allowance-list">' + activeHtml + expiredHtml + '</div>';
   }
   function apPoolWindowDetails(pool) {
     var lines = [];
@@ -4660,7 +4706,7 @@
     var list = canonicalMachines(Array.isArray(u.machines) ? u.machines : []);
     if (!list.length) return { title: 'Machines', html: '<div class="empty">No machines reported yet</div>' };
     var html = '<div class="dr-count">' + list.length + ' machine' + (list.length === 1 ? '' : 's') +
-      ' \u00b7 tap a machine for full detail</div><div class="mach-list">' + list.map(function (m, i) {
+      '</div><div class="mach-list">' + list.map(function (m, i) {
         var rv = machineReal(m);
         var host = _fmtHostLabel(m.host);
         var vals = ['CPU ' + rv.cpu, 'RAM ' + rv.ram, 'Swap ' + rv.swap, 'Disk ' + rv.disk];

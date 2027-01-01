@@ -22,6 +22,22 @@ const check = (name, cond, detail) => {
 const PAGE = path.join(process.cwd(), 'src', 'miniapp', 'fleet-v14.html');
 const html = fs.readFileSync(PAGE, 'utf8');
 
+// ---- 2027-01-01: expired pools collapse; active pools sort by remaining ----
+check('expired pools render inside a collapsed <details> Expired group',
+  html.includes('id="ap-expired-pools"')
+    && html.includes("'<summary class=\"ap-expired-summary\"><span>Expired (' + expired.length + ')</span></summary>'")
+    && !html.includes('<details class="ap-expired-group" id="ap-expired-pools" open'));
+check('expired pools are detected from unrenewed/inactive or unobserved subscription state',
+  html.includes('function apPoolIsExpired')
+    && html.includes("sub === 'unrenewed'")
+    && html.includes('/^(expired|unrenewed|subscription_inactive)$/')
+    && html.includes('!p.observedAt'));
+check('active pools sort by remaining allowance highest first, available before exhausted',
+  html.includes('function apPoolSortMeta')
+    && html.includes('function apPoolSortCompare')
+    && html.includes('(a.rank - b.rank) || (b.pct - a.pct) || (a.idx - b.idx)')
+    && html.includes('entries.filter(function (e) { return !apPoolIsExpired(e.p); }).sort(apPoolSortCompare)'));
+
 const FIXTURE = {
   schema: 'fleet-snapshot/v1',
   generated_at: '2026-12-30T12:00:00Z',
@@ -196,6 +212,62 @@ if (chromium) {
       await page.keyboard.press('Escape');
       check('no console errors', errors.length === 0, JSON.stringify(errors));
       await page.close();
+
+      // 2027-01-01: expired pools collapse, active pools sort highest remaining first.
+      const extendedRaw = {
+        ...apRaw,
+        pools: {
+          openkodo: { tier: 'subscription', status: 'available', freshness: 'available', observed_at: '2026-12-30T11:56:00Z',
+            windows: { weekly: { cap_usd: 10, used_usd: 6, reset_at: '2026-12-31T00:00:00Z' } } },
+          vercel: { tier: 'subscription', status: 'available', freshness: 'available', observed_at: '2026-12-30T11:56:00Z',
+            windows: { weekly: { cap_usd: 5, used_usd: 1, reset_at: '2026-12-31T00:00:00Z' } } },
+          codebuddy: { tier: 'subscription', status: 'quota_exhausted', freshness: 'quota_exhausted',
+            flagged_at: '2026-12-31T09:00:00Z', status_reason: '429 daily cap reached' },
+          opendesign: { tier: 'subscription', status: 'subscription_inactive', freshness: 'subscription_inactive' },
+          tokenharbor: { tier: 'subscription', status: 'unknown', freshness: 'unknown' },
+          'opencode-go': { tier: 'subscription', status: 'subscription_inactive', freshness: 'subscription_inactive' },
+        },
+      };
+      state.agentPriority = normalizeAgentPriority(extendedRaw);
+      const expPage = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+      const expErrors = [];
+      expPage.on('console', (m) => { if (m.type() === 'error') expErrors.push(m.text()); });
+      expPage.on('pageerror', (e) => expErrors.push(String(e)));
+      await expPage.route('https://telegram.org/**', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
+      await expPage.goto(`${base}/fleet/v14`);
+      await expPage.waitForFunction(() => !!document.getElementById('ap-expired-pools'));
+      const expiredUi = await expPage.evaluate(() => {
+        const det = document.getElementById('ap-expired-pools');
+        const activeRows = [...document.querySelectorAll('#ap-allowance-list > .ap-pool-row')];
+        const expiredRows = [...det.querySelectorAll('.ap-expired-list .ap-pool-row')];
+        const rect = expiredRows[0]?.getBoundingClientRect();
+        return {
+          tag: det?.tagName || '',
+          open: !!det?.open,
+          summary: det?.querySelector('.ap-expired-summary')?.textContent.trim() || '',
+          active: activeRows.map((r) => r.getAttribute('data-allowance-pool')),
+          expired: expiredRows.map((r) => r.getAttribute('data-allowance-pool')),
+          expiredVisible: expiredRows.some((r) => (typeof r.checkVisibility === 'function' ? r.checkVisibility() : (r.getClientRects().length > 0))),
+        };
+      });
+      check('expired pools are collapsed in an Expired (3) details group until expanded',
+        expiredUi.tag === 'DETAILS' && expiredUi.open === false && expiredUi.summary === 'Expired (3)'
+          && expiredUi.expired.slice().sort().join(',') === 'opencode-go,opendesign,tokenharbor' && expiredUi.expiredVisible === false,
+        JSON.stringify(expiredUi));
+      check('active pools sort highest remaining first, available before exhausted/empty',
+        expiredUi.active.join(',') === 'vercel,openkodo,codebuddy',
+        JSON.stringify(expiredUi.active));
+      await expPage.click('#ap-expired-pools > .ap-expired-summary');
+      const expanded = await expPage.evaluate(() => {
+        const det = document.getElementById('ap-expired-pools');
+        const row = det?.querySelector('.ap-expired-list .ap-pool-row');
+        const rect = row?.getBoundingClientRect();
+        return { open: !!det?.open, visible: !!rect && rect.width > 0 && rect.height > 0 };
+      });
+      check('expanding the Expired group shows the expired pool rows',
+        expanded.open === true && expanded.visible === true, JSON.stringify(expanded));
+      check('expired group page has no console errors', expErrors.length === 0, JSON.stringify(expErrors));
+      await expPage.close();
     } finally {
       await browser.close();
       server.closeAllConnections?.();
