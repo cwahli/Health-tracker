@@ -160,9 +160,9 @@ if (chromium) {
       check('models are sorted by priority within the tool (#1 then #2)',
         ok.titles.length === 2 && ok.titles[0] === '#1 m1' && ok.titles[1] === '#2 m2', JSON.stringify(ok.titles));
       check('each model shows usage types and default thinking mode',
-        ok.texts[0].includes('Types: Simple · Normal · Review')
+        ok.texts[0].includes('Types: Basic · Normal · Review')
         && ok.texts[0].includes('Thinking: high')
-        && ok.texts[1].includes('Types: Simple')
+        && ok.texts[1].includes('Types: Basic')
         && ok.texts[1].includes('Thinking: low'),
         JSON.stringify(ok.texts));
       check('overlay keeps window detail below the bar', ok.body.includes('$6.00 / $10.00 used'), ok.body);
@@ -171,6 +171,29 @@ if (chromium) {
       await page.click('#agentsAll');
       const prio = await page.evaluate(() => document.getElementById('dr-body').textContent);
       check('priority list reflects the same model order and priority', prio.includes('#1 opencode/m1') && prio.includes('#2 opencode/m2'), prio.slice(0, 300));
+      await page.keyboard.press('Escape');
+
+      const listUi = await page.evaluate(() => ({
+        filters: [...document.querySelectorAll('#ap-filters .ap-filter-pill')].map((b) => b.textContent.trim()),
+        refreshBtn: !!document.getElementById('availability-refresh'),
+        refreshLabel: document.getElementById('availability-refresh')?.getAttribute('aria-label') || '',
+        cardText: document.querySelector('[data-group-key="openkodo:normal"]')?.textContent || '',
+      }));
+      check('availability filter uses Basic and shows an icon refresh button',
+        listUi.filters.includes('Basic') && !listUi.filters.includes('Simple')
+        && listUi.refreshBtn && /Check availability/.test(listUi.refreshLabel), JSON.stringify(listUi));
+      check('availability card shows how old the check is', /checked /.test(listUi.cardText), listUi.cardText);
+      await page.click('[data-group-key="openkodo:normal"]');
+      const ranked = await page.evaluate(() => ({
+        rows: [...document.querySelectorAll('#dr-body .ap-rank-row')].map((r) => r.textContent),
+        body: document.getElementById('dr-body').textContent,
+      }));
+      check('expanded group ranks models first to last in use order',
+        ranked.rows.length === 2 && ranked.rows[0].includes('#1') && ranked.rows[0].includes('opencode/m1')
+        && ranked.rows[0].includes('use first') && ranked.rows[1].includes('#2') && ranked.rows[1].includes('opencode/m2')
+        && ranked.rows[1].includes('last fallback'), JSON.stringify(ranked.rows));
+      check('expanded group shows the last check time', /Last check/.test(ranked.body), ranked.body.slice(0, 200));
+      await page.keyboard.press('Escape');
       check('no console errors', errors.length === 0, JSON.stringify(errors));
       await page.close();
     } finally {

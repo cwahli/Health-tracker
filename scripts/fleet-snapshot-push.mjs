@@ -768,7 +768,7 @@ export async function executeMacAction(action, options = {}) {
       const prioritizer = path.join(toolingDir, 'agent-prioritizer.py');
       const checkedAt = new Date(nowMs).toISOString();
       const failures = [];
-      run(python, [doctor, '--apply'], 180000);
+      run(python, [doctor, '--apply'].concat(force ? ['--force-sources'] : []), 180000);
       run(python, [manager, '--state', allowancePath, '--sniff-errors'], 180000);
       const latest = readJsonSafe(allowancePath) || {};
       latest.last_allowance_check_at = checkedAt;

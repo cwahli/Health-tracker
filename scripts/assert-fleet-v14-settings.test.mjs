@@ -58,6 +58,15 @@ check('Fleet refresh reconnects on visibility and online',
 check('the Cron panel posts the existing settings action door',
   html.includes("kind: 'cron_change'") && html.includes("kind: 'cron_check'")
     && html.includes("kind: 'cron_pause'") && html.includes("kind: 'cron_refresh'"));
+check('availability list uses Basic (not Simple) and has an icon refresh button',
+  !html.includes("label: 'Simple'") && !html.includes("return 'Simple'") && html.includes("label: 'Basic'")
+    && html.includes("id=\"availability-refresh\"") && html.includes('>\\u21bb</button>'));
+check('expanded group drawer ranks models in use order and shows last check',
+  html.includes('use order (first to last)') && html.includes('ap-rank-num')
+    && html.includes("item('Last check'") && html.includes("apCheckStampText"));
+check('Vercel compact row shows all allowance windows and ok period details',
+  html.includes("p.poolId === 'vercel' ? apPoolWindowsHtml(p) : ''")
+    && html.includes('if (monthly) return apWindowRemainingPct(monthly)'));
 check('#2188 the Allowance Tracker header has a Refresh button and live status',
   html.includes('id="allowance-refresh"') && html.includes('>Refresh</button>')
     && html.includes('id="allowance-check-status"')
