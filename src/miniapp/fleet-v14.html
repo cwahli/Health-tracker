@@ -696,6 +696,20 @@
     border-radius: 10px; background: var(--chip); color: var(--ink); font: inherit;
     font-size: 13px; font-weight: 600; cursor: pointer; }
   .ap-refresh-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+    padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--chip); color: var(--ink);
+    font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  .ap-icon-btn:hover { border-color: var(--accent); }
+  .ap-icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ap-icon-btn:disabled { opacity: .65; cursor: default; }
+  .ap-icon-btn.spinning { animation: ap-spin .9s linear infinite; }
+  @keyframes ap-spin { to { transform: rotate(360deg); } }
+  .ap-rank-list { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .ap-rank-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 8px; align-items: baseline;
+    font-size: 13px; line-height: 1.35; }
+  .ap-rank-num { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ap-rank-model { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); overflow-wrap: anywhere; }
+  .ap-rank-note { grid-column: 2; font-size: 12px; color: var(--muted); }
   .ap-pool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px 14px; }
   .ap-pool { padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; }
   .ap-pool-top { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -2659,7 +2673,7 @@
       if (!top) {
         var emptyMsg = t.key === 'vision' ? 'No verified vision model in live catalog' : 'No eligible model';
         return '<div class="ap-tier" data-tier="' + esc(t.key) + '">' +
-          '<div class="ap-tier-lbl">' + esc(t.label) + ' <code>' + esc(t.key) + '</code></div>' +
+          '<div class="ap-tier-lbl">' + esc(t.label) + '</div>' +
           '<div class="ap-tier-model" style="color:var(--muted)">—</div>' +
           '<div class="ap-tier-sub">' + esc(emptyMsg) + '</div></div>';
       }
@@ -2667,7 +2681,7 @@
       var sub = [top.tool + (top.variant && top.variant !== 'default' ? ' · ' + top.variant : ''),
         top.poolId, top.freshness || 'unknown'].filter(Boolean).join(' · ');
       return '<div class="ap-tier" data-tier="' + esc(t.key) + '">' +
-        '<div class="ap-tier-lbl"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' + esc(t.label) + ' <code>' + esc(t.key) + '</code></div>' +
+        '<div class="ap-tier-lbl"><i class="ap-dot ' + dot + '" aria-hidden="true"></i>' + esc(t.label) + '</div>' +
         '<div class="ap-tier-model">' + esc(top.model) + '</div>' +
         '<div class="ap-tier-sub">' + esc(sub) + '</div>' +
         (top.badge ? '<div class="ap-tier-sub">' + esc(top.badge) + '</div>' : '') +
@@ -2677,7 +2691,7 @@
 
   var AP_FILTERS = [
     { key: 'all', label: 'All' },
-    { key: 'simple', label: 'Simple' },
+    { key: 'simple', label: 'Basic' },
     { key: 'normal', label: 'Normal' },
     { key: 'vision', label: 'Vision' },
     { key: 'review', label: 'Review' }
@@ -2846,6 +2860,22 @@
       return '<span class="' + b.tone + '">' + esc(b.text) + '</span>';
     }).join(' · ') + '</div>';
   }
+  function apCheckStampText(iso) {
+    if (!iso) return '';
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return String(iso);
+    return apFmtWhen(iso) + ' (' + apAgeLabel({ observedAt: iso }) + ')';
+  }
+  function apGroupObservedAt(ap, g) {
+    if (!g) return '';
+    if (g.observedAt) return g.observedAt;
+    var pid = String(g.poolId || g.pool_id || '');
+    var out = '';
+    ((ap && ap.pools) || []).forEach(function (p) {
+      if (String(p.poolId || p.pool_id || '') === pid && p.observedAt) out = p.observedAt;
+    });
+    return out;
+  }
   function apPoolPercentLeft(p) {
     if (!p) return null;
     var wins = Array.isArray(p.windows) ? p.windows : [];
@@ -2853,6 +2883,11 @@
     wins.forEach(function (w) { if (String(w.name).toLowerCase() === 'monthly' || String(w.name).toLowerCase() === 'month') monthly = w; });
     if (monthly) return apWindowRemainingPct(monthly);
     return null;
+  }
+  function apPoolWindowLine(p) {
+    var bits = apPoolWindowTexts(p);
+    if (!bits.length) return '';
+    return bits.map(function (b) { return b.text; }).join(' · ');
   }
   // Consistent remaining-allowance bar for every pool: use the tightest known
   // period (5h / weekly / monthly / daily), regardless of whether the pool is
@@ -2934,7 +2969,7 @@
   function apTierLabel(workTier, supports) {
     var s = String(workTier || 'normal');
     if (s === 'normal' && Array.isArray(supports) && supports.indexOf('vision') >= 0) return 'Normal / Vision';
-    if (s === 'simple') return 'Simple';
+    if (s === 'simple') return 'Basic';
     if (s === 'normal') return 'Normal';
     if (s === 'vision') return 'Vision';
     if (s === 'review') return 'Review';
@@ -3018,13 +3053,13 @@
     if (st === 'available' || st === 'fresh' || st === 'ok') {
       var bits = ['Available'];
       if (pool.poolId === 'vercel') {
-        var pctLeft = apPoolPercentLeft(pool);
-        if (pctLeft != null) bits.push(pctLeft + '% left');
+        var vWins = apPoolWindowTexts(pool);
+        if (vWins.length) vWins.forEach(function (w) { bits.push(w.text); });
         else if (pool.remainingRaw) bits.push(pool.remainingRaw);
       } else if (pool.remainingRaw) {
         bits.push(pool.remainingRaw);
       }
-      if (pool.resetAt) bits.push('resets ' + apFmtWhen(pool.resetAt));
+      if (pool.resetAt && pool.poolId !== 'vercel') bits.push('resets ' + apFmtWhen(pool.resetAt));
       return bits.join(' · ');
     }
     return 'Unknown · next check ' + apFmtWhen(pool.nextCheckAt || when);
@@ -3068,7 +3103,7 @@
     return { total: models.length, avail: avail, empty: empty, models: models };
   }
   function apCapabilityLabel(key) {
-    var labels = { simple: 'Simple', normal: 'Normal', vision: 'Vision', review: 'Review', deep_debug: 'Deep Debug' };
+    var labels = { simple: 'Basic', normal: 'Normal', vision: 'Vision', review: 'Review', deep_debug: 'Deep Debug' };
     var k = String(key || '').toLowerCase();
     return labels[k] || k.replace(/_/g, ' ');
   }
@@ -3099,19 +3134,30 @@
     });
     return parts.join(' · ');
   }
-  function apGroupModelList(g) {
+  function apGroupRankedModels(g) {
     var seen = {}, out = [];
-    function add(value) {
-      var s = String(value || '').trim();
+    function add(row) {
+      row = row && typeof row === 'object' ? row : { model: row };
+      var s = String(row.model || row.modelShort || row.model_short || '').trim();
       if (!s) return;
       var k = s.split('#')[0].split('/').pop().toLowerCase();
       if (seen[k]) return;
       seen[k] = true;
-      out.push(s);
+      out.push({ model: s, priority: typeof row.priority === 'number' && isFinite(row.priority) ? row.priority : null,
+        status: String(row.status || row.freshness || '') });
     }
-    if (g && g.primaryModel) add(g.primaryModel);
-    ((g && g.memberModels) || []).forEach(function (m) { if (m) add(m.model || m.modelShort); });
+    ((g && g.memberModels) || []).forEach(add);
+    ((g && g.models) || []).forEach(add);
+    if (!out.length && g && g.primaryModel) add({ model: g.primaryModel });
+    out.sort(function (a, b) {
+      var pa = a.priority != null ? a.priority : 9999;
+      var pb = b.priority != null ? b.priority : 9999;
+      return pa - pb;
+    });
     return out;
+  }
+  function apGroupModelList(g) {
+    return apGroupRankedModels(g).map(function (m) { return m.model; });
   }
   function apGroupView(key) {
     var u = state.unified || {};
@@ -3127,7 +3173,8 @@
       && String(g.nextCheckReason).toLowerCase().indexOf('budgeted ping scheduled') < 0
       && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
       ? ' · ' + g.nextCheckReason : '';
-    var models = apGroupModelList(g);
+    var ranked = apGroupRankedModels(g);
+    var models = ranked.map(function (m) { return m.model; });
     var caps = apGroupCapabilities(g);
     var badge = apGroupBadgeText(g);
     function item(label, value) {
@@ -3136,7 +3183,19 @@
         esc(value) + '</div></div>';
     }
     var html = '<div class="dr-count">' + esc(statusText + reasonText) + '</div>';
-    html += item(models.length > 1 ? 'Models' : 'Model', models.join(' · ') || '\u2014');
+    if (ranked.length) {
+      html += '<div class="dr-item"><div class="t">' + esc(models.length > 1 ? 'Models · use order (first to last)' : 'Model') + '</div>' +
+        '<div class="ap-rank-list">' + ranked.map(function (m, i) {
+          var note = models.length > 1 ? (i === 0 ? 'use first' : (i === ranked.length - 1 ? 'last fallback' : 'next fallback')) : '';
+          return '<div class="ap-rank-row"><span class="ap-rank-num">#' + (i + 1) + '</span>' +
+            '<span class="ap-rank-model">' + esc(m.model) + '</span>' +
+            (note ? '<span class="ap-rank-note">' + esc(note) + '</span>' : '') + '</div>';
+        }).join('') + '</div></div>';
+    } else {
+      html += item(models.length > 1 ? 'Models' : 'Model', '\u2014');
+    }
+    var lastChecked = apGroupObservedAt(ap, g);
+    if (lastChecked) html += item('Last check', apCheckStampText(lastChecked));
     html += item('Also supports', caps.join(' · '));
     html += item('Details', badge);
     if (g.resetAt) html += item('Resets', apFmtWhen(g.resetAt));
@@ -3185,13 +3244,15 @@
         && String(g.nextCheckReason).toLowerCase().indexOf('budgeted ping scheduled') < 0
         && statusText.toLowerCase().indexOf(String(g.nextCheckReason).toLowerCase()) < 0)
         ? ' · ' + g.nextCheckReason : '';
+      var groupChecked = apGroupObservedAt(ap, g);
+      var checkedText = groupChecked ? ' · checked ' + apAgeLabel({ observedAt: groupChecked }) : '';
       return '<button type="button" class="ap-group-card' + (isUnhealthy ? ' empty' : '') + '" data-group-key="' + esc(g.groupKey) + '">' +
         '<span class="ap-group-line ap-group-line1"><span class="ap-group-title">' +
           esc(apPoolLabel(g.poolId)) + ' · ' + esc(apTierLabel(g.workTier, supports)) + '</span>' +
           '<span class="ap-group-count">(' + esc(apCountLabel(g.modelCount || 0)) + ')</span></span>' +
         '<span class="ap-group-line ap-group-line2"><span class="ap-group-primary">' +
           esc(g.primaryModelShort || g.primaryModel || '—') + '</span>' +
-          '<span class="ap-group-status">' + esc(statusText + reasonText) + '</span></span>' +
+          '<span class="ap-group-status">' + esc(statusText + reasonText + checkedText) + '</span></span>' +
         '</button>';
     }).join('');
     if (!cards) cards = '<div class="empty">No available groups for this task type.</div>';
@@ -3239,6 +3300,7 @@
         '<span class="ap-pill ' + tierTone + '">' + esc(tierShort) + '</span>' +
         '<span class="ap-meta-r">' + esc(countTxt) + '</span></div>' +
         barHtml +
+        (p.poolId === 'vercel' ? apPoolWindowsHtml(p) : '') +
         '</button>';
     }).join('') + '</div>';
   }
@@ -3284,7 +3346,7 @@
     var workingCounts = apPoolWorkingCounts(u, ap);
     var conc = apPoolConcInfo(pool, workingCounts);
     var poolErr = String(pool.statusReason || pool.lastError || '').trim();
-    var rows = models.map(function (m) {
+    var rows = models.map(function (m, idx) {
       var rawStatus = String(m.status || m.reason || m.freshness || 'unknown');
       var status = rawStatus.replace(/^pool_quota_exhausted$/, 'exhausted').replace(/^quota_exhausted$/, 'exhausted');
       var guard = /^(excluded_from_plan|model_unavailable|wallet_required|not_entitled|tier_model_not_entitled)$/.test(status);
@@ -3311,7 +3373,7 @@
         : (m.workTier ? [m.workTier] : [])).map(function (t) { return apCapabilityLabel(t); }).join(' · ') || '—';
       var think = m.defaultThinking || 'default';
       var vis = m.vision === true ? 'yes' : (m.vision === false ? 'no' : (m.vision || 'unknown'));
-      var pref = typeof m.priority === 'number' && isFinite(m.priority) ? '#' + m.priority + ' ' : '';
+      var pref = '#' + (typeof m.priority === 'number' && isFinite(m.priority) ? m.priority : (idx + 1)) + ' ';
       var statusLabel = status;
       if (!guard && !isAvail && /quota|exhaust|stopped|unavailable|empty/i.test(status)) statusLabel = 'EMPTY';
       // Only repeat a model error when it differs from the pool-level error
@@ -3327,13 +3389,16 @@
     var winLines = apPoolWindowDetails(pool).map(function (w) {
       return '<div class="dr-item"><div class="t">' + esc(w.label) + '</div><div class="m">' + esc(w.text) + '</div></div>';
     }).join('');
-    var errHtml = poolErr ? '<div class="dr-count ap-dr-err">' + esc(poolErr) + '</div>' : '';
+    var poolAvailable = String(pool.status || '').toLowerCase() === 'available';
+    var errHtml = (poolErr && !poolAvailable) ? '<div class="dr-count ap-dr-err">' + esc(poolErr) + '</div>' : '';
+    var lastCheck = pool.observedAt ? apCheckStampText(pool.observedAt) : '';
     return {
       title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
       html: '<div class="dr-count">' + esc(apPoolRowStatus(pool, false)) + '</div>' +
         '<div class="dr-count ap-conc-detail">Working now: ' + esc(String(conc.working) + ' of ' + String(conc.limit)) +
         (conc.human ? ' (human-only, not auto-dispatched)' : '') + '</div>' +
-        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, null) + '</div>' + errHtml + winLines + rows
+        '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, null) + '</div>' + errHtml + winLines + rows +
+        (lastCheck ? '<div class="dr-item"><div class="t">Last check</div><div class="m">' + esc(lastCheck) + '</div></div>' : '')
     };
   }
 
@@ -3404,8 +3469,11 @@
     var sections = '';
     if (ap) {
       var availGroups = shownGroups.length;
-      sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-meta-r">' +
-        availGroups + ' available</span></div>' +
+      var refreshIcon = '<button type="button" class="ap-icon-btn' + (allowanceRefresh.checking ? ' spinning' : '') +
+        '" id="availability-refresh" aria-label="Check availability now" title="Check availability now"' +
+        (allowanceRefresh.checking ? ' disabled aria-busy="true"' : '') + '>\u21bb</button>';
+      sections += '<div class="ap-subhdr"><span>Agent Availability List</span><span class="ap-allowance-actions">' +
+        '<span class="ap-meta-r">' + availGroups + ' available</span>' + refreshIcon + '</span></div>' +
         renderGroupedPriorityHtml(ap, poolWorking);
       var md = ap.modelDiscovery || {};
       var mdNew = Array.isArray(md.newModels) ? md.newModels : [];
@@ -4781,7 +4849,7 @@
     var agentsBody = el('agentsBody');
     if (agentsBody) {
       agentsBody.addEventListener('click', function (ev) {
-        var btn = ev.target && ev.target.closest ? ev.target.closest('#allowance-refresh') : null;
+        var btn = ev.target && ev.target.closest ? ev.target.closest('#allowance-refresh, #availability-refresh') : null;
         if (!btn) return;
         ev.preventDefault();
         triggerAllowanceRefresh(true);
