@@ -1479,11 +1479,22 @@
     }
     var mv = p.moves || {};
     if (moves) {
+      var pc = (p.counts && typeof p.counts === 'object') ? p.counts : {};
+      var ticketBuilding = num(pc['in-progress']);
+      if (ticketBuilding === null) {
+        var doingStage = stages.filter(function (st) { return st && st.id === 'doing'; })[0];
+        ticketBuilding = doingStage ? (num(doingStage.count) || 0) : 0;
+      }
+      var directWorking = (Array.isArray(u.agents) ? u.agents : []).filter(function (a) {
+        return a && a.working_no_ticket === true;
+      }).length;
       moves.innerHTML =
         '<span class="lg"><i class="lg-w"></i>waiting</span>' +
         '<span class="lg"><i class="lg-k"></i>blocked</span>' +
         '<span class="lg"><b class="ok">+' + fmt(mv.merged_today) + '</b> PRs merged today</span>' +
-        '<span class="lg"><b class="al">' + fmt(mv.done_24h) + '</b> PRs landed in 24h</span>';
+        '<span class="lg"><b class="al">' + fmt(mv.done_24h) + '</b> PRs landed in 24h</span>' +
+        '<span class="lg"><b class="ok">' + fmt(ticketBuilding) + '</b> ticket in progress (Building) \u00b7 ' +
+          '<b class="wa">' + fmt(directWorking) + '</b> working direct (no ticket)</span>';
     }
     var ex = p.excluded || {};
     if (excl) {
@@ -2857,10 +2868,10 @@
     groups.forEach(function (q) {
       var nm = String(q.name || '').replace(/ Models$/i, '').replace(/ and /g, '/');
       if (q.weeklyRemainingPct != null && isFinite(q.weeklyRemainingPct)) {
-        bits.push({ text: nm + ' weekly ' + Math.round(q.weeklyRemainingPct) + '% left', tone: apPctTone(Number(q.weeklyRemainingPct)) });
+        bits.push({ text: (nm ? nm + ' ' : '') + Math.round(q.weeklyRemainingPct) + '% weekly', tone: apPctTone(Number(q.weeklyRemainingPct)) });
       }
       if (q.fiveHourRemainingPct != null && isFinite(q.fiveHourRemainingPct)) {
-        bits.push({ text: nm + ' 5h ' + Math.round(q.fiveHourRemainingPct) + '% left', tone: apPctTone(Number(q.fiveHourRemainingPct)) });
+        bits.push({ text: (nm ? nm + ' ' : '') + '5h ' + Math.round(q.fiveHourRemainingPct) + '%', tone: apPctTone(Number(q.fiveHourRemainingPct)) });
       }
     });
     return bits;
@@ -3301,6 +3312,25 @@
   function apPoolSortCompare(a, b) {
     return (a.rank - b.rank) || (b.pct - a.pct) || (a.idx - b.idx);
   }
+  function apAgyQuotaHtml(p) {
+    var groups = Array.isArray(p.quotaGroups) ? p.quotaGroups : [];
+    if (!groups.length) return apPoolWindowsHtml(p);
+    var bits = [];
+    var fiveHourReset = '';
+    groups.forEach(function (q) {
+      var nm = String(q.name || '').replace(/ Models$/i, '').replace(/ and /g, '/');
+      if (q.weeklyRemainingPct != null && isFinite(q.weeklyRemainingPct)) {
+        bits.push({ text: (nm ? nm + ' ' : '') + Math.round(q.weeklyRemainingPct) + '% weekly',
+          tone: apPctTone(Number(q.weeklyRemainingPct)) });
+      }
+      if (!fiveHourReset && q.fiveHourResetAt) fiveHourReset = q.fiveHourResetAt;
+    });
+    if (!bits.length) return apPoolWindowsHtml(p);
+    if (fiveHourReset) bits.push({ text: '5h resets ' + apFmtWhen(fiveHourReset), tone: '' });
+    return '<div class="ap-pool-row-win">' + bits.map(function (b) {
+      return '<span class="' + b.tone + '">' + esc(b.text) + '</span>';
+    }).join(' · ') + '</div>';
+  }
   function renderAllowanceTrackerHtml(ap, workingCounts) {
     var pools = (Array.isArray(ap.pools) ? ap.pools : []).filter(function (p) {
       return p && String(p.poolId) !== 'opencode-paid';
@@ -3331,6 +3361,7 @@
         '<span class="ap-meta-r">' + esc(countTxt) + '</span></div>' +
         barHtml +
         (p.poolId === 'vercel' ? apPoolWindowsHtml(p) : '') +
+        (p.poolId === 'agy' ? apAgyQuotaHtml(p) : '') +
         '</button>';
     }
     var entries = pools.map(function (p, idx) {
@@ -3509,6 +3540,7 @@
     var summary = '<div class="agent-pool-summary"><span><b>' + availCount + '</b> available \u00b7 <b>' +
       emptyCount + '</b> empty / stopped' +
       (ap && ap.counts ? ' \u00b7 <b>' + (ap.counts.human_only_unclassified_blocked || 0) + '</b> blocked / human-only' : '') +
+      ' \u00b7 <b>' + working.length + '</b> ticket building \u00b7 <b>' + noTicket.length + '</b> working direct (no ticket)' +
       (ap && ap.generatedAtIso ? ' \u00b7 updated ' + esc(String(ap.generatedAtIso).replace('T', ' ').replace('Z', ' UTC')) : '') +
       '</span></div>';
 
@@ -3620,6 +3652,13 @@
       titleHtml = '#0';
     }
     var plain = holdPlain(row.hold);
+    var uDoc = state.unified || {};
+    var blockedCause = null;
+    if (hasNum) {
+      (Array.isArray(uDoc.blocked_causes) ? uDoc.blocked_causes : []).forEach(function (b) {
+        if (b && String(b.number) === String(n)) blockedCause = b;
+      });
+    }
     var meta = [];
     if (row.group) meta.push(row.group);
     if (row.marker) meta.push(row.marker);
@@ -3628,8 +3667,16 @@
     var why = '';
     if (plain) {
       why = '<div class="why"><b>' + esc(plain[0]) + '</b><div class="m">' + esc(plain[1]) + '</div></div>';
+    } else if (blockedCause && blockedCause.cause) {
+      why = '<div class="why"><b>' + esc(blockedCause.cause) + '</b></div>';
     } else if (row.reason) {
       why = '<div class="m">' + esc(row.reason) + '</div>';
+    } else if (row.why_not_dispatched) {
+      why = '<div class="m">' + esc(row.why_not_dispatched) + '</div>';
+    }
+    var clearsText = row.clears_when || (blockedCause && blockedCause.clears_when) || '';
+    if (clearsText) {
+      why += '<div class="m hold-clears">' + esc(clearsLabel(clearsText)) + '</div>';
     }
     var wt = watchedWatchForTicket(state.unified || {}, row.number) ||
       watchedWatchForAgent(state.unified || {}, row);
@@ -3651,8 +3698,9 @@
     // may carry a bounded item list, e.g. done: count 7, items []). The
     // drawer says so plainly instead of claiming 0 items for a 7-card stage.
     var total = num(view.count);
+    var shownLabel = view.latestLimit ? 'showing latest ' + rows.length : 'showing ' + rows.length;
     var countText = (total !== null && total !== rows.length)
-      ? total + ' item' + (total === 1 ? '' : 's') + ' · showing ' + rows.length
+      ? total + ' item' + (total === 1 ? '' : 's') + ' · ' + shownLabel
       : rows.length + ' item' + (rows.length === 1 ? '' : 's');
     var leadHtml = view.lead && view.lead.title
       ? '<div class="why' + (view.tone === 'warn' ? ' warn' : '') + '"><b>' + esc(view.lead.title) + '</b>' +
@@ -3663,6 +3711,7 @@
     } else {
       e.body.innerHTML =
         leadHtml +
+        (view.extraHtml || '') +
         '<div class="dr-count">' + countText + '</div>' +
         (rows.length ? rows.map(drItem).join('')
                      : '<div class="empty">' + (total ? 'The producer lists no items for this stage' : 'Nothing here') + '</div>');
@@ -3713,13 +3762,67 @@
     return { title: label, rows: rows, count: rows.length };
   }
 
+  function collectSlotHosts(u, rows) {
+    var map = {};
+    function add(h) {
+      if (!h || typeof h !== 'object') return;
+      var key = String(h.host_id || h.host || '');
+      if (!key) return;
+      if (!map[key]) map[key] = { host: h.host || key, host_id: key, used: 0, limit: 0, tickets: {} };
+      var cur = map[key];
+      if (h.limit != null && isFinite(Number(h.limit))) cur.limit = Number(h.limit);
+      if (h.used != null && isFinite(Number(h.used))) cur.used = Number(h.used);
+      (Array.isArray(h.tickets) ? h.tickets : []).forEach(function (n) {
+        if (n !== null && n !== undefined && n !== '') cur.tickets[String(n)] = 1;
+      });
+    }
+    ((u && u.capacity && Array.isArray(u.capacity.hosts)) ? u.capacity.hosts : []).forEach(add);
+    (Array.isArray(rows) ? rows : []).forEach(function (r) {
+      if (r && Array.isArray(r.slots_by_host)) r.slots_by_host.forEach(add);
+    });
+    return Object.keys(map).sort().map(function (k) { return map[k]; });
+  }
+
+  function clearsLabel(text) {
+    var s = String(text || '').trim();
+    if (!s) return '';
+    return /^when\s+/i.test(s) ? 'Clears ' + s : 'Clears when ' + s;
+  }
+
   function stageView(stageId) {
     var u = state.unified || {};
     var stages = (u.pipeline && Array.isArray(u.pipeline.stages)) ? u.pipeline.stages : [];
     var st = stages.filter(function (s) { return s && s.id === stageId; })[0];
+    var rows = (st && Array.isArray(st.items)) ? st.items.slice() : [];
+    var latestLimit = false;
+    if (String(stageId).toLowerCase() === 'done' && rows.length > 10) {
+      rows = rows.slice(0, 10);
+      latestLimit = true;
+    }
+    var extra = '';
+    if (String(stageId).toLowerCase() === 'ready') {
+      var rbh = (u.pipeline && u.pipeline.ready_by_hold && typeof u.pipeline.ready_by_hold === 'object')
+        ? u.pipeline.ready_by_hold : {};
+      var holdBits = Object.keys(rbh).filter(function (k) { return num(rbh[k]) > 0; }).map(function (k) {
+        var pl = holdPlain(k);
+        return '<b>' + esc(pl ? pl[0] : k) + '</b> \u00d7' + esc(String(rbh[k]));
+      });
+      if (holdBits.length) {
+        extra += '<div class="dr-count hold-summary">Ready holds: ' + holdBits.join(' \u00b7 ') + '</div>';
+      }
+      var slotHosts = collectSlotHosts(u, rows);
+      if (slotHosts.length) {
+        extra += '<div class="dr-count slot-summary">Slots: ' + slotHosts.map(function (h) {
+          var holders = Object.keys(h.tickets).sort(function (a, b) { return Number(a) - Number(b); })
+            .map(function (n) { return '#' + esc(n); });
+          return esc(h.host || h.host_id) + ' ' + esc(String(h.used)) + '/' + esc(String(h.limit)) +
+            (holders.length ? ' (holders ' + holders.join(', ') + ')' : '');
+        }).join(' \u00b7 ') + '</div>';
+      }
+    }
     return { title: (STAGE_LABELS[stageId] || stageId) + ' \u00b7 ' + (st ? st.count : 0),
-             rows: (st && Array.isArray(st.items)) ? st.items : [],
-             count: st ? st.count : 0 };
+             rows: rows, count: st ? st.count : 0,
+             latestLimit: latestLimit, extraHtml: extra };
   }
 
   // #1555 M10: the project drawer — DoD milestones, blocker/now/next, and the
@@ -3734,11 +3837,13 @@
     var owner = ctx.ownerOf(r);
     var status = ctx.statusOf(r);
     var hold = ctx.holdOf(r);
+    var clears = ctx.clearsOf ? ctx.clearsOf(r) : '';
     var meta = [owner, status, hold].filter(function (x) { return x; });
     var wt = watchedWatchForTicket(state.unified || {}, r.number);
     return '<div class="dr-item"><div class="t">' + esc(num + ' ' + title) +
       (wt ? ' ' + watchTag(wt) : '') + '</div>' +
-      (meta.length ? '<div class="m">' + esc(meta.join(' · ')) + '</div>' : '') + '</div>';
+      (meta.length ? '<div class="m">' + esc(meta.join(' · ')) + '</div>' : '') +
+      (clears ? '<div class="m hold-clears">' + esc(clearsLabel(clears)) + '</div>' : '') + '</div>';
   }
 
   // #1555 M10: group a tab's rows by kind, as the prototype does
@@ -3842,6 +3947,12 @@
         }
         if (r && r.reason && !r.group) return String(r.reason);
         return '';
+      },
+      clearsOf: function (r) {
+        if (!r) return '';
+        if (r.clears_when) return String(r.clears_when);
+        var b = r.number != null ? blockedByNum[String(r.number)] : null;
+        return (b && b.clears_when) ? String(b.clears_when) : '';
       }
     };
 
@@ -3864,16 +3975,21 @@
     // blocked card's cause, or the first held item's plain hold text), never
     // a bare count.
     var blockerText = '';
+    var blockerClears = '';
     var blockedCard = Object.keys(blockedByNum).filter(function (k) {
       return youNums[k];
     })[0];
-    if (blockedCard && blockedByNum[blockedCard].cause) {
+    if (!blockedCard && stuck.length && stuck[0].number != null) blockedCard = String(stuck[0].number);
+    if (blockedCard && blockedByNum[blockedCard] && blockedByNum[blockedCard].cause) {
       blockerText = String(blockedByNum[blockedCard].cause);
+      if (blockedByNum[blockedCard].clears_when) blockerClears = String(blockedByNum[blockedCard].clears_when);
     } else if (stuck.length) {
       var pl0 = holdPlain(stuck[0].hold);
       blockerText = pl0 ? pl0[0] : String(stuck[0].reason || '');
+      if (stuck[0].clears_when) blockerClears = String(stuck[0].clears_when);
     }
-    h += '<div class="why"><b>Blocker:</b> ' + esc(blockerText || 'none') + '</div>';
+    h += '<div class="why"><b>Blocker:</b> ' + esc(blockerText || 'none') + '</div>' +
+      (blockerClears ? '<div class="m hold-clears">' + esc(clearsLabel(blockerClears)) + '</div>' : '');
     if (tabs.length) {
       h += '<div class="pbar" aria-hidden="true">' + tabs.map(function (t) {
         return '<i style="flex:' + t.rows.length + ';background:var(--' + t.tone + ')"></i>';

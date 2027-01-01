@@ -1398,6 +1398,10 @@ export async function pushSnapshot({
     return { ok: true, standDown: true, skipped: true, rows: null };
   }
   if (!hasLegacy && unifiedToSend && typeof unifiedToSend === 'object') {
+    const unifiedStages = (unifiedToSend.pipeline && Array.isArray(unifiedToSend.pipeline.stages))
+      ? unifiedToSend.pipeline.stages : [];
+    const unifiedRows = unifiedStages.reduce(
+      (n, st) => n + (st && Array.isArray(st.items) ? st.items.length : 0), 0);
     const payload = { source: 'fleet-snapshot.py', unified: unifiedToSend };
     const resU = await fetchImpl(`${String(gatewayUrl).replace(/\/+$/, '')}/fleet/api/snapshot`, {
       method: 'POST',
@@ -1416,7 +1420,7 @@ export async function pushSnapshot({
     }
     return {
       ok: true,
-      rows: dataU.rows,
+      rows: dataU.rows != null ? dataU.rows : unifiedRows,
       receivedAt: dataU.receivedAt,
       stale: dataU.stale,
       unifiedOnly: true,
