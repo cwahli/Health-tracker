@@ -40,6 +40,8 @@ check('the drawer keeps a back stack',
   html.includes('drStack') && html.includes('function drBack'));
 check('drItem preserves ticket numbers when title is present',
   html.includes('class="dr-num"') && html.includes('dupRe.test(rawTitle)'));
+check('watched rows append agent metrics when present',
+  /var metricsText = agentMetricsText\(t\) \|\| agentMetricsText\(w\);[\s\S]{0,80}reason \+= ' · ' \+ metricsText/.test(html));
 check('Start here drawer uses consistent warn tone styling',
   /el\('heroTip'\)[\s\S]{0,700}tone:\s*'warn'/.test(html) &&
   html.includes('.drawer[data-tone="warn"] .dr-head h2') &&

@@ -4534,6 +4534,8 @@
       var reason = stateName + (reminders !== null && limit !== null
         ? ' · ' + reminders + '/' + limit + ' reminders' : '') +
         (meta ? ' · ' + meta : '');
+      var metricsText = agentMetricsText(t) || agentMetricsText(w);
+      if (metricsText) reason += ' · ' + metricsText;
       return { title: title, reason: reason, number: ticket, session: t.sessionId || t.lane || '' };
     });
     return { title: 'Watched · ' + watches.length, rows: rows, count: rows.length };
