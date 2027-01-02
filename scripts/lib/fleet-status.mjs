@@ -593,9 +593,12 @@ function storedMacAction(action) {
     };
   }
   if (action.type === 'allowance_refresh') {
+    const pool = typeof action.pool === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(action.pool)
+      ? action.pool : '';
     return {
       id: action.id, type: action.type,
       force: action.force === true, actor: action.actor,
+      ...(pool ? { pool } : {}),
       status: action.status, requestedAt: action.requestedAt,
     };
   }

@@ -735,6 +735,8 @@ export async function executeMacAction(action, options = {}) {
         || path.join(home, '.fleet', 'agent-priority.json');
       const run = options.runCmd || runCmd;
       const force = action.force === true;
+      const pool = typeof action.pool === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(action.pool)
+        ? action.pool : '';
       const COOLDOWN_MS = 3600 * 1000;
       const current = readJsonSafe(allowancePath) || {};
       const lastStamp = String(current.last_allowance_check_at || current.lastAllowanceCheckAt || '');
@@ -765,10 +767,20 @@ export async function executeMacAction(action, options = {}) {
       const python = process.env.PYTHON || 'python3';
       const doctor = path.join(toolingDir, 'fleet-model-doctor.py');
       const manager = path.join(toolingDir, 'allowance-manager.py');
+      const sources = path.join(toolingDir, 'allowance-sources.py');
       const prioritizer = path.join(toolingDir, 'agent-prioritizer.py');
       const checkedAt = new Date(nowMs).toISOString();
       const failures = [];
-      run(python, [doctor, '--apply'].concat(force ? ['--force-sources'] : []), 180000);
+      if (pool && fs.existsSync(sources)) {
+        // Pool-scoped fast refresh: only the clicked pool's source, then
+        // publish and push immediately.
+        const srcRun = run(python, [sources, '--apply', '--only', pool, '--force'], 120000);
+        if (srcRun && srcRun.code && srcRun.code !== 0) {
+          failures.push(`${pool} source check failed: ${String(srcRun.stderr || srcRun.stdout || '').slice(0, 120)}`);
+        }
+      } else {
+        run(python, [doctor, '--apply'].concat(force ? ['--force-sources'] : pool ? ['--only', pool] : []), 180000);
+      }
       run(python, [manager, '--state', allowancePath, '--sniff-errors'], 180000);
       const latest = readJsonSafe(allowancePath) || {};
       latest.last_allowance_check_at = checkedAt;
@@ -1549,6 +1561,7 @@ export function createActionReceiptStore({ filePath = ACTION_RECEIPTS } = {}) {
       }
       const completedOutcome = {
         id,
+        type: String(action.type || ''),
         ok: Boolean(outcome?.ok),
         message: String(outcome?.message || 'Action completed without a result').slice(0, 220),
         at: String(outcome?.at || new Date().toISOString()),

@@ -1697,9 +1697,8 @@
             '</div>';
         }
       }
-      // #1555 M9: the prototype's project agent line — the agent working a
-      // ticket in this project (model · host building #N), or "No agent
-      // working". Matched through the pipeline item's project, never guessed.
+      // Project agent line: project-matched working sessions first, then
+      // open unsettled sessions on this project, then the honest empty state.
       var agentLine = '';
       var agentsAll = (u && Array.isArray(u.agents)) ? u.agents : [];
       var projSlug = String(p && p.slug ? p.slug : '');
@@ -1710,21 +1709,53 @@
           if (it && String(it.project || '') === projSlug && it.number) projNumbers[String(it.number)] = 1;
         });
       });
-      var mine = agentsAll.filter(function (a) {
-        return a && a.number && projNumbers[String(a.number)];
-      })[0];
-      if (mine) {
-        var who = [mine.model || mine.session || '', mine.host || ''].filter(function (x) { return x; }).join(' \u00b7 ');
-        agentLine = '<div class="wk"><i class="pdot ok" aria-hidden="true"></i><span><b>' +
-          esc(who) + '</b> building #' + esc(mine.number) + ' \u00b7 ' +
-          esc(mine.title || mine.state || '') + '</span>' +
-          (num(mine.since) !== null ? '<em>' + esc(ago(mine.since)) + '</em>' : '') + '</div>';
-      } else if (dod && Array.isArray(dod.items)) {
-        var openItem2 = dod.items.filter(function (it) { return it && it.done !== true; })[0];
-        if (openItem2) {
-          agentLine = '<div class="wk none"><i class="pdot pa" aria-hidden="true"></i>' +
-            '<span>No agent working \u00b7 waiting on ' + esc(openItem2.id || '') + '</span></div>';
-        }
+      function sessWhen(v) {
+        var n = Number(v);
+        if (!isFinite(n) || n <= 0) return '';
+        if (n > 1e11) n = n / 1000;
+        return ago(n);
+      }
+      var workingLines = [];
+      var seenSess = {};
+      ((p && Array.isArray(p.working_sessions)) ? p.working_sessions : []).forEach(function (ws) {
+        if (!ws) return;
+        var who = [ws.model || ws.tool || '', ws.host || ''].filter(function (x) { return x; }).join(' \u00b7 ');
+        var what = ws.title || (ws.ticket ? '#' + ws.ticket : '');
+        var dur = sessWhen(ws.since);
+        seenSess[String(ws.id || '')] = 1;
+        workingLines.push('<div class="wk"><i class="pdot ok" aria-hidden="true"></i><span><b>' +
+          esc(who) + '</b>' + (what ? ' \u00b7 ' + esc(what) : '') + '</span>' +
+          (dur ? '<em>' + esc(dur) + '</em>' : '') + '</div>');
+      });
+      agentsAll.filter(function (a) {
+        return a && a.number && projNumbers[String(a.number)] && !seenSess[String(a.session || '')];
+      }).forEach(function (a) {
+        var who = [a.model || a.session || '', a.host || ''].filter(function (x) { return x; }).join(' \u00b7 ');
+        workingLines.push('<div class="wk"><i class="pdot ok" aria-hidden="true"></i><span><b>' +
+          esc(who) + '</b> building #' + esc(a.number) + ' \u00b7 ' +
+          esc(a.title || a.state || '') + '</span>' +
+          (num(a.since) !== null ? '<em>' + esc(ago(a.since)) + '</em>' : '') + '</div>');
+      });
+      var unsettled = (p && Array.isArray(p.unsettled_sessions)) ? p.unsettled_sessions : [];
+      if (workingLines.length) {
+        agentLine = workingLines.join('');
+      }
+      if (unsettled.length) {
+        var us = unsettled.slice(0, 2).map(function (x) {
+          var bits = [x.title || x.tool || 'session', x.model || '', x.host || ''].filter(function (v) { return v; });
+          return bits.join(' \u00b7 ');
+        }).join('; ');
+        var firstUn = unsettled[0] || {};
+        var unWhen = sessWhen(firstUn.last_activity || firstUn.since);
+        agentLine += '<div class="wk unsettled"><i class="pdot warn" aria-hidden="true"></i><span>' +
+          esc(unsettled.length + (unsettled.length === 1 ? ' unsettled session: ' : ' unsettled sessions: ') + us) +
+          '</span>' + (unWhen ? '<em>' + esc(unWhen) + '</em>' : '') + '</div>';
+      }
+      if (!agentLine) {
+        var openItem2 = (dod && Array.isArray(dod.items))
+          ? dod.items.filter(function (it) { return it && it.done !== true; })[0] : null;
+        agentLine = '<div class="wk none"><i class="pdot pa" aria-hidden="true"></i>' +
+          '<span>No agent working' + (openItem2 ? ' \u00b7 waiting on ' + esc(openItem2.id || '') : '') + '</span></div>';
       }
       return '<button type="button" class="proj" data-slug="' + esc(projSlug) + '">' +
         '<div class="proj-head"><i class="pdot ' + stTone + '" aria-hidden="true"></i>' +
@@ -2549,7 +2580,7 @@
   ];
 
   var ALLOWANCE_AUTO_KEY = 'fleet_allowance_auto_check_at';
-  var allowanceRefresh = { checking: false, lastSeenStamp: '', error: '' };
+  var allowanceRefresh = { checking: false, lastSeenStamp: '', error: '', actionId: '', pool: '' };
   var allowanceAutoAttempted = false;
 
   function apLastAllowanceCheckAt(u, ap) {
@@ -2581,32 +2612,46 @@
     return 'Checked ' + label + ' \u00b7 auto-check due';
   }
 
-  function triggerAllowanceRefresh(force) {
+  function finishAllowanceRefresh(err) {
+    if (!allowanceRefresh.checking) return;
+    allowanceRefresh.checking = false;
+    allowanceRefresh.error = err || '';
+    allowanceRefresh.actionId = '';
+    allowanceRefresh.pool = '';
+    renderAgents(state.unified);
+    drRefreshOpen();
+  }
+
+  function triggerAllowanceRefresh(force, pool) {
     if (allowanceRefresh.checking && force !== true) return;
     var u = state.unified || {};
     var ap = resolvePriorityDoc(u);
+    var pid = pool ? String(pool) : '';
     allowanceRefresh.checking = true;
     allowanceRefresh.lastSeenStamp = apLastAllowanceCheckAt(u, ap);
     allowanceRefresh.error = '';
+    allowanceRefresh.pool = pid;
+    allowanceRefresh.actionId = '';
     try { localStorage.setItem(ALLOWANCE_AUTO_KEY, String(Date.now())); } catch (e) {}
     renderAgents(state.unified);
     drRefreshOpen();
-    postSetting({ kind: 'allowance_refresh', force: force === true, actor: 'fleet-v14' }).then(function (r) {
+    var payload = { kind: 'allowance_refresh', force: force === true, actor: 'fleet-v14' };
+    if (pid) payload.pool = pid;
+    postSetting(payload).then(function (r) {
       if (!r || r.ok !== true) {
-        allowanceRefresh.checking = false;
-        allowanceRefresh.error = (r && r.error) || 'refused';
-        renderAgents(state.unified);
-        drRefreshOpen();
+        finishAllowanceRefresh((r && r.error) || 'refused');
         return;
       }
+      var act = r.action && typeof r.action === 'object' ? r.action : null;
+      allowanceRefresh.actionId = String((act && act.id) || r.id || '');
+      // SSE acknowledges/fails the action as soon as Dell finishes it. The
+      // fallback covers a dropped SSE stream only; the push step itself may
+      // take up to 180s.
       setTimeout(function () {
         if (allowanceRefresh.checking) {
-          allowanceRefresh.checking = false;
-          allowanceRefresh.error = 'waiting for snapshot';
-          renderAgents(state.unified);
-          drRefreshOpen();
+          finishAllowanceRefresh('waiting for acknowledgement');
         }
-      }, 45000);
+      }, 200000);
     });
   }
 
@@ -3053,6 +3098,18 @@
           if (match.length === 1) pid = match[0];
         }
       }
+      if (!pid) {
+        var t = String(a.tool || a.transport || '').toLowerCase();
+        var mdl = String(a.model || '').toLowerCase();
+        if (t === 'antigravity' || t === 'agy' || mdl.indexOf('agy/') === 0 || mdl.indexOf('antigravity') >= 0) pid = 'agy';
+        else if (t === 'freebuff' || mdl.indexOf('freebuff') >= 0) pid = 'freebuff';
+        else if (t === 'perch' || mdl.indexOf('perch') >= 0) pid = 'perch';
+        else if (t === 'pi' || t === 'free-pi' || mdl.indexOf('free-pi/') === 0) pid = 'free-pi';
+        else if (t === 'codebuddy' || mdl.indexOf('codebuddy') >= 0) pid = 'codebuddy';
+        else if (t === 'routerplus' || mdl.indexOf('routerplus') >= 0) pid = 'routerplus';
+        else if (t === 'opencode' && mdl.indexOf('opencode-go') >= 0) pid = 'opencode-go';
+        else if (t === 'opencode' && (mdl.indexOf('opencode-free') >= 0 || /-free\b/.test(mdl))) pid = 'opencode-free';
+      }
       if (pid) counts[pid] = (counts[pid] || 0) + 1;
     });
     return counts;
@@ -3068,7 +3125,8 @@
     }
     if (!isFinite(w) || w < 0) w = 0;
     var atLimit = limit === 0 ? true : w >= limit;
-    return { poolId: pid, working: w, limit: limit, atLimit: atLimit, human: pid === 'agy' };
+    var human = pid === 'agy' || !!(p && (p.humanOnly || p.human_only)) || limit === 0;
+    return { poolId: pid, working: w, limit: limit, atLimit: atLimit, human: human };
   }
   function apPoolAtLimit(pid, ap, workingCounts) {
     var key = String(pid || '');
@@ -3823,6 +3881,19 @@
     ((ap && ap.pools) || []).forEach(function (p) { if (String(p.poolId) === String(pid)) pool = p; });
     pool = pool || { poolId: pid, tier: '', status: 'unknown' };
     var models = ap ? apPoolModels(ap, pid) : [];
+    if (!models.length && Array.isArray(pool.quotaGroups) && pool.quotaGroups.length) {
+      models = pool.quotaGroups.map(function (g) {
+        var pct = g.weeklyRemainingPct != null ? Number(g.weeklyRemainingPct) : null;
+        return {
+          modelShort: String(g.name || 'AGY').replace(/ Models$/i, ''),
+          model: String(g.name || 'AGY').replace(/ Models$/i, ''),
+          status: pct === null ? String(pool.status || 'available') : (pct > 0 ? 'available' : 'exhausted'),
+          remainingRaw: pct === null ? '' : (Math.round(pct) + '% weekly'),
+          resetAt: g.weeklyResetAt || '',
+          source: 'agy'
+        };
+      });
+    }
     var workingCounts = apPoolWorkingCounts(u, ap);
     var conc = apPoolConcInfo(pool, workingCounts);
     var poolErr = String(pool.statusReason || pool.lastError || '').trim();
@@ -3910,15 +3981,16 @@
     return {
       title: apPoolLabel(pid) + ' · ' + apCountLabel(models.length),
       html: '<div class="dr-count">' + esc(apPoolRowStatus(pool, false)) + '</div>' +
-        '<div class="dr-count ap-conc-detail">Working now: ' + esc(String(conc.working) + ' of ' + String(conc.limit)) +
-        ' working' + (conc.human ? ' (human-only, not auto-dispatched)' : '') + '</div>' +
+        '<div class="dr-count ap-conc-detail">Working now: ' + esc(conc.human
+          ? (String(conc.working) + ' working (human-only, not auto-dispatched)')
+          : (String(conc.working) + ' of ' + String(conc.limit) + ' working')) + '</div>' +
         refreshHtml +
         '<div class="dr-allow-bar">' + apPoolRemainingBarHtml(pool, null) + '</div>' + errHtml +
         emptyHtml + schedHtml + nextHtml + winLines + rows +
         (lastCheck ? '<div class="dr-item"><div class="t">Last check</div><div class="m">' + esc(lastCheck) + '</div></div>' : ''),
       wire: function (body) {
         var btn = body && body.querySelector ? body.querySelector('#drawer-allowance-refresh') : null;
-        if (btn) btn.addEventListener('click', function () { triggerAllowanceRefresh(true); });
+        if (btn) btn.addEventListener('click', function () { triggerAllowanceRefresh(true, pid); });
       },
       refresh: function () { return allowancePoolView(pid); }
     };
@@ -5843,6 +5915,25 @@
           }
         } catch (err) {}
       });
+      function handleActionFeedback(e, failed) {
+        try {
+          var doc = JSON.parse(e.data);
+          var list = Array.isArray(doc) ? doc : (doc && doc.actions ? doc.actions : [doc]);
+          list.forEach(function (a) {
+            if (!a || a.type !== 'allowance_refresh') return;
+            if (allowanceRefresh.actionId && a.id && String(a.id) !== allowanceRefresh.actionId) return;
+            if (failed) {
+              var msg = (a.outcome && a.outcome.message) || a.message || a.error || 'refresh failed';
+              finishAllowanceRefresh(String(msg));
+            } else {
+              finishAllowanceRefresh('');
+              fetchState(true);
+            }
+          });
+        } catch (err) {}
+      }
+      sse.addEventListener('mac_actions_acknowledged', function (e) { handleActionFeedback(e, false); });
+      sse.addEventListener('mac_actions_failed', function (e) { handleActionFeedback(e, true); });
     } catch (e) { sse = null; }
   }
 
