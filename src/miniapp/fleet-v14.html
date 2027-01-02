@@ -2536,9 +2536,14 @@
           var b = m && m.battery;
           if (b && typeof b === 'object' && num(b.capacity) !== null) {
             var ac = b.acOnline === false ? 'NO-AC ' : '';
-            var cap = num(b.capPct) !== null ? '/cap ' + Math.round(num(b.capPct)) + '%' : '';
-            var wear = num(b.wearPct) !== null ? ' \u00b7 hlth ' + Math.round(num(b.wearPct)) + '%' : '';
-            var bCls = b.acOnline === false ? ' bad' : (num(b.wearPct) !== null && num(b.wearPct) < 55 ? ' warn' : '');
+            var bCapLimit = num(b.chargeLimitPct) !== null ? num(b.chargeLimitPct) : num(b.capPct);
+            var cap = bCapLimit !== null ? '/cap ' + Math.round(bCapLimit) + '%' : '';
+            var bHealth = num(b.healthPct) !== null ? num(b.healthPct) : num(b.wearPct);
+            var bWear = num(b.healthPct) !== null && num(b.wearPct) !== null
+              ? num(b.wearPct) : (bHealth !== null ? Math.round((100 - bHealth) * 10) / 10 : null);
+            var wear = bHealth !== null ? ' \u00b7 health ' + Math.round(bHealth) + '%' : '';
+            if (bWear !== null) wear += ' (wear ' + Math.round(bWear) + '%)';
+            var bCls = b.acOnline === false ? ' bad' : (bHealth !== null && bHealth < 55 ? ' warn' : '');
             chips.push('<span class="mu' + bCls + '">' + esc(ac + 'BAT ' + Math.round(num(b.capacity)) + '%' + cap + wear) + '</span>');
           }
           var sm = m && m.smart;
@@ -2552,7 +2557,17 @@
           if (th && typeof th === 'object' && num(th.cpuTempC) !== null) {
             var ct = num(th.cpuTempC);
             var tCls = ct >= 92 ? ' bad' : (ct >= 82 ? ' warn' : '');
-            var fan = num(th.fanRpm) !== null ? ' ' + Math.round(num(th.fanRpm)) + 'rpm' : '';
+            var fan = '';
+            if (Array.isArray(th.fans) && th.fans.length) {
+              var f0 = th.fans[0] || {};
+              if (f0.status === 'unavailable' || num(f0.rpm) === null) fan = ' fan N/A';
+              else if (num(f0.rpm) === 0) fan = ' fan 0rpm (stopped)';
+              else fan = ' fan ' + Math.round(num(f0.rpm)) + 'rpm' + (num(f0.pct) !== null ? ' ' + Math.round(num(f0.pct)) + '%' : '');
+            } else if (num(th.fanRpm) !== null) {
+              fan = ' ' + Math.round(num(th.fanRpm)) + 'rpm';
+            } else if (th.fanStatus === 'unavailable') {
+              fan = ' fan N/A';
+            }
             chips.push('<span class="mu' + tCls + '">' + esc(Math.round(ct) + '\u00b0C' + fan) + '</span>');
           }
           return chips.length ? '<span class="s" style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px">' + chips.join('') + '</span>' : '';
@@ -5298,44 +5313,393 @@
     return '<div class="mach-dr-sec">' + esc(label) + '</div>' +
       '<div class="mach-dr-raw">' + esc(String(value)) + '</div>';
   }
+  function _machBlock(label, inner) {
+    if (!inner) return '';
+    return '<div class="mach-dr-sec">' + esc(label) + '</div>' + inner;
+  }
+  function _mn(v) {
+    if (typeof v === 'number' && isFinite(v)) return v;
+    if (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v))) return Number(v);
+    return null;
+  }
+  function _machPct(v, d) {
+    var n = _mn(v);
+    return n === null ? 'N/A' : n.toFixed(d === undefined ? 1 : d) + '%';
+  }
+  function _machGiB(mb) {
+    var n = _mn(mb);
+    if (n === null) return 'N/A';
+    var g = n / 1024;
+    return (Math.abs(g) >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '')) + ' GiB';
+  }
+  function _machAge(sec) {
+    var n = _mn(sec);
+    if (n === null) return 'unknown';
+    if (n < 2) return 'just now';
+    if (n < 60) return Math.round(n) + 's ago';
+    if (n < 3600) return Math.round(n / 60) + 'm ago';
+    if (n < 86400) return Math.round(n / 3600) + 'h ago';
+    return Math.round(n / 86400) + 'd ago';
+  }
+  function _machineFreshness(m) {
+    var ts = _mn(m && m.updated_at);
+    if (ts === null) ts = _mn(m && (m.checked_at != null ? m.checked_at : m.checkedAt));
+    if (ts === null) ts = _mn(m && (m.updatedAt != null ? m.updatedAt : m.updated_at));
+    if (ts === null && m && (m.collectedAt || m.collected_at)) {
+      var p = Date.parse(m.collectedAt || m.collected_at);
+      if (isFinite(p)) ts = p / 1000;
+    }
+    var poll = _mn(m && (m.poll_interval_sec != null ? m.poll_interval_sec : m.pollIntervalSec));
+    var limit = _mn(m && (m.stale_after_sec != null ? m.stale_after_sec : m.staleAfterSec));
+    if (limit === null) limit = Math.max(180, (poll || 30) * 3);
+    var age = ts === null ? null : Math.max(0, Date.now() / 1000 - ts);
+    return { ts: ts, age: age, stale: age !== null && age > limit, limit: limit, poll: poll };
+  }
+  function _machDuration(sec) {
+    var n = _mn(sec);
+    if (n === null) return 'N/A';
+    var d = Math.floor(n / 86400);
+    var h = Math.floor((n % 86400) / 3600);
+    var m = Math.floor((n % 3600) / 60);
+    return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + m + 'm';
+  }
+  function _machHwNA(hostRaw, what) {
+    var h = String(hostRaw || '').toLowerCase();
+    if (h === 'vps' || h === 'dell') return '';
+    return '<div class="dr-item"><div class="t">' + esc(what) + '</div><div class="m">N/A (server/desktop host - not a laptop)</div></div>';
+  }
   function machineDetailsView(m) {
     m = m && typeof m === 'object' ? m : {};
     var host = _fmtHostLabel(m.host);
     var rv = machineReal(m);
     var pct = machinePct(m);
+    var hostRaw = String(m.host || '').toLowerCase();
+    var isLaptop = hostRaw === 'dell' || hostRaw === 'vps' || hostRaw === 'mac';
     var html = '';
+    var fresh = _machineFreshness(m);
+    var freshBits = [];
+    if (fresh.ts !== null) freshBits.push(new Date(fresh.ts * 1000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC'));
+    if (fresh.age !== null) freshBits.push('Updated ' + _machAge(fresh.age));
+    if (fresh.poll !== null) freshBits.push('poll ' + fresh.poll + 's');
+    if (fresh.ts !== null) freshBits.push('stale after ' + fresh.limit + 's');
+    html += _machItem('Freshness', freshBits.join(' \u00b7 '));
+    if (fresh.stale) {
+      html += '<div class="dr-item" style="color:var(--bad)"><div class="t">Stale snapshot</div><div class="m">' +
+        esc('Warning: last report was ' + _machAge(fresh.age) + ' ago (limit ' + fresh.limit + 's)') + '</div></div>';
+    }
+
+    // ---- CPU + load + breakdown -------------------------------------------
+    var cpuPct = _mn(m.cpu_pct);
+    if (cpuPct === null) cpuPct = _mn(m.cpuPct);
     var cpuBits = [];
-    var pctM = machinePct(m);
-    // One concise CPU line: load once, percent used once, cores once.
-    if (rv.cpu && rv.cpu !== '\u2014') cpuBits.push(rv.cpu);
-    if (num(m.cpu_pct) !== null) cpuBits.push(num(m.cpu_pct).toFixed(1) + '% used');
-    else if (pctM.cpu !== null) cpuBits.push(Math.round(pctM.cpu) + '% used' + (pctM.cpuIsLoad ? ' (load)' : ''));
-    if (num(m.cpu) !== null) cpuBits.push(fmt(num(m.cpu)) + ' cores');
-    [['load1', 'load1'], ['load5', 'load5'], ['load15', 'load15']].forEach(function (pair) {
-      var v = num(m[pair[0]]);
-      if (v === null) return;
-      if (rv.load !== null && Math.abs(v - rv.load) < 0.005) return;
-      cpuBits.push(pair[1] + ' ' + v.toFixed(2));
-    });
+    if (cpuPct !== null) cpuBits.push(cpuPct.toFixed(1) + '% busy');
+    else if (pct.cpu !== null) cpuBits.push(Math.round(pct.cpu) + '% busy' + (pct.cpuIsLoad ? ' (load)' : ''));
+    var l1 = _mn(m.load1), l5 = _mn(m.load5), l15 = _mn(m.load15);
+    var loadBits = [];
+    if (l1 !== null) loadBits.push('load1 ' + l1.toFixed(2));
+    if (l5 !== null) loadBits.push('load5 ' + l5.toFixed(2));
+    if (l15 !== null) loadBits.push('load15 ' + l15.toFixed(2));
+    if (loadBits.length) cpuBits.push(loadBits.join(' / '));
+    var logical = _mn(m.logical_cores != null ? m.logical_cores : (m.logicalCores != null ? m.logicalCores : m.cpu));
+    var physical = _mn(m.physical_cores != null ? m.physical_cores : m.physicalCores);
+    if (logical !== null) cpuBits.push(logical + ' logical threads');
+    if (physical !== null) cpuBits.push(physical + ' physical cores');
+    if (m.cpu_model || m.cpuModel) cpuBits.push(m.cpu_model || m.cpuModel);
+    var sampleSec = _mn(m.cpu_sample_sec != null ? m.cpu_sample_sec : (m.cpuSampleSec != null ? m.cpuSampleSec : (m.cpu_breakdown && m.cpu_breakdown.sampleSec)));
+    if (sampleSec !== null) cpuBits.push('sampled over ' + sampleSec + 's');
     html += _machItem('CPU', cpuBits.join(' \u00b7 ') || rv.cpu);
-    var memTotal = num(m.mem_total_mb), memAvail = num(m.mem_available_mb), memUsed = num(m.mem_used_mb);
+
+    var bd = m.cpu_breakdown || m.cpuBreakdown;
+    if (bd && typeof bd === 'object') {
+      var bdBits = [];
+      bdBits.push('total ' + _machPct(bd.totalPct != null ? bd.totalPct : bd.total_pct));
+      bdBits.push('user ' + _machPct(bd.userPct != null ? bd.userPct : bd.user_pct));
+      bdBits.push('system ' + _machPct(bd.systemPct != null ? bd.systemPct : bd.system_pct));
+      bdBits.push('iowait ' + _machPct(bd.iowaitPct != null ? bd.iowaitPct : bd.iowait_pct));
+      bdBits.push('idle ' + _machPct(bd.idlePct != null ? bd.idlePct : bd.idle_pct));
+      bdBits.push('steal ' + _machPct(bd.stealPct != null ? bd.stealPct : bd.steal_pct));
+      html += _machItem('CPU breakdown', bdBits.join(' \u00b7 '));
+      var incl = bd.iowaitIncludedInTotal;
+      if (incl === undefined && bd.iowait_included_in_total !== undefined) incl = bd.iowait_included_in_total;
+      html += _machItem('iowait convention', incl === false || incl === undefined
+        ? 'not counted in total busy % (iowait is shown separately)'
+        : 'counted in total busy %');
+    } else if (hostRaw === 'mac') {
+      html += _machItem('CPU breakdown', 'N/A (not collected by macOS probe)');
+    }
+
+    // ---- CPU topology / per-core ------------------------------------------
+    var topo = m.cpu_topology || m.cpuTopology;
+    if (topo && Array.isArray(topo.cores) && topo.cores.length) {
+      var topoBits = [];
+      if (topo.model) topoBits.push(topo.model);
+      if (topo.hybrid) topoBits.push('hybrid: ' + (topo.pCores || 0) + ' P-cores + ' + (topo.eCores || 0) + ' E-cores');
+      if (_mn(topo.baseMhz) !== null) topoBits.push('base ' + topo.baseMhz + ' MHz');
+      if (_mn(topo.boostMhz) !== null) topoBits.push('boost ' + topo.boostMhz + ' MHz');
+      html += _machItem('CPU topology', topoBits.join(' \u00b7 '));
+      var busiest = null;
+      topo.cores.forEach(function (c) {
+        if (c && _mn(c.pct) !== null && (busiest === null || _mn(c.pct) > _mn(busiest.pct))) busiest = c;
+      });
+      if (busiest) {
+        html += _machItem('Busiest core', 'Core ' + _machVal(busiest.coreIndex) +
+          (busiest.type && busiest.type !== 'standard' ? ' (' + busiest.type + ')' : '') +
+          ' \u00b7 CPU ' + (Array.isArray(busiest.cpus) ? busiest.cpus.join(',') : '?') +
+          ' \u00b7 ' + _machPct(busiest.pct) +
+          ' \u00b7 ' + _machVal(busiest.currentMhz) + ' / ' + _machVal(busiest.maxMhz) + ' MHz');
+      }
+      var coreLines = topo.cores.map(function (c) {
+        var cp = _machPct(c.pct);
+        var clock = (_mn(c.currentMhz) !== null ? c.currentMhz : '?') + '/' + (_mn(c.maxMhz) !== null ? c.maxMhz : '?') + ' MHz';
+        return 'Core ' + _machVal(c.coreIndex) + ' ' + (c.type || '') + ' [' +
+          (Array.isArray(c.cpus) ? c.cpus.join(',') : '?') + ']  ' + cp + '  ' + clock;
+      });
+      html += _machBlock('Per-core load', '<div class="mach-dr-raw" style="white-space:pre-wrap">' +
+        esc(coreLines.join('\n')) + '</div>');
+    } else if (m.per_core_pct && typeof m.per_core_pct === 'object') {
+      var pcLines = Object.keys(m.per_core_pct).sort(function (a, b) { return Number(a) - Number(b); })
+        .map(function (k) { return 'CPU ' + k + ': ' + _machPct(m.per_core_pct[k]); });
+      html += _machBlock('Per-core load', '<div class="mach-dr-raw" style="white-space:pre-wrap">' +
+        esc(pcLines.join('\n')) + '</div>');
+    }
+
+    // ---- Top processes ----------------------------------------------------
+    var procs = Array.isArray(m.top_processes) ? m.top_processes : (Array.isArray(m.topProcesses) ? m.topProcesses : []);
+    if (procs.length) {
+      var procLines = procs.slice(0, 10).map(function (p) {
+        var cp = _mn(p.cpuPct != null ? p.cpuPct : p.cpu_pct);
+        var bp = _mn(p.boxPct != null ? p.boxPct : p.box_pct);
+        var mp = _mn(p.memPct != null ? p.memPct : p.mem_pct);
+        var rss = _mn(p.rssMb != null ? p.rssMb : p.rss_mb);
+        var st = (p.state || '?') + ' ' + (p.stateLabel || p.state_label || '');
+        return 'pid ' + _machVal(p.pid) + '  ' + String(p.name || '?') +
+          '  ' + (cp === null ? 'N/A' : cp.toFixed(1) + '% core') +
+          (bp === null ? '' : ' (' + bp + '% box)') +
+          '  mem ' + (mp === null ? 'N/A' : mp + '%') +
+          '  rss ' + (rss === null ? 'N/A' : rss + ' MiB') +
+          '  ' + st.trim() + '\n    ' + String(p.command || '');
+      });
+      html += _machBlock('Top processes (CPU)', '<div class="mach-dr-raw" style="white-space:pre-wrap">' +
+        esc(procLines.join('\n')) + '</div>');
+    }
+
+    // ---- Memory, swap, PSI, disk ------------------------------------------
+    var memTotal = _mn(m.mem_total_mb != null ? m.mem_total_mb : m.memTotalMb);
+    var memAvail = _mn(m.mem_available_mb != null ? m.mem_available_mb : m.memAvailableMb);
+    var memUsed = _mn(m.mem_used_mb != null ? m.mem_used_mb : m.memUsedMb);
     if (memUsed === null && memTotal !== null && memAvail !== null) memUsed = Math.max(0, memTotal - memAvail);
     var ramBits = [];
-    if (memUsed !== null && memTotal !== null) ramBits.push(_fmtGbPart(memUsed) + ' / ' + _fmtGbPart(memTotal) + ' GB used');
-    if (memAvail !== null) ramBits.push(_fmtGbPart(memAvail) + ' GB available');
+    if (memUsed !== null && memTotal !== null) ramBits.push(_machGiB(memUsed) + ' / ' + _machGiB(memTotal) + ' used');
+    if (memAvail !== null) ramBits.push(_machGiB(memAvail) + ' available');
     if (pct.ram !== null) ramBits.push(Math.round(pct.ram) + '% used');
     html += _machItem('RAM', ramBits.join(' \u00b7 ') || rv.ram);
-    var swapUsed = num(m.swap_used_mb), swapTotal = num(m.swap_total_mb);
+    var swapUsed = _mn(m.swap_used_mb != null ? m.swap_used_mb : m.swapUsedMb);
+    var swapTotal = _mn(m.swap_total_mb != null ? m.swap_total_mb : m.swapTotalMb);
     var swapBits = [];
-    if (swapUsed !== null && swapTotal !== null) swapBits.push(_fmtGbPart(swapUsed) + ' / ' + _fmtGbPart(swapTotal) + ' GB used');
-    else if (swapUsed !== null) swapBits.push(_fmtGbPart(swapUsed) + ' GB used');
+    if (swapUsed !== null && swapTotal !== null) swapBits.push(_machGiB(swapUsed) + ' / ' + _machGiB(swapTotal) + ' used');
+    else if (swapUsed !== null) swapBits.push(_machGiB(swapUsed) + ' used');
     if (pct.swap !== null) swapBits.push(Math.round(pct.swap) + '% used');
+    var sw = m.swap && typeof m.swap === 'object' ? m.swap : null;
+    var si = _mn(m.si_mb_per_sec != null ? m.si_mb_per_sec : (sw && sw.siMbPerSec));
+    var so = _mn(m.so_mb_per_sec != null ? m.so_mb_per_sec : (sw && sw.soMbPerSec));
+    if (si !== null || so !== null) swapBits.push('si ' + (si === null ? 'N/A' : si) + ' / so ' + (so === null ? 'N/A' : so) + ' MB/s');
     html += _machItem('Swap', swapBits.join(' \u00b7 ') || rv.swap);
+
+    var pressure = m.pressure || m.psiDetailed;
+    if (pressure && typeof pressure === 'object') {
+      var pLines = [];
+      ['cpu', 'memory', 'io'].forEach(function (k) {
+        var row = pressure[k];
+        if (!row) return;
+        var some = row.some || {}, full = row.full || {};
+        pLines.push(k + ': some avg10 ' + _machVal(some.avg10) + ' / avg60 ' + _machVal(some.avg60) +
+          '  \u00b7  full avg10 ' + _machVal(full.avg10) + ' / avg60 ' + _machVal(full.avg60));
+      });
+      html += _machBlock('PSI pressure stalls', '<div class="mach-dr-raw" style="white-space:pre-wrap">' +
+        esc(pLines.join('\n')) + '</div>');
+    } else if (_mn(m.psi) !== null || _mn(m.psi_io) !== null) {
+      html += _machItem('PSI pressure stalls', 'memory full avg10 ' + _machVal(m.psi) + ' / io full avg10 ' + _machVal(m.psi_io));
+    } else {
+      html += _machItem('PSI pressure stalls', 'N/A (not collected on this host)');
+    }
+
     var diskBits = [];
-    if (m.disk_used_mb != null && m.disk_total_mb != null) diskBits.push(_fmtGbPart(m.disk_used_mb) + ' / ' + _fmtGbPart(m.disk_total_mb) + ' GB used');
-    if (m.disk_free_gb != null) diskBits.push(_fmtGbVal(m.disk_free_gb) + ' GB free');
-    if (m.disk_pct != null) diskBits.push(_machVal(m.disk_pct) + '% used');
+    var dUsed = _mn(m.disk_used_mb != null ? m.disk_used_mb : m.diskUsedMb);
+    var dTotal = _mn(m.disk_total_mb != null ? m.disk_total_mb : m.diskTotalMb);
+    var dAvail = _mn(m.disk_available_mb != null ? m.disk_available_mb : m.diskAvailableMb);
+    var dRes = _mn(m.disk_reserved_mb != null ? m.disk_reserved_mb : m.diskReservedMb);
+    var dPct = _mn(m.disk_pct != null ? m.disk_pct : m.diskPct);
+    if (dUsed !== null && dTotal !== null) diskBits.push(_machGiB(dUsed) + ' / ' + _machGiB(dTotal) + ' used');
+    if (dAvail !== null) diskBits.push(_machGiB(dAvail) + ' available');
+    else if (_mn(m.disk_free_gb != null ? m.disk_free_gb : m.diskFreeGb) !== null)
+      diskBits.push(_fmtGbVal(_mn(m.disk_free_gb != null ? m.disk_free_gb : m.diskFreeGb)) + ' GiB free');
+    if (dRes !== null) diskBits.push(_machGiB(dRes) + ' reserved (ext4 root)');
+    if (dPct !== null) diskBits.push(_machVal(dPct) + '% used (df)');
     html += _machItem('Disk', diskBits.join(' \u00b7 ') || rv.disk);
+
+    // ---- Battery / power / uptime -----------------------------------------
+    if (m.battery && typeof m.battery === 'object') {
+      var b = m.battery;
+      var bHealth = _mn(b.healthPct != null ? b.healthPct : b.health_pct);
+      var bWear = _mn(b.wearPct != null ? b.wearPct : b.wear_pct);
+      if (bHealth === null && bWear !== null) { bHealth = bWear; bWear = Math.round((100 - bHealth) * 10) / 10; }
+      var bCap = _mn(b.capacityPct != null ? b.capacityPct : b.capacity);
+      var bLimit = _mn(b.chargeLimitPct != null ? b.chargeLimitPct : (b.capPct != null ? b.capPct : b.cap_pct));
+      var bBits = [];
+      if (bCap !== null) bBits.push('charge ' + Math.round(bCap) + '%');
+      if (bLimit !== null) bBits.push('charge limit ' + Math.round(bLimit) + '%');
+      if (bHealth !== null) bBits.push('health ' + bHealth + '%');
+      if (bWear !== null) bBits.push('wear ' + bWear + '%');
+      if (_mn(b.energyNowWh) !== null && _mn(b.energyFullWh) !== null)
+        bBits.push(_machVal(b.energyNowWh) + ' / ' + _machVal(b.energyFullWh) + ' Wh');
+      if (_mn(b.energyDesignWh) !== null) bBits.push('design ' + _machVal(b.energyDesignWh) + ' Wh');
+      if (_mn(b.tempC) !== null) bBits.push('temp ' + b.tempC + '\u00b0C');
+      if (b.status) bBits.push(String(b.status));
+      if (b.acOnline === true) bBits.push('AC online');
+      else if (b.acOnline === false) bBits.push('NO AC (battery)');
+      html += _machItem('Battery', bBits.join(' \u00b7 '));
+    } else {
+      html += _machItem('Battery', 'N/A (no battery / server host)');
+    }
+    var power = m.power && typeof m.power === 'object' ? m.power : null;
+    var cpuW = _mn(m.cpu_package_power_w != null ? m.cpu_package_power_w : (power && power.cpuPackagePowerW));
+    var powerBits = [];
+    if (cpuW !== null) powerBits.push('CPU package ' + cpuW + ' W');
+    else if (power && power.reason) powerBits.push('CPU package N/A (' + power.reason + ')');
+    else powerBits.push('CPU package N/A');
+    var uptime = _mn(m.uptime_sec != null ? m.uptime_sec : m.uptimeSec);
+    if (uptime !== null) powerBits.push('uptime ' + _machDuration(uptime));
+    html += _machItem('Power & uptime', powerBits.join(' \u00b7 '));
+
+    // ---- iGPU -------------------------------------------------------------
+    var ig = m.igpu && typeof m.igpu === 'object' ? m.igpu : null;
+    if (ig && ig.present) {
+      var igBits = [];
+      if (ig.driver) igBits.push(ig.driver);
+      if (_mn(ig.currentMhz) !== null) igBits.push(ig.currentMhz + ' / ' + _machVal(ig.maxMhz) + ' MHz');
+      if (_mn(ig.busyPct) !== null) igBits.push('busy ' + ig.busyPct + '%');
+      if (_mn(ig.rc6ResidencyMs) !== null) igBits.push('RC6 residency ' + _machDuration(_mn(ig.rc6ResidencyMs) / 1000));
+      if (ig.rc6Enabled === true) igBits.push('RC6 enabled');
+      html += _machItem('Intel iGPU', igBits.join(' \u00b7 '));
+    } else {
+      html += _machItem('Intel iGPU', 'N/A (no readable i915 telemetry)');
+    }
+
+    // ---- NVMe SMART + thermals/fans ---------------------------------------
+    if (m.smart && typeof m.smart === 'object') {
+      var sm = m.smart;
+      var smBits = [];
+      if (_mn(sm.percentageUsed) !== null) smBits.push(Math.round(sm.percentageUsed) + '% life used');
+      if (_mn(sm.mediaErrors) !== null) smBits.push('media errors ' + sm.mediaErrors);
+      if (_mn(sm.tempC) !== null) smBits.push('SMART temp ' + sm.tempC + '\u00b0C');
+      if (sm.criticalWarning) smBits.push('critical warning ' + sm.criticalWarning);
+      html += _machItem('NVMe SMART', smBits.join(' \u00b7 ') || 'reported');
+    }
+    var th = m.thermals && typeof m.thermals === 'object' ? m.thermals : null;
+    if (th) {
+      var temps = Array.isArray(th.primaryTemps) ? th.primaryTemps : (Array.isArray(th.primary_temps) ? th.primary_temps : []);
+      var tempLines = [];
+      if (temps.length) {
+        temps.forEach(function (z) {
+          if (z && _mn(z.tempC) !== null) tempLines.push(String(z.label || z.id || 'sensor') + ': ' + z.tempC + '\u00b0C');
+        });
+      } else {
+        if (_mn(th.cpuTempC) !== null) tempLines.push('CPU package (TCPU): ' + th.cpuTempC + '\u00b0C');
+        if (_mn(th.x86PkgTempC) !== null && (_mn(th.cpuTempC) === null || Math.abs(_mn(th.cpuTempC) - _mn(th.x86PkgTempC)) > 0.05))
+          tempLines.push('CPU package (x86_pkg_temp): ' + th.x86PkgTempC + '\u00b0C');
+        if (_mn(th.nvmeCompositeTempC != null ? th.nvmeCompositeTempC : th.nvmeTempC) !== null)
+          tempLines.push('NVMe composite (hwmon): ' + _machVal(th.nvmeCompositeTempC != null ? th.nvmeCompositeTempC : th.nvmeTempC) + '\u00b0C');
+        if (_mn(th.nvmeSmartTempC) !== null) tempLines.push('NVMe SMART (nvme-cli): ' + th.nvmeSmartTempC + '\u00b0C');
+      }
+      if (_mn(th.nvmeSmartTempC) !== null && !tempLines.some(function (l) { return /SMART/.test(l); }))
+        tempLines.push('NVMe SMART (nvme-cli): ' + th.nvmeSmartTempC + '\u00b0C');
+      var gpuSuspended = th.tgpuSuspended || Boolean(m.gpu && (m.gpu.t600Suspended || String(m.gpu.t600PowerState || '').toLowerCase() === 'd3cold' || String(m.gpu.t600RuntimeStatus || '').toLowerCase() === 'suspended'));
+      if (gpuSuspended) tempLines.push('T600 dGPU: N/A (suspended / D3cold)');
+      else if (_mn(th.tgpuC) !== null) tempLines.push('T600 dGPU: ' + th.tgpuC + '\u00b0C');
+      html += _machBlock('Temperatures', '<div class="mach-dr-raw" style="white-space:pre-wrap">' + esc(tempLines.join('\n') || 'N/A') + '</div>');
+      var fans = Array.isArray(th.fans) ? th.fans : [];
+      if (fans.length) {
+        var fanLines = fans.map(function (f) {
+          var rpm = _mn(f.rpm);
+          var rpmTxt = rpm === null ? 'unreadable' : rpm + ' RPM';
+          var maxTxt = _mn(f.maxRpm) !== null ? ' / ' + f.maxRpm + ' max' : '';
+          var pctTxt = _mn(f.pct) !== null ? ' (' + f.pct + '%)' : '';
+          var pwmTxt = _mn(f.pwm) !== null ? ' pwm ' + f.pwm + (f.pwmPct != null ? ' (' + f.pwmPct + '%)' : '') : '';
+          return String(f.label || f.name || f.id || 'fan') + ': ' + rpmTxt + maxTxt + pctTxt +
+            ' \u00b7 ' + (f.controlMode || 'unknown') + '\u00b7' + (f.status || 'unknown') + pwmTxt;
+        });
+        html += _machBlock('Fans', '<div class="mach-dr-raw" style="white-space:pre-wrap">' + esc(fanLines.join('\n')) + '</div>');
+      } else if (hostRaw === 'dell') {
+        html += _machItem('Fans', 'Unavailable (no readable fan sensor; not reported as 0 RPM)');
+      } else if (!isLaptop) {
+        html += _machHwNA(hostRaw, 'Fans');
+      } else {
+        html += _machItem('Fans', 'N/A (no fan sensor)');
+      }
+      var zones = Array.isArray(th.zoneDetails) ? th.zoneDetails : [];
+      if (zones.length) {
+        var zoneLines = zones.map(function (z) {
+          return String(z.label || z.type || z.id) + ': ' + _machVal(z.tempC) + '\u00b0C' +
+            (z.virtual ? ' (virtual/non-physical)' : '') + (z.note ? ' - ' + z.note : '');
+        });
+        html += '<div class="mach-dr-sec"><details><summary style="cursor:pointer">Raw thermal zones (' + zones.length + ')</summary>' +
+          '<div class="mach-dr-raw" style="white-space:pre-wrap">' + esc(zoneLines.join('\n')) + '</div></details></div>';
+      } else if (th.zones && typeof th.zones === 'object') {
+        html += '<div class="mach-dr-sec"><details><summary style="cursor:pointer">Raw thermal zones</summary>' +
+          '<div class="mach-dr-raw">' + esc(_machKv(th.zones)) + '</div></details></div>';
+      }
+      var thr = th.throttle && typeof th.throttle === 'object' ? th.throttle : null;
+      if (thr) {
+        var thrBits = [];
+        if (_mn(thr.core_throttle_count) !== null) thrBits.push('core count ' + thr.core_throttle_count);
+        if (_mn(thr.core_throttle_max_time_ms) !== null) thrBits.push('core max ' + thr.core_throttle_max_time_ms + 'ms');
+        if (_mn(thr.package_throttle_count) !== null) thrBits.push('package count ' + thr.package_throttle_count);
+        if (_mn(thr.package_throttle_max_time_ms) !== null) thrBits.push('package max ' + thr.package_throttle_max_time_ms + 'ms');
+        html += _machItem('Throttle (cumulative)', thrBits.join(' \u00b7 '));
+        if (thr.deltas && typeof thr.deltas === 'object') {
+          var dLines = ['1m', '5m', '1h'].map(function (w) {
+            var d = thr.deltas[w];
+            if (!d) return w + ': N/A';
+            return w + ': core ' + _machVal(d.core_throttle_count) + '/' + _machVal(d.core_throttle_max_time_ms) + 'ms' +
+              ' \u00b7 pkg ' + _machVal(d.package_throttle_count) + '/' + _machVal(d.package_throttle_max_time_ms) + 'ms' +
+              (d.covered ? '' : ' (window not fully covered)');
+          });
+          html += _machBlock('Throttle deltas', '<div class="mach-dr-raw" style="white-space:pre-wrap">' + esc(dLines.join('\n')) + '</div>');
+        }
+      }
+    } else {
+      html += _machItem('Temperatures', 'N/A (no thermal telemetry on this host)');
+      if (!isLaptop) html += _machHwNA(hostRaw, 'Fans');
+    }
+
+    // ---- Screen / GPU -----------------------------------------------------
+    if (m.screen && typeof m.screen === 'object') {
+      var sc = m.screen;
+      var label = sc.blPowerLabel || (sc.powerState === 'off' ? 'Off' : (sc.powerState === 'on' ? 'On' : 'Unknown'));
+      var scBits = [];
+      scBits.push('Backlight: ' + label + (_mn(sc.blPower) !== null ? ' (bl_power=' + sc.blPower + ')' : ''));
+      if (_mn(sc.brightnessPct) !== null) scBits.push('brightness ' + sc.brightnessPct + '%');
+      scBits.push('Connector DPMS: ' + (sc.connectorDpms || sc.dpms || 'unknown'));
+      html += _machItem('Screen', scBits.join(' \u00b7 '));
+    } else if (!isLaptop) {
+      html += _machHwNA(hostRaw, 'Screen');
+    } else {
+      html += _machItem('Screen', 'N/A (no backlight sensor)');
+    }
+    if (m.gpu && typeof m.gpu === 'object') {
+      var g = m.gpu;
+      var gBits = [];
+      if (g.t600Driver) gBits.push('driver ' + g.t600Driver);
+      if (g.t600PowerState) gBits.push('power ' + g.t600PowerState);
+      if (g.t600RuntimeStatus) gBits.push('runtime ' + g.t600RuntimeStatus);
+      if (_mn(g.t600WakesToday) !== null) gBits.push('wakes today ' + g.t600WakesToday);
+      var gSusp = g.t600Suspended || String(g.t600PowerState || '').toLowerCase() === 'd3cold' || String(g.t600RuntimeStatus || '').toLowerCase() === 'suspended';
+      if (gSusp) gBits.push('temp N/A (suspended)');
+      html += _machItem('T600 GPU', gBits.join(' \u00b7 '));
+    } else if (!isLaptop) {
+      html += _machHwNA(hostRaw, 'T600 GPU');
+    }
+
     if (m.slots && typeof m.slots === 'object') {
       var sb = [];
       if (m.slots.used != null) sb.push(_machVal(m.slots.used));
@@ -5346,35 +5710,29 @@
     }
     if (m.name) html += _machItem('Name', m.name);
     if (m.host) html += _machItem('Host', m.host);
-    if (m.updated_at != null) {
-      var ts = _machineTs(m);
-      html += _machItem('Updated', ts ? new Date(ts * 1000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : _machVal(m.updated_at));
+
+    var known = { host: 1, name: 1, cpu: 1, cpu_pct: 1, cpuPct: 1, load1: 1, load5: 1, load15: 1,
+      logical_cores: 1, physical_cores: 1, cpu_model: 1, cpu_sample_sec: 1, cpu_breakdown: 1, cpu_topology: 1,
+      top_processes: 1, topProcesses: 1, pressure: 1, psiDetailed: 1, psi: 1, psi_io: 1, psi_summary: 1,
+      swap: 1, si_mb_per_sec: 1, so_mb_per_sec: 1, swapout_mb: 1,
+      mem_total_mb: 1, mem_available_mb: 1, mem_used_mb: 1, mem_used_pct: 1, swap_total_mb: 1, swap_used_mb: 1,
+      disk_total_mb: 1, disk_used_mb: 1, disk_available_mb: 1, disk_reserved_mb: 1, disk_free_gb: 1, disk_pct: 1,
+      disk: 1, slots: 1, updated_at: 1, checked_at: 1, collectedAt: 1, collected_at: 1,
+      poll_interval_sec: 1, stale_after_sec: 1, uptime_sec: 1, uptimeSec: 1,
+      cpu_package_power_w: 1, cpuPackagePowerW: 1, power: 1, igpu: 1,
+      battery: 1, smart: 1, thermals: 1, screen: 1, gpu: 1, warnings: 1, per_core_pct: 1,
+      cores: 1, logicalCores: 1, physicalCores: 1, cpuModel: 1, cpuSampleSec: 1, cpuBreakdown: 1, cpuTopology: 1,
+      memTotalMb: 1, memUsedMb: 1, memAvailableMb: 1, swapUsedMb: 1, swapTotalMb: 1, diskPct: 1, diskTotalMb: 1,
+      diskUsedMb: 1, diskAvailableMb: 1, diskReservedMb: 1, diskFreeGb: 1, stallMem: 1, stallIo: 1 };
+    var rawKeys = Object.keys(m).filter(function (k) { return !known[k] && m[k] !== null && m[k] !== undefined && m[k] !== ''; });
+    if (rawKeys.length) {
+      var rawParts = rawKeys.sort().map(function (k) {
+        var v = m[k];
+        return k + ': ' + (v && typeof v === 'object' ? _machKv(v) : _machVal(v));
+      });
+      html += '<div class="mach-dr-sec"><details><summary style="cursor:pointer">Raw telemetry</summary>' +
+        '<div class="mach-dr-raw" style="white-space:pre-wrap">' + esc(rawParts.join('\n')) + '</div></details></div>';
     }
-    ['battery', 'smart', 'screen', 'gpu'].forEach(function (key) {
-      if (m[key] && typeof m[key] === 'object') {
-        html += _machSection(key === 'smart' ? 'NVMe SMART' : key.charAt(0).toUpperCase() + key.slice(1), _machKv(m[key]));
-      }
-    });
-    if (m.thermals && typeof m.thermals === 'object') {
-      var th = m.thermals;
-      var thermBits = _machKv(Object.keys(th).reduce(function (o, k) {
-        if (k !== 'zones' && k !== 'throttle') o[k] = th[k];
-        return o;
-      }, {}));
-      html += _machSection('Thermals', thermBits);
-      if (th.zones && typeof th.zones === 'object') html += _machSection('Thermal zones', _machKv(th.zones));
-      if (th.throttle && typeof th.throttle === 'object') html += _machSection('Throttle counters', _machKv(th.throttle));
-    }
-    var known = { host: 1, name: 1, cpu: 1, cpu_pct: 1, load1: 1, load5: 1, load15: 1,
-      mem_total_mb: 1, mem_available_mb: 1, mem_used_mb: 1, swap_total_mb: 1, swap_used_mb: 1,
-      disk_total_mb: 1, disk_used_mb: 1, disk_free_gb: 1, disk_pct: 1, slots: 1, updated_at: 1,
-      battery: 1, smart: 1, thermals: 1, screen: 1, gpu: 1 };
-    Object.keys(m).sort().forEach(function (k) {
-      if (known[k]) return;
-      var v = m[k];
-      if (v === null || v === undefined || v === '') return;
-      html += _machItem(k, v && typeof v === 'object' ? _machKv(v) : _machVal(v));
-    });
     return {
       title: host + (m.name && String(m.name) !== host ? ' \u00b7 ' + m.name : ''),
       html: html || '<div class="empty">No readings reported for this machine.</div>'

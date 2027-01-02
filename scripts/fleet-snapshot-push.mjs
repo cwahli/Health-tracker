@@ -508,18 +508,37 @@ export function collectAgentWatch({ home = os.homedir(), now = Date.now() } = {}
   const blockedRaw = readJsonSafe(path.join(watchDir, 'blocked.json')) || {};
   const reaperRaw = readJsonSafe(path.join(watchDir, 'reaper.json')) || {};
   const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj?.[k] ?? null]));
+  const MACHINE_KEYS = [
+    'name', 'ok', 'cores', 'physical_cores', 'cpu_model', 'cpu_sample_sec',
+    'load1', 'load5', 'load15', 'cpu_breakdown', 'cpu_topology', 'top_processes',
+    'pressure', 'psi', 'psi_io', 'psi_summary', 'swap', 'si_mb_per_sec', 'so_mb_per_sec', 'swapout_mb',
+    'mem_total_mb', 'mem_available_mb', 'mem_used_mb', 'mem_used_pct',
+    'swap_total_mb', 'swap_used_mb',
+    'disk_total_mb', 'disk_used_mb', 'disk_available_mb', 'disk_reserved_mb',
+    'disk_free_gb', 'disk_pct', 'disk', 'uptime_sec', 'cpu_package_power_w', 'power',
+    'igpu', 'battery', 'smart', 'thermals', 'screen', 'gpu', 'warnings',
+    'collected_at', 'collectedAt', 'poll_interval_sec', 'stale_after_sec',
+  ];
   const machines = (Array.isArray(state.machines) ? state.machines : []).slice(0, 6).map((m) => ({
-    ...pick(m, ['name', 'ok', 'cores']),
-    cpuPct: m?.cpu_pct ?? null,
+    ...pick(m, MACHINE_KEYS),
+    cpuPct: m?.cpu_pct ?? m?.cpuPct ?? null,
+    load1: m?.load1 ?? null,
+    load5: m?.load5 ?? null,
     load15: m?.load15 ?? null,
-    memTotalMb: m?.mem_total_mb ?? null,
-    memUsedMb: m?.mem_used_mb ?? null,
-    swapUsedMb: m?.swap_used_mb ?? null,
-    swapTotalMb: m?.swap_total_mb ?? null,
-    diskPct: m?.disk_pct ?? null,
-    stallMem: m?.stall_mem ?? m?.mem_stall ?? null,
-    stallIo: m?.stall_io ?? m?.io_stall ?? null,
-    checkedAt: m?.checked_at ?? null,
+    memTotalMb: m?.mem_total_mb ?? m?.memTotalMb ?? null,
+    memUsedMb: m?.mem_used_mb ?? m?.memUsedMb ?? null,
+    memAvailableMb: m?.mem_available_mb ?? m?.memAvailableMb ?? null,
+    swapUsedMb: m?.swap_used_mb ?? m?.swapUsedMb ?? null,
+    swapTotalMb: m?.swap_total_mb ?? m?.swapTotalMb ?? null,
+    diskPct: m?.disk_pct ?? m?.diskPct ?? null,
+    diskTotalMb: m?.disk_total_mb ?? null,
+    diskUsedMb: m?.disk_used_mb ?? null,
+    diskAvailableMb: m?.disk_available_mb ?? null,
+    diskReservedMb: m?.disk_reserved_mb ?? null,
+    diskFreeGb: m?.disk_free_gb ?? null,
+    stallMem: m?.stall_mem ?? m?.stallMem ?? m?.psi ?? m?.mem_stall ?? null,
+    stallIo: m?.stall_io ?? m?.stallIo ?? m?.psi_io ?? m?.io_stall ?? null,
+    checkedAt: m?.checked_at ?? m?.checkedAt ?? null,
   }));
   const sessions = [];
   if (state.sessions && typeof state.sessions === 'object') {

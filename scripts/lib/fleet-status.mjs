@@ -1786,41 +1786,201 @@ export function normalizeAgentWatch(raw, watcherRaw, { now = Date.now() } = {}) 
   const a = raw && typeof raw === 'object' ? raw : {};
   const w = watcherRaw && typeof watcherRaw === 'object' ? watcherRaw : {};
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const optNum = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const optText = (v, max = 160) => (v === null || v === undefined ? '' : snapshotText(v, max));
+  const psiLine = (d) => (d && typeof d === 'object' ? {
+    avg10: optNum(d.avg10), avg60: optNum(d.avg60), avg300: optNum(d.avg300), total: optNum(d.total),
+  } : null);
+  const sanitizePressure = (p) => {
+    if (!p || typeof p !== 'object') return null;
+    const out = {};
+    for (const key of ['cpu', 'memory', 'io']) {
+      const row = p[key];
+      if (row && typeof row === 'object') out[key] = { some: psiLine(row.some), full: psiLine(row.full) };
+    }
+    return Object.keys(out).length ? out : null;
+  };
+  const sanitizeSwap = (s) => (s && typeof s === 'object' ? {
+    totalMb: optNum(s.totalMb ?? s.total_mb), usedMb: optNum(s.usedMb ?? s.used_mb),
+    freeMb: optNum(s.freeMb ?? s.free_mb), usagePct: optNum(s.usagePct ?? s.usage_pct),
+    pswpinTotal: optNum(s.pswpinTotal ?? s.pswpin_total), pswpoutTotal: optNum(s.pswpoutTotal ?? s.pswpout_total),
+    siMbPerSec: optNum(s.siMbPerSec ?? s.si_mb_per_sec), soMbPerSec: optNum(s.soMbPerSec ?? s.so_mb_per_sec),
+    sampleSec: optNum(s.sampleSec ?? s.sample_sec),
+  } : null);
   const machines = (Array.isArray(a.machines) ? a.machines : [])
     .filter((m) => m && typeof m === 'object')
     .slice(0, 6)
-    .map((m) => ({
-      name: snapshotText(m.name || '', 80),
-      ok: Boolean(m.ok),
-      cpuPct: num(m.cpuPct),
-      load15: num(m.load15),
-      cores: num(m.cores),
-      memTotalMb: num(m.memTotalMb),
-      memUsedMb: num(m.memUsedMb),
-      swapUsedMb: num(m.swapUsedMb),
-      swapTotalMb: num(m.swapTotalMb),
-      diskPct: num(m.diskPct),
-      stallMem: num(m.stallMem ?? m.stall_mem ?? m.mem_stall),
-      stallIo: num(m.stallIo ?? m.stall_io ?? m.io_stall),
-      battery: m.battery && typeof m.battery === 'object' ? {
-        capacity: m.battery.capacity != null ? num(m.battery.capacity) : null,
-        status: snapshotText(m.battery.status || '', 30),
-        capPct: m.battery.capPct != null ? num(m.battery.capPct) : (m.battery.cap_pct != null ? num(m.battery.cap_pct) : null),
-        wearPct: m.battery.wearPct != null ? num(m.battery.wearPct) : (m.battery.wear_pct != null ? num(m.battery.wear_pct) : null),
-        tempC: m.battery.tempC != null ? num(m.battery.tempC) : (m.battery.temp_c != null ? num(m.battery.temp_c) : null),
-        acOnline: m.battery.acOnline !== undefined ? Boolean(m.battery.acOnline) : (m.battery.ac_online !== undefined ? Boolean(m.battery.ac_online) : null),
-      } : null,
-      smart: m.smart && typeof m.smart === 'object' ? {
-        percentageUsed: m.smart.percentageUsed != null ? num(m.smart.percentageUsed) : (m.smart.percentage_used != null ? num(m.smart.percentage_used) : null),
-        mediaErrors: m.smart.mediaErrors != null ? num(m.smart.mediaErrors) : (m.smart.media_errors != null ? num(m.smart.media_errors) : null),
-        tempC: m.smart.tempC != null ? num(m.smart.tempC) : (m.smart.temp_c != null ? num(m.smart.temp_c) : null),
-      } : null,
-      thermals: m.thermals && typeof m.thermals === 'object' ? {
-        cpuTempC: m.thermals.cpuTempC != null ? num(m.thermals.cpuTempC) : (m.thermals.cpu_temp_c != null ? num(m.thermals.cpu_temp_c) : null),
-        fanRpm: m.thermals.fanRpm != null ? num(m.thermals.fanRpm) : (m.thermals.fan_rpm != null ? num(m.thermals.fan_rpm) : null),
-      } : null,
-      checkedAt: snapshotTimestamp(m.checkedAt),
-    }));
+    .map((m) => {
+      const br = m.cpuBreakdown ?? m.cpu_breakdown;
+      const topo = m.cpuTopology ?? m.cpu_topology;
+      const th = m.thermals && typeof m.thermals === 'object' ? m.thermals : null;
+      const pa = m.pressure ?? m.psiDetailed;
+      const power = m.power && typeof m.power === 'object' ? m.power : null;
+      const ig = m.igpu && typeof m.igpu === 'object' ? m.igpu : null;
+      const sc = m.screen && typeof m.screen === 'object' ? m.screen : null;
+      const gp = m.gpu && typeof m.gpu === 'object' ? m.gpu : null;
+      return {
+        name: snapshotText(m.name || '', 80),
+        ok: Boolean(m.ok),
+        cpuPct: num(m.cpuPct),
+        load15: num(m.load15),
+        load1: optNum(m.load1),
+        load5: optNum(m.load5),
+        cores: num(m.cores),
+        logicalCores: optNum(m.logicalCores ?? m.logical_cores),
+        physicalCores: optNum(m.physicalCores ?? m.physical_cores),
+        cpuModel: optText(m.cpuModel ?? m.cpu_model, 100),
+        cpuSampleSec: optNum(m.cpuSampleSec ?? m.cpu_sample_sec),
+        cpuBreakdown: br && typeof br === 'object' ? {
+          totalPct: optNum(br.totalPct), userPct: optNum(br.userPct), systemPct: optNum(br.systemPct),
+          iowaitPct: optNum(br.iowaitPct), idlePct: optNum(br.idlePct), stealPct: optNum(br.stealPct),
+          irqPct: optNum(br.irqPct), softirqPct: optNum(br.softirqPct),
+          busyInclIowaitPct: optNum(br.busyInclIowaitPct),
+          iowaitIncludedInTotal: br.iowaitIncludedInTotal === undefined ? null : Boolean(br.iowaitIncludedInTotal),
+          sampleSec: optNum(br.sampleSec), convention: optText(br.convention, 180),
+        } : null,
+        cpuTopology: topo && typeof topo === 'object' ? {
+          model: optText(topo.model, 100), logicalCores: optNum(topo.logicalCores), physicalCores: optNum(topo.physicalCores),
+          hybrid: Boolean(topo.hybrid), pCores: optNum(topo.pCores), eCores: optNum(topo.eCores),
+          baseMhz: optNum(topo.baseMhz), boostMhz: optNum(topo.boostMhz),
+          cores: (Array.isArray(topo.cores) ? topo.cores : []).slice(0, 64).map((c) => ({
+            coreIndex: optNum(c.coreIndex), coreId: optNum(c.coreId), type: optText(c.type, 12),
+            cpus: (Array.isArray(c.cpus) ? c.cpus : []).slice(0, 16).map(Number).filter(Number.isFinite),
+            pct: optNum(c.pct), avgPct: optNum(c.avgPct), currentMhz: optNum(c.currentMhz),
+            maxMhz: optNum(c.maxMhz), baseMhz: optNum(c.baseMhz),
+            cpuDetails: (Array.isArray(c.cpuDetails) ? c.cpuDetails : []).slice(0, 16).map((d) => ({
+              cpu: optNum(d.cpu), pct: optNum(d.pct), currentMhz: optNum(d.currentMhz),
+            })),
+          })),
+        } : null,
+        topProcesses: (Array.isArray(m.topProcesses ?? m.top_processes) ? (m.topProcesses ?? m.top_processes) : [])
+          .filter((p) => p && typeof p === 'object').slice(0, 10).map((p) => ({
+            pid: optNum(p.pid), name: optText(p.name, 80), command: optText(p.command, 200),
+            cpuPct: optNum(p.cpuPct ?? p.cpu_pct), boxPct: optNum(p.boxPct ?? p.box_pct),
+            memPct: optNum(p.memPct ?? p.mem_pct), rssMb: optNum(p.rssMb ?? p.rss_mb),
+            state: optText(p.state, 8), stateLabel: optText(p.stateLabel ?? p.state_label, 40),
+          })),
+        memTotalMb: num(m.memTotalMb),
+        memUsedMb: num(m.memUsedMb),
+        memAvailableMb: optNum(m.memAvailableMb ?? m.mem_available_mb),
+        memUsedPct: optNum(m.memUsedPct ?? m.mem_used_pct),
+        swapUsedMb: num(m.swapUsedMb),
+        swapTotalMb: num(m.swapTotalMb),
+        swap: sanitizeSwap(m.swap),
+        siMbPerSec: optNum(m.siMbPerSec ?? m.si_mb_per_sec),
+        soMbPerSec: optNum(m.soMbPerSec ?? m.so_mb_per_sec),
+        pressure: sanitizePressure(pa),
+        diskPct: num(m.diskPct),
+        diskTotalMb: optNum(m.diskTotalMb ?? m.disk_total_mb),
+        diskUsedMb: optNum(m.diskUsedMb ?? m.disk_used_mb),
+        diskAvailableMb: optNum(m.diskAvailableMb ?? m.disk_available_mb),
+        diskReservedMb: optNum(m.diskReservedMb ?? m.disk_reserved_mb),
+        diskFreeGb: optNum(m.diskFreeGb ?? m.disk_free_gb),
+        uptimeSec: optNum(m.uptimeSec ?? m.uptime_sec),
+        cpuPackagePowerW: optNum(m.cpuPackagePowerW ?? m.cpu_package_power_w),
+        power: power ? {
+          cpuPackagePowerW: optNum(power.cpuPackagePowerW), available: Boolean(power.available),
+          source: optText(power.source, 40), reason: optText(power.reason, 160),
+        } : null,
+        igpu: ig ? {
+          present: Boolean(ig.present), driver: optText(ig.driver, 30), currentMhz: optNum(ig.currentMhz),
+          activeMhz: optNum(ig.activeMhz), maxMhz: optNum(ig.maxMhz), minMhz: optNum(ig.minMhz),
+          busyPct: optNum(ig.busyPct), rc6ResidencyMs: optNum(ig.rc6ResidencyMs),
+          rc6Enabled: ig.rc6Enabled === undefined ? null : Boolean(ig.rc6Enabled),
+          utilizationNote: optText(ig.utilizationNote, 160),
+        } : null,
+        stallMem: num(m.stallMem ?? m.stall_mem ?? m.mem_stall),
+        stallIo: num(m.stallIo ?? m.stall_io ?? m.io_stall),
+        psi: optNum(m.psi), psiIo: optNum(m.psi_io ?? m.psiIo),
+        battery: m.battery && typeof m.battery === 'object' ? {
+          capacity: m.battery.capacity != null ? num(m.battery.capacity) : null,
+          capacityPct: optNum(m.battery.capacityPct ?? m.battery.capacity_pct),
+          status: snapshotText(m.battery.status || '', 30),
+          capPct: m.battery.capPct != null ? num(m.battery.capPct) : (m.battery.cap_pct != null ? num(m.battery.cap_pct) : null),
+          chargeLimitPct: optNum(m.battery.chargeLimitPct ?? m.battery.charge_limit_pct ?? m.battery.capPct),
+          healthPct: optNum(m.battery.healthPct ?? m.battery.health_pct),
+          wearPct: m.battery.wearPct != null ? num(m.battery.wearPct) : (m.battery.wear_pct != null ? num(m.battery.wear_pct) : null),
+          energyNowWh: optNum(m.battery.energyNowWh ?? m.battery.energy_now_wh),
+          energyFullWh: optNum(m.battery.energyFullWh ?? m.battery.energy_full_wh),
+          energyDesignWh: optNum(m.battery.energyDesignWh ?? m.battery.energy_design_wh),
+          voltageV: optNum(m.battery.voltageV), currentA: optNum(m.battery.currentA),
+          batteryPowerW: optNum(m.battery.batteryPowerW),
+          tempC: m.battery.tempC != null ? num(m.battery.tempC) : (m.battery.temp_c != null ? num(m.battery.temp_c) : null),
+          acOnline: m.battery.acOnline !== undefined ? Boolean(m.battery.acOnline) : (m.battery.ac_online !== undefined ? Boolean(m.battery.ac_online) : null),
+        } : null,
+        smart: m.smart && typeof m.smart === 'object' ? {
+          percentageUsed: m.smart.percentageUsed != null ? num(m.smart.percentageUsed) : (m.smart.percentage_used != null ? num(m.smart.percentage_used) : null),
+          mediaErrors: m.smart.mediaErrors != null ? num(m.smart.mediaErrors) : (m.smart.media_errors != null ? num(m.smart.media_errors) : null),
+          criticalWarning: optNum(m.smart.criticalWarning ?? m.smart.critical_warning),
+          tempC: m.smart.tempC != null ? num(m.smart.tempC) : (m.smart.temp_c != null ? num(m.smart.temp_c) : null),
+          tempLabel: optText(m.smart.tempLabel, 24),
+          powerOnHours: optNum(m.smart.powerOnHours ?? m.smart.power_on_hours),
+        } : null,
+        thermals: th ? {
+          cpuTempC: th.cpuTempC != null ? num(th.cpuTempC) : (th.cpu_temp_c != null ? num(th.cpu_temp_c) : null),
+          fanRpm: th.fanRpm != null ? num(th.fanRpm) : (th.fan_rpm != null ? num(th.fan_rpm) : null),
+          fanStatus: optText(th.fanStatus, 24),
+          nvmeTempC: optNum(th.nvmeTempC), nvmeCompositeTempC: optNum(th.nvmeCompositeTempC),
+          nvmeSensorTempC: optNum(th.nvmeSensorTempC), nvmeSmartTempC: optNum(th.nvmeSmartTempC),
+          tgpuC: optNum(th.tgpuC), tgpuSuspended: Boolean(th.tgpuSuspended),
+          tcpuC: optNum(th.tcpuC), x86PkgTempC: optNum(th.x86PkgTempC),
+          fans: (Array.isArray(th.fans) ? th.fans : []).slice(0, 16).map((f) => ({
+            id: optText(f.id, 20), name: optText(f.name, 20), label: optText(f.label, 60),
+            rpm: optNum(f.rpm), maxRpm: optNum(f.maxRpm), minRpm: optNum(f.minRpm),
+            pct: optNum(f.pct), pwm: optNum(f.pwm), pwmPct: optNum(f.pwmPct),
+            controlMode: optText(f.controlMode, 16), status: optText(f.status, 20),
+            hwmon: optText(f.hwmon, 30),
+          })),
+          primaryTemps: (Array.isArray(th.primaryTemps) ? th.primaryTemps : []).slice(0, 24).map((z) => ({
+            id: optText(z.id, 40), label: optText(z.label, 80), tempC: optNum(z.tempC),
+            source: optText(z.source, 50), category: optText(z.category, 30),
+          })),
+          zoneDetails: (Array.isArray(th.zoneDetails) ? th.zoneDetails : []).slice(0, 32).map((z) => ({
+            id: optText(z.id, 30), type: optText(z.type, 50), label: optText(z.label, 80),
+            tempC: optNum(z.tempC), category: optText(z.category, 30),
+            virtual: Boolean(z.virtual), display: Boolean(z.display), note: optText(z.note, 120),
+          })),
+          zones: th.zones && typeof th.zones === 'object'
+            ? Object.fromEntries(Object.entries(th.zones).slice(0, 32).map(([k, v]) => [snapshotText(k, 60), optNum(v)])) : null,
+          throttle: th.throttle && typeof th.throttle === 'object' ? (() => {
+            const t = th.throttle;
+            const deltas = t.deltas && typeof t.deltas === 'object' ? {} : null;
+            if (deltas) for (const w of ['1m', '5m', '1h']) {
+              const d = t.deltas[w];
+              if (d && typeof d === 'object') deltas[w] = {
+                covered: Boolean(d.covered),
+                core_throttle_count: optNum(d.core_throttle_count), core_throttle_max_time_ms: optNum(d.core_throttle_max_time_ms),
+                package_throttle_count: optNum(d.package_throttle_count), package_throttle_max_time_ms: optNum(d.package_throttle_max_time_ms),
+              };
+            }
+            return {
+              core_throttle_count: optNum(t.core_throttle_count), core_throttle_max_time_ms: optNum(t.core_throttle_max_time_ms),
+              core_throttle_total_time_ms: optNum(t.core_throttle_total_time_ms),
+              package_throttle_count: optNum(t.package_throttle_count), package_throttle_max_time_ms: optNum(t.package_throttle_max_time_ms),
+              package_throttle_total_time_ms: optNum(t.package_throttle_total_time_ms),
+              source: optText(t.source, 60), deltas,
+            };
+          })() : null,
+        } : null,
+        screen: sc ? {
+          brightnessPct: optNum(sc.brightnessPct), blPower: optNum(sc.blPower), dpms: optText(sc.dpms, 20),
+          powerState: optText(sc.powerState, 20), blPowerLabel: optText(sc.blPowerLabel, 40),
+          backlightOn: sc.backlightOn === undefined ? null : Boolean(sc.backlightOn),
+          connectorDpms: optText(sc.connectorDpms, 20), stateLabel: optText(sc.stateLabel, 120),
+        } : null,
+        gpu: gp ? {
+          present: gp.present === undefined ? null : Boolean(gp.present),
+          t600Driver: optText(gp.t600Driver, 40), t600PowerState: optText(gp.t600PowerState, 30),
+          t600RuntimeStatus: optText(gp.t600RuntimeStatus, 30),
+          t600Suspended: gp.t600Suspended === undefined ? null : Boolean(gp.t600Suspended),
+          t600WakeDay: optText(gp.t600WakeDay, 20), t600WakesToday: optNum(gp.t600WakesToday),
+        } : null,
+        collectedAt: snapshotTimestamp(m.collectedAt || m.collected_at || m.checkedAt),
+        pollIntervalSec: optNum(m.pollIntervalSec ?? m.poll_interval_sec),
+        staleAfterSec: optNum(m.staleAfterSec ?? m.stale_after_sec),
+        checkedAt: snapshotTimestamp(m.checkedAt),
+      };
+    });
   const services = (Array.isArray(a.services) ? a.services : [])
     .filter((sv) => sv && typeof sv === 'object')
     .slice(0, 60)
