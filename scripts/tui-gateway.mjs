@@ -3166,6 +3166,8 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           action = {
             type: 'allowance_refresh',
             force: parsed.force === true,
+            ...(typeof parsed.pool === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(parsed.pool)
+              ? { pool: parsed.pool } : {}),
             actor: parsed.actor || 'fleet-v14',
           };
         } else if (kind === 'cron_set_agent') {
@@ -3293,7 +3295,15 @@ export function createGateway({ env = process.env, log = () => {}, forge = null 
           const actionResult = saved.snapshot?.mac?.lastActionResult;
           if (actionResult?.id) {
             const acknowledged = acknowledgeMacActionStatus(actionResult.id, { queue: macActionQueue });
-            if (acknowledged) {
+            if (actionResult.ok === false) {
+              broadcastFleetEvent('mac_actions_failed', [{
+                id: actionResult.id,
+                type: actionResult.type || (acknowledged && acknowledged.type) || '',
+                ok: false,
+                message: actionResult.message || 'Action failed',
+                at: actionResult.at || new Date().toISOString(),
+              }]);
+            } else if (acknowledged) {
               broadcastFleetEvent('mac_actions_acknowledged', [publicMacAction(acknowledged)]);
             }
           }
