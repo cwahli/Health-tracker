@@ -22,5 +22,7 @@ check('Gateway forwards validated pool scope', gateway.includes('parsed.pool') &
 check('Push executor runs pool-scoped source refresh', push.includes("'--apply', '--only', pool, '--force'"));
 check('Action result carries type for SSE failure', push.includes("type: String(action.type || '')"));
 check('Normalizer keeps safe pool scope only', status.includes("/^[a-z0-9][a-z0-9_-]{0,39}$/") && status.includes('...(pool ? { pool } : {})'));
+const queueBlock = status.slice(status.indexOf("if (type === 'allowance_refresh')"), status.indexOf("if (type === 'cron_set_agent')"));
+check('Queued allowance action keeps validated pool scope', queueBlock.includes('const pool = typeof action.pool') && queueBlock.includes('...(pool ? { pool } : {})'));
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -819,10 +819,13 @@ export function queueMacAction(action, { now = Date.now(), queue = defaultMacAct
     if (!/^[A-Za-z0-9][A-Za-z0-9_.@-]{0,79}$/.test(actor)) {
       return { ok: false, error: 'allowance actor is invalid' };
     }
+    const pool = typeof action.pool === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(action.pool)
+      ? action.pool : '';
     const item = {
       id: `act-${now}-${Math.random().toString(36).slice(2, 7)}`,
       type,
       force,
+      ...(pool ? { pool } : {}),
       actor,
       status: 'queued',
       requestedAt: new Date(now).toISOString(),
